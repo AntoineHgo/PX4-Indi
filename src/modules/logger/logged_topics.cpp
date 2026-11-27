@@ -48,6 +48,7 @@ void LoggedTopics::add_default_topics()
 	add_topic("action_request");
 	add_topic("actuator_armed");
 	add_optional_topic("actuator_controls_status_0", 300);
+	add_optional_topic("actuator_torque_measured");
 	add_optional_topic("airspeed_validated", 200);
 	add_optional_topic("autotune_attitude_control_status", 100);
 	add_topic_multi("battery_info", 5000, 3);
@@ -85,6 +86,9 @@ void LoggedTopics::add_default_topics()
 	add_optional_topic_multi("heater_status", 1000);
 	add_topic("home_position");
 	add_topic("hover_thrust_estimate", 100);
+	add_optional_topic("indi_pos_status");
+	add_optional_topic("indi_rate_feedforward");
+	add_optional_topic("indi_rate_status");
 	add_topic("input_rc", 500);
 	add_optional_topic("internal_combustion_engine_control", 10);
 	add_optional_topic("internal_combustion_engine_status", 10);

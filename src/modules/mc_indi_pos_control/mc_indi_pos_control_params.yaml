@@ -1,0 +1,171 @@
+module_name: mc_indi_pos_control
+parameters:
+- group: Multicopter INDI Position Control
+  definitions:
+    MC_INDI_POS_EN:
+      description:
+        short: Start mc_indi_pos_control instead of mc_pos_control
+        long: >-
+          Start the INDI outer loop (stock position control plus an acceleration INDI stage) instead of the stock
+          mc_pos_control.
+      type: boolean
+      default: 0
+      reboot_required: true
+    MC_INDI_POS_LPF:
+      description:
+        short: Acceleration and thrust filter cut-off
+        long: >-
+          Cut-off of the identical second order low pass filters on the accelerometer and on the measured mean rotor
+          thrust. Set to 0 to disable both.
+      type: float
+      unit: Hz
+      min: 0
+      max: 100
+      decimal: 1
+      increment: 0.5
+      default: 10.0
+    MC_INDI_POS_DLY:
+      description:
+        short: Measured thrust delay
+        long: >-
+          Delay of the ESC based mean rotor thrust in controller cycles, to match its latency to that of the
+          accelerometer.
+      type: int32
+      min: 0
+      max: 4
+      default: 1
+    MC_INDI_POS_TB:
+      description:
+        short: Collective blend time constant
+        long: >-
+          Time constant of the blend that restores the thrust model at low frequency so that a thrust gap (weak motor,
+          battery sag) is removed. Set to 0 to disable.
+      type: float
+      unit: s
+      min: 0
+      max: 5
+      decimal: 1
+      increment: 0.1
+      default: 0.3
+    MC_INDI_XY_P:
+      description:
+        short: Horizontal position gain
+        long: Velocity setpoint per unit of position error. Used instead of MPC_XY_P while mc_indi_pos_control runs.
+      type: float
+      unit: 1/s
+      min: 0
+      max: 10
+      decimal: 2
+      increment: 0.1
+      default: 1.2
+    MC_INDI_XY_VP:
+      description:
+        short: Horizontal velocity P gain
+        long: >-
+          Acceleration per unit of velocity error. Used instead of MPC_XY_VEL_P_ACC while mc_indi_pos_control runs.
+      type: float
+      unit: 1/s
+      min: 0
+      max: 20
+      decimal: 2
+      increment: 0.1
+      default: 2.4
+    MC_INDI_PINJ_AX:
+      description:
+        short: INDI outer-loop sysid excitation axis
+        long: >-
+          System identification only. Adds a multisine to the commanded acceleration of the selected axis and
+          also feeds it back to the INDI stage. It runs while armed and not landed, for MC_INDI_PINJ_NP periods after
+          MC_INDI_PINJ_DLY, and starts again at each arm.
+      type: enum
+      values:
+        0: Off
+        1: X (north)
+        2: Y (east)
+        3: Z (down)
+      default: 0
+    MC_INDI_PINJ_AMP:
+      description:
+        short: Excitation amplitude per sine component
+        long: >-
+          System identification only. Amplitude of each sine component of the commanded acceleration. Only
+          used when MC_INDI_PINJ_AX is not 0.
+      type: float
+      unit: m/s^2
+      min: 0
+      max: 2
+      decimal: 3
+      increment: 0.005
+      default: 0.05
+    MC_INDI_PINJ_TP:
+      description:
+        short: Excitation multisine period
+        long: >-
+          Period of the multisine, the frequencies are integer multiples of
+          1/period. Only used when MC_INDI_PINJ_AX is not 0.
+      type: float
+      unit: s
+      min: 1
+      max: 100
+      decimal: 1
+      increment: 1
+      default: 20
+    MC_INDI_PINJ_FLO:
+      description:
+        short: Excitation lowest frequency
+        long: >-
+          Lowest frequency of the multisine, about 10 components per decade up to
+          MC_INDI_PINJ_FHI. Only used when MC_INDI_PINJ_AX is not 0.
+      type: float
+      unit: Hz
+      min: 0.05
+      max: 10
+      decimal: 2
+      increment: 0.05
+      default: 0.2
+    MC_INDI_PINJ_FHI:
+      description:
+        short: Excitation highest frequency
+        long: >-
+          Highest frequency of the multisine. Only used when MC_INDI_PINJ_AX is
+          not 0.
+      type: float
+      unit: Hz
+      min: 0.1
+      max: 30
+      decimal: 1
+      increment: 0.5
+      default: 8
+    MC_INDI_PINJ_NP:
+      description:
+        short: Excitation number of periods
+        long: >-
+          System identification only. Number of periods of the multisine after it starts, then it stops. Only
+          used when MC_INDI_PINJ_AX is not 0.
+      type: int32
+      min: 1
+      max: 20
+      default: 3
+    MC_INDI_PINJ_PT:
+      description:
+        short: Excitation injection point
+        long: >-
+          Stage input measures the velocity and position loop with the INDI
+          acceleration loop closed. Stage output adds the excitation to the thrust vector sent to the attitude setpoint,
+          which breaks the loop at the plant input. Only used when MC_INDI_PINJ_AX is not 0.
+      type: enum
+      values:
+        0: Stage input
+        1: Stage output
+      default: 0
+    MC_INDI_PINJ_DLY:
+      description:
+        short: Excitation start delay
+        long: Counted from the first armed and airborne cycle. Only used when MC_INDI_PINJ_AX is not 0.
+      type: float
+      unit: s
+      min: 0
+      max: 100
+      decimal: 1
+      increment: 1
+      default: 0

@@ -11,18 +11,32 @@
 control_allocator start
 
 #
-# Start Multicopter Rate Controller.
+# Start Multicopter Rate Controller: INDI if selected and built in, else PID.
+# On a board without mc_indi_rate_control, MC_INDI_EN does not exist and the PID controller starts.
 #
-mc_rate_control start
+if param compare -s MC_INDI_EN 1
+then
+	# INDI refuses to start if another rate controller already publishes vehicle_torque_setpoint
+	mc_indi_rate_control start
+
+else
+	mc_rate_control start
+fi
 
 #
 # Start Multicopter Attitude Controller.
 #
 mc_att_control start
 
+# Autotune identifies and writes the PID rate gains: not started with the INDI rate controller.
 if param greater -s MC_AT_EN 0
 then
-	mc_autotune_attitude_control start
+	if param compare -s MC_INDI_EN 1
+	then
+		echo "autotune disabled with INDI"
+	else
+		mc_autotune_attitude_control start
+	fi
 fi
 
 #
@@ -39,7 +53,14 @@ fi
 #
 mc_hover_thrust_estimator start
 flight_mode_manager start
-mc_pos_control start
+
+if param compare -s MC_INDI_POS_EN 1
+then
+	# No fallback: if the INDI module fails to start there is no position controller
+	mc_indi_pos_control start
+else
+	mc_pos_control start
+fi
 
 #
 # Start Multicopter Land Detector.

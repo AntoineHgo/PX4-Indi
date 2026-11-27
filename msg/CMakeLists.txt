@@ -43,6 +43,7 @@ set(msg_files
 	ActuatorOutputs.msg
 	ActuatorServosTrim.msg
 	ActuatorTest.msg
+	ActuatorTorqueMeasured.msg
 	AdcReport.msg
 	Airspeed.msg
 	AirspeedWind.msg
@@ -123,6 +124,9 @@ set(msg_files
 	HealthReport.msg
 	HeaterStatus.msg
 	HoverThrustEstimate.msg
+	IndiPosStatus.msg
+	IndiRateFeedforward.msg
+	IndiRateStatus.msg
 	InputRc.msg
 	InternalCombustionEngineControl.msg
 	InternalCombustionEngineStatus.msg
