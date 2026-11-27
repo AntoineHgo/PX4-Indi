@@ -41,6 +41,7 @@
 #include <px4_platform_common/getopt.h>
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string>
 
@@ -83,6 +84,16 @@ int GZBridge::init()
 	if (!subscribePoseInfo(true)) {
 		return PX4_ERROR;
 	}
+
+	// Set before the IMU subscription so no sample is published undelayed (the callback thread reads it)
+	_imu_delay_us = (uint64_t)math::constrain(_sim_gz_dly_imu.get(), (int32_t)0, (int32_t)10) * 1000u;
+	PX4_INFO("SIM_GZ_DLY_IMU requested %u us (%s), applied = requested rounded up to the IMU sample period (logged at first release)",
+		 (unsigned)_imu_delay_us, _imu_delay_us == 0 ? "bypassed" : "delay line active");
+
+	// Set before the navsat subscription so no fix is published undelayed
+	_gnss_delay_us = (uint64_t)math::constrain(_sim_gz_gps_dly.get(), (int32_t)0, (int32_t)250) * 1000u;
+	PX4_INFO("SIM_GZ_GPS_DLY requested %u us (%s), release checked per fix and every 10 ms (applied age logged at first release)",
+		 (unsigned)_gnss_delay_us, _gnss_delay_us == 0 ? "bypassed" : "delay line active");
 
 	// OPTIONAL:
 	if (_sim_gz_en_imu.get()) {
@@ -140,7 +151,7 @@ int GZBridge::init()
 	}
 
 	// ESC mixing interface
-	if (!_mixing_interface_esc.init(_model_name)) {
+	if (!_mixing_interface_esc.init(_world_name, _model_name)) {
 		PX4_ERR("failed to init ESC output");
 		return PX4_ERROR;
 	}
@@ -197,6 +208,15 @@ void GZBridge::Run()
 		_gimbal.updateParams();
 	}
 
+	if (_gnss_delay_us != 0) {
+		std::lock_guard<std::mutex> lock(_gnss_delay_mutex);
+		const uint64_t now = hrt_absolute_time();
+
+		for (uint8_t i = 0; i < _MAX_GNSS_SENSORS; i++) {
+			releaseDelayedGnss(i, now);
+		}
+	}
+
 	ScheduleDelayed(10_ms);
 }
 
@@ -214,7 +234,8 @@ bool GZBridge::subscribeClock(bool required)
 
 bool GZBridge::subscribePoseInfo(bool required)
 {
-	std::string world_pose_topic = "/world/" + _world_name + "/pose/info";
+	// dynamic poses: published once per step (dynamic_pose_hertz in server.config), pose/info is throttled to ~60 Hz wall
+	std::string world_pose_topic = "/world/" + _world_name + "/dynamic_pose/info";
 
 	if (!_node.Subscribe(world_pose_topic, &GZBridge::poseInfoCallback, this)) {
 		PX4_ERR("failed to subscribe to %s", world_pose_topic.c_str());
@@ -565,6 +586,12 @@ void GZBridge::magnetometerCallback(const gz::msgs::Magnetometer &msg, uint8_t i
 	_px4_mag[instance_index].update(timestamp, field_frd.X(), field_frd.Y(), field_frd.Z());
 }
 
+// ISA constants as used by gz-sensors AirPressureSensor (troposphere, geopotential height)
+static constexpr double ISA_P0 = 101325.0;      // Pa, sea level
+static constexpr double ISA_T0 = 288.15;        // K, sea level
+static constexpr double ISA_LAPSE = 0.0065;     // K/m
+static constexpr double ISA_EXPONENT = 9.80665 * 0.0289644 / (8.31432 * 0.0065); // ~5.2559
+
 void GZBridge::airPressureCallback(const gz::msgs::FluidPressure &msg, uint8_t instance_index)
 {
 	// Bounds check and safety guard
@@ -574,8 +601,21 @@ void GZBridge::airPressureCallback(const gz::msgs::FluidPressure &msg, uint8_t i
 		return;
 	}
 
+	double pressure = msg.pressure();
+
+	// gz-sensors never applies <reference_altitude>, so the sensor reports sea-level pressure at the local
+	// z although the world sits at _alt_ref (MSL). Re-express the pressure at that elevation, otherwise
+	// SENS_BARO_AUTOCAL steps the baro by ~488 m after EKF2 started. Noise is carried through the mapping.
+	if (_alt_ref_set.load()) {
+		const double h_local = (ISA_T0 / ISA_LAPSE) * (1.0 - std::pow(pressure / ISA_P0, 1.0 / ISA_EXPONENT));
+		pressure = ISA_P0 * std::pow(1.0 - ISA_LAPSE * (h_local + _alt_ref) / ISA_T0, ISA_EXPONENT);
+
+	} else if (_sim_gz_en_gps.get() > 0) {
+		return; // reference altitude not latched yet (first navsat fix), do not publish a sea-level baro that would step later
+	}
+
 	_px4_baro[instance_index].set_temperature(_temperature); // this will be static if no airspeed sensor is on the model.
-	_px4_baro[instance_index].update(hrt_absolute_time(), msg.pressure());
+	_px4_baro[instance_index].update(hrt_absolute_time(), static_cast<float>(pressure));
 }
 
 void GZBridge::airspeedCallback(const gz::msgs::AirSpeed &msg)
@@ -597,6 +637,76 @@ void GZBridge::airspeedCallback(const gz::msgs::AirSpeed &msg)
 	report.temperature = _temperature;
 	report.pitot_temperature = NAN;
 	_differential_pressure_pub.publish(report);
+}
+
+void GZBridge::addExtraImuNoise(gz::math::Vector3d &accel_b, gz::math::Vector3d &gyro_b)
+{
+	// Base stddev = IMU noise values of the vehicle model SDF.
+	// Axes are FLU in the SDF, the accel z sigma is 0.00686. FLU->FRD only flips signs, so x/y/z sigmas stay per axis.
+	static constexpr double GYRO_SIGMA = 0.0008726646; // rad/s per axis
+	static constexpr double ACCEL_SIGMA_X = 0.00637;   // m/s^2
+	static constexpr double ACCEL_SIGMA_Y = 0.00637;
+	static constexpr double ACCEL_SIGMA_Z = 0.00686;
+
+	const double s = _sim_gz_imu_nsc.get();
+
+	if (s <= 1.0) {
+		return;
+	}
+
+	if (!_imu_noise_init) {
+		// separate stream from the dropout RNG: different mixing constant; seed 0 -> fixed constant
+		const uint32_t seed = static_cast<uint32_t>(_sim_gz_seed.get());
+		_imu_noise_rng.seed(seed == 0 ? 0xA5A5A5A5u : (seed * 0x9e3779b1u) ^ 0x5bd1e995u);
+		_imu_noise_init = true;
+	}
+
+	const double k = std::sqrt(s * s - 1.0);
+	auto n = [&]() { return _imu_noise_dist(_imu_noise_rng); };
+	gyro_b += gz::math::Vector3d(n(), n(), n()) * (GYRO_SIGMA * k);
+	accel_b += gz::math::Vector3d(n() * ACCEL_SIGMA_X, n() * ACCEL_SIGMA_Y, n() * ACCEL_SIGMA_Z) * k;
+}
+
+void GZBridge::addRotorVibration(uint64_t timestamp_sample, gz::math::Vector3d &accel_b, gz::math::Vector3d &gyro_b)
+{
+	const float dt = (_vib_timestamp_last > 0 && timestamp_sample > _vib_timestamp_last)
+			 ? math::min((timestamp_sample - _vib_timestamp_last) * 1e-6f, 0.02f) : 0.f;
+	_vib_timestamp_last = timestamp_sample;
+
+	if ((_sim_gz_vib_acc.get() <= 0.f && _sim_gz_vib_gyr.get() <= 0.f) || _sim_gz_vib_rpm.get() <= 0.f
+	    || !_mixing_interface_esc._rotor_rpm_valid) {
+		return;
+	}
+
+	float rotor_rpm[_MAX_VIB_ROTORS];
+	pthread_mutex_lock(&_mixing_interface_esc._node_mutex);
+	memcpy(rotor_rpm, _mixing_interface_esc._rotor_rpm, sizeof(rotor_rpm));
+	pthread_mutex_unlock(&_mixing_interface_esc._node_mutex);
+
+	// One tone pair referred to the IMU: the net imbalance line at the mean rotor speed (1P, rotating in
+	// the rotor plane) and the blade-pass line at SIM_GZ_VIB_NB x 1P along the thrust axis at half amplitude. The
+	// amplitudes are those seen at the IMU at SIM_GZ_VIB_RPM and scale with rotor speed squared. Per-rotor tones with
+	// fixed phase offsets cancel at equal rotor speeds, so the net line is modelled directly.
+	float rpm_mean = 0.f;
+
+	for (int i = 0; i < _MAX_VIB_ROTORS; i++) {
+		rpm_mean += fabsf(rotor_rpm[i]);
+	}
+
+	rpm_mean /= _MAX_VIB_ROTORS;
+
+	if (!PX4_ISFINITE(rpm_mean)) {
+		return;
+	}
+
+	const float omega = rpm_mean * 2.f * M_PI_F / 60.f; // [rad/s]
+	_vib_phase = matrix::wrap_2pi(_vib_phase + omega * dt);
+	const float scale = (rpm_mean / _sim_gz_vib_rpm.get()) * (rpm_mean / _sim_gz_vib_rpm.get());
+	const float s1 = sinf(_vib_phase), c1 = cosf(_vib_phase);
+	const float sbp = sinf(math::max(_sim_gz_vib_nb.get(), 1) * _vib_phase);
+
+	accel_b += gz::math::Vector3d(c1, s1, 0.5f * sbp) * (_sim_gz_vib_acc.get() * scale);
+	gyro_b += gz::math::Vector3d(s1, c1, 0.2f * sbp) * (_sim_gz_vib_gyr.get() * scale);
 }
 
 void GZBridge::imuCallback(const gz::msgs::IMU &msg, uint8_t instance_index)
@@ -626,9 +736,62 @@ void GZBridge::imuCallback(const gz::msgs::IMU &msg, uint8_t instance_index)
 					    msg.angular_velocity().y(),
 					    msg.angular_velocity().z()));
 
-	// Update the specific IMU instance wrapper
-	_px4_accel[instance_index].update(timestamp, accel_b.X(), accel_b.Y(), accel_b.Z());
-	_px4_gyro[instance_index].update(timestamp, gyro_b.X(), gyro_b.Y(), gyro_b.Z());
+	if (instance_index == 0) {
+		addExtraImuNoise(accel_b, gyro_b); // before the vibration term
+		addRotorVibration(timestamp_sample, accel_b, gyro_b);
+	}
+
+	if (_imu_delay_us == 0) {
+		// Update the specific IMU instance wrapper
+		_px4_accel[instance_index].update(timestamp, accel_b.X(), accel_b.Y(), accel_b.Z());
+		_px4_gyro[instance_index].update(timestamp, gyro_b.X(), gyro_b.Y(), gyro_b.Z());
+		return;
+	}
+
+	// SIM_GZ_DLY_IMU: hold the sample, release every entry whose age reached the delay. The sample time passed to
+	// the drivers stays the ORIGINAL one (never shifted); only the publication moment is later. All due samples
+	// are released in order (none dropped: the vehicle_imu integrator needs every sample).
+	std::lock_guard<std::mutex> lock(_imu_delay_mutex);
+	ImuDelayRing &ring = _imu_delay_ring[instance_index];
+
+	if (ring.n >= IMU_DELAY_LEN) {
+		// Never silent: release the oldest early rather than lose it, count it
+		const ImuDelayEntry &o = ring.e[ring.head];
+		_px4_accel[instance_index].update(o.timestamp_sample, o.accel[0], o.accel[1], o.accel[2]);
+		_px4_gyro[instance_index].update(o.timestamp_sample, o.gyro[0], o.gyro[1], o.gyro[2]);
+		ring.head = (ring.head + 1) % IMU_DELAY_LEN;
+		ring.n--;
+
+		if (++ring.overflow == 1) {
+			PX4_WARN("SIM_GZ_DLY_IMU ring overflow (%d entries) on IMU %u, oldest sample released early",
+				 IMU_DELAY_LEN, (unsigned)instance_index);
+		}
+	}
+
+	ImuDelayEntry &in = ring.e[(ring.head + ring.n) % IMU_DELAY_LEN];
+	in.timestamp_sample = timestamp;
+	in.accel[0] = accel_b.X(); in.accel[1] = accel_b.Y(); in.accel[2] = accel_b.Z();
+	in.gyro[0] = gyro_b.X(); in.gyro[1] = gyro_b.Y(); in.gyro[2] = gyro_b.Z();
+	ring.n++;
+
+	// Release clock = the newest sample's own gz header stamp (exact sim time, independent of when the clock
+	// callback last advanced hrt). Stored sample times are <= their stamps, so the delay is never shortened.
+	const uint64_t now = timestamp_sample;
+
+	while (ring.n > 0 && now >= ring.e[ring.head].timestamp_sample + _imu_delay_us) {
+		const ImuDelayEntry &o = ring.e[ring.head];
+
+		if (!ring.first_logged) {
+			ring.first_logged = true;
+			PX4_INFO("SIM_GZ_DLY_IMU IMU %u applied %u us for requested %u us (first release)", (unsigned)instance_index,
+				 (unsigned)(now - o.timestamp_sample), (unsigned)_imu_delay_us);
+		}
+
+		_px4_accel[instance_index].update(o.timestamp_sample, o.accel[0], o.accel[1], o.accel[2]);
+		_px4_gyro[instance_index].update(o.timestamp_sample, o.gyro[0], o.gyro[1], o.gyro[2]);
+		ring.head = (ring.head + 1) % IMU_DELAY_LEN;
+		ring.n--;
+	}
 }
 
 void GZBridge::poseInfoCallback(const gz::msgs::Pose_V &msg)
@@ -717,6 +880,27 @@ void GZBridge::poseInfoCallback(const gz::msgs::Pose_V &msg)
 
 			local_position_groundtruth.timestamp = timestamp;
 			_lpos_ground_truth_pub.publish(local_position_groundtruth);
+
+			// sim-only ground truth with a deep queue (one sample per sim step), same values as above
+			sim_ground_truth_s sim_ground_truth{};
+			sim_ground_truth.timestamp_sample = timestamp;
+			sim_ground_truth.timestamp = timestamp;
+
+			for (int i = 0; i < 4; i++) {
+				sim_ground_truth.q[i] = vehicle_attitude_groundtruth.q[i];
+			}
+
+			for (int i = 0; i < 3; i++) {
+				sim_ground_truth.angular_velocity[i] = vehicle_angular_velocity_groundtruth.xyz[i];
+			}
+
+			sim_ground_truth.x = local_position_groundtruth.x;
+			sim_ground_truth.y = local_position_groundtruth.y;
+			sim_ground_truth.z = local_position_groundtruth.z;
+			sim_ground_truth.vx = local_position_groundtruth.vx;
+			sim_ground_truth.vy = local_position_groundtruth.vy;
+			sim_ground_truth.vz = local_position_groundtruth.vz;
+			_sim_ground_truth_pub.publish(sim_ground_truth);
 			return;
 		}
 	}
@@ -829,12 +1013,19 @@ void GZBridge::navSatCallback(const gz::msgs::NavSat &msg, uint8_t instance_inde
 	}
 
 	const uint64_t timestamp = hrt_absolute_time();
-	_failure_config.update();
+
+	if (_gnss_delay_us == 0) {
+		_failure_config.update();
+	}
 
 	// initialize gnss position
 	if (!_pos_ref.isInitialized()) {
+		if (!_alt_ref_set.load()) {
+			_alt_ref = msg.altitude(); // written once, before the flag that airPressureCallback reads
+			_alt_ref_set.store(true);
+		}
+
 		_pos_ref.initReference(msg.latitude_deg(), msg.longitude_deg(), timestamp);
-		_alt_ref = msg.altitude();
 		return;
 	}
 
@@ -910,8 +1101,73 @@ void GZBridge::navSatCallback(const gz::msgs::NavSat &msg, uint8_t instance_inde
 	sensor_gnss.vel_ned_valid = true;
 	sensor_gnss.satellites_used = _sim_gps_used.get();
 
-	if (failure_injection::process_gnss(_failure_config, instance_index, sensor_gnss, _gnss_stuck[instance_index])) {
-		_sensor_gnss_pub[instance_index].publish(sensor_gnss);
+	if (_gnss_delay_us == 0) {
+		if (failure_injection::process_gnss(_failure_config, instance_index, sensor_gnss, _gnss_stuck[instance_index])) {
+			_sensor_gnss_pub[instance_index].publish(sensor_gnss);
+		}
+
+		return;
+	}
+
+	// SIM_GZ_GPS_DLY: hold the fully built fix, keyed on its generation time (timestamp_sample until release).
+	std::lock_guard<std::mutex> lock(_gnss_delay_mutex);
+	GnssDelayRing &ring = _gnss_delay_ring[instance_index];
+
+	if (ring.n >= GNSS_DELAY_LEN) {
+		// full: release the oldest entry early (through the normal path), never silently
+		sensor_gnss_s &o = ring.e[ring.head];
+		o.timestamp = hrt_absolute_time();
+		o.timestamp_sample = o.timestamp; // as in releaseDelayedGnss()
+		_failure_config.update();
+
+		if (failure_injection::process_gnss(_failure_config, instance_index, o, _gnss_stuck[instance_index])) {
+			_sensor_gnss_pub[instance_index].publish(o);
+		}
+
+		ring.head = (ring.head + 1) % GNSS_DELAY_LEN;
+		ring.n--;
+
+		if (ring.overflow++ == 0) {
+			PX4_WARN("SIM_GZ_GPS_DLY ring overflow (%d entries) on GNSS %u, oldest fix released early",
+				 GNSS_DELAY_LEN, (unsigned)instance_index);
+		}
+	}
+
+	ring.e[(ring.head + ring.n) % GNSS_DELAY_LEN] = sensor_gnss;
+	ring.n++;
+	releaseDelayedGnss(instance_index, hrt_absolute_time());
+}
+
+void GZBridge::releaseDelayedGnss(uint8_t instance_index, uint64_t now)
+{
+	GnssDelayRing &ring = _gnss_delay_ring[instance_index];
+
+	while (ring.n > 0 && now >= ring.e[ring.head].timestamp_sample + _gnss_delay_us) {
+		sensor_gnss_s &o = ring.e[ring.head];
+
+		if (!ring.first_logged) {
+			ring.first_logged = true;
+			PX4_INFO("SIM_GZ_GPS_DLY GNSS %u applied %u us for requested %u us (first release)", (unsigned)instance_index,
+				 (unsigned)(now - o.timestamp_sample), (unsigned)_gnss_delay_us);
+		}
+
+		const uint64_t age_us = now - o.timestamp_sample;
+		ring.age_min_us = math::min(ring.age_min_us, age_us);
+		ring.age_max_us = math::max(ring.age_max_us, age_us);
+
+		// Same convention as the undelayed path: a receiver that does not report its latency
+		// (timestamp_sample == timestamp), so VehicleGPSPosition applies SENS_GNSS0_DELAY and
+		// matched (= SIM_GZ_GPS_DLY) and mismatched compensation can both be flown.
+		o.timestamp = now;
+		o.timestamp_sample = now;
+		_failure_config.update();
+
+		if (failure_injection::process_gnss(_failure_config, instance_index, o, _gnss_stuck[instance_index])) {
+			_sensor_gnss_pub[instance_index].publish(o);
+		}
+
+		ring.head = (ring.head + 1) % GNSS_DELAY_LEN;
+		ring.n--;
 	}
 }
 
@@ -1133,6 +1389,13 @@ int GZBridge::print_status()
 {
 	PX4_INFO_RAW("ESC outputs:\n");
 	_mixing_interface_esc.mixingOutput().printStatus();
+
+	PX4_INFO_RAW("Delay lines: DLY_ACT %u us (dropped %u, overflow %u), DLY_IMU %u us (overflow %u/%u/%u), GPS_DLY %u us (overflow %u/%u, age0 %u-%u us)\n",
+		     (unsigned)_mixing_interface_esc._act_delay_us, (unsigned)_mixing_interface_esc._act_dropped,
+		     (unsigned)_mixing_interface_esc._act_overflow, (unsigned)_imu_delay_us,
+		     (unsigned)_imu_delay_ring[0].overflow, (unsigned)_imu_delay_ring[1].overflow, (unsigned)_imu_delay_ring[2].overflow,
+		     (unsigned)_gnss_delay_us, (unsigned)_gnss_delay_ring[0].overflow, (unsigned)_gnss_delay_ring[1].overflow,
+		     (unsigned)(_gnss_delay_ring[0].age_max_us ? _gnss_delay_ring[0].age_min_us : 0), (unsigned)_gnss_delay_ring[0].age_max_us);
 
 	PX4_INFO_RAW("Servo outputs:\n");
 	_mixing_interface_servo.mixingOutput().printStatus();
