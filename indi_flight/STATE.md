@@ -22,6 +22,8 @@ the file cannot change under a presentation-only directive (verdicts frozen); no
 next step (v1 PDF complete) = 7a/7b reviews of ch06-09/A/B, fixes, 7c reviews, page check. Cut in force: merged
 7a+7b review agent per chapter batch; one build/render per batch; writers batched (08+09+A+B together).
 Supervisor "g3_campaign_f10 chain finished" line is hardcoded and stale (chain stopped, Q35 A): ignore it.
+S269 (GATE_STATUS unchanged 9): same answer, nothing blocks a gate verdict; cut: no new route-check agent, the MAJOR
+check and page check run in parallel this session, no further v1 review rounds (owner addendum 8).
 
 ## Next actions (G8 PDF directive)
 1. Fix agent for reviews/ch01_02_05_rereview_ch_review.md open items: 3 MAJOR (M1 ch03 "no integrator" vs blend
@@ -38,6 +40,9 @@ harness extraction, MC_INDI_ID_OK call site, D-JFF-SOURCE, D-OFFB-POSVEL test, o
 g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status instance 0, G6 item 2 rescore.
 
 ## Tasks in flight
+S269 launched in parallel: (1) MAJOR check (sonnet-medium, read-only) -> reviews/final_major_check.md; (2) page
+check + B.1/B.4 layout fix (sonnet-medium, builds in /tmp/indi_pdf_page, may overwrite indi_report.pdf) ->
+reviews/page_check.md. If either file is missing at next launch, re-launch that agent with the same brief.
 S268: supervisor route-check request (GATE_STATUS unchanged 8) answered by RC262/RC267: verdicts frozen under a
 presentation-only directive, nothing blocks a gate verdict; cut kept (layout half of 7c folded into action 5).
 Done: 7c technical review (reviews/final_technical.md, 479b180296: 0 BLOCKER/6 MAJOR/10 MINOR; figures and page
