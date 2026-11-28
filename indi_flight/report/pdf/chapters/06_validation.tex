@@ -22,9 +22,10 @@ A gate passes only when its own thresholds are met.
 
 A verdict holds for one firmware.
 The gates G2, G4 and G5 were flown on the final configuration.
+The full robustness campaign was flown on the same firmware, but on an earlier simulator build.
 If the firmware changes later, the rows that the change affects must be flown again.
-The robustness re-flights used a simulator build in which the motor-fault injector was repaired.
-Earlier robustness runs with several simultaneous motor limits were declared invalid, because the injector had applied the limits about one second apart.
+In that earlier simulator build, the motor-fault injector applied several simultaneous motor limits about one second apart.
+Flights with such limits are not valid evidence, and the later robustness re-flights used a repaired build.
 
 \subsection{Two scoring scripts per metric}\label{sec:val_keys}
 
@@ -119,6 +120,8 @@ They were derived from a PID reference flown beforehand on three seeds: roll and
 
 \paragraph{Flights.}
 The outer loops were flown in 24 cells: three axes, two break points, two controller rates (400 and 800~Hz) and two seeds.
+One break point is at the input of the velocity or position loop.
+The other is at the output of the acceleration loop.
 Two spot cells cover the inner loops: the roll rate loop at 800~Hz and the pitch attitude loop at 400~Hz.
 The step test used three seeds on roll, pitch and yaw.
 The 250~Hz controller rate was not measured.
@@ -137,8 +140,8 @@ Plateau gain margin (second key) & 12.88~dB & 6~dB & Met \\
 Outer-loop delay margin & 229~ms & not binding & Met \\
 Hole check & 24 of 24 & pass & One cell failed and was flown again \\
 Agreement of the two keys & 21 of 24 cells & agree & Three cells blocked (see text) \\
-Rate loop, roll spot & PM 46.9~deg, GM 15.7~dB, DM 75.5~ms & PM 45~deg & Met, thin \\
-Attitude loop, pitch spot & PM 48.0~deg, GM 13.7~dB at 4.29~Hz, DM 93.5~ms & PM 45~deg & Met, thin \\
+Rate loop, roll spot & PM 46.9~deg, GM 15.7~dB, DM 75.5~ms & PM 45~deg & Met, 1.9~deg over the limit; one key only \\
+Attitude loop, pitch spot & PM 48.0~deg, GM 13.7~dB at 4.29~Hz, DM 93.5~ms & PM 45~deg & Met, 3.0~deg over the limit; one key only \\
 Steps, roll and pitch & overshoot 0.65~\%, settling 347.5~ms & 5~\%, 450~ms & 9 of 9 pass, both keys \\
 Steps, yaw & overshoot at most 0.17~\%, settling 1196.25~ms & 5~\%, 1350~ms & 89~\% of the limit \\
 \bottomrule
@@ -146,12 +149,13 @@ Steps, yaw & overshoot at most 0.17~\%, settling 1196.25~ms & 5~\%, 1350~ms & 89
 \end{table}
 
 \paragraph{Reading the result.}
-The worst hole-check cell had one setpoint gap of 22.5~ms against a 10~ms limit.
+The worst hole-check cell had a setpoint gap of 22.5~ms.
+That is 11.25~ms longer than the nominal period, against a limit of 10~ms.
 It was flown again and passed with a phase margin of 56.9~deg, a gain margin of 13.9~dB and a delay margin of 0.485~s.
 The earlier run of this cell had a phase margin of 59.59~deg and a gain margin of 13.83~dB.
 Three outer cells are blocked on key agreement only; both keys are above the limits in each of them:
 \begin{itemize}
-  \item one velocity cell: phase margin 71.3~deg on key~1 and 67.8~deg on key~2 (difference $-3.48$~deg, limit 3~deg);
+  \item one acceleration cell on the horizontal x axis: phase margin 71.3~deg on key~1 and 67.8~deg on key~2 (difference $-3.48$~deg, limit 3~deg);
   \item one acceleration cell on the vertical axis: key~2 finds a gain margin of 16.3~dB, key~1 finds none;
   \item one acceleration cell on the vertical axis: gain margin 22.4~dB on key~1 and 17.8~dB on key~2 (difference $-4.6$~dB).
 \end{itemize}
@@ -190,13 +194,13 @@ The noise of G4 (typical profile) is always on.
 \toprule
 Factor & Range \\
 \midrule
-Controller gain versus plant gain, per axis & Owner box 0.8 to 1.2 times (see text) \\
+Ratio of controller gain to plant gain, per axis & Owner box 0.8 to 1.2 times \\
 Motor time constant & 0.5 to 3 times nominal, with different rise and fall values \\
 Added loop delay & 0 to 10~ms \\
 Mass; inertia & $\pm 30$~\%; $\pm 30$~\% per axis \\
 Available thrust (battery sag) & 1.0 down to 0.7, in 40~\% of flights \\
 Weak motor & one motor at 1.0 to 0.7, in 30~\% of flights \\
-Saturation corner & thrust down to twice the hover thrust, 10~\% of flights \\
+Saturation corner C3 & thrust down to twice the hover thrust, ten flights \\
 Telemetry & 0 to 3 frames latency; dropouts, loss and frozen values \\
 Vibration & 1 to 5 times a base level \\
 GNSS latency & 80 to 250~ms, with a mismatch of up to $\pm 50$~ms in the estimator setting \\
@@ -205,13 +209,17 @@ Wind & steady 0 to 5~m/s plus a gust with peak 3 to 9~m/s \\
 \end{tabularx}
 \end{table}
 
+The saturation corner (available thrust down to twice the hover thrust, with a weak motor) is outside the ranges the owner set for the test.
+Its flights counted in the full campaign, and they were left out of the last route.
+G3 does not pass whether they count or not.
+
 Six items are checked on every flight, on the true state:
 \begin{enumerate}
-  \item no loss of control;
+  \item no loss of control (a flight watchdog stops the flight if the height falls below 0.3~m or the tilt stays above 60~deg for 0.5~s);
   \item no sustained oscillation of the rates or the position;
-  \item steady state in the last 10~s of a hold of at least 20~s: horizontal RMS error at most 0.15~m in calm air and 0.30~m with wind or gust, height offset at most 0.10~m (0.20~m with sag or a weak motor);
+  \item steady state in the last 10~s of a hold of at least 20~s: horizontal RMS error at most 0.15~m in calm air and 0.30~m with wind or gust, height offset at most 0.10~m (0.20~m with sag or a weak motor), and, in attitude mode, mean roll and pitch at most 1.0~deg;
   \item tracking: lemniscate horizontal RMS at most 0.5~m, vertical RMS at most 0.3~m;
-  \item recovery: after each event the vehicle is back within 0.3~m and 3~deg in at most 5~s and does not leave the 0.3~m band for the next 5~s;
+  \item recovery: after each event the vehicle is back within 0.3~m and 3~deg in at most 5~s without a new excursion larger than 0.3~m, and from 5 to 10~s after the event the position error stays at most 0.3~m and the tilt error at most 3~deg;
   \item rate mode: body-rate RMS at most 5~deg/s over the last 20~s with zero sticks.
 \end{enumerate}
 The campaign passes only if there is no loss of control, no sustained oscillation, and items 3 to 6 are met in every valid run.
@@ -234,13 +242,13 @@ The others tried to repair the failures and stopped at the first confirmed failu
 Attempt & Result \\
 \midrule
 Full campaign, 300 of 300 flown, final firmware &
-  Item 1 fails: one 2~Hz growing pitch oscillation ends in a fall (corner C1), and one flight tilts past 60~deg at the fault (corner C3, saturation plus a weak motor). Item 2 fails on 79 of 297 scored runs. Item 3 passes in 94.95~\% (15 misses). \\
+  Item 1 fails: one 2~Hz growing pitch oscillation ends in a fall (corner C1), and one flight tilts past 60~deg at the fault (corner C3, saturation plus a weak motor; flown before the injector repair, see text). Item 2 fails on 79 of 297 scored runs. Item 3 passes in 94.95~\% (15 misses). \\
 Re-fly with the controller time constant drawn like an identification error, halted after 25 runs &
-  One oscillation failure was not reproduced at real time and was not counted. The saturation draw lost control again, at 60.78~s at four times real time and 61.03~s at real time. \\
+  One oscillation failure was not reproduced at real time and was not counted. The saturation draw lost control again. These flights were made before the injector repair; the repaired simulator gives the same result (see text). \\
 Three repair candidates in the rate loop, each on its own build &
   All missed the pass line on both keys (details below). \\
-Last route, 300 flights planned, halted at the third &
-  Slow-motor draw: item 2 fails on both keys, and tracking (item 4) fails on draws 2 and 3. \\
+Last route, 300 flights planned, halted after four flights (draws 0 to 3) &
+  Flown at real time, with the saturation-with-weak-motor draws left out. Slow-motor draw: item 2 fails on both keys, and tracking (item 4) fails on draws 2 and 3. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -259,7 +267,7 @@ The other 77 flagged runs were not repeated at real time; the verdict does not d
 \paragraph{Two failures that are specific to INDI.}
 \begin{itemize}
   \item \emph{Slow motors.} On one draw the motors are 2.4 to 2.8 times slower than nominal. The INDI pitch rate oscillates at 2.00~Hz, sustained, on both keys, and again at real time. The local power peak (2.0 to 2.25~Hz) is about 30~dB above PID. PID on the same draw and seed passes.
-  \item \emph{Saturation with a weak motor.} In corner C3 the thrust scale is 0.351, motor 3 is at 0.709 and the mass is 30~\% above nominal. INDI tilts past 60~deg at the fault: at 60.67~s (four times real time) and 60.91~s (real time) with the actuator time constant at 0.033~s, and again at 61.03~s with a drawn value of 0.0177~s. PID flies the same draw without loss of control; its tilt stays below 40~deg. A different time constant does not change the outcome.
+  \item \emph{Saturation with a weak motor.} In corner C3 the available thrust is 35.1~\% of nominal, motor 3 is limited to 70.9~\% of its nominal output and the mass is 30~\% above nominal. The first flights of this draw were made before the injector repair, which applied the motor limits about 1~s apart, and they are not used as evidence. On the repaired simulator, flown at real time, INDI still tilts past 60~deg, at 60.59~s, with a peak tilt of 75~deg. PID, flown on the same draw, peaks at 37~deg and does not lose control.
 \end{itemize}
 
 \paragraph{Tracking, item 4.}
@@ -270,25 +278,25 @@ Each has one flight per stack, so there is no spread estimate.
 
 \paragraph{Repair candidates.}
 All were rate-loop changes that were not adopted.
-The first lowered the blend time constant between measured and modelled torque to 0.10~s: it fails items 1 and 2 on the saturation draw and item 2 on a second draw.
+The first lowered the blend time constant of measured and modelled torque (\param{MC_INDI_ACT_BLD}, \cref{ch:inner_loop}) from 1.0~s to 0.10~s: it fails items 1 and 2 on the saturation draw and item 2 on a second draw.
 The second added a per-motor correction with a time constant of 0.2~s: it loses control on a joint draw and on the saturation draw.
 The third added a bounded rate integrator: it loses control on the saturation draw and fails item 2 on the second draw.
-Only 25 flights of the second attempt and 3 of the last were flown, so no firmware after the final configuration has a 300-flight result.
+Only 25 flights of the second attempt and 4 of the last were flown, so no firmware after the final configuration has a 300-flight result.
 
 \paragraph{Recovery after events (item 5).}
-The owner fixed item 5 to require two conditions: recovery within 5~s without a new excursion larger than 0.3~m, and, from 5 to 10~s after the event, position error at most 0.3~m and tilt error at most 3~deg.
+The owner fixed the two conditions of item 5 before the campaign was scored.
 A re-score of four pre-test runs reproduced the owner's expected outcome in all cases (six of six events).
 
 \paragraph{Gain range as drawn.}
-The recorded draws of the first campaign show controller gain factors between 0.62 and 1.69 times, wider than the amended box of \cref{tab:val_g3_factors}.
-This was not resolved.
-A narrower box would not change a verdict that rests on item 1 and item 2.
+The ratio of controller gain to plant gain of every drawn flight lies inside the 0.8 to 1.2 box of \cref{tab:val_g3_factors}.
+The gain parameter that the controller is given is that ratio divided by the drawn inertia scale.
+The parameter itself therefore varies between 0.62 and 1.69 times nominal.
 
-\indifigure{g3_campaign}{Robustness campaign: 300 simulated flights with randomly drawn plant and disturbance factors. 218 runs pass, 79 fail at least one item and 2 end in loss of control (one further run was not scored). Failures are more frequent with slow motors and large added delay. The campaign is not passed.}{fig:val_g3}
+\indifigure{g3_campaign}{Robustness campaign: 300 simulated flights with randomly drawn plant and disturbance factors. On key~1, 218 of 297 scored runs pass and 79 fail at least one item; counting a run as failed when either key fails it, 213 pass and 84 fail. 2 end in loss of control (one further run was not scored). Failures are more frequent with slow motors and large added delay. The campaign is not passed.}{fig:val_g3}
 
 \begin{keyresult}[G3 verdict: \notpassed, final]
 The owner closed the gate as not passed and stopped further attempts.
-Two failures are INDI-specific: a 2~Hz pitch oscillation on slow motors, and loss of control with saturation plus a weak motor.
+Two failures are INDI-specific: a 2~Hz pitch oscillation on slow motors, and loss of control with saturation plus a weak motor (also on the repaired simulator).
 A cause was not found; \cref{sec:lim_g3} gives the one hypothesis and its status.
 \end{keyresult}
 
@@ -321,7 +329,7 @@ Clip fraction & 0 & 0 & 0.1~\% \\
 \Cref{tab:val_g4} gives the harsh-profile results, which are the worst case.
 
 \begin{table}[tbp]
-\caption{G4 results on the harsh profile.}\label{tab:val_g4}
+\caption{G4 results on the harsh profile (key~1).}\label{tab:val_g4}
 \centering
 \small
 \begin{tabularx}{\textwidth}{@{}L{4.6cm} L{3.6cm} Y@{}}
@@ -428,7 +436,7 @@ Requires G3 & G3 is final NOT PASSED, so G6 cannot pass \\
 Item 7, no loss of control & Fails: 6 losses of control in 58 runs. Two runs lost control; four more were stopped by the flight watchdog (height loss, or tilt above 60~deg) and count as losses \\
 Invalid runs (harness) & 2, not flown again because they cannot change the verdict \\
 Reported only (key 1 / key 2 fail counts, 54 scored runs) & Oscillation over the whole run: 21 / 22. Steady state: 2 / 2. Tracking: 18 / 18. Recovery: 30 / 30. Rate mode: 0 / 0. Overall pass: 12 of 54 on both keys \\
-Time-constant identification & 0 of 30 cells failed in a simulation grid; time constants within 3.7~\%, delay offset about $+1.75$~ms. One airframe, mostly one seed \\
+Time-constant identification & 0 of 30 cells failed in a simulation grid; time constants within 3.9~\%; the delay estimate is 2.9 ms (no telemetry frames) to 6.7 ms (3 frames) above the actuator delay, because it includes the telemetry delay. One airframe, mostly one seed \\
 Wrong-start identification (10 starts) & Not flown \\
 Other airframes (about 1~kg, above 5~kg) & Not flown \\
 \bottomrule
@@ -448,7 +456,7 @@ The identification procedure and its defaults stay in the report as the method; 
 \section{G7: code}\label{sec:val_g7}
 
 G7 tests the firmware as code.
-\Cref{tab:val_g7} gives each check and its result at the final head of the firmware-only branch.
+\Cref{tab:val_g7} gives each check and its result at the final head of the firmware-only branch, a branch with only the firmware changes, started from the upstream main branch.
 
 \begin{table}[tbp]
 \caption{G7 checks.}\label{tab:val_g7}
@@ -458,16 +466,22 @@ G7 tests the firmware as code.
 \toprule
 Check & Test & Result \\
 \midrule
-(a) & Stock flight-control modules are unchanged (zero diff against the main line) & Pass: 0 lines over the six stock paths, over 75 files \\
-(b) & Unit tests pass, and each behaviour test fails when the behaviour is broken & Pass: 12 of 12 test programs, 239 tests (244 after the arming check was added). A mutation audit of 66 deliberate code breaks killed all 9 survivors. Seven weak or missing test rows were closed by new tests \\
+(a) & Stock flight-control modules are unchanged (zero diff against the upstream main branch) & Pass: 0 lines over the six stock paths \\
+(b) & Unit tests pass, and each behaviour test fails when the behaviour is broken & Pass: 12 of 12 test programs, 244 tests (239 before the arming check was added). In an audit, 57 of 66 deliberate code breaks were caught; new tests catch the other 9. Seven weak or missing test rows were closed by new tests \\
 (c) & Firmware default parameters equal the validated parameter files & Met: 0 mismatches in gains. Physical values (maximum rotor speed, actuator time constant) are per airframe \\
 (d) & Code format check is clean & Pass: 53 files clean \\
 (e) & Flash and RAM measured on one NuttX board from the build & Pass on the v5x board with both modules: $+64\,792$~B flash at first (8\,964~B left), $+66.1$~kB after the arming check (7.7~kB left). The v6x board overflows by 23.5~kB \\
 (f) & Instruction files and naming rules followed; whole-branch review & Pass: delta review with 0 blockers and 0 major findings; 92 review items closed, justified or superseded \\
-(g) & Firmware-only branch from the main line builds and has no project-only path & Pass: simulation target builds, zero project identifiers \\
+(g) & Firmware-only branch from the upstream main branch builds and has no project-only path & Pass: simulation target builds, zero project identifiers \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+After the gate flights, the firmware gained an arming check.
+It refuses arming without fresh rotor-speed telemetry and without the configured rotor geometry.
+It was tested with five unit tests and two simulation flights, one that arms and one that is refused.
+No gate flight was repeated, because the check has no effect once the vehicle is armed.
+G7 was checked again on the final head, and the table gives the final-head values.
 
 Some code is justified rather than unit-tested.
 The wiring of some parameters into the library is covered by the simulation rows of G2 and G5.
@@ -483,7 +497,14 @@ Production boards do not build the modules; only the simulation target does.
 
 \section{G8: report}\label{sec:val_g8}
 
-G8 is this report: seven mechanical checks of its content pass, and the unverified claims it carries are marked in the text and counted.
+G8 tests the report that documents these controllers.
+Its checks cover the content of the report and the documentation of the project.
+
+\begin{keyresult}[G8 verdict: \passed, with limits]
+Six of the seven mechanical checks pass, and the seventh (markdown lint) does not apply.
+47 claims are marked as unverified, and 20 of them were checked one by one.
+The limits are in \cref{ch:limits}: the arming refusal and its limits, G3 and G6 not passed, and simulation only.
+\end{keyresult}
 
 \section{Amendments to the tests after the first run}\label{sec:val_amendments}
 
@@ -500,12 +521,13 @@ Each amendment fixes a defect of the test.
   \item[G5.10] The full-scale test is flown in stabilised mode with the tilt limit of that mode plus 5~deg, and the saturation part is dropped unless four motors exceed 0.99 for one second in both stacks (they do not).
   \item[G5.11] The horizontal reset is judged on the true excursion of at most 0.5~m and the tilt jump is only reported.
   \item[G5.5] The horizontal limit for moving trajectories is $\max(0.5\,\mathrm{m},\ \tau_\mathrm{att}v_\mathrm{rms})$, because the flat 0.5~m limit is a steady hover limit and does not fit a moving trajectory.
+  \item[G2 inner-loop cells] The rate and attitude loops are judged on two spot cells (roll rate at 800~Hz, pitch attitude at 400~Hz), together with the 24 outer cells, instead of every inner-loop cell.
   \item[G2] Where $|L|>1$ within 10~deg of $-180^\circ$, the gain margin is the gain reduction $20\log_{10}|L|$, which must be at least 6~dB, because the plateau reading misses such crossings.
   \item[G4 chatter] A 20 to 100~Hz line counts as chatter only when it is 20 times above the median and as large as one command step ($5\times 10^{-4}$).
   \item[G4 and G3 windows] Detector windows that overlap the 3~s after a mode change, or the landing, are skipped, because mode transitions are judged by G5.
   \item[G4 guard] Skipped windows are checked against PID: the row fails if INDI shows a line that PID does not, or an INDI line above $10^{-3}$.
-  \item[G3 factors] The controller-versus-plant gain error was narrowed from 0.5 to 2 times to 0.8 to 1.2 times, because the identification step is expected to be within 10~\%; the motor up and down time constants both lie in 0.5 to 3 times nominal; the estimator GNSS delay mismatch was reduced from $\pm 100$~ms to $\pm 50$~ms, because a correct bring-up leaves less.
-  \item[G3 controller time constant] The controller's actuator time constant is drawn like an identification error around the plant value, instead of being fixed.
+  \item[G3 factors] The controller-versus-plant gain error was narrowed from 0.5 to 2 times to 0.8 to 1.2 times, because the identification step is expected to be within 10~\%, and the 20~\% box leaves margin over that; the motor up and down time constants both lie in 0.5 to 3 times nominal; the estimator GNSS delay mismatch was reduced from $\pm 100$~ms to $\pm 50$~ms, because a correct bring-up leaves less.
+  \item[G3 controller time constant] The controller's actuator time constant is drawn like an identification error around the plant value, instead of being fixed: 0.88 to 1.02 times the mean plant time constant.
   \item[G3 items 3 to 6] There is no pass quota for them: every miss in a valid run is a failure.
   \item[G3 harness aborts] A harness abort is an invalid run, flown again, and never a pass.
   \item[G3 steady state, events] The steady-state window is the last 10~s of a hold of at least 20~s, and faults and gusts happen in a separate event hover before the main segment, so that the recovery and steady-state windows do not overlap.

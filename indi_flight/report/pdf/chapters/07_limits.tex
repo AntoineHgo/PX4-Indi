@@ -17,6 +17,7 @@ On one draw the motors are 2.4 to 2.8 times slower than nominal.
 The INDI pitch rate then oscillates at 2.00~Hz, sustained, on both scoring keys, also at real time.
 Its power peak is about 30~dB above PID.
 The campaign shows the same family of failures more widely: the 2.0 to 2.5~Hz line appears in 37 runs with high added delay and slow motors.
+Two corners fail in every scored run (19 of 19), so this mode is not a single bad draw.
 The statement that this mode is INDI-specific rests on one PID flight per draw and seed, so it has no spread estimate.
 
 One hypothesis exists: the actuator model of the controller (time constant 0.033~s) no longer matches motors that slow.
@@ -25,13 +26,13 @@ No evidence file shows it, and it does not explain the saturation failure below.
 
 \subsection{Saturation with a weak motor: loss of control}
 
-In corner C3 the available thrust is 0.351 of nominal, one motor is at 0.709, and the mass is 30~\% above nominal.
-INDI tilts past 60~deg at the fault.
-PID flies the same draw with a tilt below 40~deg.
-The outcome does not depend on the actuator time constant in the range that was tried.
-Two measurements are available.
-In this event a rotor speed collapse hits both stacks; INDI applies 55 to 80~\% of the counter-torque that PID applies for 0.2~s, and tilts over.
-Why the rotor speed collapses was not traced.
+In corner C3 the available thrust is 35.1~\% of nominal, one motor is limited to 70.9~\% of its nominal output, and the mass is 30~\% above nominal.
+The first flights of this draw had a simulator defect: the motor limits were applied about 1~s apart.
+They are not used as evidence.
+On the repaired simulator, INDI still tilts past 60~deg at the fault, with a peak tilt of 75~deg.
+PID, flown on the same draw, peaks at 37~deg.
+After the fault, the INDI pitch rate peaks at 194~deg/s, against 102~deg/s for PID.
+Why this happens was not traced.
 Three repairs in the rate loop were tried on their own builds, and none removed the failure (\cref{sec:val_g3}).
 The cause is not established.
 
@@ -40,6 +41,7 @@ The cause is not established.
 \subsection{The excluded corner}
 
 The saturation corner (thrust of twice the hover thrust, with a weak motor on) lies outside the ranges the owner set for the robustness test.
+In the full campaign these flights counted; the gate verdict does not depend on them.
 It is reported here as a measured INDI limit.
 It is not a promise that a PID fallback exists: the controller has none.
 Inside the owner ranges, a failure counts.
@@ -50,7 +52,7 @@ No claim is made for the controllers beyond this corner.
 
 The operating envelope of the INDI controllers is not demonstrated for plants whose motors are much slower than the actuator time constant parameter, nor for deep thrust saturation with one weak motor.
 On such plants INDI can fail where PID does not.
-No firmware after the final configuration has a 300-flight result: the second attempt stopped after 25 flights and the last after three.
+No firmware after the final configuration has a 300-flight result: the second attempt stopped after 25 flights and the last after four.
 Tracking above 0.5~m on three draws appears in both stacks and is not counted against INDI, but it is a fact for a user: the lemniscate was not tracked within 0.5~m on those plants.
 
 \section{Un-identified start and identification (G6)}\label{sec:lim_g6}
@@ -64,7 +66,7 @@ Arming in this state is allowed, because the controller flies its own identifica
 The un-identified state is therefore meant for the identification flight on a healthy vehicle: full battery, no weak motor, calm air.
 It is not a flight configuration over the whole plant range.
 
-Where identification was measured, it was accurate in simulation: the time constant was found within 3.7~\%, and no cell of a 30-cell grid failed.
+Where identification was measured, it was accurate in simulation: the time constants were found within 3.9~\%, the delay estimate was 2.9 to 6.7~ms above the actuator delay (it includes the telemetry delay), and no cell of a 30-cell grid failed.
 This is on one airframe and mostly one seed.
 
 Not covered:
@@ -80,15 +82,19 @@ Not covered:
 The default yaw control effectiveness (\param{MC_INDI_G1_Y}, 205~rad/s$^2$) is derived from the airframe.
 An instrumental-variable fit on flight data gave 163 to 166~rad/s$^2$.
 The two disagree, and the difference is not resolved.
+The default is about 25~\% above the fitted value.
+If the fit is right, the ratio of controller gain to plant gain on yaw is about 0.8, the lower edge of the box of the robustness test.
+Yaw rate margins were not flown at the final configuration, so the effect on them is not measured.
 The reason is not known: it may lie in the derivation or in the fit.
 Only a new identification on flight data can settle it.
 
 \subsection{Assumed rotor inertia in the yaw spin-up term}
 
 Yaw torque comes from a change of rotor speed, and the rotor inertia reacts on the body.
-The yaw spin-up term (\param{MC_INDI_G2_Y}, 27~rad/s) is derived from a rotor inertia of $5\times 10^{-6}$ (SI units).
+The yaw spin-up term (\param{MC_INDI_G2_Y}, 27~rad/s) is derived from a rotor inertia of $5\times 10^{-6}$~kg\,m$^2$.
 That inertia is an assumption, not a measurement.
 Its correctness for another rotor is not shown.
+The spin-up term matters only when the rotor speeds change quickly, as in a fast yaw command.
 
 \section{Untested modes and rows (G2, G5)}\label{sec:lim_untested}
 
@@ -98,7 +104,7 @@ G2 and G5 are PASSED, with these rows not tested or only partly evidenced:
   \item acceleration-only offboard setpoints, and take-off on an offboard setpoint alone: not tested (owner decision);
   \item the saturation part of the stabilised full-scale test: dropped, because no stack reaches four motors above 0.99 for 1~s. Saturated behaviour is therefore not covered by G5;
   \item mission and return to launch have one scoring script only, and the mission waypoint margin is 0.03~m (worst 0.970~m against 1.0~m);
-  \item G2: three outer cells are blocked on key agreement only; the rate and attitude spot margins exceed the limit by 1.9 and 3.0~deg; the model cross-check disagrees with the measurement in three rate groups, bounded and with all measured cells passing; the 250~Hz controller rate was not measured;
+  \item G2: three outer cells are blocked on key agreement only; the rate and attitude spot margins exceed the limit by 1.9 and 3.0~deg; the model cross-check disagrees with the measurement in three rate groups (\cref{sec:an_models}), bounded and with all measured cells passing; the 250~Hz controller rate was not measured;
   \item pitch and yaw rate margins were not flown at the final configuration (only the roll rate loop).
 \end{itemize}
 
@@ -114,11 +120,12 @@ Open observations that touch flight behaviour:
 The controller measures the actuator state from rotor-speed telemetry.
 When telemetry is lost, missing or frozen, it falls back to a modelled actuator state, with no blend.
 Arming is refused without fresh telemetry on every motor, but the check always allows once the vehicle is armed.
-A loss in flight is handled only by the fallback.
+A loss in flight is therefore not refused or flagged by the check.
+It is handled only by the fallback, which runs on the model of the actuator with no blend.
 
 The fallback is not validated for the whole envelope:
 \begin{itemize}
-  \item no stability margin was flown for the model-only path;
+  \item no stability margin was flown for the model-only path at the final configuration, so the effect on the margins is not measured;
   \item a permanently saturated motor with frozen telemetry is not detected, by design;
   \item the simulator hook that cuts telemetry acts 36 to 122~ms late, so timings of loss and frozen detection were not measured exactly.
 \end{itemize}
@@ -172,7 +179,7 @@ The identification must complete before the identification flag is set.
 
 \section{Unverified claims in the report}\label{sec:lim_unverified}
 
-The report marks 47 claims as unverified in its source chapters; 20 of them were checked one by one and the others were marked without a check.
+The report marks 47 claims as unverified; 20 of them were checked one by one and the others were marked without a check.
 The main ones are repeated here.
 \begin{itemize}
   \item The actuator-model mismatch as the cause of the slow-motor oscillation.
