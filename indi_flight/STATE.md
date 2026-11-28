@@ -25,7 +25,12 @@ Supervisor "g3_campaign_f10 chain finished" line is hardcoded and stale (chain s
 S269 (GATE_STATUS unchanged 9): same answer, nothing blocks a gate verdict; cut: no new route-check agent, the MAJOR
 check and page check run in parallel this session, no further v1 review rounds (owner addendum 8).
 
-## Next actions (G8 PDF directive)
+S270 (GATE_STATUS/PHASES unchanged 10): verdicts frozen until P6; what blocks the next phase = P2 (indi-fw-pr is
+current at fcd212f228, based on main, not pushed, no PR). Cut: no route-check agent; v2 work stopped until P6;
+actions 1-5 below are v1 history (v1 DONE S269), ignore. P2 = PR body (one sonnet agent ->
+design/pr_review/PR_BODY.md), push indi-fw-pr, gh pr create, then Q38 + WAIT_OWNER (P3).
+
+## Next actions (G8 PDF directive, v1 FINISHED S269: superseded by PHASES.tsv P2-P7)
 1. Fix agent for reviews/ch01_02_05_rereview_ch_review.md open items: 3 MAJOR (M1 ch03 "no integrator" vs blend
    state; M2 "final configuration" undefined, ch01:105/108; M3 abstract "measured in flight"/all modes) + 13 MINOR,
    plus FIGURES.md g2_margins 250 -> 267 Hz. -> reviews/ch01_02_05_fixes2.md.
