@@ -38,8 +38,10 @@ harness extraction, MC_INDI_ID_OK call site, D-JFF-SOURCE, D-OFFB-POSVEL test, o
 g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status instance 0, G6 item 2 rescore.
 
 ## Tasks in flight
-S265 done: action 1 fixed (e7b879909a); action 2 review done (ch06_07_review.md: 0 BLOCKER, 9 MAJOR, 21 MINOR).
-Next: one fix agent for ch06_07_review.md (sonnet-medium), then action 3.
+S266 (route check: RC262 still holds, GATE_STATUS frozen by the presentation-only directive; blocker of the v1
+PDF = actions 2-5; cut: ch06/07 fixes and the 08/09/A/B writer run in parallel, one merged review for 08/09/A/B):
+- fix agent ch06/07 -> reviews/ch06_07_fixes.md (build /tmp/indi_pdf_fix67)
+- writer 08+09+A+B -> chapters/0[89]_*.tex, A_/B_*.tex, NOTES_H.md (build /tmp/indi_pdf_w89)
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD.
