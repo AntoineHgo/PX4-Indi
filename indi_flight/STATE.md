@@ -38,7 +38,8 @@ harness extraction, MC_INDI_ID_OK call site, D-JFF-SOURCE, D-OFFB-POSVEL test, o
 g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status instance 0, G6 item 2 rescore.
 
 ## Tasks in flight
-(none at session start S265)
+S265 done: action 1 fixed (e7b879909a); action 2 review done (ch06_07_review.md: 0 BLOCKER, 9 MAJOR, 21 MINOR).
+Next: one fix agent for ch06_07_review.md (sonnet-medium), then action 3.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD.
