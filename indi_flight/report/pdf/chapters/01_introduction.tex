@@ -54,7 +54,7 @@ The following rules shaped the design.
   \item[PID stays untouched and default.] The stock controllers are not modified.
     The INDI modules are selected by two parameters, \param{MC_INDI_EN} for the rate loop and \param{MC_INDI_POS_EN} for the acceleration loop.
     With both at zero the INDI modules are not started and the stock modules run unchanged (verified by comparison with the upstream code).
-  \item[Every flight mode.] By design, manual, assisted, automatic and offboard modes all go through the same two modules.
+  \item[Every flight mode.] By design, every mode goes through the rate module, and every mode that uses the position controller goes through the acceleration module.
     The modes that were flown in the tests are listed in \cref{ch:validation}.
     There is no fall-back to the PID controller inside them.
   \item[Generic design, one reference airframe.] The design is not tied to one vehicle, with one exception: the measured collective thrust assumes four rotors.
@@ -71,7 +71,7 @@ The following rules shaped the design.
 Eight acceptance criteria were fixed before the tests, with thresholds.
 Where a test turned out to be defective, its definition was amended afterwards and the change was logged; \cref{ch:validation} lists each such change next to the result it affects.
 \Cref{tab:criteria} lists them with their verdicts.
-Each criterion is a \emph{gate} and is named G1 to G8 throughout the report.
+Each criterion is a \emph{gate} and is named G1 to G8 throughout the report. Gates G1 to G8 are written in roman type; $G_1$ and $G_2$ in italic are the control-effectiveness and spin-up matrices, and K1 to K6 are the test corners.
 The \emph{final configuration} is the validated firmware: the last version of the control code.
 The stability margins and the robustness campaign were measured on this control code.
 Later changes touched arming checks, naming and comments only (\cref{ch:validation}).
@@ -89,7 +89,7 @@ G1 & Evidence integrity & The logs and scoring scripts can be trusted: complete 
 G2 & Stability margins & Phase margin of at least 45 deg and gain margin of at least 6 dB, measured in simulated flight by multisine injection, delay margin of at least two control periods plus telemetry latency (the latency was not measured, \cref{ch:analysis}), and clean attitude steps. & \passed \\
 G3 & Robustness & A campaign of 300 randomised simulated flights: no loss of control, no sustained oscillation, and steady-state accuracy, tracking, recovery and hold within limits in every run. & \notpassed \\
 G4 & Noise and effort & Under three noise profiles, motor effort and command chatter stay within limits. & \passed \\
-G5 & Modes and transitions & Position, altitude, stabilised, acro, hold, mission, take-off, land, return and offboard modes; mode switches; failsafes; kill and re-arm; estimator resets. Not tested: a false maybe-landed flag, a vertical estimator reset, sustained thrust saturation, and offboard acceleration-only setpoints. Mission and return are scored by one method only. & \passed \\
+G5 & Modes and transitions & Position, altitude, stabilised, acro, hold, mission, take-off, land, return and offboard modes; mode switches; failsafes; kill and re-arm; estimator resets. Not tested: a false maybe-landed flag, a vertical estimator reset, sustained thrust saturation, take-off on an offboard setpoint alone, and offboard acceleration-only setpoints. Mission and return are scored by one method only. & \passed \\
 G6 & Defaults and tuning method & Starting from wrong physical parameters, the identification chain must lead to a controller that passes G2, G3 and G5. It requires G3. & \notpassed \\
 G7 & Code and upstream readiness & Stock modules untouched, unit tests, code format, flash size and code review. The firmware fits a v5x flight controller; it does not fit a v6x with both modules. & \passed \\
 G8 & Report & Design, analysis, evidence, limits and bring-up are written down; some claims are marked unverified (\cref{ch:limits}). & \passed \\

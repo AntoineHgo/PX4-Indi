@@ -168,6 +168,7 @@ $\vect u$, $\vect u_c$ & normalised torque of the three axes and its command \\
 $\vect\nu$ & virtual control: desired angular acceleration ($\nu$ in the per-axis equations) \\
 $G_1$ & control-effectiveness matrix (diagonal; rad/s$^2$ per unit of normalised torque) \\
 $G_2$ & rotor spin-up matrix, yaw only (rad/s) \\
+$\tau_\mathrm{att}$ & attitude time constant, $1/\param{MC_ROLL_P}$ \\
 $\tau_a$ & time constant of the actuator (motor) lag; the plant value is in \cref{tab:airframe}, the controller setting is \param{MC_INDI_ACT_TC} \\
 $(\,\cdot\,)_f$ & filtered signal, for example $\dot{\vect\omega}_f$, $\vect u_f$ \\
 $H$ & filter chain applied identically to the angular acceleration and to the torque (second-order low pass, then the derivative filter) \\

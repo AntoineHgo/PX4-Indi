@@ -27,7 +27,7 @@ The INDI stack makes four demands on the vehicle.
     There is one controller from arming to disarming and no stock fallback.
   \item \textbf{A GNSS delay that matches the receiver.}
     \param{SENS_GNSS0_DELAY} must be within 50~ms of the measured latency of the receiver.
-    In the robustness campaign the outer loop was less tolerant of a stale position than PID beyond a mismatch of about +60~ms (a stale position; the sign convention was not checked for this report).
+    In an early robustness pre-test with a wider mismatch range than the final campaign, the outer loop was less tolerant of a wrongly set position delay than PID once the mismatch reached about 60~ms.
 \end{enumerate}
 
 \section{Parameters to set first}\label{sec:bu_params}
@@ -88,7 +88,7 @@ Log at full rate: \topic{esc_status}, \topic{actuator_motors}, \topic{actuator_t
 \midrule
 7 & Frozen values & Armed, command varying, stop the telemetry of one motor. Watch whether the driver repeats the last value, sends 0 or drops the motor, and watch the valid and stuck masks. & Within \param{MC_INDI_ERPM_FRZ} (0.5~s) plus the window of the first change, the motor leaves the valid mask and the measured path is dropped. If not, do not fly the measured path. \\
 8 & Dropped frames & Error counter of each motor over one minute at hover command. & Changes are isolated. Each change drops one sample; a run of drops longer than 20~ms invalidates the measured torque for that cycle. \\
-9 & Loop timing & CPU load, cycle time and gaps of the gyro timestamps. & The rate module runs once per gyro update at 400 or 800~Hz, the tested rates, with no missed cycle. Margins were measured at 800~Hz (roll rate loop) and 400~Hz (outer loops, pitch attitude). Open: a minimum rate and a load limit. Do not fly at a rate that was not margin-tested. \\
+9 & Loop timing & CPU load, cycle time and gaps of the gyro timestamps. & The rate module runs once per gyro update at 400 or 800~Hz, the tested rates, with no missed cycle. Margins were measured at 800~Hz (roll rate loop, outer loops) and 400~Hz (outer loops, pitch attitude). Open: a minimum rate and a load limit. Do not fly at a rate that was not margin-tested. \\
 10 & Setpoint timeout & Stop the rate setpoint in a mode other than acro, armed. & The stale flag is set at about \param{MC_INDI_SP_TO} (0.5~s) and the thrust is held. No flown test covers this guard. \\
 11 & GNSS latency & Latency of the receiver. & \param{SENS_GNSS0_DELAY} is set within 50~ms of it. \\
 12 & Props on, restrained & Repeat checks 7, 8 and 9 at hover command. & Open: no numeric criterion. Compare with the props-off run of checks 7 to 9. \\

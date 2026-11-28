@@ -24,7 +24,7 @@ The loop gain is the ratio of the signal that returns to the signal that was inj
 \begin{equation}\label{eq:an_L}
   L(f) = -\frac{Y(f)}{X(f)} ,
 \end{equation}
-estimated from the logged signals at each excitation frequency $f$.
+estimated from the logged signals at each excitation frequency $f$, where $X(f)$ is the injected signal and $Y(f)$ the signal that returns.
 Each loop has its own break point (\cref{tab:an_break}).
 
 \begin{table}[tbp]
@@ -306,7 +306,7 @@ This check was not scored by a second key and does not validate a model.
 
 \section{Verdict}\label{sec:an_verdict}
 
-The stability criterion (C2, gate G2, \cref{tab:criteria}) is \passed{} on the final configuration.
+The stability criterion (gate G2, \cref{tab:criteria}) is \passed{} on the final configuration.
 The recorded result is as follows.
 \begin{itemize}
   \item All 24 outer-loop cells meet the limits: PM at least 49.1~deg, horizontal GM at least 13.5~dB, plateau GM at least 12.9~dB, DM at least 229~ms. No log has holes beyond the limit after one re-flight.

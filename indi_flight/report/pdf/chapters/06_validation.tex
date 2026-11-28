@@ -3,7 +3,7 @@
 This chapter reports the tests that decide whether the INDI controllers are accepted.
 Each acceptance criterion of \cref{tab:criteria} is a \emph{gate}: a test with fixed thresholds, named G1 to G8.
 Six gates are \passed{}: G1, G2, G4, G5, G7 and G8.
-Two are \notpassed{}: G3 (robustness) and G6 (defaults and identification, which needs G3).
+Two are \notpassed{}: G3 (robustness) and G6 (defaults and tuning method, which needs G3).
 All evidence comes from simulation, on one reference airframe: a 5-inch quadcopter of about 600~g.
 No real flight was made.
 \Cref{ch:limits} states what this means.
@@ -24,7 +24,7 @@ The gates G2, G4 and G5 were flown on the final configuration.
 The full robustness campaign was flown on the same control firmware, but on an earlier simulator build (\cref{tab:val_builds}).
 If the firmware changes later, the rows that the change affects must be flown again.
 In that earlier simulator build, the motor-fault injector applied several simultaneous motor limits about one second apart.
-Flights with such limits are not valid evidence, and the later robustness re-flights used a repaired build.
+Flights with such limits are not valid evidence, and most later robustness re-flights used a repaired build.
 
 \begin{table}[tbp]
 \caption{Which firmware and simulator build support which verdict.}\label{tab:val_builds}
@@ -36,7 +36,9 @@ Gate & Basis \\
 \midrule
 G2, G4, G5 & Final configuration. \\
 G3, full campaign (300 flights) & Final control firmware, earlier simulator build (motor-fault injector defect, see text). \\
-G3, later re-flights and repair tests & Repaired simulator build; the firmware of each test is given in \cref{sec:val_g3}. \\
+G3, repeat halted after 25 flights & Earlier simulator build (before the repair). \\
+G3, repair candidates and last attempt & Repaired simulator build; each attempt is described in \cref{sec:val_g3}. \\
+G6 item 7, G7, G8 & Judged on the final configuration and on the head of the firmware-only branch (G7). \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -138,7 +140,7 @@ One break point is at the input of the velocity or position loop.
 The other is at the output of the acceleration loop.
 Two spot cells cover the inner loops: the roll rate loop at 800~Hz and the pitch attitude loop at 400~Hz.
 The step test used three seeds on roll, pitch and yaw.
-The 250~Hz controller rate was not measured.
+The 267~Hz controller rate was not measured.
 
 \begin{table}[tbp]
 \caption{G2 results at the final configuration. Worst case over all flown cells.}\label{tab:val_g2}
@@ -187,7 +189,7 @@ Pitch and yaw rate margins were not flown at the final configuration.
 
 \begin{keyresult}[G2 verdict: \passed]
 All 24 outer-loop cells and both spot cells meet the margins, and all 9 steps pass on both keys.
-Evidence limits: three cells are blocked on key agreement only; the spot margins are thin; there is no second key on the spot cells; 250~Hz was not measured.
+Evidence limits: three cells are blocked on key agreement only; the spot margins are thin; there is no second key on the spot cells; 267~Hz was not measured.
 \end{keyresult}
 
 \section{G3: robustness}\label{sec:val_g3}
@@ -422,12 +424,12 @@ Evidence limits:
 \begin{itemize}
   \item Mission and return have one scoring script only; the mission margin to its limit is 0.03~m.
   \item Not tested, by decision of the test definition: a false maybe-landed flag, a vertical estimator reset, acceleration-only offboard setpoints, and take-off on an offboard setpoint alone.
-  \item The saturation part of the stabilised full-scale test was dropped, because no stack drives four motors above 0.99 for 1~s in this test (INDI reaches 0.869). Saturation under the position loop is covered by G3 corner C3, which INDI fails.
+  \item The saturation part of the stabilised full-scale test was dropped, because no stack drives four motors above 0.99 for 1~s in this test (INDI reaches 0.869). Saturation under the position loop is covered by G3 corner K3, which INDI fails.
   \item Some second-key scripts print a different verdict on kill, re-arm and estimator-reset rows because they use older reference definitions. Read against the gate definitions, all values are within limits.
 \end{itemize}
 \end{keyresult}
 
-\section{G6: defaults and identification}\label{sec:val_g6}
+\section{G6: defaults and tuning method}\label{sec:val_g6}
 
 G6 asks whether the identification chain that ships with the controller can start from wrong physical parameters and still produce a controller that passes G2, G3 and G5.
 The wrong starts are twice and half the true mass, inertia, motor time constant and thrust constant, one at a time (8 starts) plus the all-high and all-low corners.
@@ -468,7 +470,7 @@ G3 is not passed, and the un-identified start loses control in 6 of 58 runs.
 The identification procedure and its defaults stay in the report as the method; \cref{sec:lim_g6} lists what was not covered.
 \end{keyresult}
 
-\section{G7: code}\label{sec:val_g7}
+\section{G7: code and upstream readiness}\label{sec:val_g7}
 
 G7 tests the firmware as code.
 \Cref{tab:val_g7} gives each check and its result at the final head of the firmware-only branch, a branch with only the firmware changes, started from the upstream main branch.
