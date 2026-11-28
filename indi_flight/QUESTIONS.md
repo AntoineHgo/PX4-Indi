@@ -121,3 +121,47 @@ G1-G8 verdicts stand; this is presentation work on G8 only. No new flights, no f
       every rendered page).
    Fix every finding, or record why it is rejected, then re-review the fixed parts. Commit the review reports under
    `report/pdf/reviews/`. `DONE` only once all three levels report no open finding.
+
+## Owner directive (2026-11-28, queued): results-first rewrite of the PDF report (act on it only after the directive above is met)
+Sequencing: when the professional-PDF directive above is met (all three review levels closed, every page checked),
+commit that PDF and its reviews, then do NOT create `DONE`: start this directive instead. This replaces step 6
+"Then recreate `DONE`" of the directive above. G1-G8 verdicts stand; no new flights, no firmware change, no new results.
+Deliverable: a second PDF, `indi_flight/report/pdf_v2/indi_report_v2.pdf`, built from sources committed next to it
+(one build command in its README; reuse the v1 preamble, diagrams and figure scripts). Do not modify the v1 PDF or
+its sources: v1 is the fact reference for v2. Done when v2 builds from a clean checkout, an agent that did not write
+it has checked every number, verdict and caveat in v2 against v1 and reports no inflation or drift, every page has
+been checked visually (rendered images), and the skeptical-expert reread below is done. Then recreate `DONE`.
+
+Owner prompt (verbatim):
+
+You previously wrote a report on indi_flight project. It is accurate and honest, but its emphasis does not fit its
+purpose: it gives most of its space to what did not work, and the real results of the project end up buried. Please
+write a new version of the report with a different and more positive emphasis. The facts stay the same.
+Audience and purpose: automatic and control engineer, px4 developer. They need to understand what the project
+delivered and what value it produced, then what is still open. Keep the structure you already have from previous
+report, it seems good (minor adjustment can be made).
+Content rules:
+- Failures, dead ends and unfinished work go in section "Limits" only, unless a brief mention is needed to understand
+  a success.
+- The executive summary must state the overall scope of success in one factual sentence (e.g. "X of Y objectives were
+  met; see section "Limits"").
+- Do not inflate. Keep every number and claim exactly as supported by the original report. If a caveat changes the
+  meaning of a success, put it next to that success.
+- Section "Limits" must be complete and concrete: each limitation, its likely cause and its impact, in a neutral,
+  forward-looking tone.
+- If the new emphasis would make any statement misleading, flag it instead of smoothing it over.
+Style:
+- Write like a senior engineer writing for colleagues: direct, specific, mostly prose. Use bullet lists only for
+  genuinely list-like content.
+- Be concrete. Back claims with numbers and units, test conditions and component names. Write in active voice (for instance "the
+  position controller now holds ±5 cm in 15 km/h wind", not "significant improvements were achieved in positioning").
+  Delete any sentence that would be true of any project.
+- Don't explain fundamentals; define project-specific terms on first use.
+- Sober formatting: no emojis, little bold, few em dashes. Avoid stock phrasing ("it is worth noting", "robust",
+  "seamless", "leverage", "delve", "not only X but also Y") and closing paragraphs that restate the section. Hedge
+  only where there is real uncertainty.
+- Maximum 100 pages excluding appendices and bibliography. This is a ceiling, not a target: shorter is better if
+  nothing of substance is lost.
+
+Before returning it, reread the report as a skeptical domain expert would: cut sentences that carry no information
+and replace vague claims with the specific fact behind them.
