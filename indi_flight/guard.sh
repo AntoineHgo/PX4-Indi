@@ -97,7 +97,23 @@ Bash | Monitor)
 	fi
 
 	has '(^|[^[:alnum:]_./-])make[[:space:]]+[^;|&]*distclean' && deny "distclean runs git clean and would delete untracked project files (remove build directories by path instead)"
-	has '(^|[^[:alnum:]_./-])gh[[:space:]]+(repo[[:space:]]+(delete|edit|rename|archive|create|fork)|pr[[:space:]]+(create|merge|close|edit|comment|review)|issue[[:space:]]+(create|close|edit|comment)|release|secret|variable|auth|ssh-key|gpg-key|workflow[[:space:]]+run|api[[:space:]][^;|&]*(-X|--method|-f|-F|--field|--input))' && deny "GitHub is read-only apart from git push"
+	# owner-review PR (owner, 2026-11-28): only on the owner's fork, only from indi-fw-pr into the fork's main.
+	# gh on a fork defaults to the upstream parent, so --repo AntoineHgo/PX4-Indi is mandatory on every write.
+	OWNER_REPO='AntoineHgo/PX4-Indi'
+	if has '(^|[^[:alnum:]_./-])gh[[:space:]]+(pr[[:space:]]+(create|comment)|api[[:space:]][^;|&]*(-X|--method|-f|-F|--field|--input))'; then
+		has '(-R|--repo)[= ]+'"$OWNER_REPO"'([[:space:]]|$)|repos/'"$OWNER_REPO"'/' || deny "GitHub writes need --repo $OWNER_REPO (never the PX4 repository)"
+		has '(PX4/|PX4-Autopilot|upstream)' && deny "GitHub writes go to $OWNER_REPO only"
+		if has 'gh[[:space:]]+pr[[:space:]]+create'; then
+			has '(-B|--base)[= ]+main([[:space:]]|$)' && has '(-H|--head)[= ]+indi-fw-pr([[:space:]]|$)' ||
+				deny "the review PR is gh pr create --repo $OWNER_REPO --base main --head indi-fw-pr"
+		fi
+		if has 'gh[[:space:]]+api[[:space:]]'; then
+			has 'repos/'"$OWNER_REPO"'/(pulls/[0-9]+/comments/[0-9]+/replies|issues/[0-9]+/comments)([[:space:]"'"'"']|$)' ||
+				deny "gh api writes are limited to replies on the review PR's comments"
+		fi
+		has '(-X|--method)[= ]+' && ! has '(-X|--method)[= ]+POST([[:space:]]|$)' && deny "gh api writes are POST replies only"
+	fi
+	has '(^|[^[:alnum:]_./-])gh[[:space:]]+(repo[[:space:]]+(delete|edit|rename|archive|create|fork)|pr[[:space:]]+(merge|close|edit|review|ready|reopen)|issue[[:space:]]+(create|close|edit|comment)|release|secret|variable|auth|ssh-key|gpg-key|workflow[[:space:]]+run)' && deny "GitHub is read-only apart from git push"
 
 	# recursive deletes: every target must be a literal path inside the repo or /tmp
 	while IFS= read -r seg; do

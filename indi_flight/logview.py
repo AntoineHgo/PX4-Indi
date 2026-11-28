@@ -372,8 +372,8 @@ SUP_RULES = [
     (r"^preflight ok: .*model (\S+), effort (\w+)", lambda m: (f"supervisor started ({m[1]}, effort {m[2]})", GREEN)),
     (r"^usage: 5-hour ([\d.]+), weekly ([\d.]+), headroom \$(-?[\d.]+)",
      lambda m: (f"usage check: 5 h {float(m[1]):.0%}, week {float(m[2]):.0%}, headroom ${float(m[3]):.1f}", DIM)),
-    (r"^run (\d+): launching orchestrator with a \$([\d.]+) cap",
-     lambda m: (f"launched session {m[1]} (cap ${float(m[2]):.0f})", "1;36")),
+    (r"^run (\d+): launching orchestrator (?:\(effort (\w+)\) )?with a \$([\d.]+) cap",
+     lambda m: (f"launched session {m[1]} (cap ${float(m[3]):.0f}" + (f", effort {m[2]})" if m[2] else ")"), "1;36")),
     (r"^run (\d+): exit (\d+) after (\d+)s, result (\S+), cost \$([\d.]+|\?)",
      lambda m: (f"session {m[1]} ended: {'ok' if m[4] == 'success' else m[4]}, {_min(m[3])}, "
                 f"${float(m[5]) if m[5] != '?' else 0:.2f}", GREEN if m[4] == "success" else RED)),
@@ -382,6 +382,7 @@ SUP_RULES = [
     (r"^run \d+: GATE_STATUS.tsv unchanged for (\d+)",
      lambda m: (f"told: route check (gates unchanged {m[1]} sessions)", YELLOW)),
     (r"^run \d+: GATE_STATUS.tsv changed: (G\d)\t([^\t]+)", lambda m: (f"GATE CHANGE: {m[1]} -> {m[2]}", "1;32")),
+    (r"^run \d+: PHASES.tsv changed: ([^\t]+)\t([^\t;]+)", lambda m: (f"PHASE: {m[1]} -> {m[2]}", "1;32")),
     (r"^run \d+: STATE.md is (\d+) bytes", lambda m: ("told: trim STATE.md", YELLOW)),
     (r"^run \d+: G3 chain", lambda m: (None, None)),
     (r"^calibration: a 5-hour window holds about \$([\d.]+)", lambda m: (f"calibrated: ${float(m[1]):.1f} per 5-hour window", DIM)),
@@ -593,6 +594,53 @@ def questions():
         answered = bool(re.search(rf"\*\*Owner answer {m[1]}\b", m[4]))
         out.append((m[1], m[3].strip(), answered))
     return out
+
+
+def phases():
+    """[(phase, status, note)] from PHASES.tsv (owner phases after the gates: PR review, retest, report v2)."""
+    rows = []
+    for line in read(os.path.join(HERE, "PHASES.tsv")).splitlines()[1:]:
+        f = line.split("\t") + ["", ""]
+        if f[0].strip():
+            rows.append((f[0].strip(), f[1].strip().upper(), f[2].strip()))
+    return rows
+
+
+PR_REPO = "AntoineHgo/PX4-Indi"
+_pr_cache = {"t": 0, "n": None, "ids": None}
+
+
+def pr_review():
+    """(PR number, ids of PR comments on GitHub or None, {decision/status: count} from TRIAGE.tsv).
+    The PR number comes from the P2 note ("#N"); GitHub is read with gh at most every 5 min."""
+    n = None
+    for ph, st, note in phases():
+        m = re.search(r"#(\d+)", note) if ph.startswith("P2") else None
+        if m:
+            n = int(m[1])
+    tri, seen = {}, set()
+    for line in read(os.path.join(HERE, "design", "pr_review", "TRIAGE.tsv")).splitlines()[1:]:
+        f = line.split("\t")
+        if len(f) >= 5 and f[0].strip():
+            seen.add(f[0].strip())
+            key = "OPEN" if f[4].strip().upper() == "OPEN" else f[3].strip().upper()
+            tri[key] = tri.get(key, 0) + 1
+    if n and (time.time() - _pr_cache["t"] > 300 or _pr_cache["n"] != n):
+        import subprocess
+        ids = set()
+        try:
+            for ep in (f"pulls/{n}/comments", f"issues/{n}/comments", f"pulls/{n}/reviews"):
+                out = subprocess.run(["gh", "api", "--paginate", f"repos/{PR_REPO}/{ep}", "--jq",
+                                      '.[] | select((.body // "") != "" and (.in_reply_to_id == null)) | .id'],
+                                     capture_output=True, text=True, timeout=15).stdout
+                ids |= set(out.split())
+            _pr_cache["ids"] = ids
+        except (OSError, subprocess.SubprocessError):
+            pass
+        _pr_cache["t"], _pr_cache["n"] = time.time(), n
+    ids = _pr_cache["ids"] if _pr_cache["n"] == n else None
+    untriaged = len(ids - seen) if ids is not None else None
+    return n, untriaged, tri
 
 
 def gates():
@@ -828,7 +876,7 @@ class Dashboard:
                 if os.path.exists(os.path.join(d, "CHAIN_HALTED")):
                     att.append((RED, f"flight chain halted: {os.path.relpath(d, HERE)} (CHAIN_HALTED gives the reason)"))
         if stale >= 2:
-            att.append((YELLOW, f"no gate moved for {stale} sessions (GATE_STATUS.tsv): route check ordered"))
+            att.append((YELLOW, f"no gate or phase moved for {stale} sessions (GATE_STATUS.tsv, PHASES.tsv): route check ordered"))
         L.append(self.section("ATTENTION", cols))
         if not att:
             L.append("  " + c(GREEN, "nothing waits on the owner, nothing blocks"))
@@ -872,6 +920,24 @@ class Dashboard:
         for gid, st, note in g_rows:
             if gcode(gid) == RED:
                 L.append(f"    {c(RED, '✘ ' + gid + ' ' + names.get(gid, ''))}: " + c(DIM, one_line(note, cols - 30)))
+
+        ph = phases()
+        if ph:
+            pcode = {"DONE": GREEN, "SKIPPED": DIM, "ACTIVE": "1;36", "WAITING OWNER": "1;31"}
+            psym = {"DONE": "✔", "SKIPPED": "–", "ACTIVE": "▶", "WAITING OWNER": "⏸"}
+            L.append("  " + c(BOLD, "phases ") + " ".join(
+                c(pcode.get(st, DIM), f"{p_.split()[0]}{psym.get(st, '○')}") for p_, st, _ in ph))
+            for p_, st, note in ph:
+                if st in ("ACTIVE", "WAITING OWNER"):
+                    L.append(f"    {c(pcode[st], psym[st] + ' ' + p_)}" + (c(DIM, ": " + one_line(note, cols - len(p_) - 12))
+                                                                       if note else ""))
+            n_pr, untri, tri = pr_review()
+            if n_pr:
+                parts = [f"{v} {k.lower()}" for k, v in sorted(tri.items())]
+                if untri:
+                    parts.insert(0, c("1;33", f"{untri} not triaged"))
+                L.append("    " + c(BOLD, f"PR #{n_pr} ") + c(DIM, f"github.com/{PR_REPO}/pull/{n_pr}  ") +
+                         (", ".join(parts) if parts else c(DIM, "no comment yet")))
 
         # ---- usage against its targets
         wusd = read(os.path.join(self.dir, "window_usd")).strip()
@@ -932,6 +998,9 @@ class Dashboard:
                 m = re.match(r"preflight ok: .*model (\S+), effort (\w+)", msg)
                 if m:
                     o_model, o_effort = m[1], m[2]
+                m = re.match(r"run \d+: launching orchestrator \(effort (\w+)\)", msg)
+                if m:
+                    o_effort = m[1]
             o_model = (re.match(r"claude-([a-z]+)", o_model) or [None, o_model])[1]
             L.append(f"  {c('1;36', '◆')} {c(MAGENTA, f'{o_model:<7}')} {c(DIM, '|')} {c(CYAN, 'orchestrator')}")
             L.append(f"    {c(DIM, f'{o_effort:<7}')} {c(DIM, '|')} " + (f"{c(CYAN, 'why: ')}{one_line(w.purpose, cols - 20)}"

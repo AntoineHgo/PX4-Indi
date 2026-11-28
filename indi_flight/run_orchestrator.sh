@@ -23,7 +23,7 @@ PROMPT_FILE=indi_flight/MISSION.md
 GUARD=indi_flight/guard.sh
 LOG_DIR=indi_flight/logs
 MODEL="${MODEL:-claude-opus-5-5}"
-EFFORT="${EFFORT:-high}"
+EFFORT="${EFFORT:-medium}"   # owner, 2026-11-28: medium (USAGE_TARGETS effort= overrides it live)
 BRANCH="${BRANCH:-feat/indi-flight}"
 EXPECTED_ORIGIN="${EXPECTED_ORIGIN:-AntoineHgo/PX4-Indi}"
 # Share of the owner's usage the orchestrator may take. Before each launch a tiny Haiku call
@@ -38,6 +38,7 @@ EXPECTED_ORIGIN="${EXPECTED_ORIGIN:-AntoineHgo/PX4-Indi}"
 #   max_session_usd=6      spend cap of one session (MAX_BUDGET_USD)
 #   weekly_pacing=on       on: the weekly limit grows with the week (WEEKLY_PACING)
 #   pace_slack=0.15        pacing lead, as a fraction of the week (PACE_SLACK)
+#   effort=medium          the orchestrator's own effort: low, medium or high (EFFORT)
 # With pacing on, the weekly limit at a time t is weekly x min(1, elapsed fraction of the week + slack),
 # so the orchestrator cannot use the whole weekly share early and leave the owner nothing for the
 # remaining days. Invalid values are ignored (logged) and the previous value is kept.
@@ -101,12 +102,12 @@ isnum() { [[ $1 =~ ^[0-9]+([.][0-9]+)?$|^[.][0-9]+$ ]]; }
 
 # effective targets: defaults (environment) overlaid with the owner's USAGE_TARGETS; sets T5, T7,
 # TMAX, TPACE, TSLACK and logs them whenever they change (warnings once per file version)
-T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK
+T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK TEFFORT=$EFFORT
 targets_logged=''
 targets_warned=''
 load_targets() {
 	local sig key val ok line src=defaults warn=""
-	T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK
+	T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK TEFFORT=$EFFORT
 	sig=$(targets_sig)
 	if [ -f "$TARGETS_FILE" ]; then
 		src=$TARGETS_FILE
@@ -124,6 +125,7 @@ load_targets() {
 			max_session_usd) isnum "$val" && fge "$val" "$MIN_BUDGET_USD" && fge 100 "$val" && TMAX=$val ok=1 ;;
 			weekly_pacing) [[ $val == on || $val == off ]] && TPACE=$val ok=1 ;;
 			pace_slack) isnum "$val" && fge 1 "$val" && TSLACK=$val ok=1 ;;
+			effort) [[ $val == low || $val == medium || $val == high ]] && TEFFORT=$val ok=1 ;;
 			*) warn="$warn; unknown key $key" ok=skip ;;
 			esac
 			[ -z "$ok" ] && warn="$warn; invalid $key=$val (default kept)"
@@ -133,7 +135,7 @@ load_targets() {
 		log "WARNING $TARGETS_FILE: ${warn#; }"
 	fi
 	targets_warned=$sig
-	local now_t="targets: 5h $T5, weekly $T7, pacing $TPACE (slack $TSLACK), session cap \$$TMAX (from $src)"
+	local now_t="targets: 5h $T5, weekly $T7, pacing $TPACE (slack $TSLACK), session cap \$$TMAX, effort $TEFFORT (from $src)"
 	[ "$now_t" = "$targets_logged" ] || log "$now_t"
 	targets_logged=$now_t
 }
@@ -359,7 +361,7 @@ while [ ! -f indi_flight/DONE ] && [ ! -f indi_flight/STOP ]; do
 	[ "$runs" -le "$MAX_RUNS" ] || die "reached MAX_RUNS=$MAX_RUNS"
 	ts=$(date +%Y%m%d-%H%M%S)
 	start=$(date +%s)
-	log "run $runs: launching orchestrator with a \$$budget cap (log: $LOG_DIR/run-$ts.jsonl)"
+	log "run $runs: launching orchestrator (effort $TEFFORT) with a \$$budget cap (log: $LOG_DIR/run-$ts.jsonl)"
 
 	prompt="$(cat "$PROMPT_FILE")
 
@@ -413,15 +415,15 @@ $chain_line"
 	stale=$(cat "$LOG_DIR/gate_status.stale" 2>/dev/null || echo 0)
 	if [ "$stale" -ge 2 ]; then
 		prompt="$prompt
-- indi_flight/GATE_STATUS.tsv has not changed for $stale sessions. Start with the route check (MISSION, \"Route
-  check\"): name what blocks the next gate verdict, cut what does not lead to it, write the cut in STATE.md."
+- indi_flight/GATE_STATUS.tsv and PHASES.tsv have not changed for $stale sessions. Start with the route check (MISSION, \"Route
+  check\"): name what blocks the next gate verdict (or the next phase in PHASES.tsv), cut what does not lead to it, write the cut in STATE.md."
 		log "run $runs: GATE_STATUS.tsv unchanged for $stale sessions, the orchestrator is told to run a route check"
 	fi
 
 	claude -p "$prompt" \
 		--name "indi-orchestrator $ts" \
 		--model "$MODEL" \
-		--effort "$EFFORT" \
+		--effort "$TEFFORT" \
 		--max-budget-usd "$budget" \
 		--settings indi_flight/claude_settings.json \
 		--tools "$TOOLS" \
@@ -453,9 +455,14 @@ $chain_line"
 		echo 0 >"$LOG_DIR/gate_status.stale"
 		log "run $runs: GATE_STATUS.tsv changed: $(diff "$LOG_DIR/gate_status.prev" indi_flight/GATE_STATUS.tsv 2>/dev/null | grep '^>' | cut -c3-120 | paste -sd';' | cut -c1-300)"
 		cp indi_flight/GATE_STATUS.tsv "$LOG_DIR/gate_status.prev"
+	elif [ -f indi_flight/PHASES.tsv ] && ! cmp -s indi_flight/PHASES.tsv "$LOG_DIR/phases.prev"; then
+		# owner phases after the gates (PR review, retest, report v2) count as progress too
+		echo 0 >"$LOG_DIR/gate_status.stale"
+		log "run $runs: PHASES.tsv changed: $(diff "$LOG_DIR/phases.prev" indi_flight/PHASES.tsv 2>/dev/null | grep '^>' | cut -c3-120 | paste -sd';' | cut -c1-300)"
 	else
 		echo $(($(cat "$LOG_DIR/gate_status.stale" 2>/dev/null || echo 0) + 1)) >"$LOG_DIR/gate_status.stale"
 	fi
+	[ -f indi_flight/PHASES.tsv ] && cp indi_flight/PHASES.tsv "$LOG_DIR/phases.prev"
 	left=$(git status --porcelain --untracked-files=all -- indi_flight/results 2>/dev/null | wc -l)
 	[ "$left" -eq 0 ] || log "run $runs: left $left dirty paths in indi_flight/results (next session is told to sort them)"
 
