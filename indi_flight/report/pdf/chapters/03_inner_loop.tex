@@ -3,7 +3,7 @@
 This chapter describes the rate controller.
 It is the fast inner loop of the cascade.
 It takes a body-rate setpoint and returns a normalised torque setpoint for the control allocator.
-The chapter goes from the problem, to the idea, to the design, and ends with the parameters a user can set.
+The chapter goes from the problem, to the idea, to the design, and ends with the measured margins of the finished loop.
 The outer loop follows in \cref{ch:outer_loop}.
 The margins of the finished loop are analysed in \cref{ch:analysis}.
 
@@ -110,10 +110,12 @@ Both $\dot\omega_f$ and $u_f$ pass through the same filter chain $H$ (\cref{sec:
 If the plant follows $\dot\omega = G_1 u$, the two cancel.
 Then $u_c$ is the previous torque plus the increment that produces $\nu$.
 
-\begin{keyresult}[No integrator, no disturbance estimator]
+\begin{keyresult}[No integrator in the law, no disturbance estimator]
 The difference between $\dot\omega_f$ and the torque $u_f$ that produced it is what the airframe did not do as commanded.
 The law reacts to this difference directly.
-It has no integrator, so it has no windup state.
+It has no integrator and no windup state of its own.
+Only the slow blend of \cref{sec:inner_gap} keeps a state.
+That state is bounded and is frozen while the vehicle may be landed.
 \end{keyresult}
 
 \subsection{Yaw}
@@ -247,7 +249,8 @@ With $t_b=1$ it was $1.6\times10^{-5}$~rad/s.
 
 \section{Saturation}\label{sec:inner_sat}
 
-The law has no integrator, so there is no windup state.
+The law has no integrator, so it has no windup state of its own.
+The slow blend of \cref{sec:inner_gap} keeps a bounded state, which is frozen while the vehicle may be landed.
 Saturation enters in three places.
 \begin{itemize}
   \item The increment is bounded to $\Delta_{\max}$ per cycle and the output to $[-1,\,1]$.
@@ -335,6 +338,7 @@ The feed-forward from the outer loop is applied only if it is valid, younger tha
 The column \emph{Reference} gives the value used on the simulated reference airframe.
 The column \emph{Default} gives the firmware default.
 The reference airframe values of $G_1$ and $G_2$ come from airframe data and are not identified in flight.
+The yaw value is the less certain (\cref{sec:airframe}).
 The firmware defaults for $G_1$ and $G_2$ equal them.
 This is on purpose: a value of $G_1$ above the true one lowers the loop gain, so it is the safe side for a larger airframe.
 A lower default, for example 320 and 210~rad/s$^2$ for roll and pitch, would raise the loop gain on this airframe by a factor of 5 to 8.
@@ -385,7 +389,7 @@ Set it to 1 to use the full gains.
 \paragraph{Actuator time constant.}
 The default of \param{MC_INDI_ACT_TC} is 0.05~s for an unidentified airframe.
 The reference airframe uses 0.033~s, which is the time constant of its simulated motor model.
-It is the value the identification step returns for this airframe.
+It is the value the identification step returns for this airframe in simulation.
 
 \paragraph{Library constants.}
 Some values are fixed in the library: 20 valid cycles to switch to the measurement, 3 hold cycles on a fault, a blend bound of 2, a lead bound of 2, a setpoint-derivative time constant of 0.03~s and at most 4 delay samples.
@@ -396,7 +400,7 @@ The analysis chapter treats the margins of all loops (\cref{ch:analysis}).
 \Cref{fig:bode_rate} shows the measured response of the roll rate loop.
 The loop crosses 0~dB at 1.72~Hz with a phase margin of 46.9~deg.
 The gain margin is 15.7~dB at 18.3~Hz, and the delay margin is 75.5~ms.
-Pitch and yaw rate margins were not measured in flight.
+Pitch and yaw rate margins were not measured in simulated flight.
 The model-only fallback has no measured margin either.
 
 \indifigure{g2_bode_rate}{Measured open-loop response $L$ of the roll rate loop (800~Hz controller rate, multisine injection at the torque setpoint). (a) Gain and phase. (b) Nichols chart. The loop crosses 0~dB at 1.72~Hz with 46.9~deg of phase margin and reaches $-180$~deg at 18.3~Hz with 15.7~dB of gain margin.}{fig:bode_rate}

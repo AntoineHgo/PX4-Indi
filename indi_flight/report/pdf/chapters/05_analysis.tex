@@ -5,7 +5,8 @@ It rests on delays, filters and the actuator model.
 A wrong model or a slow rotor can push a loop towards instability.
 This chapter asks how far each loop is from that edge.
 It measures the margins in flight simulation on the final configuration.
-It then compares the measurements with linear models.
+It then compares older measurements with linear models.
+The final configuration is the last freeze of the control code (\cref{sec:criteria}).
 \Cref{ch:inner_loop,ch:outer_loop} describe the loops.
 
 \section{How the loop gains are measured}\label{sec:an_method}
@@ -13,17 +14,17 @@ It then compares the measurements with linear models.
 \subsection{Loop-break points}\label{sec:an_break}
 
 A loop gain $L(s)$ is measured by opening the loop at one point and injecting a known signal.
-The controller output $c$ and the excitation $d$ are added:
+The controller output $u_{\mathrm{ctl}}$ and the excitation $d$ are added:
 \begin{equation}\label{eq:an_inj}
-  u = c + d .
+  u = u_{\mathrm{ctl}} + d .
 \end{equation}
 The sum $u$ goes to the plant and to the stored previous setpoint of the incremental law.
 Every feedback path therefore closes through $u$: the gyro, the measured rotor speed and the modelled actuator.
 The loop gain is the ratio of the signal that returns to the signal that was injected,
 \begin{equation}\label{eq:an_L}
-  L(j\omega) = -\frac{Y(j\omega)}{X(j\omega)} ,
+  L(f) = -\frac{Y(f)}{X(f)} ,
 \end{equation}
-estimated from the logged signals.
+estimated from the logged signals at each excitation frequency $f$.
 Each loop has its own break point (\cref{tab:an_break}).
 
 \begin{table}[tbp]
@@ -74,11 +75,11 @@ A cell that fails this test is marked \emph{blocked}.
 
 \section{Margin criteria}\label{sec:an_criteria}
 
-The phase margin is $\mathrm{PM}=180^\circ+\angle L(j2\pi\fc)$ at the gain crossover $\fc$.
+The phase margin is $\mathrm{PM}=180^\circ+\angle L(f_{\mathrm{x}})$ at the gain crossover $f_{\mathrm{x}}$.
 The gain margin is $\mathrm{GM}=-20\log_{10}|L|$ at the frequency where $\angle L=-180^\circ$.
 The delay margin is the extra delay that brings the loop to the edge:
 \begin{equation}\label{eq:an_dm}
-  \mathrm{DM} = \frac{\mathrm{PM}}{360\,\fc} .
+  \mathrm{DM} = \frac{\mathrm{PM}}{360\,f_{\mathrm{x}}} .
 \end{equation}
 Where the phase comes within $10^\circ$ of $-180^\circ$ without crossing it, the gain margin is also read as the smallest $-20\log_{10}|L|$ over those bins.
 This is the \emph{plateau gain margin}; it is the reading of the second key, and the gate uses the smaller of the two readings.
@@ -93,7 +94,7 @@ The lowest rate (about 267~Hz) is only reported.
 
 The values are common margins for a loop that must stay stable when the model is wrong.
 A gain margin of 6~dB means that the loop gain may rise by a factor of two before the loop becomes unstable, for example if the real control effectiveness is twice the identified value.
-A phase margin of 45~deg leaves room for unmodelled lag: at the crossover $\fc$ it corresponds to an extra delay of $1/(8\fc)$.
+A phase margin of 45~deg leaves room for unmodelled lag: at the crossover $f_{\mathrm{x}}$ it corresponds to an extra delay of $1/(8f_{\mathrm{x}})$.
 The delay margin covers the case that the estimated delay is too short.
 The telemetry latency adds to the delay of the rotor-speed path.
 Its value was not recorded in the evidence, so the delay margin is compared with the control periods only.
@@ -122,13 +123,14 @@ The attitude loop gain is
   T_{\mathrm{cl}} = \frac{N(s)}{1+L_{\mathrm{rate}}} ,
 \end{equation}
 with the attitude gain $p$ (8 in the reference airframe), an integrator of the rate (forward Euler, $\ts/(z-1)$) and a delay of one sample ($z^{-1}$).
+$L_{\mathrm{rate}}$ is the rate loop with the attitude loop open.
 $T_{\mathrm{cl}}$ is the closed rate loop from rate setpoint to rate.
 The numerator $N$ is scaled so that $T_{\mathrm{cl}}$ has unit gain at low frequency.
 The rate and attitude loops are related by
 \begin{equation}\label{eq:an_ident}
   1 + L_{\mathrm{tq}} = \bigl(1+L_{\mathrm{rate}}\bigr)\bigl(1+L_{\mathrm{att}}\bigr) ,
 \end{equation}
-where $L_{\mathrm{tq}}$ is the loop broken at the torque setpoint.
+where $L_{\mathrm{tq}}$ is the loop broken at the torque setpoint; it contains the attitude path.
 This identity holds to $10^{-9}$ in the model test.
 
 The attitude loop was flown with the velocity and position loops closed.
@@ -241,7 +243,7 @@ Filled markers are 400~Hz and open markers 800~Hz.
 Dashed lines are the limits; the delay panel has two, for two control periods at 800 and at 400~Hz.
 Cells without a gain margin are left out of the gain panel.
 The delay margin is far above two control periods everywhere.
-\indifigure{g2_margins}{Stability margins measured in flight at the final configuration. Each marker is one flown cell; dashed lines are the acceptance thresholds. Loops without a $-180^\circ$ crossing in the measured band have no gain margin. The delay margin is far above two control periods in every cell. The reported 267~Hz controller rate was not flown on the final configuration.}{fig:g2_margins}
+\indifigure{g2_margins}{Stability margins measured in simulated flight at the final configuration. Each marker is one flown cell; dashed lines are the acceptance thresholds. Loops without a $-180^\circ$ crossing in the measured band have no gain margin. The delay margin is far above two control periods in every cell. The reported 267~Hz controller rate was not flown on the final configuration.}{fig:g2_margins}
 
 \Cref{fig:bode_rate} (\cref{ch:inner_loop}) shows the measured response of the roll rate cell.
 In the Bode plot the gain falls through 0~dB at 1.72~Hz.
@@ -253,7 +255,7 @@ The plot has 18 measured bins and no model overlay.
 
 \section{Agreement of model and measurement}\label{sec:an_agree}
 
-The cross-checks below use pre-final binaries.
+The cross-checks below use earlier binaries, built before the final configuration.
 They test the models, not the final margins.
 
 \paragraph{Rate loop.}
@@ -277,7 +279,7 @@ Model and measured gain margins are all above 17~dB.
 The cross-check is accepted on the grounds that the model is conservative and the gain margins stay far above the limit.
 
 \begin{table}[tbp]
-\caption{Attitude loop, roll: model with outer loops against flight. Pre-final binaries. $\Delta$ is measured minus model.}\label{tab:an_att}
+\caption{Attitude loop, roll: model with outer loops against flight. Earlier binaries. $\Delta$ is measured minus model.}\label{tab:an_att}
 \centering
 \small
 \begin{tabularx}{\textwidth}{@{}L{2.6cm} L{2.6cm} L{2.6cm} L{2.2cm} Y@{}}
@@ -304,7 +306,7 @@ This check was not scored by a second key and does not validate a model.
 
 \section{Verdict}\label{sec:an_verdict}
 
-The stability gate (G2, \cref{tab:criteria}) is \passed{} on the final configuration.
+The stability criterion (C2, gate G2, \cref{tab:criteria}) is \passed{} on the final configuration.
 The recorded result is as follows.
 \begin{itemize}
   \item All 24 outer-loop cells meet the limits: PM at least 49.1~deg, horizontal GM at least 13.5~dB, plateau GM at least 12.9~dB, DM at least 229~ms. No log has holes beyond the limit after one re-flight.

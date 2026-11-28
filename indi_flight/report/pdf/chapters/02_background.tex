@@ -80,7 +80,7 @@ The INDI stack refuses to arm when rotor-speed telemetry or the rotor geometry i
 
 \section{The PX4 control chain}\label{sec:px4_chain}
 
-PX4 controls a multicopter with a cascade, from the slow outer loop to the fast inner loop.
+PX4 controls a multicopter with a cascade~\cite{px4guide}, from the slow outer loop to the fast inner loop.
 \begin{enumerate}
   \item The position and velocity controller turns a position target into a commanded linear acceleration.
     It then converts this acceleration into a thrust vector, which fixes the collective thrust and the target attitude.
@@ -140,7 +140,7 @@ Rate-loop sample rates used in tests & $\fc$ & $800$, $400$, $266.7$ Hz \\
 The control effectiveness is the derived value $G_1$ of 1757 (roll) and 1640 (pitch) rad/s$^2$ per unit of normalised torque, and 205 for yaw.
 The yaw value was derived from the airframe data; a fit to simulated flight data gave about 20~\% less (163 to 166), and the difference is not resolved.
 The rotor inertia is an assumption, not a measurement.
-The controller setting \param{MC_INDI_ACT_TC} is separate from the plant time constant and is set to the same $33$ ms; the mapping between the two is not verified.
+The controller setting \param{MC_INDI_ACT_TC} is separate from the plant time constant and is set to the same $33$ ms; it agrees with the value that identification returns for this airframe in simulation, and is not verified on hardware.
 The hover normalised thrust is the value stored in \param{MPC_THR_HOVER}.
 
 \section{Notation}\label{sec:notation}
@@ -184,6 +184,12 @@ $\aref$ & acceleration reference of the outer loop (world frame) \\
 $\vect T$, $\tau$ & specific thrust vector (thrust per unit mass, m/s$^2$) and its magnitude, see \cref{ch:outer_loop} \\
 $\ts$ & sample period \\
 $\fc$ & control rate, $\fc = 1/\ts$ \\
+$f_{\mathrm{x}}$ & gain crossover frequency of a loop (\cref{ch:analysis}) \\
+$p$ & attitude-loop gain (\cref{ch:analysis}) \\
+$\dot\omega_{\mathrm{ref},f}$ & filtered derivative of the rate setpoint (rad/s$^2$) \\
+$u_{\mathrm{alloc}}$, $u_{\mathrm{act}}$ & allocated torque and modelled actuator torque, per axis \\
+$u_{\mathrm{meas}}$ & torque computed from the measured rotor speeds \\
+$\bar u$ & mean of the four rotor states $u_i$ (\cref{ch:outer_loop}) \\
 \bottomrule
 \end{tabularx}
 \end{table}

@@ -71,6 +71,10 @@ The following rules shaped the design.
 Eight acceptance criteria were fixed before the tests, with thresholds.
 Where a test turned out to be defective, its definition was amended afterwards by the project owner and the change was logged; \cref{ch:validation} lists each such change next to the result it affects.
 \Cref{tab:criteria} lists them with their verdicts.
+Later chapters also call criterion C$n$ gate G$n$.
+The \emph{final configuration} is the firmware at the last freeze of the control code.
+The stability margins and the robustness campaign were measured on frozen firmware builds.
+Later commits changed arming checks, naming and comments only (\cref{ch:validation}).
 \Cref{ch:validation} gives the data, and \cref{ch:traceability} maps each criterion to its evidence.
 
 \begin{table}[tbp]
@@ -82,7 +86,7 @@ Where a test turned out to be defective, its definition was amended afterwards b
  & Criterion & Meaning & Verdict \\
 \midrule
 C1 & Evidence integrity & The logs and scoring scripts can be trusted: complete logs, two independent scorers, recorded provenance of every run. & \passed \\
-C2 & Stability margins & Phase margin of at least 45 deg and gain margin of at least 6 dB, measured in simulated flight by multisine injection, delay margin of at least two control periods plus telemetry latency, and clean attitude steps. & \passed \\
+C2 & Stability margins & Phase margin of at least 45 deg and gain margin of at least 6 dB, measured in simulated flight by multisine injection, delay margin of at least two control periods plus telemetry latency (the latency was not measured, \cref{ch:analysis}), and clean attitude steps. & \passed \\
 C3 & Robustness & A campaign of 300 randomised simulated flights: no loss of control, no sustained oscillation, and steady-state accuracy, tracking, recovery and hold within limits in every run. & \notpassed \\
 C4 & Noise and effort & Under three noise profiles, motor effort and command chatter stay within limits. & \passed \\
 C5 & Modes and transitions & Position, altitude, stabilised, acro, hold, mission, take-off, land, return and offboard modes; mode switches; failsafes; kill and re-arm; estimator resets. Not tested: a false maybe-landed flag, a vertical estimator reset, sustained thrust saturation, and offboard acceleration-only setpoints. Mission and return are scored by one method only. & \passed \\
@@ -102,7 +106,7 @@ The outer loops have a phase margin of at least 49.1 degrees in 24 cells.
 The rate loop was measured in one configuration (roll axis) at 46.9 degrees against a limit of 45 degrees, so this margin is thin; pitch and yaw rate margins were not measured.
 Noise and effort stay within limits, and the tested modes and transitions behave as specified.
 Robustness is not shown.
-In the 300-flight campaign on the final frozen firmware, two flights lost control (one in a growing 2 Hz pitch oscillation, one by tilting past 60 degrees when a fault hit a saturated vehicle with a weak motor), and 79 of 297 scored flights showed a sustained oscillation on at least one of the two scoring methods.
+In the 300-flight campaign on the final configuration, two flights lost control (one in a growing 2 Hz pitch oscillation, one by tilting past 60 degrees when a fault hit a saturated vehicle with a weak motor), and 79 of 297 scored flights showed a sustained oscillation on at least one of the two scoring methods (PID also fails some of these).
 PID flown on the same draws did not lose control.
 Repair attempts and a re-fly did not remove two INDI-specific limits: a 2 Hz pitch oscillation with slow motors, and the loss of control at the saturated weak-motor corner.
 The campaign was not repeated on a later firmware, and the project owner closed C3 as not passed.
