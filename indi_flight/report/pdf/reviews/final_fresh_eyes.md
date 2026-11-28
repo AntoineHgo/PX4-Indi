@@ -1,0 +1,27 @@
+# Fresh-eyes review of indi_report PDF (HEAD, clean copy build)
+
+Build: rc=0, 92 pages, 0 undefined references/citations, 1 overfull box, no framed missing-figure placeholder found.
+Method note: read ch1 fully, ch6 G3 and method parts, ch7.1, ch9, tables; chapters 2-5 and 8 only by headings and greps (limited tool budget).
+
+READABLE: yes
+TRAIL LEAKS IN MAIN TEXT: 14 (the regex for S/Q/D-/A- ids, .hpp/.cpp/.py, indi_flight, M:nnn found none in chapters 1-9; the leaks are of the "owner / freeze / amendment / route" kind)
+
+## Findings
+
+1. MAJOR - p.2-3 (Sec 1.5), p.45-46 (6.4), 6.1.4, 7.1, 9.2: "project owner" appears about 12 times ("amended afterwards by the project owner", "The owner closed the gate as not passed", "ranges the owner set", "The owner ruled that a row on which PID also fails ... is a test defect", "Not tested, by owner decision", table 6.4 "Owner box 0.8 to 1.2", "owner's expected outcome"). Dev-history voice. Change to neutral: "the test definition was amended (logged)", "the test authors", "the campaign was stopped", "the 0.8 to 1.2 box".
+2. MAJOR - Sec 1.5, 5.x, 6.1.1, 6.4: "frozen firmware builds", "last freeze of the control code", "Later commits changed arming checks, naming and comments only". Project-process vocabulary and git talk. Replace with "the final configuration (firmware version X)" and one sentence on what changed afterwards. Note the controller "freeze" of blend states (ch3/4) is a legitimate technical term; keep that.
+3. MAJOR - Sec 6.4 / Table 6.5 / 7.1: campaign narrative is a dev diary: "Last route, 300 flights planned, halted after four flights (draws 0 to 3)", "Re-fly ... halted after 25 runs", "flown before the injector repair", "on its own build", "the repaired simulator", "left out of the last route". "route", "draw", "key 1 / key 2", "re-score", "pre-test runs" are used without definition at first use (keys are defined in 6.1.2 but "route" never). Rewrite as: test, what was changed, result; move the attempt history to the appendix.
+4. MAJOR - terminology clash: criterion C3 (robustness) versus corner C1..C6 of the campaign ("corner C3", "corners C1 and C6", "G3 corner C3, which INDI fails" in 6.6). A reader reads "C3" as the criterion. Rename corners (K1..K6) or name them (saturation corner). Also "criterion C_n = gate G_n" is two names for one thing; use one (gates) from the start, or state it once at Table 1.1 and drop one.
+5. MINOR - p.3 Table 1.1 and Sec 1.5: the result paragraph is a dense wall with many numbers (46.9, 79 of 297, key methods) before the reader knows what a scoring method is. Shorten to verdicts plus the two headline failures; leave numbers to ch6.
+6. MINOR - Sec 6.1.4 says "Section 6.10 lists the amendments", but Table 6.10 is "G7 checks" and sits under heading 6.9 "G8: report" (float placed under the wrong section; TOC also lists both "6.10"). Move the table into 6.8 (G7) or renumber; check the cross reference does not read as the table.
+7. MINOR - Table 6.4/6.1: "Owner box", "Holes" (simulator logger holes) and "Latin-hypercube draws" appear before definition; "simulator holes" in G1.1 is not explained in main text.
+8. MINOR - Sec 1.4: "(checked by a code diff)" and Sec 6.8 table 6.10 "(zero diff against the upstream main branch)", "92 review items closed, justified or superseded", "delta review", "zero project identifiers": repository-process content. Keep only "stock modules unchanged, verified by diff"; drop review-item counts from the main text.
+9. MINOR - logic: Sec 7.1.1 says the actuator-time-constant hypothesis is unverified and "does not explain the saturation failure", while 9.3 says the saturation failure "did not depend on the actuator time constant in the range tried". Consistent in spirit but the evidence for the latter is only in ch9; give the reason and cross-reference in ch7.
+10. MINOR - Chapter 1 summary says six of eight pass "with limits", yet the roll rate margin (46.9 vs 45 deg, one axis, one run) and untested pitch/yaw rate margins are listed as a pass of C2. Say explicitly why C2 passes when two of three rate axes were not measured (a claim that needs a reason).
+11. MINOR - Sec 6.4.1 vs 6.1.1: "the full robustness campaign was flown on the same firmware, but on an earlier simulator build" and Table 6.5 "final firmware" while Sec 1.5 says the campaign "was measured on frozen firmware builds"; the chain of which build supports which verdict is hard to follow. One small table (verdict, firmware, simulator build) would fix it.
+12. MINOR - Appendix B pointers in the main text ("Appendix B maps each criterion to its evidence") are fine, but appendix titles "Standing owner decisions" and "Freezes of the control code during validation" (B.3, B.6, in the table of contents) are visible from page 1. Rename ("Project decisions", "Firmware versions used").
+13. MINOR - Sec 9.3: "47 claims are unverified" counted from an appendix list; the main text needs only the top few. OK as is, but say where the list is.
+14. MINOR - Overfull box: 1 (negligible). No undefined references.
+
+## Logic verdict
+The line problem -> idea -> design -> analysis -> validation -> limits -> bring-up holds well, and the reading guide states it. Ch1 front-loads results, which suits a skeptical reader. Main weakness is voice: ch6 and ch7 read as a project log. Chapters 2-5 and 8 were only scanned by headings; no leaks of ids, file names or line citations found by grep in any chapter.
