@@ -38,13 +38,11 @@ harness extraction, MC_INDI_ID_OK call site, D-JFF-SOURCE, D-OFFB-POSVEL test, o
 g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status instance 0, G6 item 2 rescore.
 
 ## Tasks in flight
-S266 (route check: RC262 still holds, GATE_STATUS frozen by the presentation-only directive; blocker of the v1
-PDF = actions 2-5; cut: ch06/07 fixes and the 08/09/A/B writer run in parallel, one merged review for 08/09/A/B):
-- done: ch06/07 fixes 30/30 (da22fe782d); 08+09+A+B written (dd5818aa46, NOTES_H.md Unverified list).
-- review 08/09/A/B done (14bb02bd78) and fixed 24/26, 2 rejected as the review advised (reviews/ch08_09_A_B_fixes.md;
-  open checks: GNSS mismatch sign "+60 ms" m-1, O6 wording M-3, 3 box warnings).
-- Actions 1-3 done. Next session: action 4 (7c). Fresh-eyes reader and whole-document technical reviewer in
-  parallel (each ~$1, sonnet-high); the technical one also re-reviews the 08/09/A/B and ch06/07 fixes and m-1/M-3.
+S267 (RC267: RC262 holds; cut: one 7c reviewer per session within the cap):
+- 7c fresh-eyes reader (sonnet-medium) -> reviews/final_fresh_eyes.md (builds PDF into /tmp/indi_pdf_fe first).
+- Next session: 7c whole-document technical reviewer (sonnet-high, ~$1) -> reviews/final_technical.md; it also
+  re-reviews the 08/09/A/B and ch06/07 fixes and open checks m-1 (GNSS "+60 ms" sign), M-3 (O6 wording), 3 box
+  warnings. Then one fix agent for both reports, re-review, page check (action 5).
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD.
