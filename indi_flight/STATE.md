@@ -41,9 +41,11 @@ g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status
 S268: supervisor route-check request (GATE_STATUS unchanged 8) answered by RC262/RC267: verdicts frozen under a
 presentation-only directive, nothing blocks a gate verdict; cut kept (layout half of 7c folded into action 5).
 Done: 7c technical review (reviews/final_technical.md, 479b180296: 0 BLOCKER/6 MAJOR/10 MINOR; figures and page
-images not opened). In flight: fix agent -> reviews/final_technical_fixes.md (check git status if cut).
-Next: re-review of the fixes + short fresh-eyes re-read of ch2-5/8 (one agent), then action 5 page check (also
-covers 7c layout, incl. T-16 Table B.4 overflow).
+images not opened). Fixes f67498da89 (reviews/final_technical_fixes.md: 13 fixed, 4 rejected: T-10/T-11 need
+data or owner call, T-15 unreferenced figs/tables deferred, T-17 no change); build rc 0, 93 pages, PDF copied.
+Next session: (a) one agent: re-review the fixes, close T-15 (reference sentences), short fresh-eyes re-read of
+ch2-5/8 -> reviews/final_rereview.md; (b) action 5 page check (also 7c layout): Table B.4 float still 16.6 pt
+too large (B_traceability.tex:196), Overfull 1.25 pt Table B.1.
 S267 (RC267: RC262 holds; cut: one 7c reviewer per session within the cap):
 - done: 7c fresh-eyes reader (reviews/final_fresh_eyes.md: readable, 0 BLOCKER/4 MAJOR/10 MINOR; it read ch2-5, 8
   only by heading/grep) and fixes 13/14 (8497b010cc, reviews/final_fresh_eyes_fixes.md; corners renamed K1-K6,
