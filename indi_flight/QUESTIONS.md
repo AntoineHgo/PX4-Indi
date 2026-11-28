@@ -131,10 +131,50 @@ G1-G8 verdicts stand; this is presentation work on G8 only. No new flights, no f
    No further review rounds after (b) unless a BLOCKER remains. The same economy applies to v2: one cross-check
    agent against v1, one fix pass, the page check and the skeptical-expert reread.
 
+## Owner directive (2026-11-28, evening): owner code review on a PR, then retest, then v2 (act on it now; before v2)
+v1 is complete (S269). Before starting v2, the owner reviews the actual implementation on a pull request. Progress
+is tracked in `indi_flight/PHASES.tsv` (phase, status, note; status one of TODO, ACTIVE, WAITING OWNER, DONE,
+SKIPPED): update the row whenever a phase starts, waits or ends, in the same commit as the work. The supervisor
+counts a PHASES.tsv change as progress (like GATE_STATUS.tsv), and the owner's dashboard shows it.
+1. **P2 PR open.** Bring `indi-fw-pr` up to date with every firmware change on `feat/indi-flight` (firmware only, F-10,
+   G7 rules: rebased on `main`, `make format` clean). Push it with `git push origin indi-fw-pr`. Open exactly one PR,
+   on the owner's fork only, never on PX4: `gh pr create --repo AntoineHgo/PX4-Indi --base main --head indi-fw-pr
+   --title ... --body-file ...` (the guard allows this form only). The body is a reviewer's map, not a report:
+   what each module/library does, the data flow (rate loop, outer loop, sim hooks), the files in reading order, the
+   parameters and uORB messages added, how to build and fly it in SITL, the known limits (G3/G6, one line each with
+   the report section). No AI footer (AGENTS.md). Write the PR number in STATE.md and in the P2 row.
+2. **P3 owner review.** Then add a question "Q38 PR #N ready for owner review" to this file (what to look at first),
+   create `WAIT_OWNER` and end the session. The owner comments on the PR (inline and general), then removes WAIT_OWNER.
+3. **P4 triage and changes.** Read every comment: `gh api repos/AntoineHgo/PX4-Indi/pulls/N/comments --paginate`,
+   `.../pulls/N/reviews`, `.../issues/N/comments`. Record each one in `indi_flight/design/pr_review/TRIAGE.tsv`
+   (`comment_id  kind  file:line  decision  status  commit  note`; decision ACCEPT, REJECT or QUESTION; status OPEN or
+   DONE): one row per comment, written before any change. Accept by default; a REJECT carries a technical
+   justification (measured data, design decision id, or upstream convention), not convenience. Implement on
+   `feat/indi-flight` under the usual rules (two keys for control-law and simulator changes, tests break-checked),
+   port to `indi-fw-pr`, push both. Reply to each comment with the commit or the justification:
+   `gh api -X POST repos/AntoineHgo/PX4-Indi/pulls/N/comments/<id>/replies -f body=...`, or for general comments
+   `gh pr comment N --repo AntoineHgo/PX4-Indi --body-file ...`. A change to firmware lifts FREEZE-10 for the files it
+   touches; record which gates' evidence the changed code underpins. QUESTION rows go to the owner in one batch
+   question, not one by one. Several review rounds may follow: repeat P3-P4 while the owner asks for it.
+4. **P5 retest plan.** Once TRIAGE.tsv has no OPEN row, write `design/pr_review/RETEST_PLAN.md`: for each change, the
+   gates and tests it can affect, and a proposed retest. Offer the owner options in one question with costs
+   (sessions, flight hours): e.g. (A) targeted reruns of the affected tests only; (B) a new campaign with milder,
+   simpler scenarios (normal flight envelope: moderate wind and gusts, no stacked saturation + weak-motor draws),
+   sized for a clear verdict; (C) rerun of the full G3 campaign. Say which you recommend and why. WAIT_OWNER.
+5. **P6 retest.** Run the plan the owner chose; update GATES.md / GATE_STATUS.tsv only where the new evidence
+   supports it (new verdicts are allowed; old ones are superseded in writing, not erased).
+6. **P7 report v2.** Then the queued v2 directive below, amended: v2 reports the code as it stands after the PR review
+   and the results of P6 (new results are allowed where P6 produced them; every number traceable to v1 or to the P6
+   results). v2 has a short section on what the owner review changed.
+Economy for all of this: as in addendum 8 and MISSION "Agents". One agent per task, lightest model and effort that
+does it reliably.
+
 ## Owner directive (2026-11-28, queued): results-first rewrite of the PDF report (act on it only after the directive above is met)
-Sequencing: when the professional-PDF directive above is met (all three review levels closed, every page checked),
+Sequencing (superseded by the PR-review directive above: v2 starts after its P6): when the professional-PDF directive above is met (all three review levels closed, every page checked),
 commit that PDF and its reviews, then do NOT create `DONE`: start this directive instead. This replaces step 6
 "Then recreate `DONE`" of the directive above. G1-G8 verdicts stand; no new flights, no firmware change, no new results.
+**Amended (owner, 2026-11-28 evening):** the PR-review directive above now comes first; v2 starts after its P6 and
+includes the review changes and P6 results (see its item 6). "No new flights, no firmware change" no longer applies.
 Deliverable: a second PDF, `indi_flight/report/pdf_v2/indi_report_v2.pdf`, built from sources committed next to it
 (one build command in its README; reuse the v1 preamble, diagrams and figure scripts). Do not modify the v1 PDF or
 its sources: v1 is the fact reference for v2. Done when v2 builds from a clean checkout, an agent that did not write

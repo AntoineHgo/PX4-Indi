@@ -252,7 +252,8 @@ test, its thresholds change only to fix a defect in the test, with the change lo
   measured on one NuttX board build. Parameters and messages follow the instructions files. Delivered code meets F-10
   (checked by a review agent that did not write it, over every file of the firmware-only branch, plus a grep for
   project ids and paths that returns nothing). A clean firmware-only
-  branch from `main` exists for a pull request (do not open it).
+  branch from `main` exists for a pull request (no PR on PX4; the owner-review PR on the owner's fork is opened per
+  the QUESTIONS.md directive of 2026-11-28 evening).
 - **G8 Report.** Design first (both loops, block diagram, final parameters, analysis with margins), then validation
   against these gates, then limits and a hardware bring-up checklist (what to measure on a bench before the first
   flight: telemetry rate and latency, frozen-value behaviour of the DShot driver, loop timing). History and errata
@@ -331,6 +332,12 @@ yet, an agent writes one with a self-test, so the next session reuses it.
   in `STATE.md` or `JOURNAL.md`), where one `xhigh` agent may be launched; name the task and why `high` was not
   enough in `DECISIONS.md` first. Never `max`. Effort drives the agent's cost: the cheapest level that does the task
   reliably. The owner's dashboard shows each agent's model and effort.
+- **Lighter agents (owner, 2026-11-28 evening).** Default to `sonnet` at `medium`; `haiku` at `low` for anything that
+  needs no judgement (fetching PR comments, running a script or batch, relaying numbers, renders, mechanical edits).
+  `high` only for control-law or simulator code, a new metric script, an investigation, and the review of one of
+  those. `opus` agents only for the independent review of a gate verdict. Within the shell limits above, do small things yourself when a brief
+  would cost more than the work (reading one file, a one-line edit, a `gh api` read). Keep briefs short and point to
+  files instead of pasting them.
 - One task per agent, sized for about 30 tool calls, with: the goal and what it serves, what is known, what done
   looks like, constraints, and the file where it writes as it goes. It returns a short summary with anything
   unverified flagged. At most 3 at a time.
@@ -373,7 +380,8 @@ yet, an agent writes one with a self-test, so the next session reuses it.
   `.github/instructions/*.instructions.md`. One logical change per commit; firmware, simulator, tooling, results and
   report in separate commits. Push once, at the end of the session (and before anything long), with
   `git push origin feat/indi-flight`. Never force-push, never push to
-  `main`, never open a pull request.
+  `main`. The only pull request is the owner-review PR on `AntoineHgo/PX4-Indi` (`indi-fw-pr` -> `main`, QUESTIONS.md
+  directive 2026-11-28 evening); never a PR, issue or comment on PX4.
 - **Boundaries.** Work inside this repository. No sudo, no host packages. Read public sources only. Never run
   `git clean` or `make distclean`. Do not edit `docs/` translations. The guard (`indi_flight/guard.sh`) blocks
   commands that cross these lines; do not work around it. If it blocks something the project needs, record it in
