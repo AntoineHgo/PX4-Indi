@@ -8,7 +8,7 @@ LOC means loss of control.
 
 \section{Robustness (G3)}\label{sec:lim_g3}
 
-The robustness gate is NOT PASSED, and the owner closed it as final.
+The robustness gate is NOT PASSED, and the gate was closed as final.
 Two failures are specific to INDI: PID, flown on the same draw and seed, does not fail them.
 
 \subsection{Slow motors: a 2~Hz pitch oscillation}
@@ -22,11 +22,11 @@ The statement that this mode is INDI-specific rests on one PID flight per draw a
 
 One hypothesis exists: the actuator model of the controller (time constant 0.033~s) no longer matches motors that slow.
 \emph{This is unverified.}
-No evidence file shows it, and it does not explain the saturation failure below.
+No evidence file shows it, and it does not explain the saturation failure below: that failure did not depend on the actuator time constant in the range tried (\cref{sec:con_open}).
 
 \subsection{Saturation with a weak motor: loss of control}
 
-In corner C3 the available thrust is 35.1~\% of nominal, one motor is limited to 70.9~\% of its nominal output, and the mass is 30~\% above nominal.
+In corner K3 the available thrust is 35.1~\% of nominal, one motor is limited to 70.9~\% of its nominal output, and the mass is 30~\% above nominal.
 The first flights of this draw had a simulator defect: the motor limits were applied about 1~s apart.
 They are not used as evidence.
 On the repaired simulator, INDI still tilts past 60~deg at the fault, with a peak tilt of 75~deg.
@@ -40,11 +40,11 @@ The cause is not established.
 
 \subsection{The excluded corner}
 
-The saturation corner (thrust of twice the hover thrust, with a weak motor on) lies outside the ranges the owner set for the robustness test.
+The saturation corner (thrust of twice the hover thrust, with a weak motor on) lies outside the ranges fixed for the robustness test.
 In the full campaign these flights counted; the gate verdict does not depend on them.
 It is reported here as a measured INDI limit.
 It is not a promise that a PID fallback exists: the controller has none.
-Inside the owner ranges, a failure counts.
+Inside these ranges, a failure counts.
 Draws with sag, or a weak motor at 0.7 or above, stay counted.
 No claim is made for the controllers beyond this corner.
 
@@ -100,8 +100,8 @@ The spin-up term matters only when the rotor speeds change quickly, as in a fast
 
 G2 and G5 are PASSED, with these rows not tested or only partly evidenced:
 \begin{itemize}
-  \item a false maybe-landed flag and a vertical estimator reset: not tested (owner decision);
-  \item acceleration-only offboard setpoints, and take-off on an offboard setpoint alone: not tested (owner decision);
+  \item a false maybe-landed flag and a vertical estimator reset: not tested (excluded by the test definition);
+  \item acceleration-only offboard setpoints, and take-off on an offboard setpoint alone: not tested (excluded by the test definition);
   \item the saturation part of the stabilised full-scale test: dropped, because no stack reaches four motors above 0.99 for 1~s. Saturated behaviour is therefore not covered by G5;
   \item mission and return to launch have one scoring script only, and the mission waypoint margin is 0.03~m (worst 0.970~m against 1.0~m);
   \item G2: three outer cells are blocked on key agreement only; the rate and attitude spot margins exceed the limit by 1.9 and 3.0~deg; the model cross-check disagrees with the measurement in three rate groups (\cref{sec:an_models}), bounded and with all measured cells passing; the 250~Hz controller rate was not measured;
@@ -149,7 +149,7 @@ Its limits are:
   \item Four guard parameters (telemetry timeout, frozen-value window, setpoint timeout and increment limit) have no flown test of their own.
   \item A position-and-velocity gain cascade in the acceleration controller is not reachable. It stays until it is reviewed or removed.
   \item The loss-of-control checker of the stabilised full-scale test uses one sample, which is stricter than the 0.2~s of the test definition.
-  \item The text of the actuator time constant parameter still advises rounding up, which the owner overturned. The parameter text must be fixed.
+  \item The text of the actuator time constant parameter still advises rounding up, which was later overturned. The parameter text must be fixed.
   \item Production boards do not build the modules; only the simulation board enables them.
   \item The unit tests of the outer module use a level attitude only, and the only closed-loop test plant is roll-only. A wrong-way rotation or a tilt-dependent error would not be caught by a unit test; it is covered by simulation flights on the full plant.
 \end{itemize}

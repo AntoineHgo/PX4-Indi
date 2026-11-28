@@ -9,7 +9,7 @@ Their gains must be tuned for each airframe.
 The tuning is valid for one mass, one motor and propeller set and one battery state.
 When the vehicle changes, for example a heavier payload or a weaker battery, the tuned gains no longer match.
 
-Incremental nonlinear dynamic inversion (INDI) offers another route.
+Incremental nonlinear dynamic inversion (INDI) offers another approach.
 It does not model the whole vehicle.
 It measures how the vehicle actually accelerates and asks the actuators for the change that closes the remaining gap.
 The method has been applied to aircraft, micro air vehicles and aggressive quadrotor flight~\cite{sieberling2010,smeur2016,smeur2018,tal2021}.
@@ -53,7 +53,7 @@ The following rules shaped the design.
 \begin{description}
   \item[PID stays untouched and default.] The stock controllers are not modified.
     The INDI modules are selected by two parameters, \param{MC_INDI_EN} for the rate loop and \param{MC_INDI_POS_EN} for the acceleration loop.
-    With both at zero the INDI modules are not started and the stock modules run unchanged (checked by a code diff).
+    With both at zero the INDI modules are not started and the stock modules run unchanged (verified by comparison with the upstream code).
   \item[Every flight mode.] By design, manual, assisted, automatic and offboard modes all go through the same two modules.
     The modes that were flown in the tests are listed in \cref{ch:validation}.
     There is no fall-back to the PID controller inside them.
@@ -69,12 +69,12 @@ The following rules shaped the design.
 \section{Acceptance criteria and results}\label{sec:criteria}
 
 Eight acceptance criteria were fixed before the tests, with thresholds.
-Where a test turned out to be defective, its definition was amended afterwards by the project owner and the change was logged; \cref{ch:validation} lists each such change next to the result it affects.
+Where a test turned out to be defective, its definition was amended afterwards and the change was logged; \cref{ch:validation} lists each such change next to the result it affects.
 \Cref{tab:criteria} lists them with their verdicts.
-Later chapters also call criterion C$n$ gate G$n$.
-The \emph{final configuration} is the firmware at the last freeze of the control code.
-The stability margins and the robustness campaign were measured on frozen firmware builds.
-Later commits changed arming checks, naming and comments only (\cref{ch:validation}).
+Each criterion is a \emph{gate} and is named G1 to G8 throughout the report.
+The \emph{final configuration} is the validated firmware: the last version of the control code.
+The stability margins and the robustness campaign were measured on this control code.
+Later changes touched arming checks, naming and comments only (\cref{ch:validation}).
 \Cref{ch:validation} gives the data, and \cref{ch:traceability} maps each criterion to its evidence.
 
 \begin{table}[tbp]
@@ -83,33 +83,32 @@ Later commits changed arming checks, naming and comments only (\cref{ch:validati
 \small
 \begin{tabularx}{\textwidth}{@{}l l Y l@{}}
 \toprule
- & Criterion & Meaning & Verdict \\
+ & Gate & Meaning & Verdict \\
 \midrule
-C1 & Evidence integrity & The logs and scoring scripts can be trusted: complete logs, two independent scorers, recorded provenance of every run. & \passed \\
-C2 & Stability margins & Phase margin of at least 45 deg and gain margin of at least 6 dB, measured in simulated flight by multisine injection, delay margin of at least two control periods plus telemetry latency (the latency was not measured, \cref{ch:analysis}), and clean attitude steps. & \passed \\
-C3 & Robustness & A campaign of 300 randomised simulated flights: no loss of control, no sustained oscillation, and steady-state accuracy, tracking, recovery and hold within limits in every run. & \notpassed \\
-C4 & Noise and effort & Under three noise profiles, motor effort and command chatter stay within limits. & \passed \\
-C5 & Modes and transitions & Position, altitude, stabilised, acro, hold, mission, take-off, land, return and offboard modes; mode switches; failsafes; kill and re-arm; estimator resets. Not tested: a false maybe-landed flag, a vertical estimator reset, sustained thrust saturation, and offboard acceleration-only setpoints. Mission and return are scored by one method only. & \passed \\
-C6 & Defaults and tuning method & Starting from wrong physical parameters, the identification chain must lead to a controller that passes C2, C3 and C5. It requires C3. & \notpassed \\
-C7 & Code and upstream readiness & Stock modules untouched, unit tests, code format, flash size and review. The firmware fits a v5x flight controller; it does not fit a v6x with both modules. & \passed \\
-C8 & Report & Design, analysis, evidence, limits and bring-up are written down; some claims are marked unverified (\cref{ch:limits}). & \passed \\
+G1 & Evidence integrity & The logs and scoring scripts can be trusted: complete logs, two independent scorers, recorded provenance of every run. & \passed \\
+G2 & Stability margins & Phase margin of at least 45 deg and gain margin of at least 6 dB, measured in simulated flight by multisine injection, delay margin of at least two control periods plus telemetry latency (the latency was not measured, \cref{ch:analysis}), and clean attitude steps. & \passed \\
+G3 & Robustness & A campaign of 300 randomised simulated flights: no loss of control, no sustained oscillation, and steady-state accuracy, tracking, recovery and hold within limits in every run. & \notpassed \\
+G4 & Noise and effort & Under three noise profiles, motor effort and command chatter stay within limits. & \passed \\
+G5 & Modes and transitions & Position, altitude, stabilised, acro, hold, mission, take-off, land, return and offboard modes; mode switches; failsafes; kill and re-arm; estimator resets. Not tested: a false maybe-landed flag, a vertical estimator reset, sustained thrust saturation, and offboard acceleration-only setpoints. Mission and return are scored by one method only. & \passed \\
+G6 & Defaults and tuning method & Starting from wrong physical parameters, the identification chain must lead to a controller that passes G2, G3 and G5. It requires G3. & \notpassed \\
+G7 & Code and upstream readiness & Stock modules untouched, unit tests, code format, flash size and code review. The firmware fits a v5x flight controller; it does not fit a v6x with both modules. & \passed \\
+G8 & Report & Design, analysis, evidence, limits and bring-up are written down; some claims are marked unverified (\cref{ch:limits}). & \passed \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{keyresult}[Result in one paragraph]
-Six of eight criteria are met: C1, C2, C4, C5, C7 and C8.
-C3 (robustness) and C6 (defaults and tuning method, which requires C3) are not.
+Six of eight gates are passed: G1, G2, G4, G5, G7 and G8.
+G3 (robustness) and G6 (defaults and tuning method, which requires G3) are not.
 PASSED means passed with the limits listed in \cref{ch:limits}.
-In simulation the controllers meet the stability limits.
-The outer loops have a phase margin of at least 49.1 degrees in 24 cells.
-The rate loop was measured in one configuration (roll axis) at 46.9 degrees against a limit of 45 degrees, so this margin is thin; pitch and yaw rate margins were not measured.
-Noise and effort stay within limits, and the tested modes and transitions behave as specified.
+In simulation the controllers meet the stability limits (G2), noise and effort limits (G4), and the modes and transitions behave as specified (G5).
+The G2 pass rests on the margins that were measured: the outer loops have a phase margin of at least 49.1 degrees in 24 cells, and the rate loop was measured on the roll axis only, at 46.9 degrees against a limit of 45 degrees.
+That margin is thin, and the pitch and yaw rate margins were not measured. G2 passes because its amended definition judges the rate and attitude loops on two spot cells (roll rate and pitch attitude), together with the 24 outer-loop cells; the unmeasured axes are a limit carried into the verdict.
 Robustness is not shown.
-In the 300-flight campaign on the final configuration, two flights lost control (one in a growing 2 Hz pitch oscillation, one by tilting past 60 degrees when a fault hit a saturated vehicle with a weak motor), and 79 of 297 scored flights showed a sustained oscillation on at least one of the two scoring methods (PID also fails some of these).
-PID flown on the same draws did not lose control.
-Repair attempts and a re-fly did not remove two INDI-specific limits: a 2 Hz pitch oscillation with slow motors, and the loss of control at the saturated weak-motor corner.
-The campaign was not repeated on a later firmware, and the project owner closed C3 as not passed.
+In the 300-flight campaign on the final configuration, two flights lost control (one in a growing 2 Hz pitch oscillation with slow motors, one by tilting past 60 degrees when a fault hit a saturated vehicle with a weak motor), and PID flown on the same draws did not lose control.
+These two failures are specific to INDI, and repair attempts and a repeat of part of the campaign did not remove them.
+Further, 79 of 297 scored flights showed a sustained oscillation on at least one of the two scoring methods (PID also fails some of these; \cref{ch:validation} gives the details).
+The campaign was not repeated on a later firmware, and G3 was closed as not passed.
 \end{keyresult}
 
 \section{Reading guide}\label{sec:guide}

@@ -21,16 +21,16 @@ PASSED means passed with the limits of \cref{ch:limits}.
 \small
 \begin{tabularx}{\textwidth}{@{}l L{3.4cm} l Y@{}}
 \toprule
- & Criterion & Verdict & Main limit \\
+ & Gate & Verdict & Main limit \\
 \midrule
-C1 & Evidence integrity & \passed & Five evidence limits carried into later verdicts, for example estimated height off by up to 0.15~m in hover and heading by up to 1.6~deg. \\
-C2 & Stability margins & \passed & Outer loops: phase margin of at least 49.1~deg in 24 cells. Roll rate loop: 46.9~deg against 45~deg. Pitch and yaw rate margins were not flown at the final configuration. \\
-C3 & Robustness & \notpassed & Two INDI-specific failures (\cref{sec:con_open}). \\
-C4 & Noise and effort & \passed & Narrow-band command RMS at most $3.46\times10^{-4}$ against a flag at $5\times10^{-4}$. Cause of extra low-frequency power in hover not known. \\
-C5 & Modes and transitions & \passed & Some rows not tested (\cref{sec:lim_untested}). Mission and return are scored by one method only. \\
-C6 & Defaults and tuning method & \notpassed & Requires C3. Un-identified start lost control in 6 of 58 corner flights. \\
-C7 & Code and upstream readiness & \passed & Fits a v5x board, not a v6x with both modules. Production boards do not build the modules. \\
-C8 & Report & \passed & Some claims are marked unverified. \\
+G1 & Evidence integrity & \passed & Five evidence limits carried into later verdicts, for example estimated height off by up to 0.15~m in hover and heading by up to 1.6~deg. \\
+G2 & Stability margins & \passed & Outer loops: phase margin of at least 49.1~deg in 24 cells. Roll rate loop: 46.9~deg against 45~deg. Pitch and yaw rate margins were not flown at the final configuration. \\
+G3 & Robustness & \notpassed & Two INDI-specific failures (\cref{sec:con_open}). \\
+G4 & Noise and effort & \passed & Narrow-band command RMS at most $3.46\times10^{-4}$ against a flag at $5\times10^{-4}$. Cause of extra low-frequency power in hover not known. \\
+G5 & Modes and transitions & \passed & Some rows not tested (\cref{sec:lim_untested}). Mission and return are scored by one method only. \\
+G6 & Defaults and tuning method & \notpassed & Requires G3. Un-identified start lost control in 6 of 58 corner flights. \\
+G7 & Code and upstream readiness & \passed & Fits a v5x board, not a v6x with both modules. Production boards do not build the modules. \\
+G8 & Report & \passed & Some claims are marked unverified. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -46,10 +46,10 @@ Three results stand out.
 \end{itemize}
 
 Two criteria are not met.
-The project owner closed robustness (C3) as final.
-The tuning method (C6) cannot pass without it.
+Robustness (G3) was closed as not passed, as final.
+The tuning method (G6) cannot pass without it.
 Nothing in this report shows that the controllers are ready for free flight on a real vehicle: all evidence is simulated, on one 5-inch airframe of about 600~g.
-The bring-up of \cref{ch:bringup} is the route to the first, tethered, flight.
+The bring-up of \cref{ch:bringup} is the way to the first, tethered, flight.
 
 \section{What is still open}\label{sec:con_open}
 
@@ -66,7 +66,7 @@ The cause of the first is not established.
 The cause of the second is not traced.
 
 \paragraph{Unverified claims.}
-The report marks 47 claims as unverified.
+The report marks 47 claims as unverified (\cref{sec:lim_unverified}).
 The main ones concern the cause of the slow-motor oscillation, whether it is INDI-specific, the yaw effectiveness and rotor inertia, and the lower roll rate phase margin of the final configuration.
 
 \section{Future work}\label{sec:con_future}

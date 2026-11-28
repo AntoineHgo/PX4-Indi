@@ -85,12 +85,12 @@ G8 & \passed & \cref{sec:val_g8} & G8 verdict (S257) & \param{g8_s257/}, \param{
 
 \section{Decisions the report relies on}\label{sec:tr_decisions}
 
-\Cref{tab:tr_owner} gives the standing owner decisions that started the project.
+\Cref{tab:tr_owner} gives the standing project decisions that started the project.
 \Cref{tab:tr_decisions} lists the decision-log entries behind statements of the main text.
 All are in \param{indi_flight/DECISIONS.md}.
 
 \begin{table}[tbp]
-\caption{Standing owner decisions.}\label{tab:tr_owner}
+\caption{Standing project decisions.}\label{tab:tr_owner}
 \centering
 \small
 \begin{tabularx}{\textwidth}{@{}l Y@{}}
@@ -201,7 +201,7 @@ Stage & Sessions & Main result \\
 \end{table}
 
 \begin{table}[tbp]
-\caption{Freezes of the control code during validation.}\label{tab:tr_freezes}
+\caption{Firmware versions used during validation.}\label{tab:tr_freezes}
 \centering
 \small
 \begin{tabularx}{\textwidth}{@{}l l Y@{}}
@@ -229,7 +229,7 @@ Later commits under freeze 10 changed no in-flight behaviour: a compile fix for 
   \item \textbf{S194--S198:} G2, G4 and G5 PASSED at freeze 10.
   \item \textbf{S199:} 300-run campaign: G3 NOT PASSED.
   \item \textbf{S207--S214:} Re-fly with a drawn controller time constant, new rules for the time-constant box, and a repaired motor-fault injector (\cref{tab:tr_sim}). G3 NOT PASSED again at S213, on the same saturation draw, independent of the time constant.
-  \item \textbf{S218--S243:} Route B and three repair candidates. None passed. G3 closed as final NOT PASSED at S243, and G6 NOT PASSED at S244.
+  \item \textbf{S218--S243:} Three repair candidates in the rate loop, then a last attempt (``route B'', 300 flights planned, halted after four flights). None passed. In total the robustness gate had four attempts: the 300-flight campaign, the repeat halted after 25 flights, the three repair candidates, and the last attempt (\cref{tab:val_g3}). G3 closed as final NOT PASSED at S243, and G6 NOT PASSED at S244.
   \item \textbf{S252--S259:} G7 and G8 PASSED. Arming without rotor-speed telemetry was made a refusal at S258, and with a disabled measured path at S259.
   \item \textbf{S260 on:} This report.
 \end{itemize}

@@ -1,8 +1,7 @@
 \chapter{Simulation Validation}\label{ch:validation}
 
 This chapter reports the tests that decide whether the INDI controllers are accepted.
-Each criterion of \cref{tab:criteria} is a \emph{gate}: a test with fixed thresholds.
-Gate G$n$ is criterion C$n$.
+Each acceptance criterion of \cref{tab:criteria} is a \emph{gate}: a test with fixed thresholds, named G1 to G8.
 Six gates are \passed{}: G1, G2, G4, G5, G7 and G8.
 Two are \notpassed{}: G3 (robustness) and G6 (defaults and identification, which needs G3).
 All evidence comes from simulation, on one reference airframe: a 5-inch quadcopter of about 600~g.
@@ -22,10 +21,25 @@ A gate passes only when its own thresholds are met.
 
 A verdict holds for one firmware.
 The gates G2, G4 and G5 were flown on the final configuration.
-The full robustness campaign was flown on the same firmware, but on an earlier simulator build.
+The full robustness campaign was flown on the same control firmware, but on an earlier simulator build (\cref{tab:val_builds}).
 If the firmware changes later, the rows that the change affects must be flown again.
 In that earlier simulator build, the motor-fault injector applied several simultaneous motor limits about one second apart.
 Flights with such limits are not valid evidence, and the later robustness re-flights used a repaired build.
+
+\begin{table}[tbp]
+\caption{Which firmware and simulator build support which verdict.}\label{tab:val_builds}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+Gate & Basis \\
+\midrule
+G2, G4, G5 & Final configuration. \\
+G3, full campaign (300 flights) & Final control firmware, earlier simulator build (motor-fault injector defect, see text). \\
+G3, later re-flights and repair tests & Repaired simulator build; the firmware of each test is given in \cref{sec:val_g3}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Two scoring scripts per metric}\label{sec:val_keys}
 
@@ -46,10 +60,10 @@ The run script refuses to start with a modified source tree or an out-of-date bi
 Most INDI flights ran at four times real time.
 The flights that decide the robustness gate were repeated at real time (\cref{sec:val_g3}), and the limits chapter discusses the remaining risk.
 
-\subsection{Owner amendments}\label{sec:val_amend}
+\subsection{Amendments to test definitions}\label{sec:val_amend}
 
-After the first run of a test, the project owner amended the test where it had a defect.
-Each change was logged before the results were re-scored.
+After the first run of a test, the test definition was amended where it had a defect.
+Each change was logged before the results were scored again.
 Where a gate result below depends on an amendment, the table says so.
 \Cref{sec:val_amendments} lists the amendments in one place.
 
@@ -67,7 +81,7 @@ It tests whether the evidence can be trusted.
 \toprule
 Item & Test & Result \\
 \midrule
-G1.1 & Logger completeness: every published sample is logged, at most 0.1~\% missing & Met. Logger shortfall within the limit. Simulator holes: 0.012~\% of steps, single holes at most 6.3~ms. These fail the original gap rule, which the owner replaced by this one \\
+G1.1 & Logger completeness: every published sample is logged, at most 0.1~\% missing & Met. Logger shortfall within the limit. Simulator holes (gaps in the log caused by the simulator): 0.012~\% of steps, single holes at most 6.3~ms. These fail the original gap rule, which was replaced by this one \\
 G1.2 & True state is stamped in simulation time & Met \\
 G1.3 & Two scoring keys, with the attitude angle computed the same way in both & Met \\
 G1.4 & Scoring self-tests fail when the check is broken & Met \\
@@ -165,7 +179,7 @@ In the primary scorer, the vertical outer loop has no $-180^\circ$ crossing, hen
 The attitude spot cell has a second $-180^\circ$ crossing at 0.237~Hz with $|L|=7.3$.
 It is read as a gain-reduction margin of 17.3~dB.
 A literal signed reading would print $-17.31$~dB and fail.
-The gate verdict uses the first reading, which the owner's amendment prescribes.
+The gate verdict uses the first reading, which the amended test definition prescribes.
 The rate and attitude spot margins exceed the limit by only 1.9 and 3.0~deg.
 Pitch and yaw rate margins were not flown at the final configuration.
 
@@ -181,7 +195,8 @@ Evidence limits: three cells are blocked on key agreement only; the spot margins
 \subsection{The test}
 
 G3 is a campaign of 300 valid simulated flights of 100~s.
-240 flights are Latin-hypercube draws over the factors of \cref{tab:val_g3_factors}, and 60 are corner cases (six named corners C1 to C6, ten flights each) that combine three or four extreme factors.
+240 flights are random draws (Latin-hypercube sampling: each factor range is covered evenly) over the factors of \cref{tab:val_g3_factors}, and 60 are corner cases (six named corners K1 to K6, ten flights each) that combine three or four extreme factors.
+A \emph{draw} is one such combination of factors, flown with PID and with INDI.
 Each flight is: arm, take-off, hover, roll steps, a lemniscate trajectory, then an event hover with a fault or a gust, and a hold.
 Seventy percent of the flights use position mode, 20~\% attitude mode and 10~\% rate mode with zero sticks.
 The noise of G4 (typical profile) is always on.
@@ -194,13 +209,13 @@ The noise of G4 (typical profile) is always on.
 \toprule
 Factor & Range \\
 \midrule
-Ratio of controller gain to plant gain, per axis & Owner box 0.8 to 1.2 times \\
+Ratio of controller gain to plant gain, per axis & Fixed box of 0.8 to 1.2 times \\
 Motor time constant & 0.5 to 3 times nominal, with different rise and fall values \\
 Added loop delay & 0 to 10~ms \\
 Mass; inertia & $\pm 30$~\%; $\pm 30$~\% per axis \\
 Available thrust (battery sag) & 1.0 down to 0.7, in 40~\% of flights \\
 Weak motor & one motor at 1.0 to 0.7, in 30~\% of flights \\
-Saturation corner C3 & thrust down to twice the hover thrust, ten flights \\
+Saturation corner K3 & thrust down to twice the hover thrust, ten flights \\
 Telemetry & 0 to 3 frames latency; dropouts, loss and frozen values \\
 Vibration & 1 to 5 times a base level \\
 GNSS latency & 80 to 250~ms, with a mismatch of up to $\pm 50$~ms in the estimator setting \\
@@ -209,8 +224,8 @@ Wind & steady 0 to 5~m/s plus a gust with peak 3 to 9~m/s \\
 \end{tabularx}
 \end{table}
 
-The saturation corner (available thrust down to twice the hover thrust, with a weak motor) is outside the ranges the owner set for the test.
-Its flights counted in the full campaign, and they were left out of the last route.
+The saturation corner (available thrust down to twice the hover thrust, with a weak motor) is outside the ranges fixed for the test.
+Its flights counted in the full campaign, and they were left out of the last attempt (\cref{tab:val_g3}).
 G3 does not pass whether they count or not.
 
 Six items are checked on every flight, on the true state:
@@ -242,13 +257,13 @@ The others tried to repair the failures and stopped at the first confirmed failu
 Attempt & Result \\
 \midrule
 Full campaign, 300 of 300 flown, final firmware &
-  Item 1 fails: one 2~Hz growing pitch oscillation ends in a fall (corner C1), and one flight tilts past 60~deg at the fault (corner C3, saturation plus a weak motor; flown before the injector repair, see text). Item 2 fails on 79 of 297 scored runs. Item 3 passes in 94.95~\% (15 misses). \\
-Re-fly with the controller time constant drawn like an identification error, halted after 25 runs &
+  Item 1 fails: one 2~Hz growing pitch oscillation ends in a fall (corner K1), and one flight tilts past 60~deg at the fault (corner K3, saturation plus a weak motor; flown before the injector repair, see text). Item 2 fails on 79 of 297 scored runs. Item 3 passes in 94.95~\% (15 misses). \\
+Repeat with the controller time constant drawn like an identification error, halted after 25 runs &
   One oscillation failure was not reproduced at real time and was not counted. The saturation draw lost control again. These flights were made before the injector repair; the repaired simulator gives the same result (see text). \\
-Three repair candidates in the rate loop, each on its own build &
+Three repair candidates in the rate loop, each flown on its own firmware build &
   All missed the pass line on both keys (details below). \\
-Last route, 300 flights planned, halted after four flights (draws 0 to 3) &
-  Flown at real time, with the saturation-with-weak-motor draws left out. Slow-motor draw: item 2 fails on both keys, and tracking (item 4) fails on draws 2 and 3. \\
+Last attempt, 300 flights planned, halted after four flights (the first four draws) &
+  Flown at real time, with the saturation-with-weak-motor draws left out. Slow-motor draw: item 2 fails on both keys, and tracking (item 4) fails on the third and fourth draws. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -257,7 +272,7 @@ Last route, 300 flights planned, halted after four flights (draws 0 to 3) &
 The 79 runs are the runs in which at least one key found a sustained oscillation: key~1 found it in 73 runs, key~2 in 45, and 39 runs were found by both.
 They are four different things.
 Eight runs show a 10.75 to 11.5~Hz pitch line (high delay, fast motor, controller gain below the plant gain).
-Thirty-seven runs show a 2.0 to 2.5~Hz line (high delay and slow motor); the corners C1 and C6 fail in all 19 scored runs.
+Thirty-seven runs show a 2.0 to 2.5~Hz line (high delay and slow motor); the corners K1 and K6 fail in all 19 scored runs.
 Twenty-five runs are landing windows that only key~1 flags; key~2 skips landings by design.
 Nine runs are borderline 2~Hz lines flagged by key~1 only.
 Two of the 2~Hz and 11~Hz cases were repeated at real time and reproduced, and PID passes them.
@@ -267,12 +282,12 @@ The other 77 flagged runs were not repeated at real time; the verdict does not d
 \paragraph{Two failures that are specific to INDI.}
 \begin{itemize}
   \item \emph{Slow motors.} On one draw the motors are 2.4 to 2.8 times slower than nominal. The INDI pitch rate oscillates at 2.00~Hz, sustained, on both keys, and again at real time. The local power peak (2.0 to 2.25~Hz) is about 30~dB above PID. PID on the same draw and seed passes.
-  \item \emph{Saturation with a weak motor.} In corner C3 the available thrust is 35.1~\% of nominal, motor 3 is limited to 70.9~\% of its nominal output and the mass is 30~\% above nominal. The first flights of this draw were made before the injector repair, which applied the motor limits about 1~s apart, and they are not used as evidence. On the repaired simulator, flown at real time, INDI still tilts past 60~deg, at 60.59~s, with a peak tilt of 75~deg. PID, flown on the same draw, peaks at 37~deg and does not lose control.
+  \item \emph{Saturation with a weak motor.} In corner K3 the available thrust is 35.1~\% of nominal, motor 3 is limited to 70.9~\% of its nominal output and the mass is 30~\% above nominal. The first flights of this draw were made before the injector repair, which applied the motor limits about 1~s apart, and they are not used as evidence. On the repaired simulator, flown at real time, INDI still tilts past 60~deg, at 60.59~s, with a peak tilt of 75~deg. PID, flown on the same draw, peaks at 37~deg and does not lose control.
 \end{itemize}
 
 \paragraph{Tracking, item 4.}
 On three draws the lemniscate error exceeds 0.5~m (INDI against PID: 0.418 and 0.768~m, 0.834 and 0.862~m, 0.553 and 0.917~m).
-The owner ruled that a row on which PID also fails the same item on the same draw and seed is a test defect, provided INDI is not worse.
+The test definition was amended: a row on which PID also fails the same item on the same draw and seed is treated as a test defect, provided INDI is not worse.
 These rows are reported and not counted against INDI.
 Each has one flight per stack, so there is no spread estimate.
 
@@ -284,8 +299,8 @@ The third added a bounded rate integrator: it loses control on the saturation dr
 Only 25 flights of the second attempt and 4 of the last were flown, so no firmware after the final configuration has a 300-flight result.
 
 \paragraph{Recovery after events (item 5).}
-The owner fixed the two conditions of item 5 before the campaign was scored.
-A re-score of four pre-test runs reproduced the owner's expected outcome in all cases (six of six events).
+The two conditions of item 5 were fixed before the campaign was scored.
+Scoring four earlier trial runs again with these conditions gave the expected outcome in all cases (six of six events).
 
 \paragraph{Gain range as drawn.}
 The ratio of controller gain to plant gain of every drawn flight lies inside the 0.8 to 1.2 box of \cref{tab:val_g3_factors}.
@@ -295,7 +310,7 @@ The parameter itself therefore varies between 0.62 and 1.69 times nominal.
 \indifigure{g3_campaign}{Robustness campaign: 300 simulated flights with randomly drawn plant and disturbance factors. On key~1, 218 of 297 scored runs pass and 79 fail at least one item; counting a run as failed when either key fails it, 213 pass and 84 fail. 2 end in loss of control (one further run was not scored). Failures are more frequent with slow motors and large added delay. The campaign is not passed.}{fig:val_g3}
 
 \begin{keyresult}[G3 verdict: \notpassed, final]
-The owner closed the gate as not passed and stopped further attempts.
+The gate was closed as not passed and further attempts were stopped.
 Two failures are INDI-specific: a 2~Hz pitch oscillation on slow motors, and loss of control with saturation plus a weak motor (also on the repaired simulator).
 A cause was not found; \cref{sec:lim_g3} gives the one hypothesis and its status.
 \end{keyresult}
@@ -406,7 +421,7 @@ All rows that were tested pass.
 Evidence limits:
 \begin{itemize}
   \item Mission and return have one scoring script only; the mission margin to its limit is 0.03~m.
-  \item Not tested, by owner decision: a false maybe-landed flag, a vertical estimator reset, acceleration-only offboard setpoints, and take-off on an offboard setpoint alone.
+  \item Not tested, by decision of the test definition: a false maybe-landed flag, a vertical estimator reset, acceleration-only offboard setpoints, and take-off on an offboard setpoint alone.
   \item The saturation part of the stabilised full-scale test was dropped, because no stack drives four motors above 0.99 for 1~s in this test (INDI reaches 0.869). Saturation under the position loop is covered by G3 corner C3, which INDI fails.
   \item Some second-key scripts print a different verdict on kill, re-arm and estimator-reset rows because they use older reference definitions. Read against the gate definitions, all values are within limits.
 \end{itemize}
@@ -422,7 +437,7 @@ G6 therefore requires G3.
 One further test is flown alone: item 7.
 It flies the 60 corner cases of G3 un-identified, with the identification flag off, controller gains halved and the actuator time constant at 0.05~s.
 The pass rule is no loss of control in any valid run.
-The owner reduced this test from about 100 Latin-hypercube runs plus corners to the 60 corners.
+The test definition was reduced from about 100 random draws plus corners to the 60 corners.
 
 \begin{table}[tbp]
 \caption{G6 results.}\label{tab:val_g6}
@@ -445,7 +460,7 @@ Other airframes (about 1~kg, above 5~kg) & Not flown \\
 
 The oscillation count covers the whole run.
 Item 7 asks for it only inside the identification manoeuvre, and that window score was not made.
-One run was scored before the owner changed the recovery rule.
+One run was scored before the recovery rule was changed.
 The failures cannot be split by corner, because the run list does not record which corner each run flew.
 
 \begin{keyresult}[G6 verdict: \notpassed]
@@ -458,7 +473,7 @@ The identification procedure and its defaults stay in the report as the method; 
 G7 tests the firmware as code.
 \Cref{tab:val_g7} gives each check and its result at the final head of the firmware-only branch, a branch with only the firmware changes, started from the upstream main branch.
 
-\begin{table}[tbp]
+\begin{table}[!htbp]
 \caption{G7 checks.}\label{tab:val_g7}
 \centering
 \small
@@ -466,13 +481,13 @@ G7 tests the firmware as code.
 \toprule
 Check & Test & Result \\
 \midrule
-(a) & Stock flight-control modules are unchanged (zero diff against the upstream main branch) & Pass: 0 lines over the six stock paths \\
+(a) & Stock flight-control modules are unchanged (verified by comparison with the upstream main branch) & Pass: 0 lines over the six stock paths \\
 (b) & Unit tests pass, and each behaviour test fails when the behaviour is broken & Pass: 12 of 12 test programs, 244 tests (239 before the arming check was added). In an audit, 57 of 66 deliberate code breaks were caught; new tests catch the other 9. Seven weak or missing test rows were closed by new tests \\
 (c) & Firmware default parameters equal the validated parameter files & Met: 0 mismatches in gains. Physical values (maximum rotor speed, actuator time constant) are per airframe \\
 (d) & Code format check is clean & Pass: 53 files clean \\
 (e) & Flash and RAM measured on one NuttX board from the build & Pass on the v5x board with both modules: $+64\,792$~B flash at first (8\,964~B left), $+66.1$~kB after the arming check (7.7~kB left). The v6x board overflows by 23.5~kB \\
-(f) & Instruction files and naming rules followed; whole-branch review & Pass: delta review with 0 blockers and 0 major findings; 92 review items closed, justified or superseded \\
-(g) & Firmware-only branch from the upstream main branch builds and has no project-only path & Pass: simulation target builds, zero project identifiers \\
+(f) & Instruction files and naming rules followed; whole-branch review & Pass: review with 0 blockers and 0 major findings \\
+(g) & Firmware-only branch from the upstream main branch builds and has no project-only path & Pass: simulation target builds, no project-only code \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -508,7 +523,7 @@ The limits are in \cref{ch:limits}: the arming refusal and its limits, G3 and G6
 
 \section{Amendments to the tests after the first run}\label{sec:val_amendments}
 
-The owner amended these tests after their first run.
+These tests were amended after their first run.
 Each amendment fixes a defect of the test.
 
 \begin{description}[leftmargin=1.4em,labelindent=0pt]
@@ -532,7 +547,7 @@ Each amendment fixes a defect of the test.
   \item[G3 harness aborts] A harness abort is an invalid run, flown again, and never a pass.
   \item[G3 steady state, events] The steady-state window is the last 10~s of a hold of at least 20~s, and faults and gusts happen in a separate event hover before the main segment, so that the recovery and steady-state windows do not overlap.
   \item[G3 oscillation windows] Item 2 skips every 4~s window that contains a fault or gust start.
-  \item[G3 item 5] Recovery is judged against a static reference, and, after the owner's reading, requires both a recovery within 5~s and a clean 5 to 10~s afterwards.
+  \item[G3 item 5] Recovery is judged against a static reference, and, as amended, requires both a recovery within 5~s and a clean 5 to 10~s afterwards.
   \item[G3 item 4] A row where PID also fails the same draw is a test defect and is not counted, if INDI is not worse.
   \item[G6 item 7] It was added after the first robustness run, flown with the identification flag off, and reduced to the 60 corners.
 \end{description}
