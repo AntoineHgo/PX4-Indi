@@ -1,3 +1,94 @@
-\chapter{Conclusion}\label{ch:conclusion}
+\chapter{Conclusion and Future Work}\label{ch:conclusion}
 
-This chapter is written from the technical source chapters.
+\section{What was done}\label{sec:con_done}
+
+Two INDI controllers were built for PX4.
+The inner controller replaces the angular-rate controller.
+The outer controller keeps the stock position loop and replaces its thrust step with a linear-acceleration loop.
+Both use the rotor speed reported by bidirectional DShot telemetry.
+They are selected by parameter, serve every flight mode by design, and leave the stock controllers unchanged and as the default.
+The design was derived from first principles (\cref{ch:inner_loop,ch:outer_loop}), and its stability margins were measured in simulated flight (\cref{ch:analysis}).
+The controllers were then tested against eight acceptance criteria that were fixed before the tests (\cref{ch:validation}).
+
+\section{What the evidence shows}\label{sec:con_shows}
+
+\Cref{tab:con_verdicts} repeats the verdicts.
+PASSED means passed with the limits of \cref{ch:limits}.
+
+\begin{table}[tbp]
+\caption{Verdict per criterion, with the main limit.}\label{tab:con_verdicts}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l L{3.4cm} l Y@{}}
+\toprule
+ & Criterion & Verdict & Main limit \\
+\midrule
+C1 & Evidence integrity & \passed & Two scoring scripts per metric and recorded provenance of every run. \\
+C2 & Stability margins & \passed & Outer loops: phase margin of at least 49.1~deg in 24 cells. Roll rate loop: 46.9~deg against 45~deg. Pitch and yaw rate margins were not flown at the final configuration. \\
+C3 & Robustness & \notpassed & Two INDI-specific failures (\cref{sec:con_open}). \\
+C4 & Noise and effort & \passed & Narrow-band command RMS at most $3.46\times10^{-4}$ against a flag at $5\times10^{-4}$. Cause of extra low-frequency power in hover not known. \\
+C5 & Modes and transitions & \passed & Some rows not tested (\cref{sec:lim_untested}). Mission and return are scored by one method only. \\
+C6 & Defaults and tuning method & \notpassed & Requires C3. Un-identified start lost control in 6 of 58 corner flights. \\
+C7 & Code and upstream readiness & \passed & Fits a v5x board, not a v6x with both modules. Production boards do not build the modules. \\
+C8 & Report & \passed & Some claims are marked unverified. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Six of eight criteria are met.
+Three results stand out.
+\begin{itemize}
+  \item The stock controllers are unchanged.
+    With both selection parameters at zero the stock modules run as before.
+  \item In simulation, the stability limits are met on the final configuration.
+    The roll rate margin is thin, and pitch and yaw were not measured there.
+  \item The tested modes, mode switches, failsafes and estimator resets behave as specified, within the rows listed in \cref{sec:lim_untested}.
+\end{itemize}
+
+Two criteria are not met.
+The project owner closed robustness (C3) as final.
+The tuning method (C6) cannot pass without it.
+Nothing in this report supports a flight on a real vehicle yet: all evidence is simulated, on one 5-inch airframe of about 600~g.
+
+\section{What is still open}\label{sec:con_open}
+
+\paragraph{Two INDI-specific failures.}
+\begin{itemize}
+  \item With motors 2.4 to 2.8 times slower than nominal, the pitch rate oscillates at 2~Hz.
+    PID, flown on the same draw and seed, does not.
+  \item At a saturated corner with a weak motor, INDI tilts past 60~deg and loses control, where PID stays below 40~deg.
+    This did not depend on the actuator time constant in the range tried.
+\end{itemize}
+Three repair candidates in the rate loop were tried and not adopted.
+None removed the failures.
+The cause of the first is not established.
+The cause of the second is not traced.
+
+\paragraph{Unverified claims.}
+The report marks 47 claims as unverified.
+The main ones concern the cause of the slow-motor oscillation, whether it is INDI-specific, the yaw effectiveness and rotor inertia, and the lower roll rate phase margin of the final configuration.
+
+\section{Future work}\label{sec:con_future}
+
+In order of priority:
+\begin{enumerate}
+  \item \textbf{Hardware bring-up.}
+    Run the checks of \cref{ch:bringup}, then a tethered hover.
+    This turns the open limits into measured values and tests every simulated assumption: telemetry rate and latency, frozen-value behaviour, loop timing and GNSS delay.
+  \item \textbf{Real-motor time constants.}
+    Measure the motor time constant of the real vehicle.
+    It decides whether the real plant lies in the region where the 2~Hz oscillation appears.
+  \item \textbf{Robustness.}
+    Find the cause of the two failures and test a remedy.
+    The campaign was run on one firmware and was not repeated on a later one.
+    A new firmware needs a new campaign.
+  \item \textbf{Identification.}
+    Run the identification chain on a real log, resolve the two estimates of the yaw effectiveness, and measure the rotor inertia of the yaw term.
+    Cover other airframes: about 1~kg and above 5~kg were not flown.
+  \item \textbf{Margins and fallback.}
+    Measure the pitch and yaw rate margins at the final configuration, and the stability of the model-only path that runs when telemetry is lost.
+  \item \textbf{Simulation fidelity.}
+    Add a battery voltage model, air-relative gust drag and a dynamic notch filter, and compare steps at several simulation speeds.
+  \item \textbf{Code.}
+    Fix the text of the actuator time constant parameter, resolve the unreachable gain cascade in the acceleration controller, extend the position module to the frozen-value checks of the rate module, and reduce the flash use, which overflows a v6x board by 23.5~kB with both modules.
+\end{enumerate}

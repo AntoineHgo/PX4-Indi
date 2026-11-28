@@ -1,3 +1,152 @@
 \chapter{Hardware Bring-up}\label{ch:bringup}
 
-This chapter is written from the technical source chapters.
+Every result in this report comes from simulation (\cref{ch:limits}).
+No real flight log exists.
+This chapter lists what to check on a real vehicle before the first flight.
+Each check protects one assumption that the simulation made.
+The chapter ends with a first hover sequence and the identification steps.
+
+Some checks have no numeric limit, because no source gives one.
+They are marked \emph{open} and are collected in \cref{sec:bu_open}.
+Do not treat an open limit as validated.
+
+\section{Requirements on the airframe}\label{sec:bu_req}
+
+The INDI stack makes four demands on the vehicle.
+\begin{enumerate}
+  \item \textbf{Rotor-speed telemetry on every motor.}
+    Bidirectional DShot must report the rotor speed of each motor.
+    Without it the stack refuses to arm (\cref{sec:inner_params}).
+  \item \textbf{Rotor geometry in the control allocation.}
+    The \param{CA_*} parameters must give the position, the spin direction, and the thrust and moment coefficients of each rotor.
+    The measured torque is built with this matrix.
+    A wrong spin direction turns the feedback positive.
+  \item \textbf{Both INDI modules start in place of the stock ones.}
+    \param{MC_INDI_EN} and \param{MC_INDI_POS_EN} are read at boot.
+    There is one controller from arming to disarming and no stock fallback.
+  \item \textbf{A GNSS delay that matches the receiver.}
+    \param{SENS_GNSS0_DELAY} must be within 50~ms of the measured latency of the receiver.
+    In the robustness campaign the outer loop was less tolerant of a stale position than PID beyond a mismatch of about 60~ms.
+\end{enumerate}
+
+\section{Parameters to set first}\label{sec:bu_params}
+
+The defaults of \cref{ch:parameters} are the values for the reference airframe, except for the following.
+\begin{itemize}
+  \item \param{MC_INDI_W_MAX} must be set to the rotor speed at full thrust.
+    Its default of 0 blocks arming.
+  \item \param{DSHOT_MOT_POL<n>} must match the pole count of each motor.
+    The default is 14, typical for 5-inch motors.
+    A wrong count scales the rotor speed, and the measured torque scales with its square.
+  \item \param{MC_INDI_ID_OK} stays 0 until the identification of \cref{sec:bu_ident} is done.
+    The rate gains are then applied at half their value.
+    This is the only configuration that was validated before identification.
+\end{itemize}
+
+\section{Bench checks}\label{sec:bu_bench}
+
+Props are off unless the row says otherwise.
+Log at full rate: \topic{esc_status}, \topic{actuator_motors}, \topic{actuator_torque_measured}, \topic{indi_rate_status}, \topic{sensor_gyro} and \topic{vehicle_angular_velocity}.
+\Cref{tab:bu_checks,tab:bu_checks2} list the checks in the order to run them.
+
+\begin{table}[tbp]
+\caption{Bench checks before the first flight. \emph{Open} marks a limit that no source gives (\cref{sec:bu_open}).}\label{tab:bu_checks}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l L{3.2cm} Y Y@{}}
+\toprule
+ & Check & Measure & Accept if \\
+\midrule
+1 & Both modules run & Status of both modules, and the module list. & Both are listed. If the rate module refuses to start, another publisher of the torque setpoint is active. Find it and reboot. \\
+2 & Rotor geometry and direction & Spin each motor briefly and compare number, position and direction with \param{CA_*}. Inject a small rate step on the bench (\param{MC_INDI_INJ_*}) and read the sign of the measured torque. & Signs agree on all three axes. Correct \param{CA_*} before anything else. \\
+3 & Telemetry rate, per motor & Interval of new samples per motor, at idle and at hover command, restrained. & Open. Each sample must be younger than 20~ms for the measured path, so a motor that updates slower than about 50~Hz cannot satisfy the rule continuously. The simulation used a frame of 1.25~ms. \\
+4 & Telemetry while disarmed & Update rate of every motor with the vehicle disarmed. & About 50~Hz or more per motor. Otherwise arming is refused. Also unplug one motor's telemetry and check that arming is refused. \\
+5 & Telemetry latency and spread & Step one motor command and read the delay to the first change of rotor speed, ten times per motor. & Open. Latency is small, equal on all motors and covered by \param{MC_INDI_ERPM_DLY} (1 cycle) and by the simulated 0 to 3 frames. A limit in ms is not recorded. \\
+6 & Pole count and $\Omax$ & Compare the reported rotor speed with a tachometer on a bare shaft. Then set \param{MC_INDI_W_MAX} from the rotor speed at full thrust. & Open: the tolerance of the tachometer comparison. The normalised thrust $(\Omega/\Omax)^2$ lies in 0 to 1 at full thrust. An over-reading above 1.5 times $\Omax$ is rejected, not corrected. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+\caption{Bench checks, continued.}\label{tab:bu_checks2}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l L{3.2cm} Y Y@{}}
+\toprule
+ & Check & Measure & Accept if \\
+\midrule
+7 & Frozen values & Armed, command varying, stop the telemetry of one motor. Watch whether the driver repeats the last value, sends 0 or drops the motor, and watch the valid and stuck masks. & Within \param{MC_INDI_ERPM_FRZ} (0.5~s) plus the window of the first change, the motor leaves the valid mask and the measured path is dropped. If not, do not fly the measured path. \\
+8 & Dropped frames & Error counter of each motor over one minute at hover command. & Changes are isolated. Each change drops one sample; a run of drops longer than 20~ms invalidates the measured torque for that cycle. \\
+9 & Loop timing & CPU load, cycle time and gaps of the gyro timestamps. & The rate module runs once per gyro update at 400 or 800~Hz, the tested rates, with no missed cycle. Open: a minimum rate and a load limit. Do not fly at a rate that was not margin-tested. \\
+10 & Setpoint timeout & Stop the rate setpoint in a mode other than acro, armed. & The stale flag is set at about \param{MC_INDI_SP_TO} (0.5~s) and the thrust is held. No flown test covers this guard. \\
+11 & GNSS latency & Latency of the receiver. & \param{SENS_GNSS0_DELAY} is set within 50~ms of it. \\
+12 & Props on, restrained & Repeat checks 7, 8 and 9 at hover command. & Vibration and electrical noise do not change the result. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Why the telemetry checks come first.}
+The controller trusts the measured rotor speed.
+A missing or stale value is flagged, and the controller then uses its actuator model.
+It does not stop flying.
+A driver that repeats a stale value without a flag would feed a wrong rotor speed into the torque.
+Check~7 tests exactly this.
+A motor whose speed repeats while its command is constant is not a failure, because a constant speed is then legitimate.
+In the simulation the hook that freezes the telemetry tripped the detector at 0.075~s against a window of 0.5~s, for an unknown reason, so the real trip time may differ.
+
+\paragraph{Two limits of the guards.}
+The position module reads the telemetry of motor instance 0 only.
+It has no frozen-value detection and accepts samples up to 100~ms old, against 20~ms in the rate module.
+A second telemetry instance on another driver is ignored.
+
+\section{First hover sequence}\label{sec:bu_hover}
+
+Run this only after all checks pass and are logged.
+\begin{enumerate}
+  \item Set \param{MC_INDI_ID_OK} to 0, and \param{MC_INDI_W_MAX} from check~6.
+    Switch the gyro notch filters off: the measured-torque path has no notch, so a notch breaks the phase match of the two paths near its frequency (\cref{ch:limits}).
+  \item Fly tethered or under a net, at low height, with a pilot who has a kill or land switch at hand.
+    There is no PID fallback in flight.
+    The safe action is to land or to kill.
+  \item Take off in a stabilised or altitude mode and hover at about 1~m for 20 to 30~s, without excitation.
+    In the log, the fault flag is false, the measured torque is in use, every motor is in the valid mask, and no setpoint is stale.
+  \item Make small manual attitude inputs.
+    Use position mode only if the GNSS delay check passed.
+  \item Land and read the log before any further excitation.
+\end{enumerate}
+Plan for a healthy vehicle: full battery, no weak motor, calm air.
+Do not expect recovery on a saturated vehicle with a weak motor (\cref{sec:lim_g3}).
+
+\section{Identification on the vehicle}\label{sec:bu_ident}
+
+The firmware flies its own excitation.
+The user sets the \param{MC_INDI_INJ_*} and \param{MC_INDI_PINJ_*} parameters, which are off by default, and flies a hover followed by a multisine manoeuvre with \param{MC_INDI_ID_OK} at 0.
+The project's offline scripts fit the parameters from the log.
+\begin{enumerate}
+  \item Fly the manoeuvre and log \topic{actuator_motors}, \topic{esc_status} and the rate topics at full rate.
+  \item Fit the actuator time constant from the log.
+    Accept the result only if the fit-quality flags pass.
+    A failed check is a failed identification, not a value.
+  \item Set \param{MC_INDI_ACT_TC} to the identified time constant.
+    Do not round it up: that earlier advice was overturned, and the text of the parameter in the firmware is out of date (\cref{sec:lim_impl}).
+  \item Enter the fitted effectiveness values \param{MC_INDI_G1_*} and \param{MC_INDI_G2_Y}.
+    Then set \param{MC_INDI_ID_OK} to 1 by hand.
+    Nothing sets it.
+\end{enumerate}
+In simulation this chain found the time constants within 3.9~\% and failed in none of 30 grid cells (\cref{sec:lim_g6}).
+Identification on a real log has not been tried.
+
+\section{Open items}\label{sec:bu_open}
+
+These items have no value in any source.
+Each needs hardware.
+\begin{itemize}
+  \item The required telemetry rate (check~3) and the acceptable telemetry latency in ms (check~5).
+  \item The minimum loop rate and the CPU load limit (check~9).
+  \item The tolerance of the rotor speed against a tachometer (check~6).
+  \item The real trip time of the frozen-value detector.
+  \item Whether the real DShot driver repeats a stale value, sends 0 or clears the online flag on telemetry loss (check~7).
+  \item Whether a second telemetry instance behaves as the position module assumes.
+  \item Whether the guard values (\param{MC_INDI_ERPM_TO}, \param{MC_INDI_ERPM_FRZ}, \param{MC_INDI_SP_TO}, \param{MC_INDI_INC_MAX}) suit real hardware.
+  \item Identification on a real log.
+\end{itemize}

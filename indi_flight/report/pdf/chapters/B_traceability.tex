@@ -1,3 +1,289 @@
-\chapter{Traceability of the Acceptance Criteria}\label{ch:traceability}
+\chapter{Traceability, History and Errata}\label{ch:traceability}
 
-This chapter is written from the technical source chapters.
+This appendix is the one place where the report names code, files, decisions and sessions.
+It lets a reader of the main text find the source of a statement.
+\Cref{sec:tr_code} maps the firmware to its roles.
+\Cref{sec:tr_evidence} maps each criterion to its evidence.
+\Cref{sec:tr_decisions} lists the project decisions that the report relies on.
+\Cref{sec:tr_history} gives the history.
+\Cref{sec:tr_errata} lists corrections to earlier numbers.
+Paths are relative to the repository root.
+The project folder \param{indi_flight/} holds the working record: the decision log, the journal, the gate definitions and the results.
+Ids of the form D-\ldots{} are entries of the decision log, F-\ldots{} and O-\ldots{} are standing owner decisions, and S$n$ is session $n$ of the journal.
+
+\section{Code map}\label{sec:tr_code}
+
+\Cref{tab:tr_code} lists the firmware that the report describes.
+Every unit that holds logic has a unit test next to it.
+
+\begin{table}[tbp]
+\caption{Firmware directories and their role.}\label{tab:tr_code}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{5.2cm} Y@{}}
+\toprule
+Location & Role \\
+\midrule
+\param{src/lib/indi_rate_control/} & Library: the INDI rate law, filters and states of the inner loop (\cref{ch:inner_loop}). No PX4 module dependency. \\
+\param{src/lib/indi_accel_control/} & Library: the INDI linear-acceleration law of the outer loop (\cref{ch:outer_loop}). \\
+\param{src/modules/mc_indi_rate_control/} & Module: the rate controller. Reads the gyro, the rate setpoint and the ESC telemetry. Publishes the torque setpoint, the measured torque and the status. Holds the parameters of \cref{sec:par_rate}. \\
+\hspace*{1em}measured torque & Builds the torque from rotor speed and the control allocation. Validity, age and stuck-value checks. \\
+\hspace*{1em}arming check & Refuses arming without fresh rotor-speed telemetry on every motor, or without \param{MC_INDI_W_MAX}. \\
+\hspace*{1em}rate setpoint watchdog and source & Rate setpoint timeout, and the identity of the setpoint source. \\
+\hspace*{1em}feed-forward gate & Enable rule of the outer-loop rate feed-forward. \\
+\hspace*{1em}torque stamp tracker & Detects a second publisher of the torque setpoint. \\
+\hspace*{1em}excitation & Multisine and step excitation for identification and loop-break measurements. \\
+\param{src/modules/mc_indi_pos_control/} & Module: the outer loop. Stock position control plus the acceleration stage. Holds the parameters of \cref{sec:par_pos}. \\
+\hspace*{1em}ESC thrust & Mean rotor thrust from the rotor speeds. \\
+\hspace*{1em}stage mode & Decision logic: which flight modes use the INDI stage and which pass through. \\
+\hspace*{1em}setpoint extrapolation & Extrapolates a held trajectory setpoint between samples. \\
+\hspace*{1em}failsafe setpoint & Failsafe trajectory setpoint, tested against the stock rule table. \\
+\hspace*{1em}estimator reset detection & Detects resets of the position estimator. \\
+\hspace*{1em}excitation & Multisine excitation of the commanded acceleration. \\
+\param{msg/} (three INDI messages) & Status of the rate loop, status of the outer loop, and the rate feed-forward from the outer loop. \\
+\param{ROMFS/px4fmu_common/init.d/rc.mc_apps} & Selects the INDI or the stock modules at boot by \param{MC_INDI_EN} and \param{MC_INDI_POS_EN}. \\
+\param{docs/en/config_mc/indi_control.md} & User page of the controllers. \\
+\param{src/modules/simulation/gz_bridge/} & Simulator bridge, changed for the tests: rotor-speed telemetry under a measured model, frozen-telemetry and loss injectors, GNSS delay line, calibrated vibration lines, actuator delay log, and a parameter-update fix (item 2 of \cref{tab:tr_sim}). \\
+\param{src/modules/simulation/sim_scenario_player/} & Simulation-only module that plays scenarios on the simulation clock. \\
+\param{ROMFS/.../4040_gz_quad5in} & The simulated reference airframe. \\
+\param{indi_flight/bench/} & Run, injection, scoring and analysis scripts, and the parameter sets of the reference airframe. \\
+\param{indi_flight/results/} & Committed evidence, one folder per test or session. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The stock rate, attitude, position, allocation and commander modules are at zero diff against the main branch, with one exception in the simulator bridge (\cref{tab:tr_sim}, item 2).
+The measured-torque and arming logic ship as separate modules behind a build switch.
+Only the simulation board enables them.
+
+\section{Criteria and evidence}\label{sec:tr_evidence}
+
+\Cref{tab:tr_evidence} maps each criterion to the chapter that reports it, the verdict section of the gate definitions, and the evidence folders under \param{indi_flight/results/}.
+The gate definitions are in \param{indi_flight/GATES.md}.
+The verdict state of each gate is in \param{indi_flight/GATE_STATUS.tsv}.
+
+\begin{table}[tbp]
+\caption{Evidence of each criterion.}\label{tab:tr_evidence}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l L{1.6cm} L{3.2cm} Y@{}}
+\toprule
+ & Verdict & Chapter & Verdict text in the gate definitions & Evidence folders \\
+\midrule
+G1 & \passed & \cref{sec:val_g1} & G1 & (in the gate definitions) \\
+G2 & \passed & \cref{sec:val_g2}, \cref{ch:analysis} & G2 verdict at freeze-10 & \param{freeze10_s193/} \\
+G3 & \notpassed & \cref{sec:val_g3}, \cref{sec:lim_g3} & Owner amendment S243 (final); G3 verdict, route B (S242); G3 verdict, re-fly with drawn ACT\_TC (S213) & \param{g3_routeB_s239/} \\
+G4 & \passed & \cref{sec:val_g4} & G4 verdict at freeze-10 & \param{freeze10_s193/} \\
+G5 & \passed & \cref{sec:val_g5} & G5 verdict at freeze-10 & \param{freeze10_s193/}, \param{freeze10_s193/g5_gaps_s198/} \\
+G6 & \notpassed & \cref{sec:val_g6}, \cref{sec:lim_g6} & G6 item 7 verdict (S244) & \param{g6_item7_s212/}, \param{actc_grid_s209/} \\
+G7 & \passed & \cref{sec:val_g7}, \cref{sec:lim_impl} & G7 verdict (S252) & \param{g7_s252/}, \param{g7_s251/}, \param{g7_s250/}, \param{g7_s249/}, \param{g7_s248/}, \param{g7_s195/}, \param{q37_s259/} \\
+G8 & \passed & \cref{sec:val_g8} & G8 verdict (S257) & \param{g8_s257/}, \param{g8_s253/}, \param{q37_s259/}; check script \param{bench/gate_g8.sh} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Decisions the report relies on}\label{sec:tr_decisions}
+
+\Cref{tab:tr_owner} gives the standing owner decisions that started the project.
+\Cref{tab:tr_decisions} lists the decision-log entries behind statements of the main text.
+All are in \param{indi_flight/DECISIONS.md}.
+
+\begin{table}[tbp]
+\caption{Standing owner decisions.}\label{tab:tr_owner}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+Id & Decision \\
+\midrule
+F-1 & No PID fallback. INDI runs alone, and robustness is shown by margins (G2) and the campaign (G3). \\
+F-2 & INDI serves every flight mode and failsafe. \\
+F-3 & Generic architecture for quadcopters with rotor-speed telemetry. Evidence on one simulated 5-inch airframe of about 600~g. \\
+F-4 & The first project's archive is never modified. Corrections go to the errata and the report. \\
+F-5 & PID is a reference, never a pass condition. \\
+F-6 & The outer loop replaces the stock position controller and is started instead of it by parameter. \\
+F-7 & One controller from arming to disarming. \\
+F-8 & Two G5 rows dropped: acceleration-only offboard setpoints, and take-off on an offboard setpoint alone. \\
+F-9 & Direct path, simple means. \\
+F-10 & Delivered code reads as upstream PX4 code. Clean-up is done in behaviour-neutral commits. \\
+O-11 & Separate modules behind a build switch. Stock modules at zero diff against the main branch. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+\caption{Decision-log entries used by the report.}\label{tab:tr_decisions}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.4cm} Y@{}}
+\toprule
+Id & Meaning \\
+\midrule
+D-SIM-STEP & One physics step for every run, 1.25~ms, IMU at 800~Hz. \\
+D-G1.7 & Provenance check of every run (evidence integrity item G1.7). \\
+D-G2-BREAK & Rate-loop margins are measured at the torque-setpoint break. \\
+D-G2-INJ, D-G2-PINJ & Excitation generated inside the modules, with bench parameters that are off by default. \\
+D-G1-DERIVE & The rate-loop effectiveness $G_1$ is derived from airframe data, never regressed from a closed-loop log. \\
+D-G2Y-DERIVE & The yaw spin-up term $G_2$ is derived from the rotor inertia. \\
+D-RATE-LEAD & Rate-prediction lead in the INDI rate law. \\
+D-YAW-INV & Yaw inversion consistent with the actuator lag. \\
+D-S3-LANDED & Landed and maybe-landed handling in the rate law. \\
+D-S3-FROZEN & Stuck rotor-speed detection. \\
+D-S3-SPTO & Rate setpoint timeout. \\
+D-RATE-BLD & Blend of measured and modelled actuator torque in the rate loop. \\
+D-GAP & Blend of the collective thrust in the outer loop, with its time constant and bound. \\
+D-F7-GROUND & INDI law from arming; ground and take-off ramp handled by the modelled specific force. \\
+D-HANDOVER & Bumpless transfer of the acceleration reference at the switch from bypass to INDI. \\
+D-ALTCTL-Z & INDI serves climb-rate-only modes on the vertical axis only. \\
+D-KY & Default yaw rate bandwidth $K_y$ raised from 10 to 20~1/s. \\
+D-IDENT & Identification concept: the firmware flies its own excitation and the user fits offline. \\
+D-DEFAULTS-FW & Firmware defaults and the identification flag that halves the gains. \\
+D-G7-DEFAULTS & What ``firmware defaults are a validated configuration'' means for INDI. \\
+D-ID-OK-LIMIT & The un-identified start is a reported limit, not a refusal to arm. \\
+D-OFFB-POSVEL & The outer module owns its horizontal position and velocity gains. \\
+D-XY-PICK & Default of \param{MC_INDI_XY_VP} lowered from 3.6 to 2.4~1/s, with \param{MC_INDI_XY_P} 1.2. \\
+D-AF-ALIAS & Stage decimation aliased the measured acceleration of the outer loop. Cause of a G3 failure, fixed in the last freeze. \\
+D-FREEZE-6 to D-FREEZE-10 & Five freezes of the control code during validation (\cref{tab:tr_freezes}). \\
+D-OWNER-Q23 & A rate feed-forward change was reverted, because it caused a G5 failure. \\
+D-OWNER-Q24 & G3 GNSS mismatch range narrowed to $\pm 50$~ms. \\
+D-OWNER-Q25 & G5.5 horizontal limit from trajectory speed and attitude time constant. \\
+D-OWNER-Q27, D-ACTC-IDENT, D-ACTC-RULE & Identify the actuator time constant first. The rule ``when unsure, round up'' was overturned. \\
+D-OWNER-Q28, D-OWNER-Q29, D-OWNER-Q30 & Rule for the controller time-constant box of the G3 re-fly, the 300-run fail-fast re-fly, and the window of G3 item 3. \\
+D-OWNER-Q31 to D-OWNER-Q35 & Route B and bounded repair attempts for G3, the event hover test, and the final NOT PASSED of G3 with a PID guard on item 4. \\
+D-G6-ITEM7-SET & G6 item 7 flies the 60 corners un-identified. \\
+D-F10-NEUTRAL & Clean-up commits are behaviour-neutral and invalidate no gate row. \\
+D-OWNER-Q36, D-OWNER-Q37 & Arming is refused without fresh rotor-speed telemetry on every motor, and while the measured path is disabled. \\
+D-OWNER-PDF & This report. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{History}\label{sec:tr_history}
+
+\subsection{The first project}\label{sec:tr_archive}
+
+A first project of 59 sessions benchmarked an INDI rate controller and an INDI position controller against a tuned PID stack in PX4 simulation, on an x500 model and a 5-inch model.
+Its question was whether INDI outperforms PID under four criteria fixed in advance.
+It answered no, three times, on a hover-effort criterion.
+An external review after session 59 found that its evidence did not support a flight.
+\begin{itemize}
+  \item No criterion measured flight readiness: margins, robustness envelope, mode and failsafe coverage, loop rates or a loadable parameter set.
+  \item The main trajectory metric was computed against a 5~Hz reference held between samples, which scored a 100~ms lagging vehicle better than a perfect tracker.
+  \item The criterion that failed it measured 0.1~\% of full-scale motor command, in a simulator quieter than a real vehicle.
+  \item Both final controllers were validated on sets built around the weakness of the previous version.
+  \item Its firmware defaults were not a validated configuration.
+\end{itemize}
+The owner asked for a fresh start on reusable code, with the archive kept unchanged.
+That is the present project.
+
+\subsection{Stages}\label{sec:tr_stages}
+
+\begin{table}[tbp]
+\caption{Stages of the present project, with the session ranges recorded in the journal.}\label{tab:tr_stages}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.6cm} L{2.4cm} Y@{}}
+\toprule
+Stage & Sessions & Main result \\
+\midrule
+1 Evidence, simulator & to S35 & Reference airframe model and runner. G1 frozen with written evidence limits at S36, PASSED at S84. \\
+2 Analysis tools & S36--S55 & Loop-gain injection in simulation, linear models, first rate-loop flights. \\
+3 Inner loop & S56--S118 & Landed handling, stuck-rotor detection, setpoint timeout, rate lead. \\
+4 Identification & S119--S126 & Identification concept, then frozen until the outer loop had multi-mode code. \\
+5 Outer loop, all modes & S60 slice, S128--S153 & Hover slice flown at S60. Multi-mode build, test injectors, pre-freeze reviews. \\
+6 Validation & S155 on & G2, G3, G4 and G5 on the frozen code. \\
+7 Packaging & S195 on & Code-readiness items, report. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+\caption{Freezes of the control code during validation.}\label{tab:tr_freezes}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+Freeze & Session & What changed \\
+\midrule
+6 & S155 & First stage-6 freeze: firmware, identified parameter set, GNSS delay 110~ms, test rules. \\
+7 & S177 & Two post-freeze commits kept at owner request, horizontal gains 1.9 and 3.6. \\
+8 & S181 & Setpoint extrapolation, lead constant 0.03~s, \param{MC_INDI_XY_P} default 1.2. \\
+9 & S183 & \param{MC_INDI_XY_VP} default 2.4. \\
+10 & S192 & Revert of the rate feed-forward change of freeze 7, plus the fix of the aliased measured acceleration. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Later commits under freeze 10 changed no behaviour: a compile fix for the flight-controller target, text edits, public names and comments, and the arming checks of the last session.
+
+\subsection{Main turning points}\label{sec:tr_turning}
+
+\begin{itemize}
+  \item \textbf{S50:} G1 amended on owner answers: two kinds of log holes, the mode-instant wording, and the new provenance item G1.7.
+  \item \textbf{S121--S122:} The first robustness probes had flown the stock rate loop, and later ones had flown the model-only path because \param{MC_INDI_W_MAX} was missing. Those verdicts were voided, the runner was fixed and a validity check was added.
+  \item \textbf{S179--S184:} G2 NOT PASSED at freezes 7 and 8, PASSED at freeze 9. G4 chatter decisions were reopened and the outer gains lowered.
+  \item \textbf{S189--S192:} The G5 failure was traced to a feed-forward change. It was reverted, and the aliased acceleration was fixed (freeze 10).
+  \item \textbf{S194--S198:} G2, G4 and G5 PASSED at freeze 10.
+  \item \textbf{S199:} 300-run campaign: G3 NOT PASSED.
+  \item \textbf{S207--S214:} Re-fly with a drawn controller time constant, new rules for the time-constant box, and a repaired motor-fault injector (\cref{tab:tr_sim}). G3 NOT PASSED again at S213, on the same saturation draw, independent of the time constant.
+  \item \textbf{S218--S243:} Route B and three repair candidates. None passed. G3 closed as final NOT PASSED at S243, and G6 NOT PASSED at S244.
+  \item \textbf{S252--S259:} G7 and G8 PASSED. Arming without rotor-speed telemetry was made a refusal at S258, and with a disabled measured path at S259.
+  \item \textbf{S260 on:} This report.
+\end{itemize}
+
+\section{Errata}\label{sec:tr_errata}
+
+\Cref{tab:tr_errata} lists numbers and claims of earlier results that were wrong and how they were corrected.
+Archive results that are affected stand as history only.
+
+\begin{table}[tbp]
+\caption{Errata of the archive and of earlier sessions.}\label{tab:tr_errata}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\toprule
+Id & Wrong claim & Correction \\
+\midrule
+E-1 & Disturbance wrench applied twice: the injector added a second instance of a plugin that the simulator already loaded. Stated magnitudes of every disturbance result before the fix were half of what was flown. Found S66, fixed S67. & Archive gust, payload, diagonal-gust and centre-of-mass results stand as history only, and so do the early disturbance results of this project. The rotor-speed squared ratio for a 25~\% payload became 1.249 from 1.497 (expected 1.2497, second scorer 1.2490). \\
+archive-1 & Trajectory error scored against a 5~Hz reference held between samples. Lemniscate ratio INDI/PID reported as 0.69. & Real ratio 0.23 with an interpolated reference, 0.33 with ground truth. Other rows moved similarly. \\
+archive-2 & Hover-effort result ``significantly better, 4~\%'' for one metric. & An artefact: three quarters of both numbers came from the held reference. \\
+archive-3 & An investigation of ``INDI position runs ahead of the reference''. & It followed the held-reference artefact. The GNSS-delay finding itself was real. \\
+archive-4 & Two rows of one table mislabelled. & Labels exchanged. \\
+archive-5 & ``1~kHz gyro''. & The IMU ran at 1~kHz but the rate loop ran at 500~Hz, and the outer loop and its attitude loop at 125~Hz. \\
+archive-6 & The hover-effort criterion that failed the early stages. & It measured 0.1~\% of full-scale command, noise-sized in the simulator. It says nothing about hardware. \\
+this-1 & INDI verdicts of the stick-pilot test and of the first robustness ladder (S110--S118). & Void: the runs flew the stock rate loop. Re-flown after S121. \\
+this-2 & Robustness INDI runs before S122. & Model-only because \param{MC_INDI_W_MAX} was missing. Void runs are marked by a validity script. \\
+this-3 & Robustness runs of the saturation corner before S214. & The multi-motor fault was applied about 1~s apart. The loss of control on the saturation draw was re-flown with the fix and remained. \\
+this-4 & A note on the gust timing of item 3 at S214. & Corrected in the review: the gust ended about 5~s before the window and the line mixed time bases. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+\caption{Simulator and tooling defects found during the project.}\label{tab:tr_sim}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l Y l@{}}
+\toprule
+ & Defect & Found, fixed \\
+\midrule
+1 & Disturbance wrench applied twice (E-1). & S66, S67 \\
+2 & The simulator bridge applied parameter updates at a 1~s interval, which split multi-motor faults by 1~s. Fixed in a stock simulator file with owner permission. & S214 \\
+3 & Barometer value set in the world file was never read by the simulator sensor plugin. & S29 \\
+4 & Least-squares phasor estimator had a DC-term defect. & S85 \\
+5 & First robustness hook test: wind not air-relative, inertia draws invalid about one third of the time, rotor-speed loss started late. & S112 \\
+6 & Robustness base parameters lacked the INDI rate-loop switch and \param{MC_INDI_W_MAX} (see this-1, this-2). & S121, S122 \\
+7 & Mode-test injector: wrong message id for the yaw reset, a time scale applied to a failsafe parameter, and events 3 to 24~ms late. & S143, S144 \\
+8 & Eight sequential per-motor limit writes at the saturation release were an injector artefact. Uniform faults now use one atomic scale. & S148 \\
+9 & Robustness checker defects: excursion measured against the lemniscate instead of the time-matched setpoint, and a chatter line wrongly deciding item 2. & S186 \\
+10 & Compile failure of the outer module on the flight-controller target (a library call). & S195 \\
+11 & Harness artefact: a landing overridden by a stick re-centre in one robustness run. & S199 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Open points of this appendix}\label{sec:tr_unverified}
+
+The session ranges of stages 5 to 7 come from dated journal entries and may be off by a few sessions.
+One internal note labels the 5~Hz metric defect as stage 1, while the external review places it in the archive; this appendix follows the review.
+Whether any archive result was re-scored with the corrected metric was not checked.

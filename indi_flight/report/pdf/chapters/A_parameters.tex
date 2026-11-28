@@ -1,3 +1,125 @@
 \chapter{Parameters}\label{ch:parameters}
 
-This chapter is written from the technical source chapters.
+This appendix lists every parameter of the two INDI modules.
+\emph{Default} is the value in the firmware.
+\emph{Reference} is the value used on the simulated reference airframe, a 5-inch quadcopter of about 600~g.
+A reference value equal to the default means that the reference set does not change it.
+The reference values of the effectiveness $G_1$, $G_2$ and of $\Omax$ come from airframe data, not from flight identification (\cref{sec:airframe}).
+\Cref{sec:inner_params} and \cref{ch:outer_loop} explain the main parameters.
+\Cref{ch:bringup} says which ones to set first on a real vehicle.
+
+\section{Rate module}\label{sec:par_rate}
+
+The module has 21 flight parameters and nine excitation parameters.
+
+\begin{table}[tbp]
+\caption{Flight parameters of the rate module. Symbols as in \cref{ch:inner_loop}.}\label{tab:par_rate}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.5cm} r r l Y@{}}
+\toprule
+Parameter & Reference & Default & Unit & Meaning \\
+\midrule
+\param{MC_INDI_EN} & 1 & 0 & -- & Start the INDI rate module instead of the stock one (reboot). \\
+\param{MC_INDI_W_MAX} & 2700 & 0 & rad/s & Rotor speed at full thrust, $\Omax$. Must be set: the default 0 blocks arming. \\
+\param{MC_INDI_G1_R} & 1757 & 1757 & rad/s$^2$ & Roll control effectiveness $G_1$. \\
+\param{MC_INDI_G1_P} & 1640 & 1640 & rad/s$^2$ & Pitch control effectiveness $G_1$. \\
+\param{MC_INDI_G1_Y} & 205 & 205 & rad/s$^2$ & Yaw control effectiveness $G_1$. \\
+\param{MC_INDI_G2_Y} & 27 & 27 & rad/s & Yaw rotor spin-up term $G_2$. \\
+\param{MC_INDI_ID_OK} & 0 & 0 & -- & 1 if the physical parameters are identified. At 0 the gains $K$ are halved. \\
+\param{MC_INDI_K_R} & 20 & 20 & 1/s & Roll rate bandwidth $K$. \\
+\param{MC_INDI_K_P} & 20 & 20 & 1/s & Pitch rate bandwidth $K$. \\
+\param{MC_INDI_K_Y} & 20 & 20 & 1/s & Yaw rate bandwidth $K$. \\
+\param{MC_INDI_ACT_TC} & 0.033 & 0.05 & s & Actuator model and lead time constant $\tau_a$. \\
+\param{MC_INDI_LEAD} & 1 & 1 & -- & Lead scale $\ell$. 0 turns the lead off. \\
+\param{MC_INDI_DELAY} & 0 & 0 & cycles & Delay of the modelled torque. \\
+\param{MC_INDI_ERPM_DLY} & 1 & 1 & cycles & Delay of the measured torque. \\
+\param{MC_INDI_ERPM_TO} & 0.02 & 0.02 & s & Sample age above which the measured torque is invalid. \\
+\param{MC_INDI_ACT_BLD} & 1.0 & 1.0 & s & Blend time constant $t_b$. 0 turns the blend off. \\
+\param{MC_INDI_INC_MAX} & 1.0 & 1.0 & -- & Bound of the increment per cycle and axis. \\
+\param{MC_INDI_LND_SLEW} & 5.0 & 5.0 & 1/s & Slew of the feedback torque at the edges of landed. \\
+\param{MC_INDI_ERPM_FRZ} & 0.5 & 0.5 & s & Window for stuck rotor-speed detection. \\
+\param{MC_INDI_SP_TO} & 0.5 & 0.5 & s & Rate setpoint timeout. \\
+\param{MC_INDI_YAW_CUT} & 0 & 0 & Hz & Yaw low-pass cutoff. 0 turns it off. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Notes.}
+With \param{MC_INDI_ID_OK} at 0 the gains $K$ are applied at half their value.
+The default of \param{MC_INDI_ACT_TC} suits an unidentified airframe.
+The reference value is the time constant of the simulated motor model.
+\param{MC_INDI_W_MAX} has no usable default: it must be set for arming.
+
+\begin{table}[tbp]
+\caption{Excitation parameters of the rate module. They are for identification and loop-break measurements. All are off by default and unchanged on the reference airframe.}\label{tab:par_rate_inj}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.5cm} r l Y@{}}
+\toprule
+Parameter & Default & Unit & Meaning \\
+\midrule
+\param{MC_INDI_INJ_AX} & 0 & -- & Axis of the multisine excitation: 0 off, 1 roll, 2 pitch, 3 yaw. \\
+\param{MC_INDI_INJ_AMP} & 0.02 & -- & Amplitude of each sine component, in normalised torque. \\
+\param{MC_INDI_INJ_TP} & 20 & s & Period of the multisine. \\
+\param{MC_INDI_INJ_FMIN} & 0.5 & Hz & Lowest frequency. \\
+\param{MC_INDI_INJ_FMAX} & 60 & Hz & Highest frequency. \\
+\param{MC_INDI_INJ_NP} & 3 & -- & Number of periods, then the excitation stops. \\
+\param{MC_INDI_INJ_DLY} & 5.0 & s & Delay from the first armed, airborne cycle to the start. \\
+\param{MC_INDI_INJ_PT} & 0 & -- & Entry point: 0 torque setpoint, 1 rate setpoint. \\
+\param{MC_INDI_INJ_AMPR} & 0.05 & rad/s & Amplitude on the rate setpoint, when the entry point is 1. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Outer-loop module}\label{sec:par_pos}
+
+\begin{table}[tbp]
+\caption{Flight parameters of the outer-loop module.}\label{tab:par_pos}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.5cm} r r l Y@{}}
+\toprule
+Parameter & Reference & Default & Unit & Meaning \\
+\midrule
+\param{MC_INDI_POS_EN} & 1 & 0 & -- & Start the INDI outer loop instead of the stock one (reboot). \\
+\param{MC_INDI_POS_LPF} & 10.0 & 10.0 & Hz & Cut-off of the identical filters on force and measured thrust. 0 turns both off. \\
+\param{MC_INDI_POS_DLY} & 1 & 1 & cycles & Delay of the measured thrust (0 to 4). \\
+\param{MC_INDI_POS_TB} & 0.3 & 0.3 & s & Blend time constant $t_b$. 0 turns the blend off. \\
+\param{MC_INDI_XY_P} & 1.2 & 1.2 & 1/s & Horizontal position gain $K_p$, instead of \param{MPC_XY_P}. \\
+\param{MC_INDI_XY_VP} & 2.4 & 2.4 & 1/s & Horizontal velocity gain $K_v$, instead of \param{MPC_XY_VEL_P_ACC}. \\
+\param{MC_INDI_W_MAX} & 2700 & 0 & rad/s & Rotor speed at full thrust $\Omax$ (shared with the rate module). Must be set: the default 0 blocks arming. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[tbp]
+\caption{Excitation parameters of the outer-loop module. All are off by default and unchanged on the reference airframe.}\label{tab:par_pos_inj}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.5cm} r l Y@{}}
+\toprule
+Parameter & Default & Unit & Meaning \\
+\midrule
+\param{MC_INDI_PINJ_AX} & 0 & -- & Axis of the multisine on the commanded acceleration: 0 off, 1 north, 2 east, 3 down. \\
+\param{MC_INDI_PINJ_AMP} & 0.05 & m/s$^2$ & Amplitude of each sine component. \\
+\param{MC_INDI_PINJ_TP} & 20 & s & Period of the multisine. \\
+\param{MC_INDI_PINJ_FLO} & 0.2 & Hz & Lowest frequency. \\
+\param{MC_INDI_PINJ_FHI} & 8 & Hz & Highest frequency. \\
+\param{MC_INDI_PINJ_NP} & 3 & -- & Number of periods, then the excitation stops. \\
+\param{MC_INDI_PINJ_PT} & 0 & -- & Entry point: 0 stage input, 1 stage output. \\
+\param{MC_INDI_PINJ_DLY} & 0 & s & Delay from the first armed, airborne cycle to the start. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Parameters of other modules}\label{sec:par_other}
+
+The INDI modules read the following parameters of other modules and do not change them.
+\begin{itemize}
+  \item The rotor geometry \param{CA_*}: used to build the measured torque and the measured thrust.
+  \item The gyro filters \param{IMU_GYRO_CUTOFF} and \param{IMU_DGYRO_CUTOFF}.
+  \item The pole count \param{DSHOT_MOT_POL<n>} of each motor, default 14, which converts the electrical rotor speed to mechanical speed.
+  \item \param{SENS_GNSS0_DELAY}: the GNSS delay known to the position estimator (\cref{sec:bu_req}).
+  \item The outer module also uses the stock position and limit parameters named in \cref{ch:outer_loop}. On the reference airframe \param{MPC_THR_HOVER} is 0.137 and \param{MPC_THR_MIN} is 0.05.
+\end{itemize}
