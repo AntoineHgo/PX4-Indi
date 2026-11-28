@@ -40,9 +40,14 @@ harness extraction, MC_INDI_ID_OK call site, D-JFF-SOURCE, D-OFFB-POSVEL test, o
 g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status instance 0, G6 item 2 rescore.
 
 ## Tasks in flight
-S269 launched in parallel: (1) MAJOR check (sonnet-medium, read-only) -> reviews/final_major_check.md; (2) page
-check + B.1/B.4 layout fix (sonnet-medium, builds in /tmp/indi_pdf_page, may overwrite indi_report.pdf) ->
-reviews/page_check.md. If either file is missing at next launch, re-launch that agent with the same brief.
+S269: v1 PDF FINISHED per owner addendum 8. MAJOR check (reviews/final_major_check.md): T-1/2/3/5/6/7 resolved,
+no open BLOCKER/MAJOR. Page check (reviews/page_check.md): 93 pages viewed at 40 dpi, 0 overfull / 0 float too
+large / 0 undefined refs after layout-only longtable fixes (Table 2.2 notation, Table B.1 code map); half-empty
+float pages left as is; diagrams only seen at 40 dpi. Committed with the PDF.
+NEXT SESSION: start v2 (QUESTIONS.md queued directive) -> report/pdf_v2/. Do not edit v1. Plan: (1) one writer
+agent per chapter batch (sonnet-medium, reuse v1 preamble/diagrams/figs, results-first emphasis, failures only in
+Limits, exec summary one factual scope sentence, <=100 pages); (2) one cross-check agent vs v1 (no inflation or
+drift); (3) one fix pass; (4) page check; (5) skeptical-expert reread; then DONE. No other review rounds.
 S268: supervisor route-check request (GATE_STATUS unchanged 8) answered by RC262/RC267: verdicts frozen under a
 presentation-only directive, nothing blocks a gate verdict; cut kept (layout half of 7c folded into action 5).
 Done: 7c technical review (reviews/final_technical.md, 479b180296: 0 BLOCKER/6 MAJOR/10 MINOR; figures and page

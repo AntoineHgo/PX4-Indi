@@ -17,14 +17,19 @@ Ids of the form D-\ldots{} are entries of the decision log, F-\ldots{} and O-\ld
 \Cref{tab:tr_code} lists the firmware that the report describes.
 Every unit that holds logic has a unit test next to it.
 
-\begin{table}[tbp]
-\caption{Firmware directories and their role.}\label{tab:tr_code}
-\centering
-\small
-\begin{tabularx}{\textwidth}{@{}L{5.2cm} Y@{}}
+{\small
+\begin{longtable}{@{}L{5.6cm} L{\dimexpr\textwidth-5.6cm-2\tabcolsep\relax}@{}}
+\caption{Firmware directories and their role.}\label{tab:tr_code}\\
 \toprule
 Location & Role \\
 \midrule
+\endfirsthead
+\toprule
+Location & Role \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
 \param{src/lib/indi_rate_control/} & Library: the INDI rate law, filters and states of the inner loop (\cref{ch:inner_loop}). No PX4 module dependency. \\
 \param{src/lib/indi_accel_control/} & Library: the INDI linear-acceleration law of the outer loop (\cref{ch:outer_loop}). \\
 \param{src/modules/mc_indi_rate_control/} & Module: the rate controller. Reads the gyro, the rate setpoint and the ESC telemetry. Publishes the torque setpoint, the measured torque and the status. Holds the parameters of \cref{sec:par_rate}. \\
@@ -49,9 +54,8 @@ Location & Role \\
 \param{ROMFS/.../4040_gz_quad5in} & The simulated reference airframe. \\
 \param{indi_flight/bench/} & Run, injection, scoring and analysis scripts, and the parameter sets of the reference airframe. \\
 \param{indi_flight/results/} & Committed evidence, one folder per test or session. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
+}
 
 The stock rate, attitude, position, allocation and commander modules are at zero diff against the main branch, with one exception in the simulator bridge (\cref{tab:tr_sim}, item 2).
 The measured-torque and arming logic ship as separate modules behind a build switch.

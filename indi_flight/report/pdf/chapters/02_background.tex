@@ -150,14 +150,19 @@ Vectors are written in bold, matrices in plain capitals ($G_1$, $G_2$, $B$, $K$)
 A subscript $f$ marks a filtered signal.
 The design chapters work axis by axis: there the same symbols appear without bold ($\nu$, $\omega$, $\dot\omega_f$, $u$) and mean the component of one axis; $G_1$ is then the diagonal entry of that axis.
 
-\begin{table}[tbp]
-\caption{Notation.}\label{tab:notation}
-\centering
-\small
-\begin{tabularx}{\textwidth}{@{}l Y@{}}
+{\small
+\begin{longtable}{@{}L{5.2cm} L{\dimexpr\textwidth-5.2cm-2\tabcolsep\relax}@{}}
+\caption{Notation.}\label{tab:notation}\\
 \toprule
 Symbol & Meaning \\
 \midrule
+\endfirsthead
+\toprule
+Symbol & Meaning \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
 $\vect\omega$, $\omega_{\mathrm{ref}}$ & body angular rate and its setpoint (rad/s) \\
 $\dot{\vect\omega}$ & angular acceleration (rad/s$^2$) \\
 $\Omega_i$, $\Omega_{\max}$ & rotor speed of rotor $i$, and rotor speed at full command, \param{MC_INDI_W_MAX} (rad/s) \\
@@ -191,6 +196,5 @@ $\dot\omega_{\mathrm{ref},f}$ & filtered derivative of the rate setpoint (rad/s$
 $u_{\mathrm{alloc}}$, $u_{\mathrm{act}}$ & allocated torque and modelled actuator torque, per axis \\
 $u_{\mathrm{meas}}$ & torque computed from the measured rotor speeds \\
 $\bar u$ & mean of the four rotor states $u_i$ (\cref{ch:outer_loop}) \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
+}
