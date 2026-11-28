@@ -426,7 +426,7 @@ Where that set does not define a parameter, the reference value is the firmware 
 Parameter & Reference & Default & Unit & Meaning \\
 \midrule
 \param{MC_INDI_POS_EN} & 1 & 0 & -- & Start the INDI outer loop instead of the stock one (reboot). \\
-\param{MC_INDI_POS_LPF} & 10.0 & 10.0 & Hz & Cut-off of the identical filters on force and measured thrust. 0 turns both off. \\
+\param{MC_INDI_POS_LPF} & 10.0 & 10.0 & Hz & Cut-off of the second-order low-pass filters on the measured acceleration and the measured thrust. 0 turns both off. \\
 \param{MC_INDI_POS_DLY} & 1 & 1 & cycles & Delay of the measured thrust (0 to 4). \\
 \param{MC_INDI_POS_TB} & 0.3 & 0.3 & s & Blend time constant $t_b$. 0 turns the blend off. \\
 \param{MC_INDI_XY_P} & 1.2 & 1.2 & 1/s & Horizontal position gain $K_p$, instead of \param{MPC_XY_P}. \\

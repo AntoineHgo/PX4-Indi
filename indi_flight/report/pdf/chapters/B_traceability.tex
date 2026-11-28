@@ -7,6 +7,7 @@ It lets a reader of the main text find the source of a statement.
 \Cref{sec:tr_decisions} lists the project decisions that the report relies on.
 \Cref{sec:tr_history} gives the history.
 \Cref{sec:tr_errata} lists corrections to earlier numbers.
+\Cref{sec:tr_unverified} lists the open points of this appendix.
 Paths are relative to the repository root.
 The project folder \param{indi_flight/} holds the working record: the decision log, the journal, the gate definitions and the results.
 Ids of the form D-\ldots{} are entries of the decision log, F-\ldots{} and O-\ldots{} are standing owner decisions, and S$n$ is session $n$ of the journal.
@@ -72,7 +73,7 @@ The verdict state of each gate is in \param{indi_flight/GATE_STATUS.tsv}.
 \midrule
 G1 & \passed & \cref{sec:val_g1} & G1 & (in the gate definitions) \\
 G2 & \passed & \cref{sec:val_g2}, \cref{ch:analysis} & G2 verdict at freeze-10 & \param{freeze10_s193/} \\
-G3 & \notpassed & \cref{sec:val_g3}, \cref{sec:lim_g3} & Owner amendment S243 (final); G3 verdict, route B (S242); G3 verdict, re-fly with drawn ACT\_TC (S213) & \param{g3_routeB_s239/} \\
+G3 & \notpassed & \cref{sec:val_g3}, \cref{sec:lim_g3} & Owner amendment S243 (final); G3 verdict, route B (S242); G3 verdict, re-fly with drawn ACT\_TC (S213) & \param{g3_routeB_s239/}, \param{g3_campaign_f10/}, \param{g3_refly_actc_s212/} \\
 G4 & \passed & \cref{sec:val_g4} & G4 verdict at freeze-10 & \param{freeze10_s193/} \\
 G5 & \passed & \cref{sec:val_g5} & G5 verdict at freeze-10 & \param{freeze10_s193/}, \param{freeze10_s193/g5_gaps_s198/} \\
 G6 & \notpassed & \cref{sec:val_g6}, \cref{sec:lim_g6} & G6 item 7 verdict (S244) & \param{g6_item7_s212/}, \param{actc_grid_s209/} \\
@@ -178,6 +179,8 @@ That is the present project.
 
 \subsection{Stages}\label{sec:tr_stages}
 
+\Cref{tab:tr_stages} gives the stages of the project and their session ranges.
+
 \begin{table}[tbp]
 \caption{Stages of the present project, with the session ranges recorded in the journal.}\label{tab:tr_stages}
 \centering
@@ -214,7 +217,7 @@ Freeze & Session & What changed \\
 \end{tabularx}
 \end{table}
 
-Later commits under freeze 10 changed no behaviour: a compile fix for the flight-controller target, text edits, public names and comments, and the arming checks of the last session.
+Later commits under freeze 10 changed no in-flight behaviour: a compile fix for the flight-controller target, text edits, public names and comments, and the arming checks of the last session.
 
 \subsection{Main turning points}\label{sec:tr_turning}
 
@@ -246,7 +249,7 @@ Id & Wrong claim & Correction \\
 \midrule
 E-1 & Disturbance wrench applied twice: the injector added a second instance of a plugin that the simulator already loaded. Stated magnitudes of every disturbance result before the fix were half of what was flown. Found S66, fixed S67. & Archive gust, payload, diagonal-gust and centre-of-mass results stand as history only, and so do the early disturbance results of this project. The rotor-speed squared ratio for a 25~\% payload became 1.249 from 1.497 (expected 1.2497, second scorer 1.2490). \\
 archive-1 & Trajectory error scored against a 5~Hz reference held between samples. Lemniscate ratio INDI/PID reported as 0.69. & Real ratio 0.23 with an interpolated reference, 0.33 with ground truth. Other rows moved similarly. \\
-archive-2 & Hover-effort result ``significantly better, 4~\%'' for one metric. & An artefact: three quarters of both numbers came from the held reference. \\
+archive-2 & Scenario O6 (z-sine with a 15~\% mass increase) reported as ``significantly better, 4~\%, $p=0.010$''. & An artefact: three quarters of both numbers came from the held reference. \\
 archive-3 & An investigation of ``INDI position runs ahead of the reference''. & It followed the held-reference artefact. The GNSS-delay finding itself was real. \\
 archive-4 & Two rows of one table mislabelled. & Labels exchanged. \\
 archive-5 & ``1~kHz gyro''. & The IMU ran at 1~kHz but the rate loop ran at 500~Hz, and the outer loop and its attitude loop at 125~Hz. \\
