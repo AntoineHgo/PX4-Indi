@@ -41,7 +41,9 @@ g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status
 S266 (route check: RC262 still holds, GATE_STATUS frozen by the presentation-only directive; blocker of the v1
 PDF = actions 2-5; cut: ch06/07 fixes and the 08/09/A/B writer run in parallel, one merged review for 08/09/A/B):
 - done: ch06/07 fixes 30/30 (da22fe782d); 08+09+A+B written (dd5818aa46, NOTES_H.md Unverified list).
-- in flight: merged review of 08/09/A/B -> reviews/ch08_09_A_B_review.md; then one fix agent, then action 4.
+- review 08/09/A/B done (14bb02bd78: 1 BLOCKER ID_OK 0 called validated, 6 MAJOR, 19 MINOR).
+- in flight: fix agent -> reviews/ch08_09_A_B_fixes.md (build /tmp/indi_pdf_fix89). If cut off: re-run it on the
+  rows not in the fixes file. Then action 4 (7c), whose review needs a re-review of the 08/09/A/B fixes folded in.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD.
