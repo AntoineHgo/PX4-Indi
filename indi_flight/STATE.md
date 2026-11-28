@@ -38,6 +38,9 @@ harness extraction, MC_INDI_ID_OK call site, D-JFF-SOURCE, D-OFFB-POSVEL test, o
 g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status instance 0, G6 item 2 rescore.
 
 ## Tasks in flight
+S268: supervisor route-check request (GATE_STATUS unchanged 8) answered by RC262/RC267: verdicts frozen under a
+presentation-only directive, nothing blocks a gate verdict; cut kept (layout half of 7c folded into action 5).
+In flight: 7c technical reviewer, consistency + re-checks only -> reviews/final_technical.md.
 S267 (RC267: RC262 holds; cut: one 7c reviewer per session within the cap):
 - done: 7c fresh-eyes reader (reviews/final_fresh_eyes.md: readable, 0 BLOCKER/4 MAJOR/10 MINOR; it read ch2-5, 8
   only by heading/grep) and fixes 13/14 (8497b010cc, reviews/final_fresh_eyes_fixes.md; corners renamed K1-K6,
