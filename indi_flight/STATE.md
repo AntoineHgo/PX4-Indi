@@ -39,10 +39,13 @@ g510 one-sample LOC, ACT_TC/W_MAX vs bench, guard params unevidenced, esc_status
 
 ## Tasks in flight
 S267 (RC267: RC262 holds; cut: one 7c reviewer per session within the cap):
-- 7c fresh-eyes reader (sonnet-medium) -> reviews/final_fresh_eyes.md (builds PDF into /tmp/indi_pdf_fe first).
+- done: 7c fresh-eyes reader (reviews/final_fresh_eyes.md: readable, 0 BLOCKER/4 MAJOR/10 MINOR; it read ch2-5, 8
+  only by heading/grep) and fixes 13/14 (8497b010cc, reviews/final_fresh_eyes_fixes.md; corners renamed K1-K6,
+  new Table 6.1 "build per verdict" added: verify). Build rc 0, 91 pages.
 - Next session: 7c whole-document technical reviewer (sonnet-high, ~$1) -> reviews/final_technical.md; it also
-  re-reviews the 08/09/A/B and ch06/07 fixes and open checks m-1 (GNSS "+60 ms" sign), M-3 (O6 wording), 3 box
-  warnings. Then one fix agent for both reports, re-review, page check (action 5).
+  re-reviews the fresh-eyes fixes (Table 6.1, K1-K6 consistency), the 08/09/A/B and ch06/07 fixes and open checks
+  m-1 (GNSS "+60 ms" sign), M-3 (O6 wording), 3 box warnings. Then one fix agent, a short fresh-eyes re-read of
+  ch2-5/8, re-review, page check (action 5).
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD.
