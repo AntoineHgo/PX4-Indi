@@ -121,6 +121,15 @@ G1-G8 verdicts stand; this is presentation work on G8 only. No new flights, no f
       every rendered page).
    Fix every finding, or record why it is rejected, then re-review the fixed parts. Commit the review reports under
    `report/pdf/reviews/`. `DONE` only once all three levels report no open finding.
+8. Addendum (owner, 2026-11-28, overrides the re-review loop of item 7): fewer review agents. 18 review/fix reports
+   exist and v1 is still not finished; the goal now is to finish it. Remaining work for v1, and nothing more:
+   a. One 7c whole-document technical reviewer (the one already planned). It also covers the re-checks of earlier
+      fixes; no separate re-review agents for chapters already reviewed.
+   b. One fix pass on its findings. Re-review only BLOCKER/MAJOR fixes, and only by a single short targeted check
+      (one agent, the fixed passages only). MINOR fixes and rejections are recorded in the fix report, not re-reviewed.
+   c. The page check (rendered images), then commit the PDF and reviews and move to v2.
+   No further review rounds after (b) unless a BLOCKER remains. The same economy applies to v2: one cross-check
+   agent against v1, one fix pass, the page check and the skeptical-expert reread.
 
 ## Owner directive (2026-11-28, queued): results-first rewrite of the PDF report (act on it only after the directive above is met)
 Sequencing: when the professional-PDF directive above is met (all three review levels closed, every page checked),
