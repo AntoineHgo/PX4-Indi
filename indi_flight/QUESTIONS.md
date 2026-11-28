@@ -169,6 +169,15 @@ counts a PHASES.tsv change as progress (like GATE_STATUS.tsv), and the owner's d
 Economy for all of this: as in addendum 8 and MISSION "Agents". One agent per task, lightest model and effort that
 does it reliably.
 
+## Q38 (2026-11-28, S270): PR #1 ready for owner review (BLOCKING P3/P4)
+PR #1 on AntoineHgo/PX4-Indi (`indi-fw-pr` fcd212f228 -> `main`, firmware only, G7 re-checked S259). The body
+(design/pr_review/PR_BODY.md) is a reviewer's map: modules, data flow, files in reading order, parameters, uORB
+messages, SITL use, limits. Suggested first reads: `src/lib/indi_rate_control` (rate law, blend),
+`mc_indi_rate_control/IndiMeasuredTorque` and `IndiErpmArmingCheck` (measured torque, arming refusal), then
+`src/lib/indi_accel_control` and `McIndiPosControl.cpp` (outer law, take-off/landing, modes), then `rc.mc_apps`.
+Note: the 4040_gz_quad5in airframe does not set MC_INDI_EN / MC_INDI_POS_EN; PID is the SITL default.
+Meanwhile: nothing (v2 waits for P6). WAIT_OWNER created. Comment on the PR, then remove WAIT_OWNER; P4 triage next.
+
 ## Owner directive (2026-11-28, queued): results-first rewrite of the PDF report (act on it only after the directive above is met)
 Sequencing (superseded by the PR-review directive above: v2 starts after its P6): when the professional-PDF directive above is met (all three review levels closed, every page checked),
 commit that PDF and its reviews, then do NOT create `DONE`: start this directive instead. This replaces step 6

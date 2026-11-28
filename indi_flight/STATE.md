@@ -26,9 +26,9 @@ S269 (GATE_STATUS unchanged 9): same answer, nothing blocks a gate verdict; cut:
 check and page check run in parallel this session, no further v1 review rounds (owner addendum 8).
 
 S270 (GATE_STATUS/PHASES unchanged 10): verdicts frozen until P6; what blocks the next phase = P2 (indi-fw-pr is
-current at fcd212f228, based on main, not pushed, no PR). Cut: no route-check agent; v2 work stopped until P6;
-actions 1-5 below are v1 history (v1 DONE S269), ignore. P2 = PR body (one sonnet agent ->
-design/pr_review/PR_BODY.md), push indi-fw-pr, gh pr create, then Q38 + WAIT_OWNER (P3).
+current at fcd212f228). Cut: no route-check agent; v2 work stopped until P6; actions 1-5 below are v1 history.
+S270 done: P2 DONE, owner-review PR #1 opened (body design/pr_review/PR_BODY.md); P3 waits owner (Q38, WAIT_OWNER).
+NEXT: P4 triage of PR #1 comments into design/pr_review/TRIAGE.tsv (QUESTIONS directive item 3).
 
 ## Next actions (G8 PDF directive, v1 FINISHED S269: superseded by PHASES.tsv P2-P7)
 1. Fix agent for reviews/ch01_02_05_rereview_ch_review.md open items: 3 MAJOR (M1 ch03 "no integrator" vs blend
