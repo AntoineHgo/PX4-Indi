@@ -35,7 +35,10 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-(none)
+(none). S276 key-2 review done: design/pr_review/MODE_DESIGN_KEY2.md = 1 BLOCKER (CA_ROTOR_W_MAX exists only on
+feat/indi-flight: module-owned param or derive), 1 MAJOR (u -> actuator_motors map, thrust model, idle floor
+unstated), 11 MINOR. Next session: fix pass on the note (I decide BLOCKER/MAJOR myself), one targeted re-check of
+those two only, then section H, then Q39.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
