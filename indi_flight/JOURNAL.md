@@ -2288,3 +2288,4 @@ only (no gate verdict depends on it); not blocking other work.
   - A QUESTION batch only for a real conflict with measured data or with a rule not amended here.
   Effort raised to high in USAGE_TARGETS for P4. WAIT_OWNER removed.
 - S271 2026-12-02: state trim; Q38 closed (refactor accepted); P4 active: TRIAGE.tsv (15 rows, all ACCEPT), REFACTOR_INVENTORY.md, REFACTOR_DESIGN.md + independent review (0 BLOCKER/5 MAJOR/9 MINOR, MAJORs resolved in the note), D-PR1-REFACTOR. Gate progress: none (P4 refactor design; gate rows re-planned in P5).
+- S272 2026-12-02: P4 commit 1: control_allocator publishes actuator_torque_measured (+thrust_body, num_rotors) from esc_status, CA_ROTOR_W_MAX, CA_RPM_FRZ_T (e375ef913a, 15 break-checked tests); key 2 0 BLOCKER/0 MAJOR/6 MINOR (COMMIT1_KEY2.md), MINORs 1/5/6 fixed 35ba2fcf00 (16 tests), 2/3/4 accepted as documented limits. Gate progress: none (P4 refactor commit 1 of 6; gate rows re-planned in P5).

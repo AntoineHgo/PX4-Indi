@@ -28,16 +28,18 @@ RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought
 Done S271: TRIAGE.tsv (all ACCEPT; s1-s5 track the plan), REFACTOR_INVENTORY.md, REFACTOR_DESIGN.md reviewed
 (REFACTOR_DESIGN_REVIEW.md 0 BLOCKER/5 MAJOR/9 MINOR, MAJORs resolved in the note's "Review resolutions", which
 override sections A-D), DECISIONS D-PR1-REFACTOR.
-1. Commit 1 (sonnet-high coder, F-10 brief, point to REFACTOR_DESIGN.md + review MINORs A*): control_allocator
-   publishes actuator_torque_measured (+thrust_body) on esc_status, CA_ROTOR_W_MAX, CA_RPM_FRZ_T, frozen detection;
-   unit tests break-checked; rate module still publishes too until commit 2 (MINOR: two publishers, keep in one
-   series). Then second key (sonnet-high reviewer, code vs note section A). Build via build skill in Docker.
-2. Commits 2-6 in the note's order, each with its own key; PID SITL before/after for commit 3 (agent runs it).
+Done S272: commit 1 (e375ef913a) + key 2 0 BLOCKER/0 MAJOR/6 MINOR (COMMIT1_KEY2.md); MINORs 1, 5, 6 fixed in a
+follow-up commit; 2 (tiltrotor/heli valid with servos at trim), 3 (reversed motors), 4 (backup cadence <= 25 Hz)
+accepted as limits: write them into the docs page limits in commit 6.
+1. Commit 2 (sonnet-high coder + sonnet-high key 2): mc_indi_rate_control drops IndiMeasuredTorque and its publisher,
+   subscribes actuator_torque_measured, age-checks timestamp_sample (topic not republished when telemetry stops),
+   arming check reads CA_ROTOR_W_MAX itself (0 = refuse) + valid/num_rotors; W_MAX param moves (MC_INDI_W_MAX gone).
+2. Commits 3-6 in the note's order, each with its own key; PID SITL before/after for commit 3 (agent runs it).
 3. Port to indi-fw-pr (drop sim tooling, sysid, 4040), push both, reply per comment, TRIAGE rows DONE.
 4. Then P5 RETEST_PLAN.md + owner question.
 
 ## Tasks in flight
-(none)
+(none; if `git log` shows no "Key 2 fixes" commit after c0ed48b828, redo MINOR 1/5/6 of COMMIT1_KEY2.md first)
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
