@@ -35,6 +35,16 @@ add_subdirectory(GotoControl)
 add_subdirectory(PositionControl)
 add_subdirectory(Takeoff)
 
+set(INDI_SRCS)
+set(INDI_CONFIG)
+set(INDI_DEPENDS)
+
+if(CONFIG_MC_POS_CONTROL_INDI)
+	set(INDI_SRCS IndiAccelStage.cpp IndiAccelStage.hpp EkfResetDetect.hpp IndiStageMode.hpp)
+	set(INDI_CONFIG multicopter_indi_params.yaml)
+	set(INDI_DEPENDS IndiAccelControl)
+endif()
+
 px4_add_module(
 	MODULE modules__mc_pos_control
 	MAIN mc_pos_control
@@ -42,7 +52,9 @@ px4_add_module(
 	SRCS
 		MulticopterPositionControl.cpp
 		MulticopterPositionControl.hpp
+		${INDI_SRCS}
 	MODULE_CONFIG
+		${INDI_CONFIG}
 		multicopter_altitude_mode_params.yaml
 		multicopter_autonomous_params.yaml
 		multicopter_nudging_params.yaml
@@ -60,6 +72,15 @@ px4_add_module(
 		controllib
 		geo
 		SlewRate
+		${INDI_DEPENDS}
 	)
+
+if(CONFIG_MC_POS_CONTROL_INDI)
+	target_compile_definitions(modules__mc_pos_control PUBLIC MC_POS_CONTROL_INDI)
+	target_include_directories(modules__mc_pos_control PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+	px4_add_unit_gtest(SRC IndiStageModeTest.cpp)
+	px4_add_unit_gtest(SRC EkfResetDetectTest.cpp)
+	px4_add_functional_gtest(SRC IndiAccelStageTest.cpp LINKLIBS modules__mc_pos_control)
+endif()
 
 px4_add_functional_gtest(SRC MulticopterPositionControlTest.cpp LINKLIBS modules__mc_pos_control)

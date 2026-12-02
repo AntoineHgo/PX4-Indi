@@ -40,6 +40,9 @@
 #include "PositionControl/PositionControl.hpp"
 #include "Takeoff/Takeoff.hpp"
 #include "GotoControl/GotoControl.hpp"
+#ifdef MC_POS_CONTROL_INDI
+#include "IndiAccelStage.hpp"
+#endif
 
 #include <drivers/drv_hrt.h>
 #include <lib/mathlib/math/filter/AlphaFilter.hpp>
@@ -214,6 +217,13 @@ private:
 
 	GotoControl _goto_control; ///< class for handling smooth goto position setpoints
 	PositionControl _control; ///< class for core PID position control
+
+#ifdef MC_POS_CONTROL_INDI
+	IndiAccelStage _indi_stage {this, this}; ///< INDI acceleration loop after the PID position control, see MPC_INDI_EN
+	bool _indi_enabled{false}; ///< MPC_INDI_EN at start-up
+	float _hover_thrust_estimate{NAN};
+	bool _hover_thrust_estimate_valid{false};
+#endif
 
 	hrt_abstime _last_warn{0}; /**< timer when the last warn message was sent out */
 

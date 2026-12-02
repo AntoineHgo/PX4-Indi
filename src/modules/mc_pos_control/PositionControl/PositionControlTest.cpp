@@ -421,3 +421,54 @@ TEST_F(PositionControlBasicTest, IntegratorWindupWithInvalidSetpoint)
 	EXPECT_FLOAT_EQ(euler_att.phi(), 0.f);
 	EXPECT_FLOAT_EQ(euler_att.theta(), 0.f);
 }
+
+TEST_F(PositionControlBasicTest, VelocityIntegratorDisabledStaysZero)
+{
+	// GIVEN: a constant horizontal velocity error that makes the integrator grow while it is enabled
+	PositionControlStates states{};
+	states.position = Vector3f(0.f, 0.f, 0.f);
+	states.velocity = Vector3f(0.f, 0.f, 0.f);
+	states.acceleration = Vector3f(0.f, 0.f, 0.f);
+	states.yaw = 0.f;
+	_position_control.setState(states);
+	_position_control.setVelocityLimits(5.f, 5.f, 5.f);
+	_position_control.setTiltLimit(1.f);
+	Vector3f(0.05f, 0.f, 0.f).copyTo(_input_setpoint.velocity);
+
+	// WHEN: the controller runs with the integrator enabled (default)
+	EXPECT_TRUE(runController());
+	const float thrust_x_first_cycle = _output_setpoint.thrust[0];
+
+	for (int i = 0; i < 10; i++) {
+		EXPECT_TRUE(runController());
+	}
+
+	// THEN: the integral term has increased the output
+	EXPECT_GT(_output_setpoint.thrust[0], thrust_x_first_cycle + 1e-3f);
+
+	// WHEN: the integrator is disabled
+	_position_control.setVelocityIntegratorEnabled(false);
+	EXPECT_TRUE(runController());
+
+	// THEN: the stored integral does not contribute, the output is the one of a controller without integral term
+	EXPECT_FLOAT_EQ(_output_setpoint.thrust[0], thrust_x_first_cycle);
+
+	// AND: it does not accumulate, nor does a hover thrust update shift it
+	for (int i = 0; i < 10; i++) {
+		_position_control.updateHoverThrust(0.5f);
+		EXPECT_TRUE(runController());
+		EXPECT_FLOAT_EQ(_output_setpoint.thrust[0], thrust_x_first_cycle);
+		EXPECT_FLOAT_EQ(_output_setpoint.thrust[2], -0.5f);
+	}
+
+	// WHEN: it is enabled again
+	_position_control.setVelocityIntegratorEnabled(true);
+
+	for (int i = 0; i < 10; i++) {
+		EXPECT_TRUE(runController());
+	}
+
+	// THEN: it starts from zero, not from the value before it was disabled
+	EXPECT_GT(_output_setpoint.thrust[0], thrust_x_first_cycle + 1e-3f);
+	EXPECT_LT(_output_setpoint.thrust[0], thrust_x_first_cycle + 0.5f);
+}

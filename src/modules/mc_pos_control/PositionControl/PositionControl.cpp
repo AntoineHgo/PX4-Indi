@@ -84,7 +84,7 @@ void PositionControl::updateHoverThrust(const float hover_thrust_new)
 	const float previous_hover_thrust = _hover_thrust;
 	setHoverThrust(hover_thrust_new);
 
-	if (PX4_ISFINITE(_acc_sp(2))) {
+	if (_velocity_integrator_enabled && PX4_ISFINITE(_acc_sp(2))) {
 		_vel_int(2) += (_acc_sp(2) - CONSTANTS_ONE_G) * previous_hover_thrust / _hover_thrust
 			       + CONSTANTS_ONE_G - _acc_sp(2);
 	}
@@ -142,8 +142,13 @@ void PositionControl::_positionControl()
 
 void PositionControl::_velocityControl(const float dt)
 {
-	// Constrain vertical velocity integral
-	_vel_int(2) = math::constrain(_vel_int(2), -CONSTANTS_ONE_G, CONSTANTS_ONE_G);
+	if (_velocity_integrator_enabled) {
+		// Constrain vertical velocity integral
+		_vel_int(2) = math::constrain(_vel_int(2), -CONSTANTS_ONE_G, CONSTANTS_ONE_G);
+
+	} else {
+		_vel_int.setZero();
+	}
 
 	// PID velocity control
 	Vector3f vel_error = _vel_sp - _vel;
@@ -200,8 +205,11 @@ void PositionControl::_velocityControl(const float dt)
 
 	// Make sure integral doesn't get NAN
 	ControlMath::setZeroIfNanVector3f(vel_error);
+
 	// Update integral part of velocity control
-	_vel_int += vel_error.emult(_gain_vel_i) * dt;
+	if (_velocity_integrator_enabled) {
+		_vel_int += vel_error.emult(_gain_vel_i) * dt;
+	}
 }
 
 void PositionControl::_accelerationControl()

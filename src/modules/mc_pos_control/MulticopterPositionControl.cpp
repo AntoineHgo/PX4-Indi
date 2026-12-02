@@ -66,6 +66,16 @@ bool MulticopterPositionControl::init()
 		return false;
 	}
 
+#ifdef MC_POS_CONTROL_INDI
+	_indi_enabled = _indi_stage.requested();
+
+	if (_indi_enabled && !_indi_stage.registerCallback()) {
+		PX4_ERR("callback registration failed");
+		return false;
+	}
+
+#endif
+
 	_time_stamp_last_loop = hrt_absolute_time();
 	ScheduleNow();
 
@@ -374,6 +384,14 @@ void MulticopterPositionControl::Run()
 {
 	if (should_exit()) {
 		_local_pos_sub.unregisterCallback();
+#ifdef MC_POS_CONTROL_INDI
+
+		if (_indi_enabled) {
+			_indi_stage.unregisterCallback();
+			_indi_stage.unregisterArmingCheck();
+		}
+
+#endif
 		exit_and_cleanup(desc);
 		return;
 	}
@@ -383,10 +401,22 @@ void MulticopterPositionControl::Run()
 
 	parameters_update(false);
 
+#ifdef MC_POS_CONTROL_INDI
+
+	if (_indi_enabled) {
+		_indi_stage.pollAcceleration();
+		_indi_stage.updateArmingCheck(_vehicle_control_mode.flag_armed);
+	}
+
+#endif
+
 	perf_begin(_cycle_perf);
 	vehicle_local_position_s vehicle_local_position;
 
 	if (_local_pos_sub.update(&vehicle_local_position)) {
+#ifdef MC_POS_CONTROL_INDI
+		const hrt_abstime indi_previous_sample_time = _time_stamp_last_loop;
+#endif
 		const float dt =
 			math::constrain(((vehicle_local_position.timestamp_sample - _time_stamp_last_loop) * 1e-6f), 0.002f, 0.04f);
 		_time_stamp_last_loop = vehicle_local_position.timestamp_sample;
@@ -397,6 +427,21 @@ void MulticopterPositionControl::Run()
 			const vehicle_control_mode_s previous = _vehicle_control_mode;
 
 			if (_vehicle_control_mode_sub.copy(&_vehicle_control_mode)) {
+#ifdef MC_POS_CONTROL_INDI
+
+				if (_indi_enabled) {
+					if (shouldResetStageState(previous.flag_armed, _vehicle_control_mode.flag_armed)) {
+						_indi_stage.onArmedChange();
+					}
+
+					if (shouldResetOnPosControlEntry(previous.flag_multicopter_position_control_enabled,
+									 _vehicle_control_mode.flag_multicopter_position_control_enabled)) {
+						_indi_stage.onPositionControlEntry();
+					}
+				}
+
+#endif
+
 				if (!previous.flag_multicopter_position_control_enabled && _vehicle_control_mode.flag_multicopter_position_control_enabled) {
 					_time_position_control_enabled = _vehicle_control_mode.timestamp;
 
@@ -427,6 +472,11 @@ void MulticopterPositionControl::Run()
 				if (hte.valid) {
 					_control.updateHoverThrust(hte.hover_thrust);
 				}
+
+#ifdef MC_POS_CONTROL_INDI
+				_hover_thrust_estimate_valid = hte.valid && PX4_ISFINITE(hte.hover_thrust);
+				_hover_thrust_estimate = hte.hover_thrust;
+#endif
 			}
 		}
 
@@ -444,6 +494,20 @@ void MulticopterPositionControl::Run()
 		_trajectory_setpoint_sub.update(&_setpoint);
 
 		adjustSetpointForEKFResets(vehicle_local_position, _setpoint, _last_valid_setpoint);
+
+#ifdef MC_POS_CONTROL_INDI
+
+		if (_indi_enabled) {
+			EkfResetCounters estimator_counters;
+			estimator_counters.xy = vehicle_local_position.xy_reset_counter;
+			estimator_counters.z = vehicle_local_position.z_reset_counter;
+			estimator_counters.vxy = vehicle_local_position.vxy_reset_counter;
+			estimator_counters.vz = vehicle_local_position.vz_reset_counter;
+			estimator_counters.heading = vehicle_local_position.heading_reset_counter;
+			_indi_stage.onEstimatorCounters(estimator_counters);
+		}
+
+#endif
 
 		if (_vehicle_control_mode.flag_multicopter_position_control_enabled) {
 			// set failsafe setpoint if there hasn't been a new
@@ -600,6 +664,16 @@ void MulticopterPositionControl::Run()
 
 			_control.setState(states);
 
+#ifdef MC_POS_CONTROL_INDI
+			// The velocity integrator is not part of the INDI acceleration command
+			const bool indi_wanted = _indi_enabled
+						 && computeWantIndi(_vehicle_control_mode.flag_armed,
+								 _vehicle_control_mode.flag_control_position_enabled,
+								 _vehicle_control_mode.flag_control_velocity_enabled,
+								 _vehicle_control_mode.flag_control_climb_rate_enabled);
+			_control.setVelocityIntegratorEnabled(!indi_wanted);
+#endif
+
 			const hrt_abstime now = hrt_absolute_time();
 
 			// Run position control
@@ -633,14 +707,47 @@ void MulticopterPositionControl::Run()
 			// This message is used by other modules (such as Landdetector) to determine vehicle intention.
 			vehicle_local_position_setpoint_s local_pos_sp{};
 			_control.getLocalPositionSetpoint(local_pos_sp);
+			vehicle_attitude_setpoint_s attitude_setpoint{};
+			_control.getAttitudeSetpoint(attitude_setpoint);
+
+#ifdef MC_POS_CONTROL_INDI
+
+			if (_indi_enabled) {
+				IndiAccelStage::Cycle indi_cycle{};
+				indi_cycle.now = now;
+				indi_cycle.interval_s = (vehicle_local_position.timestamp_sample - indi_previous_sample_time) * 1e-6f;
+				indi_cycle.armed = _vehicle_control_mode.flag_armed;
+				indi_cycle.position_control_enabled = _vehicle_control_mode.flag_control_position_enabled;
+				indi_cycle.velocity_control_enabled = _vehicle_control_mode.flag_control_velocity_enabled;
+				indi_cycle.climb_rate_control_enabled = _vehicle_control_mode.flag_control_climb_rate_enabled;
+				indi_cycle.flying = flying;
+				indi_cycle.landed = _vehicle_land_detected.landed;
+				indi_cycle.maybe_landed = _vehicle_land_detected.maybe_landed;
+				indi_cycle.ground_contact = _vehicle_land_detected.ground_contact;
+				indi_cycle.tilt_limit_rad = _tilt_limit_slew_rate.getState();
+				indi_cycle.hover_thrust = (flying && _hover_thrust_estimate_valid) ? _hover_thrust_estimate :
+							  _param_mpc_thr_hover.get();
+				indi_cycle.accel_feedforward_mps2 = Vector3f(_setpoint.acceleration);
+				_indi_stage.update(indi_cycle, local_pos_sp, attitude_setpoint);
+			}
+
+#endif
+
+			// Publish internal position control setpoints
 			local_pos_sp.timestamp = hrt_absolute_time();
 			_local_pos_sp_pub.publish(local_pos_sp);
 
 			// Publish attitude setpoint output
-			vehicle_attitude_setpoint_s attitude_setpoint{};
-			_control.getAttitudeSetpoint(attitude_setpoint);
 			attitude_setpoint.timestamp = hrt_absolute_time();
 			_vehicle_attitude_setpoint_pub.publish(attitude_setpoint);
+
+#ifdef MC_POS_CONTROL_INDI
+
+			if (_indi_enabled) {
+				_indi_stage.publishRateFeedforward(attitude_setpoint.timestamp);
+			}
+
+#endif
 
 		} else {
 			// an update is necessary here because otherwise the takeoff state doesn't get skipped with non-altitude-controlled modes

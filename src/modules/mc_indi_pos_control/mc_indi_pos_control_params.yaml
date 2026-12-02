@@ -11,42 +11,6 @@ parameters:
       type: boolean
       default: 0
       reboot_required: true
-    MC_INDI_POS_LPF:
-      description:
-        short: Acceleration and thrust filter cut-off
-        long: >-
-          Cut-off of the identical second order low pass filters on the accelerometer and on the measured mean rotor
-          thrust. Set to 0 to disable both.
-      type: float
-      unit: Hz
-      min: 0
-      max: 100
-      decimal: 1
-      increment: 0.5
-      default: 10.0
-    MC_INDI_POS_DLY:
-      description:
-        short: Measured thrust delay
-        long: >-
-          Delay of the ESC based mean rotor thrust in controller cycles, to match its latency to that of the
-          accelerometer.
-      type: int32
-      min: 0
-      max: 4
-      default: 1
-    MC_INDI_POS_TB:
-      description:
-        short: Collective blend time constant
-        long: >-
-          Time constant of the blend that restores the thrust model at low frequency so that a thrust gap (weak motor,
-          battery sag) is removed. Set to 0 to disable.
-      type: float
-      unit: s
-      min: 0
-      max: 5
-      decimal: 1
-      increment: 0.1
-      default: 0.3
     MC_INDI_XY_P:
       description:
         short: Horizontal position gain

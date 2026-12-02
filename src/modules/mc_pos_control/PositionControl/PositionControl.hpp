@@ -162,6 +162,13 @@ public:
 	 * @see _vel_int
 	 */
 	void resetIntegral() { _vel_int.setZero(); }
+
+	/**
+	 * Enable or disable the velocity integrator (enabled by default).
+	 * While disabled the integral term is zero and does not accumulate, so the acceleration setpoint is the
+	 * feed-forward plus the proportional and derivative velocity feedback only.
+	 */
+	void setVelocityIntegratorEnabled(const bool enabled) { _velocity_integrator_enabled = enabled; }
 	void resetIntegralXY() { _vel_int.xy() = matrix::Vector2f(); }
 
 	/**
@@ -224,6 +231,7 @@ private:
 	matrix::Vector3f _vel; /**< current velocity */
 	matrix::Vector3f _vel_dot; /**< velocity derivative (replacement for acceleration estimate) */
 	matrix::Vector3f _vel_int; /**< integral term of the velocity controller */
+	bool _velocity_integrator_enabled{true};
 	float _yaw{}; /**< current heading */
 
 	// Setpoints
