@@ -53,7 +53,7 @@ McIndiPosControl::McIndiPosControl(bool vtol) :
 	parameters_update(true);
 	_tilt_limit_slew_rate.setSlewRate(.2f);
 	_takeoff_status_pub.advertise();
-	_w_max_handle = param_find("MC_INDI_W_MAX");
+	_w_max_handle = param_find("CA_ROTOR_W_MAX");
 	_accel_control.setFeedforward(true); // jerk -> body rate feed-forward, consumed by mc_indi_rate_control
 }
 

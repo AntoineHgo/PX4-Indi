@@ -37,8 +37,11 @@
 
 #include "IndiErpmArmingCheck.hpp"
 
+#include "IndiMeasuredTorqueGate.hpp"
+
 IndiErpmArmingCheck::Verdict
-IndiErpmArmingCheck::evaluate(const IndiMeasuredTorque &measured, uint64_t now_us, float timeout_s, bool armed)
+IndiErpmArmingCheck::evaluate(float rotor_speed_max_rad_s, const actuator_torque_measured_s *measured, uint64_t now_us,
+			      float timeout_s, bool armed)
 {
 	Verdict verdict{};
 
@@ -46,23 +49,26 @@ IndiErpmArmingCheck::evaluate(const IndiMeasuredTorque &measured, uint64_t now_u
 		return verdict;
 	}
 
-	if (!measured.enabled()) {
+	if (!(rotor_speed_max_rad_s > 0.f)) {
 		verdict.can_arm = false;
 		verdict.not_configured = true;
 		return verdict;
 	}
 
-	const IndiMeasuredTorque::Result result = measured.compute(now_us);
-
-	if (result.valid && IndiMeasuredTorque::isSampleFresh(now_us, result.timestamp_sample, timeout_s)) {
+	if (measured == nullptr || measured->num_rotors == 0
+	    || !IndiMeasuredTorqueGate::isSampleFresh(now_us, measured->timestamp_sample, timeout_s)) {
+		verdict.can_arm = false;
 		return verdict;
 	}
 
-	verdict.can_arm = false;
-	verdict.motor_mask = result.motor_unusable_mask;
+	// the valid mask has one bit for each of the first 8 motors
+	const unsigned num_masked = (measured->num_rotors < 8) ? measured->num_rotors : 8;
+	const uint8_t required_mask = (uint8_t)((1u << num_masked) - 1u);
+	const uint8_t missing_mask = required_mask & (uint8_t)~measured->motor_valid_mask;
 
-	if (verdict.motor_mask == 0) {
-		verdict.motor_mask = (uint16_t)((1u << measured.numRotors()) - 1u);
+	if (!measured->valid || missing_mask != 0) {
+		verdict.can_arm = false;
+		verdict.motor_mask = missing_mask;
 	}
 
 	return verdict;

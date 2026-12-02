@@ -45,13 +45,11 @@
 #include <uORB/SubscriptionCallback.hpp>
 #include <uORB/SubscriptionInterval.hpp>
 #include <uORB/topics/actuator_controls_status.h>
-#include <uORB/topics/actuator_motors.h>
 #include <uORB/topics/actuator_torque_measured.h>
 #include <uORB/topics/arming_check_reply.h>
 #include <uORB/topics/arming_check_request.h>
 #include <uORB/topics/control_allocator_status.h>
 #include <uORB/topics/indi_rate_feedforward.h>
-#include <uORB/topics/esc_status.h>
 #include <uORB/topics/indi_rate_status.h>
 #include <uORB/topics/manual_control_setpoint.h>
 #include <uORB/topics/parameter_update.h>
@@ -66,10 +64,9 @@
 #include <uORB/topics/vehicle_thrust_setpoint.h>
 #include <uORB/topics/vehicle_torque_setpoint.h>
 
-#include <ActuatorEffectivenessMultirotor.hpp>
 
 #include "IndiInjection.hpp"
-#include "IndiMeasuredTorque.hpp"
+#include "IndiMeasuredTorqueGate.hpp"
 #include "IndiRateFeedforwardGate.hpp"
 #include "IndiRateSetpointSource.hpp"
 #include "RateSetpointWatchdog.hpp"
@@ -109,18 +106,13 @@ private:
 	void parameters_updated();
 
 	/**
-	 * Load the rotor geometry of the control allocator (CA_ROTOR*) for the measured torque
-	 */
-	void updateMeasuredTorqueEffectiveness();
-
-	/**
-	 * Torque produced by the ESC rotor speeds, published as actuator_torque_measured and used by the next cycle
+	 * Latest torque produced by the measured rotor speeds (published by the control allocator), used by the next cycle
 	 */
 	void updateMeasuredTorque();
 
 	/**
 	 * Register with the commander as an external arming check and answer its requests: arming is refused
-	 * while a motor has no fresh rpm telemetry, or the rotor speed scaling or geometry is missing.
+	 * while a motor has no fresh rpm telemetry, or CA_ROTOR_W_MAX is not set.
 	 * While armed the answer is always positive.
 	 */
 	void updateArmingCheck();
@@ -141,12 +133,8 @@ private:
 	IndiInjection _injection; ///< system identification excitation (MC_INDI_INJ_*), off by default
 	int32_t _inject_point_prev{0}; ///< MC_INDI_INJ_PT at the last parameter update
 
-	ActuatorEffectivenessMultirotor _effectiveness{this}; ///< rotor geometry, same parameters as the control allocator
-	IndiMeasuredTorque _measured_torque;
-
 	uORB::Subscription _control_allocator_status_sub{ORB_ID(control_allocator_status)};
-	uORB::Subscription _esc_status_sub{ORB_ID(esc_status)};
-	uORB::Subscription _actuator_motors_sub{ORB_ID(actuator_motors)};
+	uORB::Subscription _actuator_torque_measured_sub{ORB_ID(actuator_torque_measured)};
 	uORB::Subscription _manual_control_setpoint_sub{ORB_ID(manual_control_setpoint)};
 	uORB::Subscription _vehicle_control_mode_sub{ORB_ID(vehicle_control_mode)};
 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
@@ -162,7 +150,6 @@ private:
 	uORB::SubscriptionCallbackWorkItem _vehicle_angular_velocity_sub{this, ORB_ID(vehicle_angular_velocity)};
 
 	uORB::Publication<actuator_controls_status_s>	_actuator_controls_status_pub{ORB_ID(actuator_controls_status_0)};
-	uORB::Publication<actuator_torque_measured_s>	_actuator_torque_measured_pub{ORB_ID(actuator_torque_measured)};
 	uORB::Publication<arming_check_reply_s>		_arming_check_reply_pub{ORB_ID(arming_check_reply)};
 	uORB::Publication<register_ext_component_request_s> _register_ext_component_request_pub{ORB_ID(register_ext_component_request)};
 	uORB::Publication<unregister_ext_component_s>	_unregister_ext_component_pub{ORB_ID(unregister_ext_component)};
@@ -196,8 +183,10 @@ private:
 	hrt_abstime _erpm_refused_since{0};
 	hrt_abstime _last_erpm_event{0};
 
-	// last measured actuator torque (ESC rpm), all zero and invalid until one is computed
+	// last measured actuator torque (ESC rpm), all zero and invalid until one is received
 	actuator_torque_measured_s _torque_measured{};
+	bool _torque_measured_received{false};
+	param_t _param_ca_rotor_w_max{PARAM_INVALID}; ///< CA_ROTOR_W_MAX of the control allocator
 
 	// previous torque setpoint publication and allocator feedback, for the INDI actuator model
 	matrix::Vector3f _prev_torque_setpoint{};
@@ -229,7 +218,6 @@ private:
 		(ParamFloat<px4::params::MC_ACRO_SUPEXPO>) _param_mc_acro_supexpo,		/**< superexpo stick curve shape (roll & pitch) */
 		(ParamFloat<px4::params::MC_ACRO_SUPEXPOY>) _param_mc_acro_supexpoy,		/**< superexpo stick curve shape (yaw) */
 
-		(ParamFloat<px4::params::MC_INDI_W_MAX>) _param_mc_indi_w_max,
 		(ParamFloat<px4::params::MC_INDI_G1_R>) _param_mc_indi_g1_r,
 		(ParamFloat<px4::params::MC_INDI_G1_P>) _param_mc_indi_g1_p,
 		(ParamFloat<px4::params::MC_INDI_G1_Y>) _param_mc_indi_g1_y,
@@ -246,7 +234,6 @@ private:
 		(ParamFloat<px4::params::MC_INDI_ERPM_TO>) _param_mc_indi_erpm_to,
 		(ParamFloat<px4::params::MC_INDI_INC_MAX>) _param_mc_indi_inc_max,
 		(ParamFloat<px4::params::MC_INDI_LND_SLEW>) _param_mc_indi_lnd_slew,
-		(ParamFloat<px4::params::MC_INDI_ERPM_FRZ>) _param_mc_indi_erpm_frz,
 		(ParamFloat<px4::params::MC_INDI_SP_TO>) _param_mc_indi_sp_to,
 		(ParamFloat<px4::params::MC_INDI_YAW_CUT>) _param_mc_indi_yaw_cut,
 		(ParamInt<px4::params::MC_INDI_INJ_AX>) _param_mc_indi_inj_ax,

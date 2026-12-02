@@ -14,7 +14,7 @@ float32[3] t_c_applied # [m/s^2] [@frame NED] Commanded specific thrust vector (
 float32[3] omega_ff # [rad/s] [@frame FRD] Body rate feedforward from the jerk reference
 float32[4] q_d # [-] Attitude setpoint quaternion from the commanded thrust vector and yaw, NaN while holding, logging only
 
-float32 mean_u # [-] [@invalid NaN] Mean normalised rotor thrust (mean of u_i = (omega_i / MC_INDI_W_MAX)^2) from the ESC rpm
+float32 mean_u # [-] [@invalid NaN] Mean normalised rotor thrust (mean of u_i = (omega_i / CA_ROTOR_W_MAX)^2) from the ESC rpm
 bool mean_u_valid # The measured mean thrust was used in this cycle (else the model fallback)
 float32 thrust # [-] Normalised thrust command, thrust_body = (0, 0, -thrust)
 

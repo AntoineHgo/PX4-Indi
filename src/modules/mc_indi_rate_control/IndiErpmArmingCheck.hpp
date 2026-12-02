@@ -34,32 +34,34 @@
 /**
  * @file IndiErpmArmingCheck.hpp
  *
- * Arming check on the ESC rpm telemetry: arming is refused while the measured torque cannot be computed
- * from fresh rpm samples of every motor. Uses the same criteria as the measured torque in flight.
+ * Arming check on the ESC rpm telemetry: arming is refused while the control allocator does not publish a valid
+ * measured torque from fresh rpm samples of every rotor.
  */
 
 #pragma once
 
 #include <stdint.h>
 
-#include "IndiMeasuredTorque.hpp"
+#include <uORB/topics/actuator_torque_measured.h>
 
 class IndiErpmArmingCheck
 {
 public:
 	struct Verdict {
 		bool can_arm{true};
-		uint16_t motor_mask{0}; ///< motors without usable telemetry (bit per motor), all motors if none is singled out
-		bool not_configured{false}; ///< refused: no rotor speed scaling or geometry
+		uint16_t motor_mask{0}; ///< rotors without a valid sample (bit per motor), 0 if none is singled out
+		bool not_configured{false}; ///< refused: no rotor speed at full thrust (CA_ROTOR_W_MAX)
 	};
 
 	/**
-	 * @param measured rotor speed samples, same object that feeds the measured torque
+	 * @param rotor_speed_max_rad_s CA_ROTOR_W_MAX, 0 means not configured
+	 * @param measured latest actuator_torque_measured, nullptr if none was received
 	 * @param now_us current time
-	 * @param timeout_s maximum age of the oldest sample (MC_INDI_ERPM_TO)
+	 * @param timeout_s maximum age of the oldest ESC sample behind the message (MC_INDI_ERPM_TO)
 	 * @param armed never blocks while armed
-	 * @return can_arm is false if any motor has no fresh rpm sample, or if the measured torque is not in use
-	 *         (no rotor speed scaling configured or no rotor geometry)
+	 * @return can_arm is false if the rotor speed is not configured, the message is missing, too old or not valid,
+	 *         or a rotor is missing in its valid mask
 	 */
-	static Verdict evaluate(const IndiMeasuredTorque &measured, uint64_t now_us, float timeout_s, bool armed);
+	static Verdict evaluate(float rotor_speed_max_rad_s, const actuator_torque_measured_s *measured, uint64_t now_us,
+				float timeout_s, bool armed);
 };

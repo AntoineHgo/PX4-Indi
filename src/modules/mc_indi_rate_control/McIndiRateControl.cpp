@@ -47,8 +47,6 @@ using math::radians;
 
 ModuleBase::Descriptor McIndiRateControl::desc{task_spawn, custom_command, print_usage};
 
-static_assert(IndiMeasuredTorque::MAX_MOTORS == actuator_motors_s::NUM_CONTROLS, "motor count mismatch");
-
 McIndiRateControl::McIndiRateControl() :
 	ModuleParams(nullptr),
 	WorkItem(MODULE_NAME, px4::wq_configurations::rate_ctrl),
@@ -58,6 +56,7 @@ McIndiRateControl::McIndiRateControl() :
 
 	_param_imu_gyro_cutoff = param_find("IMU_GYRO_CUTOFF");
 	_param_imu_dgyro_cutoff = param_find("IMU_DGYRO_CUTOFF");
+	_param_ca_rotor_w_max = param_find("CA_ROTOR_W_MAX");
 
 	parameters_updated();
 }
@@ -137,88 +136,14 @@ McIndiRateControl::parameters_updated()
 	}
 
 	_indi.setFilterCutoffs(gyro_cutoff, dgyro_cutoff);
-
-	// measured torque from the ESC rpm
-	_measured_torque.setRotorSpeedMax(_param_mc_indi_w_max.get());
-	updateMeasuredTorqueEffectiveness();
-}
-
-void
-McIndiRateControl::updateMeasuredTorqueEffectiveness()
-{
-	ActuatorEffectiveness::Configuration config{};
-
-	if (_effectiveness.getEffectivenessMatrix(config, EffectivenessUpdateReason::CONFIGURATION_UPDATE)) {
-		bool normalize_rpy[ActuatorEffectiveness::MAX_NUM_MATRICES] {};
-		_effectiveness.getNormalizeRPY(normalize_rpy);
-
-		_measured_torque.setEffectiveness(config.effectiveness_matrices[0], config.trim[0],
-						  config.linearization_point[0], config.num_actuators_matrix[0], normalize_rpy[0]);
-
-	} else {
-		// no valid rotor geometry: no measured torque, arming is refused
-		_measured_torque.setEffectiveness(ActuatorEffectiveness::EffectivenessMatrix{}, ActuatorEffectiveness::ActuatorVector{},
-						  ActuatorEffectiveness::ActuatorVector{}, 0, true);
-	}
 }
 
 void
 McIndiRateControl::updateMeasuredTorque()
 {
-	if (!_measured_torque.enabled()) {
-		_torque_measured = actuator_torque_measured_s{};
-		return;
+	if (_actuator_torque_measured_sub.update(&_torque_measured)) {
+		_torque_measured_received = true;
 	}
-
-	_measured_torque.setArmed(_vehicle_control_mode.flag_armed);
-	_measured_torque.setFrozenWindow(_param_mc_indi_erpm_frz.get());
-
-	// per motor command for the frozen rpm detection
-	actuator_motors_s motors;
-
-	if (_actuator_motors_sub.update(&motors)) {
-		const hrt_abstime t_motors = hrt_absolute_time();
-
-		for (int motor = 0; motor < IndiMeasuredTorque::MAX_MOTORS; motor++) {
-			_measured_torque.setMotorCommand(motor, motors.control[motor], t_motors);
-		}
-	}
-
-	esc_status_s esc_status;
-
-	if (_esc_status_sub.update(&esc_status)) {
-		const int num_escs = math::min((int)esc_status.esc_count, (int)esc_status_s::CONNECTED_ESC_MAX);
-
-		for (int j = 0; j < num_escs; j++) {
-			const esc_report_s &esc = esc_status.esc[j];
-			const int motor = (int)esc.actuator_function - (int)esc_report_s::ACTUATOR_FUNCTION_MOTOR1;
-
-			if (motor < 0 || motor >= IndiMeasuredTorque::MAX_MOTORS) {
-				continue;
-			}
-
-			if (!(esc_status.esc_online_flags & (1u << j))) {
-				_measured_torque.setMotorOffline(motor);
-
-			} else {
-				_measured_torque.setMotorSample(motor, (float)esc.esc_rpm, esc.esc_errorcount, esc.timestamp);
-			}
-		}
-	}
-
-	const IndiMeasuredTorque::Result result = _measured_torque.compute(hrt_absolute_time());
-
-	actuator_torque_measured_s msg{};
-	msg.timestamp = hrt_absolute_time();
-	msg.timestamp_sample = result.timestamp_sample;
-	msg.torque[0] = result.torque[0];
-	msg.torque[1] = result.torque[1];
-	msg.torque[2] = result.torque[2];
-	msg.valid = result.valid;
-	msg.motor_valid_mask = result.motor_valid_mask;
-	msg.motor_frozen_mask = result.motor_frozen_mask;
-	_actuator_torque_measured_pub.publish(msg);
-	_torque_measured = msg;
 }
 
 void
@@ -272,8 +197,15 @@ McIndiRateControl::updateArmingCheck()
 
 	_last_arming_check_request = now;
 
+	float rotor_speed_max = 0.f;
+
+	if (_param_ca_rotor_w_max != PARAM_INVALID) {
+		param_get(_param_ca_rotor_w_max, &rotor_speed_max);
+	}
+
 	const IndiErpmArmingCheck::Verdict verdict =
-		IndiErpmArmingCheck::evaluate(_measured_torque, now, _param_mc_indi_erpm_to.get(), armed);
+		IndiErpmArmingCheck::evaluate(rotor_speed_max, _torque_measured_received ? &_torque_measured : nullptr, now,
+					      _param_mc_indi_erpm_to.get(), armed);
 
 	if (verdict.can_arm) {
 		_erpm_refused_since = 0;
@@ -287,11 +219,21 @@ McIndiRateControl::updateArmingCheck()
 			if (verdict.not_configured) {
 				/* EVENT
 				 * @description
-				 * INDI needs the ESC rpm telemetry of every motor. Set <param>MC_INDI_W_MAX</param> and the rotor geometry
-				 * (<param>CA_ROTOR0_PX</param> and the other CA_ROTORn parameters) of the airframe.
+				 * INDI needs the ESC rpm telemetry of every motor. Set <param>CA_ROTOR_W_MAX</param>, the rotor speed at
+				 * full thrust, and the rotor geometry (<param>CA_ROTOR0_PX</param> and the other CA_ROTORn parameters)
+				 * of the airframe.
 				 */
 				events::send(events::ID("mc_indi_rate_control_rpm_not_configured"), events::Log::Error,
-					     "Arming denied: set MC_INDI_W_MAX and the rotor geometry");
+					     "Arming denied: set CA_ROTOR_W_MAX and the rotor geometry");
+
+			} else if (verdict.motor_mask == 0) {
+				/* EVENT
+				 * @description
+				 * The control allocator does not provide a valid measured torque: the ESC telemetry is not connected or
+				 * not enabled, or the rotor geometry is not valid.
+				 */
+				events::send(events::ID("mc_indi_rate_control_erpm_unavailable"), events::Log::Error,
+					     "Arming denied: no rpm telemetry from the motors");
 
 			} else {
 				/* EVENT
@@ -347,9 +289,7 @@ McIndiRateControl::runIndiRateControl(const Vector3f &rates, const Vector3f &ang
 	// measured actuator torque from the ESC rpm, used only while complete, fresh and finite
 	const Vector3f torque_measured(_torque_measured.torque);
 	const hrt_abstime now = hrt_absolute_time();
-	const bool measurement_valid = _torque_measured.valid
-				       && IndiMeasuredTorque::isSampleFresh(now, _torque_measured.timestamp_sample, _param_mc_indi_erpm_to.get())
-				       && torque_measured.isAllFinite();
+	const bool measurement_valid = IndiMeasuredTorqueGate::isUsable(_torque_measured, now, _param_mc_indi_erpm_to.get());
 	_indi.setMeasuredTorque(torque_measured, measurement_valid);
 
 	// controller output and system identification excitation (torque setpoint or rate setpoint, MC_INDI_INJ_PT)
@@ -576,8 +516,7 @@ McIndiRateControl::Run()
 
 			updateActuatorControlsStatus(vehicle_torque_setpoint, dt);
 
-			// Measured torque of the rotors at this point, as the control allocator publishes it right after the
-			// torque setpoint: the next cycle uses it.
+			// Measured torque of the rotors at this point: the next cycle uses it.
 			updateMeasuredTorque();
 		}
 	}
@@ -651,9 +590,9 @@ It takes rate setpoints (in acro mode via `manual_control_setpoint` topic) as in
 torque and thrust setpoints.
 
 It replaces `mc_rate_control` (PID): only one of the two is started, selected by the parameter `MC_INDI_EN`
-(see rc.mc_apps). With `MC_INDI_W_MAX` set it computes the torque produced by the measured rotor speeds
-(ESC rpm telemetry) and publishes it as `actuator_torque_measured`. Arming is refused while `MC_INDI_W_MAX`
-or the rotor geometry is not set, or while a motor has no rpm telemetry.
+(see rc.mc_apps). It uses the torque produced by the measured rotor speeds (ESC rpm telemetry), which the control
+allocator publishes as `actuator_torque_measured` when `CA_ROTOR_W_MAX` is set. Arming is refused while
+`CA_ROTOR_W_MAX` is not set, or while a motor has no rpm telemetry.
 
 )DESCR_STR");
 

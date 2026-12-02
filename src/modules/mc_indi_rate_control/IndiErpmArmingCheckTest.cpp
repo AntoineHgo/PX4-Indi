@@ -34,149 +34,151 @@
 /**
  * @file IndiErpmArmingCheckTest.cpp
  *
- * Arming is refused unless every motor has a fresh rpm sample, x500 geometry (ROMFS airframe 4001_gz_x500).
+ * Arming is refused unless the control allocator publishes a valid measured torque from fresh rpm samples of
+ * every rotor, and the rotor speed at full thrust is configured.
  */
 
 #include <gtest/gtest.h>
 
-#include <math.h>
-
-#include "ActuatorEffectivenessRotors.hpp"
 #include "IndiErpmArmingCheck.hpp"
-
-using namespace matrix;
 
 namespace
 {
 
-constexpr int kNumRotors = 4;
+constexpr uint8_t kNumRotors = 4;
+constexpr uint8_t kAllRotors = 0x0F;
 constexpr float kOmegaMax = 1000.f; // rad/s
-constexpr float kRpmHover = 5000.f;
-constexpr uint64_t kNow = 2000000; // us
-constexpr float kTimeout = 0.02f;  // s
+constexpr uint64_t kNow = 2000000;  // us
+constexpr float kTimeout = 0.02f;   // s
 
-void setX500Effectiveness(ActuatorEffectiveness::EffectivenessMatrix &effectiveness)
+actuator_torque_measured_s validMessage(uint64_t timestamp_sample = kNow - 5000)
 {
-	const float px[kNumRotors] = {0.174f, -0.174f, 0.174f, -0.174f};
-	const float py[kNumRotors] = {0.174f, -0.174f, -0.174f, 0.174f};
-	const float km[kNumRotors] = {0.05f, 0.05f, -0.05f, -0.05f};
-
-	ActuatorEffectivenessRotors::Geometry geometry{};
-	geometry.num_rotors = kNumRotors;
-
-	for (int i = 0; i < kNumRotors; i++) {
-		geometry.rotors[i].position = Vector3f(px[i], py[i], 0.f);
-		geometry.rotors[i].axis = Vector3f(0.f, 0.f, -1.f);
-		geometry.rotors[i].thrust_coef = 6.5f;
-		geometry.rotors[i].moment_ratio = km[i];
-	}
-
-	ActuatorEffectivenessRotors::computeEffectivenessMatrix(geometry, effectiveness);
+	actuator_torque_measured_s measured{};
+	measured.timestamp = kNow - 1000;
+	measured.timestamp_sample = timestamp_sample;
+	measured.valid = true;
+	measured.num_rotors = kNumRotors;
+	measured.motor_valid_mask = kAllRotors;
+	return measured;
 }
 
 } // namespace
 
-class IndiErpmArmingCheckTest : public ::testing::Test
+TEST(IndiErpmArmingCheckTest, AllRotorsValidCanArm)
 {
-public:
-	void SetUp() override
-	{
-		ActuatorEffectiveness::EffectivenessMatrix effectiveness;
-		ControlAllocation::ActuatorVector trim;
-		ControlAllocation::ActuatorVector linearization_point;
-		setX500Effectiveness(effectiveness);
-		_measured.setEffectiveness(effectiveness, trim, linearization_point, kNumRotors, true);
-		_measured.setRotorSpeedMax(kOmegaMax);
-	}
+	const actuator_torque_measured_s measured = validMessage();
 
-	void reportAll(uint64_t timestamp)
-	{
-		for (int motor = 0; motor < kNumRotors; motor++) {
-			_measured.setMotorSample(motor, kRpmHover, 0, timestamp);
-		}
-	}
-
-	IndiMeasuredTorque _measured;
-};
-
-TEST_F(IndiErpmArmingCheckTest, AllMotorsFreshCanArm)
-{
-	reportAll(kNow - 5000);
-
-	const IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, false);
-	EXPECT_TRUE(verdict.can_arm);
-	EXPECT_EQ(verdict.motor_mask, 0);
-}
-
-TEST_F(IndiErpmArmingCheckTest, MotorWithoutTelemetryRefuses)
-{
-	for (int motor = 0; motor < kNumRotors; motor++) {
-		if (motor != 2) {
-			_measured.setMotorSample(motor, kRpmHover, 0, kNow - 5000);
-		}
-	}
-
-	IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, false);
-	EXPECT_FALSE(verdict.can_arm);
-	EXPECT_EQ(verdict.motor_mask, 1 << 2);
-
-	// a motor that reports but is flagged offline by the ESC driver is as good as missing
-	_measured.setMotorSample(2, kRpmHover, 0, kNow - 5000);
-	_measured.setMotorOffline(2);
-	verdict = IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, false);
-	EXPECT_FALSE(verdict.can_arm);
-	EXPECT_EQ(verdict.motor_mask, 1 << 2);
-}
-
-TEST_F(IndiErpmArmingCheckTest, StaleSampleRefuses)
-{
-	reportAll(kNow - 5000);
-	_measured.setMotorSample(1, kRpmHover, 0, kNow - 50000); // older than the sample age limit
-
-	IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, false);
-	EXPECT_FALSE(verdict.can_arm);
-	EXPECT_EQ(verdict.motor_mask, 1 << 1);
-
-	// fresh for the sample age limit, but older than the configured timeout: no single motor is named
-	reportAll(kNow - 5000);
-	verdict = IndiErpmArmingCheck::evaluate(_measured, kNow, 0.002f, false);
-	EXPECT_FALSE(verdict.can_arm);
-	EXPECT_EQ(verdict.motor_mask, (1 << kNumRotors) - 1);
-}
-
-TEST_F(IndiErpmArmingCheckTest, NeverRefusesWhileArmed)
-{
-	// no telemetry at all, and a stale one
-	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, true).can_arm);
-
-	reportAll(kNow - 50000);
-	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, true).can_arm);
-}
-
-TEST_F(IndiErpmArmingCheckTest, NotConfiguredRefusesWhileDisarmed)
-{
-	reportAll(kNow - 5000);
-
-	// no rotor speed scaling: the telemetry is present but not used
-	_measured.setRotorSpeedMax(0.f);
-	IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, false);
-	EXPECT_FALSE(verdict.can_arm);
-	EXPECT_TRUE(verdict.not_configured);
-	EXPECT_EQ(verdict.motor_mask, 0);
-	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, true).can_arm);
-
-	// no rotor geometry
-	IndiMeasuredTorque without_geometry;
-	without_geometry.setRotorSpeedMax(kOmegaMax);
-	verdict = IndiErpmArmingCheck::evaluate(without_geometry, kNow, kTimeout, false);
-	EXPECT_FALSE(verdict.can_arm);
-	EXPECT_TRUE(verdict.not_configured);
-	EXPECT_EQ(verdict.motor_mask, 0);
-	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(without_geometry, kNow, kTimeout, true).can_arm);
-
-	// configured again: arming is allowed and the flag is cleared
-	_measured.setRotorSpeedMax(kOmegaMax);
-	verdict = IndiErpmArmingCheck::evaluate(_measured, kNow, kTimeout, false);
+	const IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false);
 	EXPECT_TRUE(verdict.can_arm);
 	EXPECT_FALSE(verdict.not_configured);
+	EXPECT_EQ(verdict.motor_mask, 0);
+}
+
+TEST(IndiErpmArmingCheckTest, RotorSpeedNotConfiguredRefuses)
+{
+	const actuator_torque_measured_s measured = validMessage();
+
+	IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(0.f, &measured, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_TRUE(verdict.not_configured);
+	EXPECT_EQ(verdict.motor_mask, 0);
+
+	// without telemetry as well
+	verdict = IndiErpmArmingCheck::evaluate(0.f, nullptr, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_TRUE(verdict.not_configured);
+
+	// a negative or non finite value is not a rotor speed
+	EXPECT_FALSE(IndiErpmArmingCheck::evaluate(-1.f, &measured, kNow, kTimeout, false).can_arm);
+	EXPECT_FALSE(IndiErpmArmingCheck::evaluate(NAN, &measured, kNow, kTimeout, false).can_arm);
+}
+
+TEST(IndiErpmArmingCheckTest, MissingTopicRefuses)
+{
+	const IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(kOmegaMax, nullptr, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_FALSE(verdict.not_configured);
+	EXPECT_EQ(verdict.motor_mask, 0);
+}
+
+TEST(IndiErpmArmingCheckTest, StaleMessageRefuses)
+{
+	// the allocator stops publishing with the telemetry, the last message keeps valid = true
+	actuator_torque_measured_s measured = validMessage(kNow - 50000);
+
+	IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_FALSE(verdict.not_configured);
+
+	// fresh for the default timeout, older than a shorter one
+	measured = validMessage(kNow - 5000);
+	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false).can_arm);
+	EXPECT_FALSE(IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, 0.002f, false).can_arm);
+
+	// never had a sample
+	measured = validMessage(0);
+	EXPECT_FALSE(IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false).can_arm);
+}
+
+TEST(IndiErpmArmingCheckTest, RotorWithoutValidSampleRefuses)
+{
+	actuator_torque_measured_s measured = validMessage();
+	measured.valid = false;
+	measured.motor_valid_mask = kAllRotors & ~(1 << 2);
+
+	IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_EQ(verdict.motor_mask, 1 << 2);
+
+	// the mask alone is enough, even if the message claims to be valid
+	measured.valid = true;
+	verdict = IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_EQ(verdict.motor_mask, 1 << 2);
+
+	// bits of motors that do not exist are not required
+	measured.motor_valid_mask = kAllRotors;
+	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false).can_arm);
+}
+
+TEST(IndiErpmArmingCheckTest, InvalidMessageWithCompleteMaskRefuses)
+{
+	// e.g. not finite, or an allocation that cannot compute the measured torque
+	actuator_torque_measured_s measured = validMessage();
+	measured.valid = false;
+
+	const IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_EQ(verdict.motor_mask, 0);
+}
+
+TEST(IndiErpmArmingCheckTest, NoRotorsRefuses)
+{
+	actuator_torque_measured_s measured = validMessage();
+	measured.num_rotors = 0;
+	EXPECT_FALSE(IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false).can_arm);
+}
+
+TEST(IndiErpmArmingCheckTest, MoreThanEightRotorsRequireTheFirstEight)
+{
+	actuator_torque_measured_s measured = validMessage();
+	measured.num_rotors = 10;
+	measured.motor_valid_mask = 0xFF;
+	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false).can_arm);
+
+	measured.motor_valid_mask = 0x7F;
+	const IndiErpmArmingCheck::Verdict verdict = IndiErpmArmingCheck::evaluate(kOmegaMax, &measured, kNow, kTimeout, false);
+	EXPECT_FALSE(verdict.can_arm);
+	EXPECT_EQ(verdict.motor_mask, 1 << 7);
+}
+
+TEST(IndiErpmArmingCheckTest, NeverRefusesWhileArmed)
+{
+	actuator_torque_measured_s stale = validMessage(kNow - 50000);
+	stale.valid = false;
+	stale.motor_valid_mask = 0;
+
+	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(kOmegaMax, nullptr, kNow, kTimeout, true).can_arm);
+	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(kOmegaMax, &stale, kNow, kTimeout, true).can_arm);
+	EXPECT_TRUE(IndiErpmArmingCheck::evaluate(0.f, nullptr, kNow, kTimeout, true).can_arm);
 }
