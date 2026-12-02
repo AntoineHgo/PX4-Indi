@@ -31,15 +31,16 @@ override sections A-D), DECISIONS D-PR1-REFACTOR.
 Done S272: commit 1 (e375ef913a) + key 2 0 BLOCKER/0 MAJOR/6 MINOR (COMMIT1_KEY2.md); MINORs 1, 5, 6 fixed in a
 follow-up commit; 2 (tiltrotor/heli valid with servos at trim), 3 (reversed motors), 4 (backup cadence <= 25 Hz)
 accepted as limits: write them into the docs page limits in commit 6.
-1. Commit 2 (sonnet-high coder + sonnet-high key 2): mc_indi_rate_control drops IndiMeasuredTorque and its publisher,
-   subscribes actuator_torque_measured, age-checks timestamp_sample (topic not republished when telemetry stops),
-   arming check reads CA_ROTOR_W_MAX itself (0 = refuse) + valid/num_rotors; W_MAX param moves (MC_INDI_W_MAX gone).
+Done S273: commit 2 (85f874b526) + key 2 1 MAJOR/4 MINOR (COMMIT2_KEY2.md); fixes 7c801d1181 (read measured torque
+right before the law, ERPM_TO max 0.02), ec1331b61e (quad X sign tests, lib rename). Docs MINOR (indi_control.md still
+names MC_INDI_W_MAX/ERPM_FRZ) -> commit 6. run_scenario.py/run_validity.py/quad5in_indi_g1.params still set
+MC_INDI_W_MAX (chain-pinned): update with a new freeze before any P6 flight.
 2. Commits 3-6 in the note's order, each with its own key; PID SITL before/after for commit 3 (agent runs it).
 3. Port to indi-fw-pr (drop sim tooling, sysid, 4040), push both, reply per comment, TRIAGE rows DONE.
 4. Then P5 RETEST_PLAN.md + owner question.
 
 ## Tasks in flight
-(none; if `git log` shows no "Key 2 fixes" commit after c0ed48b828, redo MINOR 1/5/6 of COMMIT1_KEY2.md first)
+(none)
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
