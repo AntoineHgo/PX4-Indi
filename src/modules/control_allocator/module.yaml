@@ -650,6 +650,29 @@ parameters:
             min: 0.0
             default: 0.0
 
+        CA_ROTOR_W_MAX:
+            description:
+                short: Rotor speed at full thrust
+                long: Rotor speed at which a motor produces its full normalised thrust, assuming thrust grows with the square of the rotor speed. With ESC rpm telemetry it gives the torque and thrust of the measured rotor speeds (actuator_torque_measured). Set to 0 to disable.
+            type: float
+            decimal: 1
+            unit: rad/s
+            min: 0
+            max: 5000
+            default: 0
+
+        CA_RPM_FRZ_T:
+            description:
+                short: Frozen rotor speed detection time
+                long: A motor whose reported rpm is bit-identical for this time while armed, and whose command varied by more than 0.02 in the same window, is treated as offline for the measured torque and thrust. Only used when CA_ROTOR_W_MAX is set.
+            type: float
+            decimal: 2
+            unit: s
+            increment: 0.1
+            min: 0.1
+            max: 5
+            default: 0.5
+
 # Mixer
 mixer:
     actuator_types:

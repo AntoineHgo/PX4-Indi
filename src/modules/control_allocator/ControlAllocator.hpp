@@ -55,6 +55,7 @@
 #include <ActuatorEffectivenessSpacecraft.hpp>
 
 #include "ActuatorGroupPreflightCheck.hpp"
+#include "MeasuredRotorControl.hpp"
 
 #include <ControlAllocation.hpp>
 #include <ControlAllocationPseudoInverse.hpp>
@@ -73,7 +74,9 @@
 #include <uORB/topics/actuator_motors.h>
 #include <uORB/topics/actuator_servos.h>
 #include <uORB/topics/actuator_servos_trim.h>
+#include <uORB/topics/actuator_torque_measured.h>
 #include <uORB/topics/control_allocator_status.h>
+#include <uORB/topics/esc_status.h>
 #include <uORB/topics/parameter_update.h>
 #include <uORB/topics/vehicle_control_mode.h>
 #include <uORB/topics/vehicle_torque_setpoint.h>
@@ -152,6 +155,12 @@ private:
 
 	void publish_actuator_controls();
 
+	/** Register the esc_status callback while CA_ROTOR_W_MAX is set */
+	void update_esc_status_callback();
+
+	/** Torque and thrust of the measured rotor speeds, published on each esc_status update */
+	void update_measured_rotor_control();
+
 	void handle_stopped_motors(const hrt_abstime now);
 
 	float get_ice_shedding_output(hrt_abstime now);
@@ -208,12 +217,16 @@ private:
 	uORB::Subscription _vehicle_torque_setpoint1_sub{ORB_ID(vehicle_torque_setpoint), 1};  /**< vehicle torque setpoint subscription (2. instance) */
 	uORB::Subscription _vehicle_thrust_setpoint1_sub{ORB_ID(vehicle_thrust_setpoint), 1};	 /**< vehicle thrust setpoint subscription (2. instance) */
 
+	// Only registered while CA_ROTOR_W_MAX > 0
+	uORB::SubscriptionCallbackWorkItem _esc_status_sub{this, ORB_ID(esc_status)};
+
 	// Outputs
 	uORB::PublicationMulti<control_allocator_status_s> _control_allocator_status_pub[2] {ORB_ID(control_allocator_status), ORB_ID(control_allocator_status)};
 
 	uORB::Publication<actuator_motors_s>	_actuator_motors_pub{ORB_ID(actuator_motors)};
 	uORB::Publication<actuator_servos_s>	_actuator_servos_pub{ORB_ID(actuator_servos)};
 	uORB::Publication<actuator_servos_trim_s>	_actuator_servos_trim_pub{ORB_ID(actuator_servos_trim)};
+	uORB::Publication<actuator_torque_measured_s>	_actuator_torque_measured_pub{ORB_ID(actuator_torque_measured)};
 
 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
 
@@ -237,6 +250,10 @@ private:
 
 	ActuatorGroupPreflightCheck _actuator_group_preflight_check;
 
+	MeasuredRotorControl _measured_rotor_control;
+	bool _allocation_current{false};	///< allocate() ran since the effectiveness matrix was last set, so the normalisation scale is valid
+	hrt_abstime _last_full_run{0};
+
 	perf_counter_t	_loop_perf;			/**< loop duration performance counter */
 
 	bool _armed{false};
@@ -256,7 +273,9 @@ private:
 		(ParamInt<px4::params::CA_FAILURE_MODE>) _param_ca_failure_mode,
 		(ParamInt<px4::params::CA_R_REV>) _param_r_rev,
 		(ParamFloat<px4::params::CA_REV_THR_FRAC>) _param_ca_rev_thr_frac,
-		(ParamFloat<px4::params::CA_ICE_PERIOD>) _param_ice_shedding_period
+		(ParamFloat<px4::params::CA_ICE_PERIOD>) _param_ice_shedding_period,
+		(ParamFloat<px4::params::CA_ROTOR_W_MAX>) _param_ca_rotor_w_max,
+		(ParamFloat<px4::params::CA_RPM_FRZ_T>) _param_ca_rpm_frz_t
 	)
 
 };

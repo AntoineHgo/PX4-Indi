@@ -34,6 +34,14 @@
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 add_subdirectory(VehicleActuatorEffectiveness)
 
+px4_add_library(MeasuredRotorControl
+	MeasuredRotorControl.cpp
+	MeasuredRotorControl.hpp
+)
+target_compile_options(MeasuredRotorControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
+target_include_directories(MeasuredRotorControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(MeasuredRotorControl PUBLIC ControlAllocation mathlib)
+
 px4_add_module(
 	MODULE modules__control_allocator
 	MAIN control_allocator
@@ -53,6 +61,9 @@ px4_add_module(
 		ActuatorEffectiveness
 		VehicleActuatorEffectiveness
 		ControlAllocation
+		MeasuredRotorControl
 		px4_work_queue
 		SlewRate
 )
+
+px4_add_functional_gtest(SRC MeasuredRotorControlTest.cpp LINKLIBS MeasuredRotorControl VehicleActuatorEffectiveness)

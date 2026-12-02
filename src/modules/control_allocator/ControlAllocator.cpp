@@ -50,6 +50,8 @@
 using namespace matrix;
 using namespace time_literals;
 
+static_assert(MeasuredRotorControl::MAX_MOTORS == ControlAllocator::MAX_NUM_MOTORS, "motor count mismatch");
+
 ModuleBase::Descriptor ControlAllocator::desc{task_spawn, custom_command, print_usage};
 
 ControlAllocator::ControlAllocator() :
@@ -98,6 +100,8 @@ ControlAllocator::init()
 		return false;
 	}
 
+	update_esc_status_callback();
+
 #ifndef ENABLE_LOCKSTEP_SCHEDULER // Backup schedule would interfere with lockstep
 	ScheduleDelayed(50_ms);
 #endif
@@ -106,9 +110,25 @@ ControlAllocator::init()
 }
 
 void
+ControlAllocator::update_esc_status_callback()
+{
+	if (_param_ca_rotor_w_max.get() > 0.f) {
+		if (!_esc_status_sub.registerCallback()) {
+			PX4_ERR("esc_status callback registration failed");
+		}
+
+	} else {
+		_esc_status_sub.unregisterCallback();
+	}
+}
+
+void
 ControlAllocator::parameters_updated()
 {
 	_has_slew_rate = false;
+
+	_measured_rotor_control.setRotorSpeedMax(_param_ca_rotor_w_max.get());
+	_measured_rotor_control.setFrozenWindow(_param_ca_rpm_frz_t.get());
 
 	for (int i = 0; i < MAX_NUM_MOTORS; ++i) {
 		param_get(_param_handles.slew_rate_motors[i], &_params.slew_rate_motors[i]);
@@ -162,6 +182,7 @@ ControlAllocator::update_allocation_method(bool force)
 		}
 
 		_num_control_allocation = _actuator_effectiveness->numMatrices();
+		_allocation_current = false;
 
 		AllocationMethod desired_methods[ActuatorEffectiveness::MAX_NUM_MATRICES];
 		_actuator_effectiveness->getDesiredAllocationMethod(desired_methods);
@@ -298,7 +319,16 @@ ControlAllocator::Run()
 {
 	if (should_exit()) {
 		_vehicle_torque_setpoint_sub.unregisterCallback();
+		_esc_status_sub.unregisterCallback();
 		exit_and_cleanup(desc);
+		return;
+	}
+
+	// New ESC telemetry only: measured torque and thrust, nothing else. The allocator ran recently,
+	// so its backup schedule is still pending.
+	if (_measured_rotor_control.enabled() && _esc_status_sub.updated() && !_vehicle_torque_setpoint_sub.updated()
+	    && hrt_elapsed_time(&_last_full_run) < 40_ms) {
+		update_measured_rotor_control();
 		return;
 	}
 
@@ -321,6 +351,8 @@ ControlAllocator::Run()
 			updateParams();
 			parameters_updated();
 		}
+
+		update_esc_status_callback();
 	}
 
 	if (_num_control_allocation == 0 || _actuator_effectiveness == nullptr) {
@@ -370,6 +402,7 @@ ControlAllocator::Run()
 
 	// Guard against too small (< 0.2ms) and too large (> 20ms) dt's.
 	const hrt_abstime now = hrt_absolute_time();
+	_last_full_run = now;
 	const float dt = math::constrain(((now - _last_run) / 1e6f), 0.0002f, 0.02f);
 
 	_actuator_group_preflight_check.handleCommand(now, _effectiveness_source_id == EffectivenessSource::TILTROTOR_VTOL);
@@ -459,10 +492,14 @@ ControlAllocator::Run()
 
 			check_allocation_health(i);
 		}
+
+		_allocation_current = true;
 	}
 
 	// Publish actuator setpoint and allocator status
 	publish_actuator_controls();
+
+	update_measured_rotor_control();
 
 	// Publish status at limited rate, as it's somewhat expensive and we use it for slower dynamics
 	// (i.e. anti-integrator windup)
@@ -612,6 +649,8 @@ ControlAllocator::update_effectiveness_matrix_if_needed(EffectivenessUpdateReaso
 			_control_allocation[i]->setEffectivenessMatrix(config.effectiveness_matrices[i], config.trim[i],
 					config.linearization_point[i], total_num_actuators, reason == EffectivenessUpdateReason::CONFIGURATION_UPDATE);
 		}
+
+		_allocation_current = false;
 
 		trims.timestamp = hrt_absolute_time();
 		_actuator_servos_trim_pub.publish(trims);
@@ -782,6 +821,12 @@ ControlAllocator::publish_actuator_controls()
 		actuator_motors.control[i] = NAN;
 	}
 
+	if (_measured_rotor_control.enabled()) {
+		for (int i = 0; i < actuator_motors_s::NUM_CONTROLS; i++) {
+			_measured_rotor_control.setMotorCommand(i, actuator_motors.control[i], actuator_motors.timestamp);
+		}
+	}
+
 	_actuator_motors_pub.publish(actuator_motors);
 
 	// servos
@@ -802,6 +847,57 @@ ControlAllocator::publish_actuator_controls()
 
 		_actuator_servos_pub.publish(actuator_servos);
 	}
+}
+
+void
+ControlAllocator::update_measured_rotor_control()
+{
+	esc_status_s esc_status;
+
+	if (!_measured_rotor_control.enabled() || !_esc_status_sub.update(&esc_status)) {
+		return;
+	}
+
+	_measured_rotor_control.setArmed(_armed);
+
+	const int num_escs = math::min((int)esc_status.esc_count, (int)esc_status_s::CONNECTED_ESC_MAX);
+
+	for (int j = 0; j < num_escs; j++) {
+		const esc_report_s &esc = esc_status.esc[j];
+		const int motor = (int)esc.actuator_function - (int)esc_report_s::ACTUATOR_FUNCTION_MOTOR1;
+
+		if (motor < 0 || motor >= MeasuredRotorControl::MAX_MOTORS) {
+			continue;
+		}
+
+		if (!(esc_status.esc_online_flags & (1u << j))) {
+			_measured_rotor_control.setMotorOffline(motor);
+
+		} else {
+			_measured_rotor_control.setMotorSample(motor, (float)esc.esc_rpm, esc.esc_errorcount, esc.timestamp);
+		}
+	}
+
+	actuator_torque_measured_s msg{};
+
+	// Motors are the leading actuators of the first matrix; other layouts (e.g. VTOL) are not supported
+	if (_num_control_allocation == 1 && _control_allocation[0] != nullptr && _allocation_current) {
+		const ControlAllocation &allocation = *_control_allocation[0];
+		const MeasuredRotorControl::Result result = _measured_rotor_control.compute(hrt_absolute_time(),
+				allocation._effectiveness, allocation._actuator_trim, allocation._control_allocation_scale,
+				_num_actuators[(int)ActuatorType::MOTORS], _handled_motor_failure_bitmask);
+
+		msg.timestamp_sample = result.timestamp_sample;
+		memcpy(msg.torque, result.torque, sizeof(msg.torque));
+		memcpy(msg.thrust_body, result.thrust, sizeof(msg.thrust_body));
+		msg.valid = result.valid;
+		msg.num_rotors = (uint8_t)math::min(_num_actuators[(int)ActuatorType::MOTORS], MeasuredRotorControl::MAX_MOTORS);
+		msg.motor_valid_mask = result.motor_valid_mask;
+		msg.motor_frozen_mask = result.motor_frozen_mask;
+	}
+
+	msg.timestamp = hrt_absolute_time();
+	_actuator_torque_measured_pub.publish(msg);
 }
 
 void
