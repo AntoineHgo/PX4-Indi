@@ -40,7 +40,9 @@ MC_INDI_W_MAX (chain-pinned): update with a new freeze before any P6 flight.
 4. Then P5 RETEST_PLAN.md + owner question.
 
 ## Tasks in flight
-(none)
+- S274: commit 3 (IndiAccelStage in mc_pos_control + PositionControl flag + MPC_INDI_EN) by one sonnet/high agent;
+  notes in design/pr_review/COMMIT3_NOTES.md (written as it goes). If cut: read the notes, `git status`, resume from
+  the last step recorded there. Key 2 and PID SITL before/after follow in the next session.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
