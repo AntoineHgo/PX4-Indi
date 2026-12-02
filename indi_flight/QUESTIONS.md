@@ -248,6 +248,16 @@ is at zero diff against `main`. Phase P4 is now this rebuild; update PHASES.tsv 
     system and its new validation; it may differ entirely from v1, which stays as history. The rule that every number is
     traceable to v1 is dropped; every number must be traceable to the new results. Keep a short section on why the
     architecture changed.
+13. **Check against `main` (owner, 2026-12-02, after S276).** The new branches start from `main`. Verify every stock API,
+    parameter and file the design or code uses against `main`, not `feat/indi-flight`: the refactor commits there added
+    things `main` does not have (e.g. `PositionControl::setVelocityIntegratorEnabled()`, `CA_ROTOR_W_MAX`,
+    `CA_RPM_FRZ_T`). Re-check the MODE_DESIGN.md evidence on this basis (the key-2 review cited both as existing). To run
+    `PositionControl` without its velocity integrator, use the stock API on `main` (e.g. a zero I gain in
+    `setVelocityGains()`).
+14. **Gains and defaults (owner, PR comment 6 carried over).** Drop `MC_INDI_ID_OK` (it silently halves the gains). Ship
+    conservative `MC_INDI_K_*` defaults instead. The `MC_INDI_G1_*` / `MC_INDI_G2_Y` defaults are those of the simulated
+    5-inch quad: say so in the parameter descriptions, and document in the `docs/en` page how a user identifies
+    `G1`/`G2` for their own airframe.
 
 ## Owner directive (2026-11-28, queued): results-first rewrite of the PDF report (act on it only after the directive above is met)
 Sequencing (superseded by the PR-review directive above: v2 starts after its P6): when the professional-PDF directive above is met (all three review levels closed, every page checked),
