@@ -1575,3 +1575,19 @@ Alternatives: pandoc from the markdown chapters (not installed, keeps the develo
 Naming: the PDF calls gates G1-G8 "acceptance criteria C1-C8" (G1/G2 clash with the INDI effectiveness symbols);
 the traceability appendix maps Cn = Gn.
 Overturn if: the host LaTeX cannot build a package the layout needs (then build in a container image).
+
+## D-PR1-REFACTOR (S271, 2026-12-02): owner-review refactor of PR #1 (owner Q38, plan 7355967856)
+Design: design/pr_review/REFACTOR_DESIGN.md (facts: REFACTOR_INVENTORY.md; triage: TRIAGE.tsv).
+Choices beyond the owner plan, with alternatives:
+- Measured torque/thrust in control_allocator via a shadow ControlAllocationPseudoInverse (alt: subclass in module;
+  alt: keep a matrix copy in the rate module, rejected by the owner plan). CA library zero diff.
+- Frozen-rpm detection moves with it; eRPM arming check stays in the rate module on the topic (alt: arming check in
+  the allocator, rejected: allocator would register an INDI-only check).
+- Feed-forward: keep indi_rate_feedforward; MPC_INDI_EN=1 with MC_INDI_EN=0 refused with a critical message (alt:
+  attitude-setpoint route, needs mc_att_control diff, excluded by Q38; alt: valid=false + warn, untested combination).
+- Watchdog, SetpointExtrapolation removed (no gate log shows either needed). Kconfig + MPC_INDI_EN double switch.
+- MC_INDI_ID_OK removed with K defaults halved (default behaviour identical). XY gains: stock MPC_* defaults, INDI
+  values in the INDI airframe.
+Gate evidence: G2-G6 INDI rows rest on the moved code; re-planned in P5 (FREEZE-10 lifted for touched files).
+Overturn if: see the note's last section (torque scale mismatch, Takeoff needs a stock edit, a P6 loss of control
+that the removed watchdog or extrapolation would have covered).
