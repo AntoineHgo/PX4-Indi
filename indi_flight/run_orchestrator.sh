@@ -39,6 +39,7 @@ EXPECTED_ORIGIN="${EXPECTED_ORIGIN:-AntoineHgo/PX4-Indi}"
 #   weekly_pacing=on       on: the weekly limit grows with the week (WEEKLY_PACING)
 #   pace_slack=0.15        pacing lead, as a fraction of the week (PACE_SLACK)
 #   effort=medium          the orchestrator's own effort: low, medium or high (EFFORT)
+#   max_parallel_agents=2  subagents running at the same time, 1-8; 0 = no limit (MAX_PARALLEL_AGENTS)
 # With pacing on, the weekly limit at a time t is weekly x min(1, elapsed fraction of the week + slack),
 # so the orchestrator cannot use the whole weekly share early and leave the owner nothing for the
 # remaining days. Invalid values are ignored (logged) and the previous value is kept.
@@ -48,6 +49,7 @@ WEEKLY_PACING="${WEEKLY_PACING:-on}"
 PACE_SLACK="${PACE_SLACK:-0.15}"           # about one day ahead of an even spread
 MIN_BUDGET_USD="${MIN_BUDGET_USD:-1}"      # below this headroom a session is mostly start-up cost: wait instead
 MAX_BUDGET_USD="${MAX_BUDGET_USD:-6}"     # bounds what one cut-off session can lose
+MAX_PARALLEL_AGENTS="${MAX_PARALLEL_AGENTS:-0}" # 0 = no limit (owner key max_parallel_agents, 2026-12-02)
 TARGETS_FILE=indi_flight/USAGE_TARGETS
 # Usage left in a 5-hour window is lost at its reset, so in its last FINAL_STRETCH_S seconds the
 # orchestrator may use the whole window (share 1.0). The owner can lift the 5-hour share at any
@@ -102,12 +104,12 @@ isnum() { [[ $1 =~ ^[0-9]+([.][0-9]+)?$|^[.][0-9]+$ ]]; }
 
 # effective targets: defaults (environment) overlaid with the owner's USAGE_TARGETS; sets T5, T7,
 # TMAX, TPACE, TSLACK and logs them whenever they change (warnings once per file version)
-T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK TEFFORT=$EFFORT
+T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK TEFFORT=$EFFORT TAGENTS=$MAX_PARALLEL_AGENTS
 targets_logged=''
 targets_warned=''
 load_targets() {
 	local sig key val ok line src=defaults warn=""
-	T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK TEFFORT=$EFFORT
+	T5=$FIVE_HOUR_SHARE T7=$WEEKLY_SHARE TMAX=$MAX_BUDGET_USD TPACE=$WEEKLY_PACING TSLACK=$PACE_SLACK TEFFORT=$EFFORT TAGENTS=$MAX_PARALLEL_AGENTS
 	sig=$(targets_sig)
 	if [ -f "$TARGETS_FILE" ]; then
 		src=$TARGETS_FILE
@@ -126,6 +128,7 @@ load_targets() {
 			weekly_pacing) [[ $val == on || $val == off ]] && TPACE=$val ok=1 ;;
 			pace_slack) isnum "$val" && fge 1 "$val" && TSLACK=$val ok=1 ;;
 			effort) [[ $val == low || $val == medium || $val == high ]] && TEFFORT=$val ok=1 ;;
+			max_parallel_agents) [[ $val =~ ^[0-8]$ ]] && TAGENTS=$val ok=1 ;;
 			*) warn="$warn; unknown key $key" ok=skip ;;
 			esac
 			[ -z "$ok" ] && warn="$warn; invalid $key=$val (default kept)"
@@ -135,7 +138,7 @@ load_targets() {
 		log "WARNING $TARGETS_FILE: ${warn#; }"
 	fi
 	targets_warned=$sig
-	local now_t="targets: 5h $T5, weekly $T7, pacing $TPACE (slack $TSLACK), session cap \$$TMAX, effort $TEFFORT (from $src)"
+	local now_t="targets: 5h $T5, weekly $T7, pacing $TPACE (slack $TSLACK), session cap \$$TMAX, effort $TEFFORT, parallel agents ${TAGENTS/#0/no limit} (from $src)"
 	[ "$now_t" = "$targets_logged" ] || log "$now_t"
 	targets_logged=$now_t
 }
@@ -370,6 +373,11 @@ while [ ! -f indi_flight/DONE ] && [ ! -f indi_flight/STOP ]; do
 - Launch $ts, model $MODEL. Spend cap for this session: about \$$budget, subagents included.
   When it is reached the session is cut off and running subagents are stopped, so save state and
   commit before starting anything long, and size the work you launch to fit."
+	if [ "$TAGENTS" -gt 0 ]; then
+		prompt="$prompt
+- At most $TAGENTS subagent(s) running at the same time, background ones included (owner, USAGE_TARGETS
+  max_parallel_agents). Queue further independent tasks until one finishes; do not merge them into one oversized brief."
+	fi
 	state_bytes=$(wc -c 2>/dev/null <indi_flight/STATE.md || echo 0)
 	if [ "$state_bytes" -gt "$STATE_MAX_BYTES" ]; then
 		prompt="$prompt

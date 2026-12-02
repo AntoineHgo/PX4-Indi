@@ -103,9 +103,12 @@ Bash | Monitor)
 	if has '(^|[^[:alnum:]_./-])gh[[:space:]]+(pr[[:space:]]+(create|comment)|api[[:space:]][^;|&]*(-X|--method|-f|-F|--field|--input))'; then
 		has '(-R|--repo)[= ]+'"$OWNER_REPO"'([[:space:]]|$)|repos/'"$OWNER_REPO"'/' || deny "GitHub writes need --repo $OWNER_REPO (never the PX4 repository)"
 		has '(PX4/|PX4-Autopilot|upstream)' && deny "GitHub writes go to $OWNER_REPO only"
+		# owner, 2026-12-02: stacked review PRs for the mode-based INDI (pr/indi-sim -> main, pr/indi-control ->
+		# pr/indi-sim), or pr/indi-control -> main as a single PR; indi-fw-pr -> main kept for PR #1 history
 		if has 'gh[[:space:]]+pr[[:space:]]+create'; then
-			has '(-B|--base)[= ]+main([[:space:]]|$)' && has '(-H|--head)[= ]+indi-fw-pr([[:space:]]|$)' ||
-				deny "the review PR is gh pr create --repo $OWNER_REPO --base main --head indi-fw-pr"
+			{ has '(-B|--base)[= ]+main([[:space:]]|$)' && has '(-H|--head)[= ]+(indi-fw-pr|pr/indi-sim|pr/indi-control)([[:space:]]|$)'; } ||
+				{ has '(-B|--base)[= ]+pr/indi-sim([[:space:]]|$)' && has '(-H|--head)[= ]+pr/indi-control([[:space:]]|$)'; } ||
+				deny "review PRs are gh pr create --repo $OWNER_REPO with --base main --head pr/indi-sim, --base pr/indi-sim --head pr/indi-control, or --base main --head pr/indi-control"
 		fi
 		if has 'gh[[:space:]]+api[[:space:]]'; then
 			has 'repos/'"$OWNER_REPO"'/(pulls/[0-9]+/comments/[0-9]+/replies|issues/[0-9]+/comments)([[:space:]"'"'"']|$)' ||
@@ -113,7 +116,12 @@ Bash | Monitor)
 		fi
 		has '(-X|--method)[= ]+' && ! has '(-X|--method)[= ]+POST([[:space:]]|$)' && deny "gh api writes are POST replies only"
 	fi
-	has '(^|[^[:alnum:]_./-])gh[[:space:]]+(repo[[:space:]]+(delete|edit|rename|archive|create|fork)|pr[[:space:]]+(merge|close|edit|review|ready|reopen)|issue[[:space:]]+(create|close|edit|comment)|release|secret|variable|auth|ssh-key|gpg-key|workflow[[:space:]]+run)' && deny "GitHub is read-only apart from git push"
+	# owner, 2026-12-02: PR #1 (old architecture) may be closed once the stacked PRs supersede it, nothing else
+	if has '(^|[^[:alnum:]_./-])gh[[:space:]]+pr[[:space:]]+close'; then
+		{ has 'gh[[:space:]]+pr[[:space:]]+close[[:space:]]+1([[:space:]]|$)' && has '(-R|--repo)[= ]+'"$OWNER_REPO"'([[:space:]]|$)'; } ||
+			deny "only gh pr close 1 --repo $OWNER_REPO is allowed (PR #1, superseded)"
+	fi
+	has '(^|[^[:alnum:]_./-])gh[[:space:]]+(repo[[:space:]]+(delete|edit|rename|archive|create|fork)|pr[[:space:]]+(merge|edit|review|ready|reopen)|issue[[:space:]]+(create|close|edit|comment)|release|secret|variable|auth|ssh-key|gpg-key|workflow[[:space:]]+run)' && deny "GitHub is read-only apart from git push"
 
 	# recursive deletes: every target must be a literal path inside the repo or /tmp
 	while IFS= read -r seg; do
