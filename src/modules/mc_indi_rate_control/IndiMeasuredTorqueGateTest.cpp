@@ -80,6 +80,12 @@ TEST(IndiMeasuredTorqueGateTest, StaleMessageIsNotUsable)
 	EXPECT_FALSE(IndiMeasuredTorqueGate::isUsable(validMessage(kNow - 5000), kNow, 0.004f));
 }
 
+TEST(IndiMeasuredTorqueGateTest, DefaultTimeoutIsTheTwentyMillisecondBound)
+{
+	EXPECT_TRUE(IndiMeasuredTorqueGate::isUsable(validMessage(kNow - 19500), kNow, kTimeout));
+	EXPECT_FALSE(IndiMeasuredTorqueGate::isUsable(validMessage(kNow - 20500), kNow, kTimeout));
+}
+
 TEST(IndiMeasuredTorqueGateTest, SampleFromTheFutureIsNotUsable)
 {
 	EXPECT_FALSE(IndiMeasuredTorqueGate::isUsable(validMessage(kNow + 1000), kNow, kTimeout));

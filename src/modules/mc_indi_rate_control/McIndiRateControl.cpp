@@ -489,6 +489,9 @@ McIndiRateControl::Run()
 				_unallocated_torque_time = control_allocator_status.timestamp;
 			}
 
+			// newest measured torque, read as late as possible: the allocator run for the previous setpoint is done
+			updateMeasuredTorque();
+
 			// INDI has its own actuator model: no yaw low-pass filter and no battery scaling
 			const Vector3f torque_setpoint = runIndiRateControl(rates, angular_accel, dt, _landed, _maybe_landed,
 							 angular_velocity.timestamp_sample, _vehicle_control_mode.flag_armed);
@@ -515,9 +518,6 @@ McIndiRateControl::Run()
 			_torque_stamps.recordOwn(vehicle_torque_setpoint.timestamp);
 
 			updateActuatorControlsStatus(vehicle_torque_setpoint, dt);
-
-			// Measured torque of the rotors at this point: the next cycle uses it.
-			updateMeasuredTorque();
 		}
 	}
 
