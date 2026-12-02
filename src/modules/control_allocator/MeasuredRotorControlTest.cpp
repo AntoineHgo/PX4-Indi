@@ -211,6 +211,37 @@ TEST_F(MeasuredRotorControlTest, UnequalThrustCoefficientsFollowTheAllocatorNotT
 	EXPECT_GT(fabsf(-result.thrust[2] - mean_u), 1e-3f);
 }
 
+TEST_F(MeasuredRotorControlTest, TorqueAndThrustAreEvaluatedRelativeToTheActuatorTrim)
+{
+	for (int i = 0; i < kNumRotors; i++) {
+		_trim(i) = 0.1f + 0.05f * i;
+	}
+
+	configure(6.5f, 6.5f);
+
+	ControlAllocation::ActuatorVector u;
+	u(0) = 0.3f;
+	u(1) = 0.5f;
+	u(2) = 0.45f;
+	u(3) = 0.7f;
+	feed(u, kNow);
+
+	const MeasuredRotorControl::Result result = compute();
+	ASSERT_TRUE(result.valid);
+
+	const Vector<float, ControlAllocation::NUM_AXES> expected =
+		(_allocation.effectiveness() * (u - _trim)).emult(_allocation.scale());
+
+	for (int i = 0; i < 3; i++) {
+		EXPECT_NEAR(result.torque[i], expected(i), 1e-5f) << "torque " << i;
+		EXPECT_NEAR(result.thrust[i], expected(3 + i), 1e-5f) << "thrust " << i;
+	}
+
+	// the trim must matter: the untrimmed product differs
+	const Vector<float, ControlAllocation::NUM_AXES> untrimmed = (_allocation.effectiveness() * u).emult(_allocation.scale());
+	EXPECT_GT(fabsf(untrimmed(ControlAllocation::THRUST_Z) - expected(ControlAllocation::THRUST_Z)), 1e-3f);
+}
+
 TEST_F(MeasuredRotorControlTest, HandledMotorFailureNeedsNoSampleFromTheFailedMotor)
 {
 	// the allocator zeroes the column of a failed motor

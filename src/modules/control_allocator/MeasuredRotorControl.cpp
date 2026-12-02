@@ -143,7 +143,7 @@ MeasuredRotorControl::setMotorSample(int motor, float rpm, uint32_t error_count,
 	const float ratio = omega / _omega_max_rad_s;
 
 	sample.u_valid = PX4_ISFINITE(ratio) && (omega >= 0.f) && (ratio <= MAX_OMEGA_RATIO);
-	sample.u = sample.u_valid ? math::constrain(ratio * ratio, 0.f, 1.f) : 0.f;
+	sample.thrust_normalized = sample.u_valid ? math::constrain(ratio * ratio, 0.f, 1.f) : 0.f;
 	sample.timestamp_good = timestamp;
 
 	// any change of the reported rpm (bit-identical compare) restarts the detection and clears a frozen latch
@@ -188,7 +188,7 @@ MeasuredRotorControl::compute(uint64_t now, const EffectivenessMatrix &effective
 				   && (sample.timestamp_good <= now) && ((now - sample.timestamp_good) < SAMPLE_MAX_AGE_US);
 
 		if (fresh) {
-			actuator(motor) = sample.u;
+			actuator(motor) = sample.thrust_normalized;
 
 			if (motor < 8) {
 				result.motor_valid_mask |= (uint8_t)(1u << motor);

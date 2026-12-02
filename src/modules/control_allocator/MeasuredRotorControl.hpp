@@ -118,7 +118,7 @@ public:
 private:
 	struct Sample {
 		uint64_t timestamp_good{0}; ///< timestamp of the last sample that was not a repeated (dropped) one
-		float u{0.f};               ///< normalised thrust (omega / omega_max)^2 of that sample
+		float thrust_normalized{0.f}; ///< normalised thrust (omega / omega_max)^2 of that sample
 		uint32_t error_count{0};
 		bool online{false};
 		bool has_value{false};      ///< a sample was received since the motor was last seen offline
