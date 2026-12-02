@@ -2263,3 +2263,27 @@ only (no gate verdict depends on it); not blocking other work.
 - S267 2026-11-28: RC267 (RC262 holds, one 7c reviewer per session); 7c fresh-eyes reader (readable, 0 BLOCKER/4 MAJOR/10 MINOR) and fixes 13/14 (8497b010cc). Gate progress: none (G8 PDF directive, presentation only; verdicts frozen; 7c technical reviewer next).
 - S268 2026-11-28: route-check request answered by RC262/RC267 (verdicts frozen); 7c whole-document technical review (0 BLOCKER/6 MAJOR/10 MINOR, 479b180296) and fixes 13/17, 4 rejected (f67498da89), PDF rebuilt 93 pages. Gate progress: none (G8 PDF directive, presentation only; verdicts frozen; re-review + page check next).
 - S269 (2026-11-28): route-check request answered (verdicts frozen, presentation-only work); PDF v1 finished per owner addendum 8: MAJOR fixes check clean, page check 93 pages with longtable layout fixes, committed d835072368. Next: v2. Gate progress: G8 PDF directive v1 complete (no gate row changes, verdicts frozen).
+- S271 2026-12-02 (state trim): STATE.md v1 PDF history (next actions 1-5, S267-S269 task notes, RC247 cut list) moved here; v1 finished S269 (d835072368), RC247 cut list stands as written in the G7/G8 verdicts. Q38 closed: owner answer 2026-12-02 (review round 1 on PR #1: 3 general + 3 inline comments; refactor plan 7355967856 accepted; O-11/F-6/F-7/G7 amended: INDI accel stage inside mc_pos_control behind a default-off parameter, mc_indi_pos_control removed, PID path behaviour-identical (stock unit tests + one PID SITL before/after), measured rpm torque and collective thrust into control_allocator (MC_INDI_W_MAX -> CA_*), mc_rate_control/mc_att_control/CA library/commander zero diff, mc_indi_rate_control standalone like mc_nn_control/mc_raptor; sim tooling, sysid excitation and 4040 airframe removed from indi-fw-pr only; 7255617886 info only; F-1 and all modes unchanged; order: architecture, rate-module trim, params/logging/board/docs; two keys per control-law commit; 4731324267/4774696455 keep only with measured justification, no silent drop of feed-forward; QUESTION batch only for real conflicts; effort high for P4).
+  Q38 owner answer (verbatim, 2026-12-02): Review round 1 done on PR #1: 3 general comments (7255617886, 7354096732,
+  7355967856) and 3 inline (4731324267, 4774696455, 4774696466). The refactor plan (7355967856) is accepted and amends
+  the mission as follows:
+  - O-11, F-6, F-7 and G7 amended. `mc_pos_control` (and its `PositionControl` library) and `control_allocator` may
+    change. The INDI acceleration stage goes inside `mc_pos_control`, behind a parameter that defaults to off, and
+    `mc_indi_pos_control` is removed. The PID path must stay behaviour-identical: the stock unit tests pass, plus one PID
+    SITL comparison before and after. `mc_rate_control`, `mc_att_control`, the control-allocation library and commander
+    stay at zero diff. `mc_indi_rate_control` stays a standalone module, packaged like `mc_nn_control` / `mc_raptor`.
+  - Scope note of 2026-11-21. Moving the measured rpm torque and collective thrust into `control_allocator` (one
+    owner for the rpm-to-u conversion and the effectiveness matrix, `MC_INDI_W_MAX` becomes a `CA_*` parameter) is
+    inside INDI scope.
+  - Simulation tooling, system-identification excitation and the 4040 airframe are removed from `indi-fw-pr` only.
+    They stay on `feat/indi-flight`, because P6 needs them.
+  - Comment 7255617886 (allocator interface): information only, no action. Its "future work: INDI-aware allocation"
+    is not in scope.
+  - Unchanged: F-1 (no PID fallback) and INDI in all modes, from arming to disarming.
+  - Order: architecture first (the pos stage in `mc_pos_control`, measured rpm in the allocator), then the trimming
+    of `mc_indi_rate_control`, then parameters, logging, board variant and docs. Two keys for every control-law commit.
+    Never mix a clean-up commit with a behaviour change.
+  - Comments 4731324267 (`extrapolateSetpoint`) and 4774696455 (feed-forward topic) carry the outcome stated in the
+    plan: keep only with a measured justification, and no silent drop of the feed-forward.
+  - A QUESTION batch only for a real conflict with measured data or with a rule not amended here.
+  Effort raised to high in USAGE_TARGETS for P4. WAIT_OWNER removed.
