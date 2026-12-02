@@ -58,3 +58,10 @@ Logs: scratchpad breakcheck.log / breakcheck2.log (not kept in the repo).
   A SITL run with CA_ROTOR_W_MAX set and ESC rpm telemetry should confirm the topic rate and valid = true.
 - NuttX targets not built. Hexarotor/VTOL not exercised (VTOL: valid = false by design).
 - No other publisher of this topic is arbitrated while both rate module and allocator publish (mixed valid/thrust fields).
+
+## Key 2 fixes
+- MINOR 1: ActuatorTorqueMeasured.msg comment: published only on new ESC telemetry, valid does not expire, consumers check the age of timestamp_sample.
+- MINOR 6: Sample member u renamed thrust_normalized (hpp, cpp), no logic change.
+- MINOR 5: new test TorqueAndThrustAreEvaluatedRelativeToTheActuatorTrim (nonzero trim, expected = effectiveness * (u - trim) scaled, and differs from untrimmed).
+- Result: functional-MeasuredRotorControl 16 pass (was 15) via indi_project/docker/run.sh; astyle check clean.
+- Break-check: trim subtraction removed in compute(): the new test fails, other 15 pass; restored, 16 pass.
