@@ -21,24 +21,17 @@
 RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought while P4 has a defined plan.
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
-1. (a) `design/pr_review/MODE_DESIGN.md` drafted S275 (A-G, I; H gate amendments TODO). Its section I lists the
-   UNVERIFIED points (mode-entry blocking, PositionControl seeding, linking stock libs from a third module, one
-   logged_topics.cpp line = a stock-file edit to put to the owner in Q39).
-2. (b) second-key review (sonnet high, one interface: note vs directive items 3-9 + upstream mc_nn_control/mc_raptor;
-   check the saturation priority reads roll/pitch kept first, thrust given up first). Then write section H (agent
-   sonnet medium: GATES.md rows of G2-G6 that assume take-off, landing, all modes or old modules).
-3. (c) one owner question Q39: design note + gate amendment proposal (G2-G6 rows that assumed take-off, landing, all
-   modes, old modules); WAIT_OWNER.
+1. WAITING: Q39 (design note design/pr_review/MODE_DESIGN.md A-I + gate table MODE_GATE_AMENDMENTS.md). On the
+   answer: write the accepted amendments into GATES.md ("Owner amendment Q39"), DECISIONS entry, close Q39.
+2. Carry into coding: pr/indi-sim must publish esc_rpm in rpm (stock gz on main fills rad/s, RECHECK claim 1);
+   refuse THR_MDL_FAC outside (0,1]; never output NaN/negative.
 4. (d) after the answer: pr/indi-sim then pr/indi-control in small commits (two keys for control-law/allocator).
 5. (e) PRs on the fork, general comment + close PR #1; (f) P5 retest plan.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
 the new allocator keeps those cases.
 
 ## Tasks in flight
-(none). S276 key-2 review done: design/pr_review/MODE_DESIGN_KEY2.md = 1 BLOCKER (CA_ROTOR_W_MAX exists only on
-feat/indi-flight: module-owned param or derive), 1 MAJOR (u -> actuator_motors map, thrust model, idle floor
-unstated), 11 MINOR. Next session: fix pass on the note (I decide BLOCKER/MAJOR myself), one targeted re-check of
-those two only, then section H, then Q39.
+(none). S277 closed steps (a)-(c): fix pass, re-check (BLOCKER/MAJOR closed), section H, Q39; WAIT_OWNER.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.

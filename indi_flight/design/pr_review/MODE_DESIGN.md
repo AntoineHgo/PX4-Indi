@@ -26,7 +26,7 @@ by `MC_INDI_EN`); outside the mode it only registers, answers arming checks and 
 
 ## B. IndiAllocator
 
-- State per motor: u_i = (omega_i / w_max)^2, omega from `esc_status.esc[i].esc_rpm` (rad/s), w_max = `MC_INDI_W_MAX`
+- State per motor: u_i = (omega_i / w_max)^2, omega = |`esc_status.esc[i].esc_rpm`| * 2 pi / 60 (`EscReport.msg` defines rpm; the stock gz bridge on `main` fills it from the rotor velocity in rad/s, so `pr/indi-sim` must publish rpm: check in its first commit), w_max = `MC_INDI_W_MAX`
   (module param, rad/s at `actuator_motors` = 1; default 0 = mode not enterable, event "set MC_INDI_W_MAX", as the R1 refusal
   of Q37). `main` has no rotor-speed param (`CA_ROTOR_W_MAX` exists only on `feat/indi-flight`), and w_max cannot be derived
   from `CA_ROTOR*` (they hold normalised coefficients, no speed). Rpm ratio above 1.5 is implausible and rejected (kept from
@@ -50,6 +50,11 @@ by `MC_INDI_EN`); outside the mode it only registers, answers arming checks and 
   side u = (omega/w_max)^2). What the map does not match (idle offset, `THR_MDL_FAC` error, battery sag) is a steady
   command/output gap, removed by the existing actuator blend (`MC_INDI_ACT_BLD` in `IndiRateControl`, collective blend in
   `IndiAccelControl`): decision 2 unchanged. `THR_MDL_FAC` set to the propulsion becomes an airframe requirement in the docs page.
+  Checked on `main` (`MODE_DESIGN_RECHECK.md`): `FunctionMotors.hpp:81-120` applies the inverse only for `THR_MDL_FAC` in
+  (0, 1] and maps negative values to NaN; `mixer_module.cpp:540-562` maps 0 to the ESC minimum. Hence: the idle offset makes
+  u_meas > u_cmd at low thrust (a gap for the blend, largest near idle); the module never outputs NaN or a negative value
+  (final clip to [0, 1]); `THR_MDL_FAC` outside (0, 1] is refused like `MC_INDI_W_MAX` 0; reversible motors are refused by
+  the geometry check.
   Test: `IndiAllocatorTest` closed loop with a plant whose map differs (idle offset 0.05, `THR_MDL_FAC` error) converges.
 - Saturation, priority roll/pitch > yaw > thrust, per-motor limits u_cmd in [0, 1] (the stock `actuator_motors` range;
   the collective floor `MC_INDI_THR_MIN` is applied upstream, in `IndiPositionLoop`, as `MPC_THR_MIN` in `PositionControl`):
@@ -61,7 +66,7 @@ by `MC_INDI_EN`); outside the mode it only registers, answers arming checks and 
      dropout read as 0, or above 1 in a sag): then no scale is feasible, steps 2-4 end at 0, the clip applies, and the
      cycle is flagged `saturated`. Output flags: `saturated` (any scale < 1), `thrust_unachieved` (s < 1); `saturated` freezes the collective blend of `IndiAccelControl` (input `alloc_saturated`).
   **Choice**: sequential scaling on the increment (small, testable, matches the priority); alternative: stock `ControlAllocationSequentialDesaturation` (works on absolute actuators, no measured state).
-- Frozen and stale rpm: `MeasuredRotorControl` (pre-refactor logic from `git show e375ef913a:src/modules/control_allocator/MeasuredRotorControl.{hpp,cpp}`) moves into the module as `MeasuredRotor.{hpp,cpp}` without the `ControlAllocator` coupling: sample > 20 ms old -> stale; failed telemetry frame (error count up) keeps the old sample and time; rpm bit-identical for `MC_INDI_RPM_FRZ_T` (0.5 s) while the command varied > 2 % -> frozen. Stale or frozen on any motor: allocator `valid = false`, `IndiRateLoop` falls back to its actuator model (`MC_INDI_ACT_TC`), `IndiAccelControl` gets `mean_u_valid = false`. Missing rpm on any motor for 100 ms in the mode: the next arming-check reply sets `can_arm_and_run = false` and commander applies its failsafe. The exit latency is the `arming_check_request` period (UNVERIFIED cadence, expected about 1 s, not 100 ms); until then the loops run on the actuator-model fallback. There is no module-side exit.
+- Frozen and stale rpm: `MeasuredRotorControl` (pre-refactor logic from `git show e375ef913a:src/modules/control_allocator/MeasuredRotorControl.{hpp,cpp}`) moves into the module as `MeasuredRotor.{hpp,cpp}` without the `ControlAllocator` coupling: sample > 20 ms old -> stale; failed telemetry frame (error count up) keeps the old sample and time; rpm bit-identical for `MC_INDI_RPM_FRZ_T` (0.5 s) while the command varied > 2 % -> frozen. Stale or frozen on any motor: allocator `valid = false`, `IndiRateLoop` falls back to its actuator model (`MC_INDI_ACT_TC`), `IndiAccelControl` gets `mean_u_valid = false`. Missing rpm on any motor for 100 ms in the mode: the next arming-check reply sets `can_arm_and_run = false` and commander applies its failsafe. The exit latency is set by the `arming_check_request` period, 300 ms on `main` (`externalChecks.hpp:71`), so 0.3-0.6 s; until then the loops run on the actuator-model fallback. There is no module-side exit.
 - Quad X only. Any other geometry: the mode is not enterable (reply `can_arm_and_run = false`, event).
 
 ## C. Mode integration
@@ -135,7 +140,16 @@ Every shared file the branches touch (none is a control module): `msg/CMakeLists
 
 ## H. Gate amendment proposal
 
-TODO (next session)
+Full row-by-row table: `MODE_GATE_AMENDMENTS.md` (draft S277, checked by the orchestrator). No threshold is lowered; every
+KEEP/AMEND row is re-flown on `pr/indi-control`; old verdicts stand as history. In short: runs start with a stock take-off
+and an in-flight entry; setpoints come from `trajectory_setpoint` (scenario player). G2: without controller injection the
+attitude/velocity/position cells merge into a torque-input and an acceleration-input cell per axis (plant-side sim
+disturbance); G2-STEP roll/pitch becomes an acceleration step (now includes the outer loop). G3/G4: stabilized and acro
+scenarios and item 6 dropped, 100 % INDI mode, telemetry-loss draws end with a failsafe exit. G5: stick, take-off, landing,
+RTL, offboard-loss and false-maybe_landed rows dropped; switches, wind hold, waypoint sequence, offboard trajectories, RC
+and link loss, kill/re-arm, saturation, EKF reset kept or amended; new rows N1 bumpless entry, N2 entry refused, N3 stale
+setpoint hold, N4 exit silence, N5 stock regression with the module present. G6 inherits G2/G3/G5; item 7 runs the shipped
+defaults (K 10) without `MC_INDI_ID_OK`.
 
 ## I. Open points and risks
 
@@ -146,6 +160,7 @@ TODO (next session)
 5. The commander failsafe leaves the mode only if the failsafe state machine switches `nav_state`; a motor failure inside the mode is not handled by the module (no handled-failure allocation; spec: quad X, no PID fallback).
 6. Closed: the stock defaults quoted in E were checked by key 2.
 9. Output mapping relies on `THR_MDL_FAC` matching the propulsion; residual gap removed by the blend (B). The claim that
-   `MixingOutput` applies `THR_MDL_FAC` and maps 0 to the ESC minimum on `main` is checked by the targeted re-check.
+   `MixingOutput` applies `THR_MDL_FAC` and maps 0 to the ESC minimum on `main` is confirmed by the targeted re-check
+   (`MODE_DESIGN_RECHECK.md`: BLOCKER and MAJOR closed).
 7. `IndiRateLoop` omega_dot source (filtered gyro derivative inside `IndiRateControl`) assumed as in the old module; UNVERIFIED that no `vehicle_angular_acceleration` input is needed.
 8. Geometry validity thresholds (det(B), sign pattern) are not fixed yet; to be set with the allocator test.
