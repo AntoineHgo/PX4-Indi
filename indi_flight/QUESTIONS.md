@@ -172,6 +172,83 @@ does it reliably.
 Q38 closed S271 (owner answer 2026-12-02: refactor plan accepted, O-11/F-6/F-7/G7 amended; full text in JOURNAL.md
 S271).
 
+## Owner directive (2026-12-02, late): INDI as its own flight mode, mc_nn_control / mc_raptor model (act on it now)
+This supersedes the Q38 answer and the refactor plan of PR comment 7355967856 (TRIAGE rows s1-s5). Reason: the
+refactor put INDI code into stock `mc_pos_control` (`#ifdef` blocks, changed scheduling) and heavily changed stock
+`control_allocator`; the owner wants neither. Decision: drop "INDI in all modes". INDI becomes one self-contained module,
+`mc_indi_control`, with its own flight mode, integrated like upstream `mc_nn_control` and `mc_raptor`. Every stock module
+is at zero diff against `main`. Phase P4 is now this rebuild; update PHASES.tsv accordingly.
+
+1. **Stop.** Do not start commit 4 of the refactor. Leave the refactor commits on `feat/indi-flight` as history (no
+   revert needed there): the new firmware is built on new branches from `main` (item 2). `feat/indi-flight` keeps the
+   project files, the old architecture and the sim tooling.
+2. **Branches and PRs (stacked).** Develop in git worktrees (as `indi-fw-pr`), never on `main`:
+   - `pr/indi-sim` from `main`: simulation support only (gz rpm/eRPM telemetry, and the test tooling the new campaigns
+     need: injectors, `SimGroundTruth`, `sim_scenario_player` and its `rcS` hook), one concern per commit. Drop what no
+     new campaign uses. Do not change `server.config` for every gz user unless a campaign needs it; justify it if kept.
+   - `pr/indi-control` from `pr/indi-sim`: the two INDI libraries, `mc_indi_control`, its messages, the `rc.mc_apps`
+     start line, the `px4_sitl_indi` board variant, logging and the docs page.
+   - PRs on the fork: `gh pr create --repo AntoineHgo/PX4-Indi --base main --head pr/indi-sim` and
+     `--base pr/indi-sim --head pr/indi-control`. If the two prove too interconnected to review apart (say why in the
+     design note), use a single `pr/indi-control` from `main` and one PR `--base main`. The guard allows exactly these.
+   - Campaigns run on `pr/indi-control` (which contains the sim branch). When the new PR is open, close PR #1 with
+     `gh pr close 1 --repo AntoineHgo/PX4-Indi` after one general comment on PR #1 that summarises this directive and
+     links the new PR(s). Its open comments are answered by that summary.
+3. **Module `mc_indi_control`** (`src/modules/mc_indi_control`, Kconfig `MODULES_MC_INDI_CONTROL`, started from
+   `rc.mc_apps` by `MC_INDI_EN` *alongside* the stock stack, as `MC_RAPTOR_ENABLE`; the stock controllers always start,
+   no controller selection, no autotune guard). One module because one owner must hold the mode registration, the
+   activation edge and the only `actuator_motors` publication; inside it, one class per loop, each pure logic without
+   uORB and with its own test file:
+   - `McIndiControl` (module shell: mode registration, activation and entry, uORB in/out, scheduling);
+   - `IndiPositionLoop` (position/velocity P-D + acceleration INDI from `src/lib/indi_accel_control` -> attitude and
+     collective thrust);
+   - `IndiRateLoop` (attitude P + rate INDI from `src/lib/indi_rate_control` -> torque increment);
+   - `IndiAllocator` (item 5).
+   One work item on the gyro; the position loop runs on each `vehicle_local_position` update. Stock libraries
+   (`AttitudeControl`, `PositionControl`, control allocation, `ActuatorEffectivenessMultirotor`) may be linked only if
+   unchanged. Gains: the module's own `MC_INDI_*` parameters, so INDI tuning never changes PID behaviour (decide the
+   exact list in the design note; reading shared vehicle configuration such as `CA_ROTOR*` is fine).
+4. **Mode integration.** Register the mode "INDI" and an arming check through the external-component API; with the
+   mode id publish `setpoint_config` with `TYPE_DIRECT_ACTUATORS` (stock controllers and `control_allocator` off while
+   the mode is active), as `mc_nn_control`. Separate mode, no replacement of Offboard. Run the chain only while
+   `nav_state` equals the mode id. Mode requirements in the arming-check reply: local position, angular velocity,
+   attitude, fresh rpm on every motor, valid quad X geometry. Missing rpm blocks *entering the mode*, not arming.
+   Commander failsafes leave the mode and give the stock stack back.
+5. **Dedicated allocator** (`IndiAllocator`, inside the module; `control_allocator` untouched). Incremental allocation
+   du = B+ * dtau around the measured motor state (rpm, u = (omega / w_max)^2); B from `CA_ROTOR*` through the linked,
+   unchanged effectiveness and pseudo-inverse code. Saturation priority roll/pitch > yaw > thrust, with per-motor
+   limits. Measured torque and collective thrust come from the same B (one model for allocation and feedback). Reuse the
+   pure logic of `MeasuredRotorControl` (frozen and stale rpm detection) by moving it into the module. Quad X only in
+   this version.
+6. **Flight envelope.** Activation in flight only: take-off and landing use the stock modes. Setpoint source:
+   `trajectory_setpoint`; without a fresh one (200 ms), hold the position and yaw captured at mode entry. Entry is
+   bumpless: every INDI state starts from the measured state, no attitude or thrust step beyond the G5 transient limit.
+7. **Mission rules amended** (MISSION.md is not edited; this directive wins where they differ): F-1 no PID fallback ->
+   the stock modes are the fallback, by mode switch. F-6 and F-7 removed (no replacement of `mc_pos_control`, no
+   take-off or landing in INDI). O-11 and G7: zero diff for every stock module, including `mc_pos_control`,
+   `PositionControl`, `control_allocator` and the control-allocation library. Gate amendments that follow (rows of
+   G2-G6 that assumed take-off, landing, all modes or the old modules) go to the owner as **one** question with the
+   design note, before any flight. Old verdicts stand as history.
+8. **Removed from the new branches** (they stay on `feat/indi-flight` only): `mc_indi_rate_control`,
+   `mc_indi_pos_control`, the helpers that served the old integration (rate setpoint watchdog, torque-stamp tracker,
+   `indi_rate_feedforward` topic, setpoint source tracking, feed-forward gate), the sysid excitation (`*_INJ_*`,
+   `*_PINJ_*`), the refactor's `IndiAccelStage`, and the 4040 airframe unless a campaign needs it (then on `pr/indi-sim`).
+9. **Packaging**, as `mc_raptor`: board variant `px4_sitl_indi` (`sitl/default.px4board` unchanged), status topics in the
+   debug logging profile, `docs/en` page with the experimental badge, conventional commits, `make format` clean.
+10. **Order.** (a) Design note `design/pr_review/MODE_DESIGN.md`: module and class structure, allocator, mode entry and
+    exit, parameter list, what is reused, what is removed, branch split decision, gate amendment proposal; (b) second-key
+    review of it; (c) one owner question with the gate amendments (WAIT_OWNER); (d) after the answer, `pr/indi-sim`,
+    then `pr/indi-control` in small commits (two keys for control-law and allocator commits, tests break-checked);
+    (e) PRs opened, PR #1 closed; (f) P5 retest plan to the owner as before.
+11. **Parallel agents (owner, standing rule).** At most `max_parallel_agents` subagents (key in `USAGE_TARGETS`, 2 today)
+    run at the same time, background ones included; read the key at the start of every session. Queue further
+    independent tasks until one finishes instead of launching them together, and do not merge them into one oversized
+    brief to get around the limit.
+12. **Report v2** (amends item 6 of the PR-review directive and the queued v2 directive): v2 describes the mode-based
+    system and its new validation; it may differ entirely from v1, which stays as history. The rule that every number is
+    traceable to v1 is dropped; every number must be traceable to the new results. Keep a short section on why the
+    architecture changed.
+
 ## Owner directive (2026-11-28, queued): results-first rewrite of the PDF report (act on it only after the directive above is met)
 Sequencing (superseded by the PR-review directive above: v2 starts after its P6): when the professional-PDF directive above is met (all three review levels closed, every page checked),
 commit that PDF and its reviews, then do NOT create `DONE`: start this directive instead. This replaces step 6
