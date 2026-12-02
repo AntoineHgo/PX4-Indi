@@ -25,13 +25,15 @@
 RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought while P4 has a defined plan.
 
 ## Next actions (P4, order set by owner)
-1. Triage: one row per PR #1 comment in design/pr_review/TRIAGE.tsv before any change (decision, status, note).
-2. Refactor design note (one page): accel stage inside mc_pos_control (where it hooks into PositionControl,
-   parameter, take-off/landing/modes from arming to disarm), measured rpm torque + collective thrust in
-   control_allocator (topic out, CA_* params), what moves out of mc_indi_rate_control. Independent review (opus,
-   control-law interface) before code.
-3. Implement in order: architecture -> rate-module trim -> params/logging/board/docs; two keys per control-law
-   commit; PID before/after SITL check; port to indi-fw-pr (drop sim tooling, sysid, 4040), push, reply per comment.
+Done S271: TRIAGE.tsv (all ACCEPT; s1-s5 track the plan), REFACTOR_INVENTORY.md, REFACTOR_DESIGN.md reviewed
+(REFACTOR_DESIGN_REVIEW.md 0 BLOCKER/5 MAJOR/9 MINOR, MAJORs resolved in the note's "Review resolutions", which
+override sections A-D), DECISIONS D-PR1-REFACTOR.
+1. Commit 1 (sonnet-high coder, F-10 brief, point to REFACTOR_DESIGN.md + review MINORs A*): control_allocator
+   publishes actuator_torque_measured (+thrust_body) on esc_status, CA_ROTOR_W_MAX, CA_RPM_FRZ_T, frozen detection;
+   unit tests break-checked; rate module still publishes too until commit 2 (MINOR: two publishers, keep in one
+   series). Then second key (sonnet-high reviewer, code vs note section A). Build via build skill in Docker.
+2. Commits 2-6 in the note's order, each with its own key; PID SITL before/after for commit 3 (agent runs it).
+3. Port to indi-fw-pr (drop sim tooling, sysid, 4040), push both, reply per comment, TRIAGE rows DONE.
 4. Then P5 RETEST_PLAN.md + owner question.
 
 ## Tasks in flight

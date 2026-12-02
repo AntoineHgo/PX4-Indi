@@ -2287,3 +2287,4 @@ only (no gate verdict depends on it); not blocking other work.
     plan: keep only with a measured justification, and no silent drop of the feed-forward.
   - A QUESTION batch only for a real conflict with measured data or with a rule not amended here.
   Effort raised to high in USAGE_TARGETS for P4. WAIT_OWNER removed.
+- S271 2026-12-02: state trim; Q38 closed (refactor accepted); P4 active: TRIAGE.tsv (15 rows, all ACCEPT), REFACTOR_INVENTORY.md, REFACTOR_DESIGN.md + independent review (0 BLOCKER/5 MAJOR/9 MINOR, MAJORs resolved in the note), D-PR1-REFACTOR. Gate progress: none (P4 refactor design; gate rows re-planned in P5).

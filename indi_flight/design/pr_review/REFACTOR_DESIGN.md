@@ -62,6 +62,24 @@ Changed with owner leave: mc_pos_control (+ PositionControl), control_allocator.
 Each control-law commit gets a break-checked test. FREEZE-10 lifted for touched files: gate evidence for G2, G3, G4,
 G5, G6 rests on this code and is re-planned in P5.
 
+## Review resolutions (REFACTOR_DESIGN_REVIEW.md, 0 BLOCKER / 5 MAJOR / 9 MINOR; these override A-D above)
+- A1: no shadow allocator. control_allocator (friend of ControlAllocation) reads the live instance's effectiveness,
+  trim and scale after its own allocate(): exact, follows method changes and actuator failures. Lib zero diff.
+- A2: no extra delay. Measured torque/thrust are computed and published on each esc_status update (callback
+  registered only when CA_ROTOR_W_MAX > 0), so the rate loop sees them as early as today. If that cannot be done,
+  MC_INDI_ERPM_DLY is re-checked by P6 margins before use.
+- B1: the stage carries every fork input and behaviour, not only those named in B: vehicle_thrust_setpoint
+  collective, control_allocator_status saturation (blend hold), vehicle_attitude, Hold with held setpoint on stale
+  inputs, position-control entry and arm/disarm resets, z_only, and the INDI thrust written into local_pos_sp.thrust
+  (hover estimator and land detector read it). Port = fork behaviour, checked row by row in the second key.
+- B2: the parameter cannot tell which rate controller runs (MC_INDI_EN is read once at boot). The stage registers an
+  external-component arming check (same API as mc_nn_control): refuse arming while MPC_INDI_EN=1 and no fresh
+  indi_rate_status is published. rc.mc_apps also prints an error at start for the combination.
+- D1: ID_OK removal changes the meaning of explicitly set MC_INDI_K_* (no released users). Bench scripts that set
+  MC_INDI_ID_OK (run_scenario.py, actc_grid.py, g7_defaults_diff.py) and P6 parameter files are updated in the same
+  commit series; P6 flies the validated full-K values explicitly.
+- MINORs: handled by the implementing agent from the review file; each closed or answered in its commit notes.
+
 ## What would overturn this
 - A: allocator matrix differs from the rate law's assumed normalisation (torque scale off) -> keep a matrix copy.
 - B: the stage cannot reproduce the fork's take-off/landing behaviour without editing stock Takeoff -> ask owner.
