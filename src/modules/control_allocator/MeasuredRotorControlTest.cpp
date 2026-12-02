@@ -60,6 +60,11 @@ float rpmFromThrust(float u)
 	return sqrtf(u) * kOmegaMax * 60.f / (2.f * M_PI_F);
 }
 
+float rpmFromSpeedRatio(float omega_over_omega_max)
+{
+	return omega_over_omega_max * kOmegaMax * 60.f / (2.f * M_PI_F);
+}
+
 // Exposes what the control allocator reads from its allocation instance
 class ReadableAllocation : public ControlAllocationPseudoInverse
 {
@@ -493,4 +498,137 @@ TEST_F(MeasuredRotorControlFrozenTest, CommandDipFromSaturationWithConstantRpmIs
 	}
 
 	EXPECT_EQ(compute(_t).motor_frozen_mask, 0x02);
+}
+
+TEST_F(MeasuredRotorControlFrozenTest, NegativeWindowDoesNotShortenTheDetection)
+{
+	// a negative window is clamped to zero: the detection is off, it does not fall back to a working window
+	_rotor_control.setFrozenWindow(-1.f);
+	MeasuredRotorControl::Result result{};
+
+	for (int i = 0; i < 800; i++) { // 2 s
+		result = cycle(true, 5000.f, 0.f);
+		ASSERT_EQ(result.motor_frozen_mask, 0) << i;
+	}
+
+	EXPECT_TRUE(result.valid);
+}
+
+TEST_F(MeasuredRotorControlFrozenTest, SaturatedConstantCommandWithConstantRpmStaysValid)
+{
+	// by design: without command variation a constant rpm cannot be told from a legitimate one
+	for (int i = 0; i < 4000; i++) { // 10 s
+		_t += kStep;
+
+		for (int motor = 0; motor < kNumRotors; motor++) {
+			_rotor_control.setMotorCommand(motor, 1.f, _t);
+			_rotor_control.setMotorSample(motor, rpmFromThrust(1.f), 0, _t);
+		}
+
+		const MeasuredRotorControl::Result result = compute(_t);
+		ASSERT_TRUE(result.valid) << i;
+		ASSERT_EQ(result.motor_frozen_mask, 0) << i;
+		ASSERT_EQ(result.motor_valid_mask, 0x0F) << i;
+	}
+}
+
+// Quad X with fixed expected values: the torque signs must not follow a flipped effectiveness
+class MeasuredRotorControlQuadXTest : public MeasuredRotorControlTest
+{
+public:
+	void SetUp() override
+	{
+		MeasuredRotorControlTest::SetUp();
+
+		const float px[kNumRotors] = {0.2f, -0.2f, 0.2f, -0.2f};
+		const float py[kNumRotors] = {0.2f, -0.2f, -0.2f, 0.2f};
+		const float km[kNumRotors] = {0.1f, 0.1f, -0.1f, -0.1f};
+
+		ActuatorEffectivenessRotors::Geometry geometry{};
+		geometry.num_rotors = kNumRotors;
+
+		for (int i = 0; i < kNumRotors; i++) {
+			geometry.rotors[i].position = Vector3f(px[i], py[i], 0.f);
+			geometry.rotors[i].axis = Vector3f(0.f, 0.f, -1.f);
+			geometry.rotors[i].thrust_coef = 5.f;
+			geometry.rotors[i].moment_ratio = km[i];
+		}
+
+		ActuatorEffectiveness::EffectivenessMatrix effectiveness;
+		ActuatorEffectivenessRotors::computeEffectivenessMatrix(geometry, effectiveness);
+		setAllocation(effectiveness);
+	}
+
+	// @param speed_ratio omega / omega_max of each motor
+	MeasuredRotorControl::Result resultAt(const float speed_ratio[kNumRotors])
+	{
+		for (int motor = 0; motor < kNumRotors; motor++) {
+			_rotor_control.setMotorSample(motor, rpmFromSpeedRatio(speed_ratio[motor]), 0, kNow - 1000);
+		}
+
+		return compute();
+	}
+};
+
+TEST_F(MeasuredRotorControlQuadXTest, HoverGivesNoTorqueAndTheMeanThrust)
+{
+	const float speed_ratio[kNumRotors] = {0.5f, 0.5f, 0.5f, 0.5f};
+
+	const MeasuredRotorControl::Result result = resultAt(speed_ratio);
+
+	ASSERT_TRUE(result.valid);
+	EXPECT_NEAR(result.torque[0], 0.f, 1e-6f);
+	EXPECT_NEAR(result.torque[1], 0.f, 1e-6f);
+	EXPECT_NEAR(result.torque[2], 0.f, 1e-6f);
+	EXPECT_NEAR(result.thrust[2], -0.25f, 1e-6f); // u = 0.5^2 on every motor
+}
+
+TEST_F(MeasuredRotorControlQuadXTest, OneMotorFasterGivesItsRollPitchYawSigns)
+{
+	// motor at 0.7 (u = 0.49) while the others are at 0.5 (u = 0.25): du = 0.24 on that motor
+	// roll/pitch = +-0.24 / (2 sqrt(2)) = +-0.0848528, yaw = +-0.5 * 0.24 * 0.5 = +-0.06
+	const float roll_pitch = 0.0848528f;
+	const float yaw = 0.06f;
+	const struct {
+		int motor;
+		float roll;
+		float pitch;
+		float yaw;
+	} cases[] = {
+		{0, -roll_pitch, +roll_pitch, +yaw},
+		{1, +roll_pitch, -roll_pitch, +yaw},
+		{2, +roll_pitch, +roll_pitch, -yaw},
+		{3, -roll_pitch, -roll_pitch, -yaw},
+	};
+
+	for (const auto &c : cases) {
+		float speed_ratio[kNumRotors] = {0.5f, 0.5f, 0.5f, 0.5f};
+		speed_ratio[c.motor] = 0.7f;
+
+		const MeasuredRotorControl::Result result = resultAt(speed_ratio);
+
+		ASSERT_TRUE(result.valid) << "motor " << c.motor;
+		EXPECT_NEAR(result.torque[0], c.roll, 1e-5f) << "motor " << c.motor;
+		EXPECT_NEAR(result.torque[1], c.pitch, 1e-5f) << "motor " << c.motor;
+		EXPECT_NEAR(result.torque[2], c.yaw, 1e-5f) << "motor " << c.motor;
+	}
+}
+
+TEST_F(MeasuredRotorControlQuadXTest, DiagonalPairFasterIsPureYawWithTheSignOfItsSpin)
+{
+	// pair at 0.7 (u = 0.49), the other pair at 0.5 (u = 0.25): yaw = +-0.5 * 0.5 * (2 * 0.24) = +-0.12
+	const float counter_clockwise_pair[kNumRotors] = {0.7f, 0.7f, 0.5f, 0.5f};
+	const float clockwise_pair[kNumRotors] = {0.5f, 0.5f, 0.7f, 0.7f};
+
+	MeasuredRotorControl::Result result = resultAt(counter_clockwise_pair);
+	ASSERT_TRUE(result.valid);
+	EXPECT_NEAR(result.torque[0], 0.f, 1e-6f);
+	EXPECT_NEAR(result.torque[1], 0.f, 1e-6f);
+	EXPECT_NEAR(result.torque[2], 0.12f, 1e-5f);
+
+	result = resultAt(clockwise_pair);
+	ASSERT_TRUE(result.valid);
+	EXPECT_NEAR(result.torque[0], 0.f, 1e-6f);
+	EXPECT_NEAR(result.torque[1], 0.f, 1e-6f);
+	EXPECT_NEAR(result.torque[2], -0.12f, 1e-5f);
 }

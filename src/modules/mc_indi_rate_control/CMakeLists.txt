@@ -57,13 +57,13 @@ px4_add_library(IndiSafety
 target_compile_options(IndiSafety PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
 target_include_directories(IndiSafety PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
-px4_add_library(IndiMeasuredTorqueUse
+px4_add_library(IndiMeasuredTorqueGate
 	IndiErpmArmingCheck.cpp
 	IndiErpmArmingCheck.hpp
 	IndiMeasuredTorqueGate.hpp
 )
-target_compile_options(IndiMeasuredTorqueUse PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
-target_include_directories(IndiMeasuredTorqueUse PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(IndiMeasuredTorqueGate PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
+target_include_directories(IndiMeasuredTorqueGate PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 px4_add_module(
 	MODULE modules__mc_indi_rate_control
@@ -79,15 +79,15 @@ px4_add_module(
 		IndiRateControl
 		IndiInjection
 		IndiInjectionStep
-		IndiMeasuredTorqueUse
+		IndiMeasuredTorqueGate
 		IndiSafety
 		mathlib
 		px4_work_queue
 	)
 
 px4_add_unit_gtest(SRC IndiInjectionTest.cpp LINKLIBS IndiInjection)
-px4_add_unit_gtest(SRC IndiErpmArmingCheckTest.cpp LINKLIBS IndiMeasuredTorqueUse)
-px4_add_unit_gtest(SRC IndiMeasuredTorqueGateTest.cpp LINKLIBS IndiMeasuredTorqueUse)
+px4_add_unit_gtest(SRC IndiErpmArmingCheckTest.cpp LINKLIBS IndiMeasuredTorqueGate)
+px4_add_unit_gtest(SRC IndiMeasuredTorqueGateTest.cpp LINKLIBS IndiMeasuredTorqueGate)
 px4_add_unit_gtest(SRC IndiRateSetpointWatchdogTest.cpp LINKLIBS IndiSafety)
 px4_add_unit_gtest(SRC IndiRateFeedforwardGateTest.cpp LINKLIBS IndiSafety)
 px4_add_unit_gtest(SRC IndiRateSetpointSourceTest.cpp)
