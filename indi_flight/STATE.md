@@ -35,14 +35,17 @@ Done S273: commit 2 (85f874b526) + key 2 1 MAJOR/4 MINOR (COMMIT2_KEY2.md); fixe
 right before the law, ERPM_TO max 0.02), ec1331b61e (quad X sign tests, lib rename). Docs MINOR (indi_control.md still
 names MC_INDI_W_MAX/ERPM_FRZ) -> commit 6. run_scenario.py/run_validity.py/quad5in_indi_g1.params still set
 MC_INDI_W_MAX (chain-pinned): update with a new freeze before any P6 flight.
-2. Commits 3-6 in the note's order, each with its own key; PID SITL before/after for commit 3 (agent runs it).
+Done S274: commit 3 (f02f235959, notes 330b7d9110): IndiAccelStage, PositionControl flag, MPC_INDI_EN; ctest 25/25,
+7 new tests break-checked; stock zero diff checked. Kconfig symbol MC_POS_CONTROL_INDI (CONFIG_MODULES_* breaks
+configure), set y in sitl/default.px4board (move to px4_sitl_indi in commit 6). MC_INDI_POS_LPF/DLY/TB now in
+mc_pos_control yaml: commit 4 keeps them. Unverified: real commander handshake, board build with stage off.
+2. Commit 3 key 2 (sonnet high, one interface: code vs fork behaviour, B/B1 port table in COMMIT3_NOTES.md) and PID
+   SITL before/after (haiku low, f63adff939 vs f02f235959, same scenario/seed). Then commits 4-6 with their keys.
 3. Port to indi-fw-pr (drop sim tooling, sysid, 4040), push both, reply per comment, TRIAGE rows DONE.
 4. Then P5 RETEST_PLAN.md + owner question.
 
 ## Tasks in flight
-- S274: commit 3 (IndiAccelStage in mc_pos_control + PositionControl flag + MPC_INDI_EN) by one sonnet/high agent;
-  notes in design/pr_review/COMMIT3_NOTES.md (written as it goes). If cut: read the notes, `git status`, resume from
-  the last step recorded there. Key 2 and PID SITL before/after follow in the next session.
+(none)
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
