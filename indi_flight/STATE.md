@@ -21,8 +21,12 @@
 RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought while P4 has a defined plan.
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
-1. (a) `design/pr_review/MODE_DESIGN.md` (S275 agent draft; orchestrator checks it against directive items 3-9).
-2. (b) second-key review of it (sonnet high, one interface: note vs directive + upstream mc_nn_control/mc_raptor).
+1. (a) `design/pr_review/MODE_DESIGN.md` drafted S275 (A-G, I; H gate amendments TODO). Its section I lists the
+   UNVERIFIED points (mode-entry blocking, PositionControl seeding, linking stock libs from a third module, one
+   logged_topics.cpp line = a stock-file edit to put to the owner in Q39).
+2. (b) second-key review (sonnet high, one interface: note vs directive items 3-9 + upstream mc_nn_control/mc_raptor;
+   check the saturation priority reads roll/pitch kept first, thrust given up first). Then write section H (agent
+   sonnet medium: GATES.md rows of G2-G6 that assume take-off, landing, all modes or old modules).
 3. (c) one owner question Q39: design note + gate amendment proposal (G2-G6 rows that assumed take-off, landing, all
    modes, old modules); WAIT_OWNER.
 4. (d) after the answer: pr/indi-sim then pr/indi-control in small commits (two keys for control-law/allocator).
@@ -31,8 +35,7 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S275 agent (sonnet high): draft design/pr_review/MODE_DESIGN.md. If cut off, relaunch with the same brief (it writes
-  as it goes; resume from the file).
+(none)
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
