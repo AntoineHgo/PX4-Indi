@@ -67,4 +67,25 @@ first (and a new freeze). test_g3_refly_s212.py not run (no pytest).
   the 'no extra delay' claim (A2) rests on commit 1 reasoning, to be checked with MC_INDI_ERPM_DLY margins in a flight.
 - NuttX targets not built.
 
+## Key 2 fixes
+Fix commits 7c801d1181 (behaviour) and ec1331b61e (test and rename), on top of 85f874b526; findings in COMMIT2_KEY2.md.
+- MAJOR 1: `updateMeasuredTorque()` moved from the end of Run to just before `runIndiRateControl()` (inside the rates-enabled
+  branch, after the allocator feedback update). The allocator run for setpoint k-1 is done by then, so the age equals the old
+  esc_status poll. Arming check and `measured_torque_in_use` unchanged: the arming check reads `_torque_measured` earlier in Run
+  (value of the previous cycle, far inside the 20 ms bound); the status field is set inside the rate law from the gate result.
+  The read still only happens while rates control is enabled, as before (the old poll was in the same branch).
+- MINOR 2: MC_INDI_ERPM_TO yaml max 0.5 -> 0.02. No value above 0.02 in indi_flight/bench, ROMFS or src (bench defaults 0.02), so
+  no clamp in the gate was needed. The old 20 ms sample limit now holds again for a message that stays valid after telemetry stops.
+  Not testable in the gate (the gate takes any timeout); added a gate test for the 19.5 ms / 20.5 ms boundary at 0.02.
+- MINOR 4: quad X tests with fixed values in MeasuredRotorControlTest (hover: zero torque and thrust -0.25, one motor faster for
+  the 4 sign sets, diagonal pair yaw +-0.12), ported from the removed test; plus negative frozen window and saturated constant
+  command (already covered: constant command stays valid, saturation dip frozen, window follows config).
+- MINOR 5: CMake library IndiMeasuredTorqueUse -> IndiMeasuredTorqueGate. Docs finding (MINOR 3) left for a later docs commit.
+- Tests (run.sh, build/px4_sitl_test): ctest on Indi|indi_rate|MeasuredRotor: 14/14 pass (functional MeasuredRotorControl 21 tests,
+  gate 8). `make px4_sitl_default` rc 0, 0 warnings, twice (after each commit). astyle check clean on the changed C++ files.
+- Break-checks: gate age bound loosened by 1 ms: 3 fail (Stale, new boundary test, Degenerate); restored. Quad X fixture with
+  one rotor y position flipped: 3 QuadX tests fail while the allocator round-trip tests stay green (the coverage gap of the
+  finding); restored.
+- Not verified: SITL log of now - timestamp_sample (the timing fix is by construction, queue order), NuttX targets.
+
 DONE
