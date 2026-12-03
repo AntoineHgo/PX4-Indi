@@ -21,8 +21,9 @@
 RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought while P4 has a defined plan.
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
-1. WAITING: Q39 (design note design/pr_review/MODE_DESIGN.md A-I + gate table MODE_GATE_AMENDMENTS.md). On the
-   answer: write the accepted amendments into GATES.md ("Owner amendment Q39"), DECISIONS entry, close Q39.
+1. (d1) pr/indi-sim (worktree /tmp/indi_pr_sim from main): S278 agent builds it, notes in
+   design/pr_review/PR_SIM_BUILD.md; then second key on the sim diff (gz_bridge changes vs indi-fw-pr), then smoke
+   flight (4040 stock PID, esc_status rpm plausible). Serves every P6 gate row (campaign tooling).
 2. Carry into coding: pr/indi-sim must publish esc_rpm in rpm (stock gz on main fills rad/s, RECHECK claim 1);
    refuse THR_MDL_FAC outside (0,1]; never output NaN/negative.
 4. (d) after the answer: pr/indi-sim then pr/indi-control in small commits (two keys for control-law/allocator).
@@ -31,7 +32,8 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-(none). S277 closed steps (a)-(c): fix pass, re-check (BLOCKER/MAJOR closed), section H, Q39; WAIT_OWNER.
+S278: pr/indi-sim build agent (sonnet high) -> design/pr_review/PR_SIM_BUILD.md, branch pr/indi-sim in
+/tmp/indi_pr_sim. Resume: read the note, `git -C /tmp/indi_pr_sim log --oneline main..`.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
