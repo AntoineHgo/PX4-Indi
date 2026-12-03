@@ -62,7 +62,7 @@ by `MC_INDI_EN`); outside the mode it only registers, answers arming checks and 
   2. Give thrust up first: scale dT by s in [0,1] (largest s with all motors inside limits at roll/pitch/yaw kept; bisection, 8 steps).
   3. If still outside at s = 0: scale dtau_y by s_y in [0,1] the same way (roll/pitch kept, dT = 0).
   4. If still outside at s_y = 0: scale dtau_rp by s_rp (dT = 0 and dtau_y = 0 increments).
-  5. Final clip per motor, always. This also covers u_meas already outside the limits (for example below 0 after an rpm
+  5. Final clip per motor, always (u_meas itself is clamped to [0, 1] in `MeasuredRotor`, D-ALLOC-CLAMP). This also covers u_meas already outside the limits (for example below 0 after an rpm
      dropout read as 0, or above 1 in a sag): then no scale is feasible, steps 2-4 end at 0, the clip applies, and the
      cycle is flagged `saturated`. Output flags: `saturated` (any scale < 1), `thrust_unachieved` (s < 1); `saturated` freezes the collective blend of `IndiAccelControl` (input `alloc_saturated`).
   **Choice**: sequential scaling on the increment (small, testable, matches the priority); alternative: stock `ControlAllocationSequentialDesaturation` (works on absolute actuators, no measured state).

@@ -1599,3 +1599,12 @@ entry. Acted on: `MODE_DESIGN.md` section D (hold reference, setpoint source, re
 behaviour. Coding of `pr/indi-sim` then `pr/indi-control` (directive item 10d) starts.
 Alternatives: entry capture (spec text before Q39), rejected by the owner (drifts after a long setpoint leg).
 Overturn if: owner amendment only.
+
+## D-ALLOC-CLAMP (S280, 2026-12-03): measured motor state clamped to [0, 1] before allocation
+Key 2 of the allocator (design/pr_review/PR_CONTROL_D23_KEY2.md MAJOR 1): with u_meas > 1 on one motor (rpm ratio up
+to 1.5 is accepted), no increment scale is feasible, so MODE_DESIGN B step 5 dropped the whole increment, roll and
+pitch included, exactly at full thrust. Choice: clamp u_meas to [0, 1] in MeasuredRotor (pre-refactor behaviour, the
+one the v1 chain flew); the allocator keeps its defensive clip. Measured torque then saturates at full thrust, a
+gap the actuator blend absorbs.
+Alternatives: feasibility evaluated around clip(u_meas) only (keeps the unclamped torque estimate, more code).
+Overturn if: a P6 run shows a sustained torque error at full thrust that the clamp causes.
