@@ -22,9 +22,10 @@ RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.3.. on pr/indi-control (worktree /tmp/indi_pr_control, d2.2 = fbb353541c), one leaf = one commit, order = PLAN
+2. P4.d2.4.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 7a319199bb), one leaf = one commit, order = PLAN
    leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
-   d2.3 needs a key-2 note (design/ or results/, file name with KEY2, citing the 10-char sha) before DONE.
+   Two-key leaves need a KEY2 note citing the 10-char sha. d2.7 adds CONFIG_MODULES_MC_INDI_CONTROL=y to
+   boards/px4/sitl/test.px4board; d2.9 closes PR_CONTROL_D23_KEY2 MINORs 3, 5-7.
 3. Sim prune (injectors, baro fix 45e0215159): once P5 fixes the campaign list, before P4.e.1. Same time:
    PR_SIM_KEY2 row 4 (quad5in model absent upstream: add the model or keep the airframe out of the PR), deferred MINORs.
 4. A-60 (v1 gate scripts read the Euler-differenced truth rate): applies only if v2 cites a v1 rate-based number.
@@ -33,9 +34,7 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S280 key 2 of d2.3 commit a4db27ebb5 (sonnet high) -> design/pr_review/PR_CONTROL_D23_KEY2.md. Then one fix pass on
-  BLOCKER/MAJOR, mark P4.d2.3 DONE (evidence commit + key2 note). Packaging (d2.7) must add
-  CONFIG_MODULES_MC_INDI_CONTROL=y to boards/px4/sitl/test.px4board (results/pr_control_d23/README.md).
+None.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.

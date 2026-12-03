@@ -23,3 +23,11 @@ accepted by isQuadXPattern (traced by hand, not run). F-10: no project ids, path
 Verdict: spec-conformant and the stock-equivalence of B, signs, units and saturation order are right.
 No BLOCKER. Fix MAJOR 1 (loss of all authority when a motor reads above 1, behaviour lost against the old clamp) and MAJOR 2 (real
 effectiveness path untested) before merge; the MINORs can follow.
+
+## Re-check of the MAJOR fixes (orchestrator, S280)
+Commit amended a4db27ebb5 -> 7a319199bb. MAJOR 1 closed: MeasuredRotor.cpp clamps u to [0, 1] (ratio > 1.5 still
+rejected); tests at ratio 1.015 in MeasuredRotorTest and IndiAllocatorTest, break-checked (3 tests fail without the
+clamp). MAJOR 2 closed: IndiAllocatorEffectivenessTest runs the real ActuatorEffectivenessMultirotor with the CA_ROTOR*
+values of 4001, 4040, 4041 against the stock ControlAllocationPseudoInverse (3/3; not break-checked). MINOR 2 fixed
+(frozen window floor 0.1 s). MINORs 1 (test board line: packaging leaf P4.d2.7), 3, 5, 6, 7 open, deferred to P4.d2.9.
+Tests 33/33 (results/pr_control_d23/tests_fix.log).
