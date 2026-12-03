@@ -34,6 +34,8 @@
 px4_add_library(IndiControlLogic
 	IndiAllocator.cpp
 	IndiAllocator.hpp
+	IndiRateLoop.cpp
+	IndiRateLoop.hpp
 	MeasuredRotor.cpp
 	MeasuredRotor.hpp
 )
@@ -42,10 +44,13 @@ target_include_directories(IndiControlLogic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(IndiControlLogic
 	PUBLIC
 		ActuatorEffectiveness
+		AttitudeControl
+		IndiRateControl
 	PRIVATE
 		mathlib
 )
 
 px4_add_unit_gtest(SRC MeasuredRotorTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiAllocatorTest.cpp LINKLIBS IndiControlLogic ControlAllocation)
+px4_add_unit_gtest(SRC IndiRateLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_functional_gtest(SRC IndiAllocatorEffectivenessTest.cpp LINKLIBS IndiControlLogic ControlAllocation VehicleActuatorEffectiveness)
