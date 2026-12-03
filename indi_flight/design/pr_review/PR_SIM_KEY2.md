@@ -37,3 +37,41 @@ Only differences: (a) `att` row removed completely (parser, stream, `publish_att
 
 ## Verdict
 PASS WITH FINDINGS: no BLOCKER; the stack can build on it. Fix items 1 and 2 (or relabel the field) before any G3/G5 truth metric reads `sim_ground_truth` velocity or angular_velocity; items 3 and 4 before upstreaming.
+
+## Fix pass S279
+
+Worktree /tmp/indi_pr_sim, branch pr/indi-sim, history cleaned with `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main`. Old tip before the pass: 516a88d515 (the wrong-target fixup; its parent a5b94d4ba5). Tip of my fixup stack before autosquash: 5869706d83. `pr/indi-control` (based on 516a88d515) was not touched; it must be rebased onto the new tip (172e838d99).
+
+### Old -> new sha map (autosquash, 10-char)
+| Commit | Old | New |
+|--------|-----|-----|
+| fix(gz_bridge): report esc_status esc_rpm in rpm | e15f19e449 | fc6d274386 |
+| feat(gz_bridge): simulate rotor rpm and eRPM telemetry | 221e258ea2 | 8ddafbdb7c |
+| fix(gz_bridge): express the simulated baro pressure at the world altitude | 74a41870c9 | 45e0215159 |
+| feat(simulation): publish SimGroundTruth at the physics step rate | 787d86948a | f01e7e7487 |
+| feat(gz_bridge): add simulation fault injectors | d3a232f448 | e0f039104e |
+| feat(simulation): add sim_scenario_player | cc1cf96cf5 | 5713d636e3 |
+| feat(airframes): add 4040_gz_quad5in | a5b94d4ba5 | 172e838d99 |
+516a88d515 is gone from the series. The tree of the new tip equals the pre-autosquash tree except two conflict resolutions in GZMixingInterfaceESC.cpp (see row 0).
+
+### Per row
+- Row 0 (fixup retarget): 516a88d515 dropped, recreated as `fixup! fix(gz_bridge): report esc_status esc_rpm in rpm` (81267984f3, no Co-Authored-By), now folded into fc6d274386: the `(float)actuators.velocity(i)` cast is in the commit that introduces the line. Autosquash conflicted twice (the line moved in 221e258ea2): resolved by applying the cast in fc6d274386 and in the else branch of 8ddafbdb7c. `git log main..HEAD` has no Co-Authored-By.
+- Row 1 (angular velocity): `sim_ground_truth.angular_velocity` is now the FRD body rate from the quaternion step, `2 * imag(q_prev^-1 * q) / dt` with the shorter-arc sign. No Euler differencing, so no yaw wrap. The stock `vehicle_angular_velocity_groundtruth` is untouched (still Euler rate, stock behaviour). SimGroundTruth.msg comments reworded (the field is no longer "same as" the stock topic). Fixup 2942667474 -> f01e7e7487.
+- Row 2 (dt): dt and `sim_ground_truth.timestamp_sample` now come from the Pose_V header stamp (simulation time). A sample with stamp <= previous is dropped; the first pose only primes the previous-state variables. The old 1 ms..100 ms clamp is gone (a long gap gives the true mean velocity). The stock groundtruth topics also use this dt (they are published from the same callback). Fixup 2942667474 -> f01e7e7487.
+- Row 3 (baro): while no navsat fix, the baro is still held, but after 3 s (`BARO_FIX_WAIT_US`, counted from the first baro sample) the uncorrected baro is published with one `PX4_WARN`. Fixup 32fda6731d -> 45e0215159. If a fix arrives later the baro steps once (warned). The claim "gz-sensors never applies reference_altitude" is still UNVERIFIED (no gz source on the host, no version in the commit message).
+- Row 8: `SIM_GZ_ERPM_LOSS` / `_FRZ` max 255 -> 4095 (fixup 16fa09813c -> 8ddafbdb7c).
+- Row 9: param text only: IMU_NSC says "x500 SDF values", VIB_ACC says "Uses the first four rotors only" (fixup 791a2806a7 and 5869706d83 -> e0f039104e). The first form of the edit put a colon in a YAML plain scalar and broke the metadata generators; found by the build, fixed by 5869706d83 (the sha of the fix in the reflog, now squashed).
+- Row 10: `_parameter_update_sub` comment cut to one line (791a2806a7 -> e0f039104e).
+- Row 12: "Python runner" / "the runner's" -> "an external MAVLink script" / "an external script's", roadmap sentence deleted, dead `t_prev = row.t_us;` removed, KIND_SP_BACK comment aligned (35ced40147, 370ba80628 -> 5713d636e3).
+
+### Deferred MINORs
+5 (mention rad/s -> rpm in the PR text), 6 (esc_status instance 1 truth bank: document or own topic), 7 (joint-state warning, `ROTOR_VELOCITY_SLOWDOWN_SIM`), 9 (IMU sigmas still x500 constants, only wording fixed), 11 (`dynamic_pose/info` with a stationary vehicle, logging topic list), 12 (256-byte `fgets` line limit not changed), 13 (indi.px4board copy), 14 (GZBridgeTest cases for baro remap, delay lines, eRPM), 15 (trim long comments, only row 10 done). Row 4 (quad5in model, MC_INDI defaults) is not a MINOR and not touched.
+
+### Verification (logs in indi_flight/results/pr_sim_fix_s279/)
+- astyle (`Tools/astyle/check_code_style.sh` on the 7 changed C/C++ files) clean, `git diff --check main HEAD` clean.
+- Build at the series tip 172e838d99: `make px4_sitl_indi` in Docker, rc=0, 1445/1445 (build.log). Intermediate commits were NOT compiled one by one; the tip is the only built state. UNVERIFIED that every earlier commit compiles under -Werror (the cast is now in fc6d274386 by construction).
+- Hover, stock PID, quad5in, sim v2, speed 4, same command as the S279 smoke (hover_pid/, fly_stdout.log): flies, lands, rc=0. Altitude max 4.95 m, hover mean 4.91 m (std 0.07 m); esc_rpm 9537 rpm per motor; rates: sim_ground_truth 800 Hz, actuator_motors 800 Hz, esc_status 768 Hz (check_pid.json). Start-up console: same two known ERROR lines (vision_target_estimator), no baro warning (navsat fix arrived).
+- sim_ground_truth angular_velocity vs vehicle_angular_velocity, flight window 35 to 96 s (check_gt.py, check_gt.json): RMS rad/s truth/vehicle x 0.00484/0.00486, y 0.00495/0.00496, z 0.00076/0.00081; max |w| 0.0195/0.0197, 0.0322/0.0327, 0.0036/0.0038; correlation of the 40 ms smoothed truth with the gyro rate 0.997, 0.997, 0.93 (z is at the noise floor). Same order of magnitude, no spikes in flight: largest sample-to-sample jump 0.6 mrad/s.
+- timestamp_sample step: median 1250 us (= 1.25 ms physics step), min 1250 us (no duplicate stamps), max 2500 us (24 of 65574 steps, i.e. a pose message was missed; the finite differences then use the true 2.5 ms). Velocity vs dx/dt of the logged x, y, z: max difference 2e-5, 3e-5, 5e-4 m/s (float32 position resolution), so the velocity is consistent with its own position.
+- One sample each above 0.1 rad/s over the whole log (x 3.9, y 2.7, z 0.30 rad/s at t = 97.42 s, after the flight window, i.e. the landing contact). UNVERIFIED that vehicle_angular_velocity shows the same touchdown shock (not checked); the quat step is physical there, not a wrap artefact (z is only 0.3).
+- Not run: x500 flight, a model without navsat (the 3 s baro fallback and its warning are UNVERIFIED at run time), a yaw-wrap manoeuvre (hover has no large yaw motion; the wrap immunity follows from the quaternion method).

@@ -8,12 +8,12 @@ P4.b	Second-key review of the design note	DONE	file:design/pr_review/MODE_DESIGN
 P4.b2	Design re-checked against main (item 13)	DONE	file:design/pr_review/MODE_DESIGN_RECHECK.md; commit:18ff815ddf	MC_INDI_ID_OK dropped (item 14)
 P4.c	Owner question on the gate amendments	DONE	q:Q39; file:design/pr_review/MODE_GATE_AMENDMENTS.md	answer A, N3 hold at the stale point
 P4.d1	Branch pr/indi-sim (simulation support)	ACTIVE	branch:pr/indi-sim	worktree /tmp/indi_pr_sim
-P4.d1.1	Sim commits built, one concern per commit	DONE	commit:a5b94d4ba5@pr/indi-sim; file:design/pr_review/PR_SIM_BUILD.md	S278: 7 commits from main 7d362c6f380; injectors and baro fix kept until the P5 campaign list (prune then)
-P4.d1.2	esc_status esc_rpm published in rpm	DONE	commit:e15f19e449@pr/indi-sim	echo mode rad/s -> rpm on main's gz bridge
+P4.d1.1	Sim commits built, one concern per commit	DONE	commit:172e838d99@pr/indi-sim; file:design/pr_review/PR_SIM_BUILD.md	S278+S279 fix pass (autosquash): 7 commits from main 7d362c6f380; injectors and baro fix kept until the P5 campaign list (prune then)
+P4.d1.2	esc_status esc_rpm published in rpm	DONE	commit:fc6d274386@pr/indi-sim	echo mode rad/s -> rpm on main's gz bridge
 P4.d1.3	Second key on the sim diff	TODO		gz_bridge changes vs indi-fw-pr
 P4.d1.4	Smoke flight on pr/indi-sim	DONE	file:results/pr_sim_smoke_s279/README.md	S279: 4040 stock PID 5 m hover, esc_rpm 9536 rpm (999 rad/s = sqrt(0.137) x 2700), x500 flies; build fix in fixup 516a88d515
-P4.d2	Branch pr/indi-control (INDI mode)	TODO		from pr/indi-sim; commit order = leaf order; two keys on control-law and allocator commits
-P4.d2.1	INDI libraries indi_rate_control and indi_accel_control	TODO		MODE_DESIGN F: reused unchanged, F-10 clean
+P4.d2	Branch pr/indi-control (INDI mode)	ACTIVE	branch:pr/indi-control	from pr/indi-sim; commit order = leaf order; two keys on control-law and allocator commits
+P4.d2.1	INDI libraries indi_rate_control and indi_accel_control	DONE	commit:491f7924cf@pr/indi-control; file:results/pr_control_d21_s279/README.md	140 unit tests pass; MODE_DESIGN F: reused unchanged, F-10 clean
 P4.d2.2	Message IndiControlStatus	TODO		MODE_DESIGN F last row
 P4.d2.3	MeasuredRotor and IndiAllocator with tests (two keys)	TODO		MODE_DESIGN B; priority roll/pitch > yaw > thrust; quad X; final clip, never NaN/negative
 P4.d2.4	IndiRateLoop with tests (two keys)	TODO		AttitudeControl unchanged + IndiRateControl
