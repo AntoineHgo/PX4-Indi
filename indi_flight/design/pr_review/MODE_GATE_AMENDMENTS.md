@@ -73,7 +73,7 @@ take-off" = stock Take-off/Position mode to 3 m, then entry. Not verified by fli
 | G5.9 re-arm, take-off | INDI states zero, 5 % first second, take-off passes G5.4 | AMEND | States zeroed at exit/disarm (log); re-arm, stock take-off, entry then passes N1. 5 % first-second limit applies to stock (reported). |
 | G5.10 SAT part (Q21) | scale 0.30, 3 m climb + 3 m step, no LOC, alt <= 2.0 m | AMEND | Entry at hover first, then the same step under INDI (tests the new allocator priority); validity and limits unchanged. If invalid, covered by G3 C3. |
 | G5.10 stabilized full-scale (Q17) | full throttle + roll stick | DROP | No stabilized in INDI. |
-| G5.11 EKF reset | xy 1 m, yaw 5 deg in hold | KEEP | In INDI hold (entry-captured reference); limits unchanged. |
+| G5.11 EKF reset | xy 1 m, yaw 5 deg in hold | KEEP | In INDI hold (reference captured when the setpoint went stale, Q39); limits unchanged. |
 
 ## G6
 
@@ -94,7 +94,7 @@ take-off" = stock Take-off/Position mode to 3 m, then entry. Not verified by fli
 |---|---|---|
 | N1 bumpless entry | 3 seeds, entry from posctl hover and from 3 m/s; collective-thrust step 0.1 s around the edge | <= 10 % of hover and dip <= 0.3 m in 1 s (S131/F-7, G5.4); tilt jump <= 5 deg (G5.7); no LOC |
 | N2 entry refused | rpm frozen or lost on one motor, or landed/ground contact, at the switch request | binary: `nav_state` unchanged, 0 module `actuator_motors` samples, event logged; prior mode keeps G5.7 limits |
-| N3 stale setpoint hold | stop `trajectory_setpoint` at hover with offset and at 1 m/s | engaged <= 200 ms + 1 s (G5.8); hold RMS <= 0.3 m (G5.3); tilt <= `MPC_TILTMAX_AIR` + 5 deg (G5.10) |
+| N3 stale setpoint hold | stop `trajectory_setpoint` at hover with offset and at 1 m/s; hold reference = position and yaw at the moment the setpoint went stale (Q39) | engaged <= 200 ms + 1 s (G5.8); hold RMS <= 0.3 m (G5.3); tilt <= `MPC_TILTMAX_AIR` + 5 deg (G5.10) |
 | N4 exit silence | user switch and failsafe exit from INDI | module publishes 0 samples after the edge; thrust step <= 20 %, tilt <= 5 deg (G5.7) |
 | N5 stock regression | `MC_INDI_EN 1`, INDI never entered: take-off to 3 m, RTL from 20 m, land | G5.4 limits: overshoot <= 0.5 m, touchdown <= 0.8 m/s, tilt <= 10 deg, RTL height error <= 1 m |
 

@@ -1591,3 +1591,11 @@ Choices beyond the owner plan, with alternatives:
 Gate evidence: G2-G6 INDI rows rest on the moved code; re-planned in P5 (FREEZE-10 lifted for touched files).
 Overturn if: see the note's last section (torque scale mismatch, Takeoff needs a stock edit, a P6 loss of control
 that the removed watchdog or extrapolation would have covered).
+
+## D-OWNER-Q39 (S278, 2026-12-03): INDI-mode design note and gate table accepted, N3 hold at the stale point
+Owner answer A to Q39 with one difference: N3 holds the position and yaw captured when the setpoint went stale, not at
+entry. Acted on: `MODE_DESIGN.md` section D (hold reference, setpoint source, reuse table), `MODE_GATE_AMENDMENTS.md`
+(N3, G5.11), GATES.md "Owner amendment Q39". G5.8 RC/link loss without a commander exit is recorded as stock
+behaviour. Coding of `pr/indi-sim` then `pr/indi-control` (directive item 10d) starts.
+Alternatives: entry capture (spec text before Q39), rejected by the owner (drifts after a long setpoint leg).
+Overturn if: owner amendment only.

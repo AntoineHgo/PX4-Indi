@@ -988,3 +988,16 @@ Note (S259, 2026-11-27): R1 is enforced (Q36 B, Q37 B): `mc_indi_rate_control` r
 check that refuses arming without fresh rpm on every motor and without `MC_INDI_W_MAX` and `CA_*` geometry. Tests:
 results/q36_s258 (hover arms with telemetry) and results/q37_s259 (refusal flight, unit tests). No gate row is
 invalidated and no gate flight was re-flown.
+
+## Owner amendment Q39 (S278, 2026-12-03): gate rows for the INDI flight mode (D-OWNER-Q39)
+Owner answer A to Q39: the gate table `design/pr_review/MODE_GATE_AMENDMENTS.md` (KEEP/AMEND/DROP per G2-G6 row and new
+rows N1-N5) is accepted as written and is the test definition for the mode-based system (`mc_indi_control`). No
+threshold is lowered. Accepted points: merged G2 cells per axis (torque-input and acceleration-input, sim disturbance
+injection, same GM/PM/DM thresholds); G2-STEP roll/pitch as an acceleration step (450 ms settle kept, may fail);
+G3 telemetry-loss and frozen draws pass on item 1 (no LOC) through the fault, the commander exit and 5 s after under
+the stock stack; `logged_topics.cpp` debug-profile line kept. Owner amendments:
+- N3: the hold reference is the position and yaw captured at the moment `trajectory_setpoint` went stale (entry capture
+  only if no fresh setpoint arrived since entry). Thresholds unchanged. Spec in `MODE_DESIGN.md` section D.
+- G5.8 RC / data-link loss: if commander does not leave INDI on the loss, the row records the stock behaviour, not an
+  INDI defect.
+Verdicts of G1-G8 above stand as history for the old architecture; new verdicts come from the P6 retest.

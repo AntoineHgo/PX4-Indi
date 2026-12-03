@@ -2294,3 +2294,33 @@ only (no gate verdict depends on it); not blocking other work.
 - S275 2026-12-02: P4 rebuild per owner directive (own mode mc_indi_control): STATE/PHASES re-planned on directive item 10; step (a) MODE_DESIGN.md drafted (sonnet high; sections A-G, I; H gate amendments next; UNVERIFIED list in I). Gate progress: none (P4 design step (a); gate rows re-planned in Q39 and P5).
 - S276 (2026-12-02): key-2 review of MODE_DESIGN.md (sonnet medium): 1 BLOCKER (W_MAX source), 1 MAJOR (u -> actuator_motors map), 11 MINOR; fix pass next. Gate progress: none (P4 design step (b), gates re-planned via Q39).
 - S277 (2026-12-02): MODE_DESIGN.md fix pass (BLOCKER: MC_INDI_W_MAX; MAJOR: output mapping via THR_MDL_FAC + blend; ID_OK dropped, K default 10; APIs vs main), targeted re-check MODE_DESIGN_RECHECK.md (both closed), section H + MODE_GATE_AMENDMENTS.md (sonnet medium), Q39 asked, WAIT_OWNER. Gate progress: none (P4 step (c): G2-G6 rows re-planned, waiting on Q39).
+- S278 (2026-12-03): Q39 answered A (N3 hold at the stale point, G5.8 stock behaviour recorded); acted on: MODE_DESIGN D, MODE_GATE_AMENDMENTS N3/G5.11, GATES "Owner amendment Q39", D-OWNER-Q39; P4 coding (d) starts. Q39 full text: see below.
+## Q39 (2026-12-02, S277): INDI-mode design note and gate amendments (directive item 10c) — BLOCKING
+**Question.** Do you accept the design note and the gate amendments, so that coding of `pr/indi-sim` and
+`pr/indi-control` can start (item 10d)?
+**Context.** Design note `indi_flight/design/pr_review/MODE_DESIGN.md` (A-I), second key `MODE_DESIGN_KEY2.md` (1 BLOCKER,
+1 MAJOR, 11 MINOR), fix pass and targeted re-check against `main` (`MODE_DESIGN_RECHECK.md`: both closed). Changes you
+should know: `MC_INDI_W_MAX` replaces `CA_ROTOR_W_MAX` (not on `main`; default 0 = mode not enterable); the module publishes
+normalised thrust in `actuator_motors`, so `THR_MDL_FAC` matching the propulsion becomes an airframe requirement and the
+idle/model gap is left to the existing blend; `MC_INDI_ID_OK` dropped, `MC_INDI_K_*` default 10 (validated 20 in the docs);
+`PositionControl` runs with zero velocity I gain (stock API); rpm loss in flight -> model fallback, then commander failsafe
+exit within 0.3-0.6 s. Gate table: `MODE_GATE_AMENDMENTS.md` (summary in note section H); no threshold lowered; your points
+1-5 are at its end. One stock-file line outside the directed ones: `logged_topics.cpp` debug profile (as `neural_control`).
+**Options.**
+- A (recommended): accept note and gate table as written: merged G2 cells (torque-input and acceleration-input per axis),
+  G2-STEP roll/pitch as acceleration step, G3 telemetry-loss pass = no LOC through fault, exit and 5 s after, logger line kept.
+- B: as A, but keep per-loop G2 cells with a test-only injection build outside the PRs (one more session, extra code
+  that never ships).
+- C: amend specific rows (write them under this entry).
+Sub-points (answer yes/no if you differ from A): N3 hold point = position captured at entry (spec) rather than at the
+moment the setpoint went stale; G5.8 RC/link loss recorded as stock behaviour if commander does not leave INDI.
+**Meanwhile.** Nothing: every next step (code, flights) depends on this answer. Blocked: yes (WAIT_OWNER).
+
+**Owner answer (2026-12-03): A**, accept the design note and gate table as written (merged G2 torque-input and
+acceleration-input cells per axis, G2-STEP roll/pitch as acceleration step, G3 telemetry-loss pass = no LOC through the
+fault, the exit and 5 s after, `logged_topics.cpp` debug line kept). Sub-points:
+- N3: **differs from A.** Hold the position captured at the moment the setpoint went stale, not the position captured
+  at entry. Amend the spec, the design note and the N3 row accordingly (thresholds unchanged).
+- G5.8: yes, if commander does not leave INDI on RC or data-link loss, the row records the stock behaviour, not an
+  INDI defect.
+Coding of `pr/indi-sim` and `pr/indi-control` (item 10d) can start.
