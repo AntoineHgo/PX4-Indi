@@ -37,7 +37,10 @@ the new allocator keeps those cases.
 - S281 P4.d2.4 IndiRateLoop committed 745fe2368a (notes PR_CONTROL_D24_NOTES.md, 10 tests, 13 break-checks).
   Key 2 done (PR_CONTROL_D24_KEY2.md): 0 BLOCKER, 2 MAJOR (K2-1 no adaptAttitudeSetpoint after EKF heading
   reset; K2-2 config/pass-through mapping untested), 11 MINOR. NEXT: one fix pass (sonnet high, ~$1.8 budget) on
-  K2-1, K2-2 + MINOR K2-6 (NaN tau cast UB), K2-5 (settle on stale torque when invalid), K2-7; fixup commit +
+  K2-1, K2-2 + MINOR K2-6 (S282 split for budget: K2-2 DONE as fixup f0afd3715a on the worktree, tests only,
+  21/21 pass, 21/21 break-checks killed, notes design/pr_review/PR_CONTROL_D24_FIX.md; helper scripts
+  bench/k22_run.sh, k22_break.sh reusable. NEXT: K2-1/5/6/7 as a second fixup, append to the same FIX note, then
+  one autosquash) (NaN tau cast UB), K2-5 (settle on stale torque when invalid), K2-7; fixup commit +
   autosquash, break-check new tests; targeted re-check of the MAJOR fixes only; then PLAN DONE with the new sha and
   `file:design/pr_review/PR_CONTROL_D24_KEY2.md`. K2-10 (allocator gives B u_meas, not B u_cmd) goes to d2.6.
 - For d2.6: the old module read IMU_GYRO_CUTOFF / IMU_DGYRO_CUTOFF for its torque filter (MODE_DESIGN E says "not
