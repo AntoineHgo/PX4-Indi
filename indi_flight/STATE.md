@@ -22,9 +22,9 @@ RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.2.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 491f7924cf), one leaf = one commit, order = PLAN
-   leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = copy of bench/run_wt.sh with the path
-   changed (run_wt.sh mounts /tmp/indi_pr_sim only).
+2. P4.d2.3.. on pr/indi-control (worktree /tmp/indi_pr_control, d2.2 = fbb353541c), one leaf = one commit, order = PLAN
+   leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
+   d2.3 needs a key-2 note (design/ or results/, file name with KEY2, citing the 10-char sha) before DONE.
 3. Sim prune (injectors, baro fix 45e0215159): once P5 fixes the campaign list, before P4.e.1. Same time:
    PR_SIM_KEY2 row 4 (quad5in model absent upstream: add the model or keep the airframe out of the PR), deferred MINORs.
 4. v1 note: old ground truth angular_velocity was Euler-differenced (key-2 row 1); check whether any v1 keyed script
@@ -34,7 +34,8 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-None.
+- S280 P4.d2.3 (sonnet high): MeasuredRotor + IndiAllocator + tests in /tmp/indi_pr_control, note
+  results/pr_control_d23/README.md. If cut: check `git -C /tmp/indi_pr_control log -3` and the note, re-brief the rest.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
