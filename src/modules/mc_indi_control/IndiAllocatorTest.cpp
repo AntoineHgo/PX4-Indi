@@ -1,0 +1,604 @@
+/****************************************************************************
+*
+*   Copyright (c) 2026 PX4 Development Team. All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions
+* are met:
+*
+* 1. Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+* 2. Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in
+*    the documentation and/or other materials provided with the
+*    distribution.
+* 3. Neither the name PX4 nor the names of its contributors may be
+*    used to endorse or promote products derived from this software
+*    without specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+* "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+* LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+* FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+* COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+* INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+* BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+* OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+* AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+* LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+* ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+* POSSIBILITY OF SUCH DAMAGE.
+*
+****************************************************************************/
+
+/**
+ * @file IndiAllocatorTest.cpp
+ *
+ * Unit tests for the INDI allocator: effectiveness against the stock allocation, saturation priority,
+ * clipping, non finite input, geometry check and a closed loop on a plant with a different command map.
+ *
+ * to run, on a config that enables the module:
+ *   cmake -DCMAKE_TESTING=ON build/px4_sitl_test
+ *   ninja -C build/px4_sitl_test unit-IndiAllocator
+ */
+
+#include <gtest/gtest.h>
+
+#include <math.h>
+
+#include <ControlAllocationPseudoInverse.hpp>
+
+#include "IndiAllocator.hpp"
+#include "MeasuredRotor.hpp"
+
+using namespace matrix;
+
+namespace
+{
+
+constexpr int kNumMotors = IndiAllocator::kNumMotors;
+using Vec4 = IndiAllocator::Vector4f;
+using Mat4 = IndiAllocator::Matrix4f;
+
+struct QuadGeometry {
+	float px[6] {0.174f, -0.174f, 0.174f, -0.174f, 0.3f, -0.3f};
+	float py[6] {0.174f, -0.174f, -0.174f, 0.174f, 0.f, 0.f};
+	float km[6] {0.05f, 0.05f, -0.05f, -0.05f, 0.05f, -0.05f};
+	float ct[6] {6.5f, 6.5f, 6.5f, 6.5f, 6.5f, 6.5f};
+	int num_rotors{4};
+};
+
+// same columns as ActuatorEffectivenessRotors: moment = ct * position x axis - ct * km * axis
+class FakeEffectiveness : public ActuatorEffectiveness
+{
+public:
+	explicit FakeEffectiveness(const QuadGeometry &geometry) : _geometry(geometry) {}
+
+	bool getEffectivenessMatrix(Configuration &configuration, EffectivenessUpdateReason) override
+	{
+		for (int i = 0; i < _geometry.num_rotors; i++) {
+			const Vector3f axis(0.f, 0.f, -1.f);
+			const Vector3f position(_geometry.px[i], _geometry.py[i], 0.f);
+			const float ct = _geometry.ct[i];
+			const Vector3f moment = ct * position.cross(axis) - ct * _geometry.km[i] * axis;
+			const Vector3f thrust = ct * axis;
+
+			for (int j = 0; j < 3; j++) {
+				configuration.effectiveness_matrices[0](j, i) = moment(j);
+				configuration.effectiveness_matrices[0](3 + j, i) = thrust(j);
+			}
+		}
+
+		configuration.num_actuators[(int)ActuatorType::MOTORS] = _geometry.num_rotors;
+		configuration.num_actuators_matrix[0] = _geometry.num_rotors;
+		return true;
+	}
+
+	const char *name() const override { return "Fake"; }
+
+private:
+	QuadGeometry _geometry;
+};
+
+// exposes what the stock allocation computes
+class ReadableAllocation : public ControlAllocationPseudoInverse
+{
+public:
+	const matrix::Matrix<float, ControlAllocation::NUM_ACTUATORS, ControlAllocation::NUM_AXES> &mix() const { return _mix; }
+};
+
+ActuatorEffectiveness::Configuration configurationOf(const QuadGeometry &geometry)
+{
+	ActuatorEffectiveness::Configuration configuration{};
+	FakeEffectiveness effectiveness(geometry);
+	effectiveness.getEffectivenessMatrix(configuration, EffectivenessUpdateReason::CONFIGURATION_UPDATE);
+	return configuration;
+}
+
+Vec4 makeVec(float a, float b, float c, float d)
+{
+	Vec4 v;
+	v(0) = a;
+	v(1) = b;
+	v(2) = c;
+	v(3) = d;
+	return v;
+}
+
+Vec4 uniform(float u)
+{
+	Vec4 v;
+	v.setAll(u);
+	return v;
+}
+
+} // namespace
+
+class IndiAllocatorTest : public ::testing::Test
+{
+public:
+	void SetUp() override
+	{
+		ASSERT_TRUE(configure(QuadGeometry{}));
+		_b_inv = inv(_allocator.effectiveness());
+	}
+
+	bool configure(const QuadGeometry &geometry, uint32_t reversible_mask = 0)
+	{
+		FakeEffectiveness effectiveness(geometry);
+		return _allocator.configure(effectiveness, reversible_mask);
+	}
+
+	IndiAllocator::Input request(const Vec4 &u_meas, float roll, float pitch, float yaw, float thrust_z) const
+	{
+		IndiAllocator::Input input{};
+		input.u_meas = u_meas;
+		input.u_meas_valid = true;
+		input.torque_increment[0] = roll;
+		input.torque_increment[1] = pitch;
+		input.torque_increment[2] = yaw;
+		input.thrust_z_increment = thrust_z;
+		return input;
+	}
+
+	// largest motor change that one unit of the axis causes
+	float motorChange(int axis) const
+	{
+		float max_abs = 0.f;
+
+		for (int i = 0; i < kNumMotors; i++) {
+			max_abs = fmaxf(max_abs, fabsf(_b_inv(i, axis)));
+		}
+
+		return max_abs;
+	}
+
+	Vec4 controlOf(const Vec4 &u) const { return _allocator.effectiveness() * u; }
+
+	IndiAllocator _allocator;
+	Mat4 _b_inv;
+};
+
+TEST_F(IndiAllocatorTest, EffectivenessIsTheStockNormalisedMatrix)
+{
+	QuadGeometry rectangular;
+	const float arm_x = 0.2f;
+	const float arm_y = 0.1f;
+
+	for (int i = 0; i < 4; i++) {
+		rectangular.px[i] = (rectangular.px[i] > 0.f) ? arm_x : -arm_x;
+		rectangular.py[i] = (rectangular.py[i] > 0.f) ? arm_y : -arm_y;
+		rectangular.ct[i] = 4.f;
+		rectangular.km[i] = (rectangular.km[i] > 0.f) ? 0.07f : -0.07f;
+	}
+
+	const QuadGeometry geometries[] = {QuadGeometry{}, rectangular};
+
+	for (const QuadGeometry &geometry : geometries) {
+		ASSERT_TRUE(configure(geometry));
+
+		ActuatorEffectiveness::Configuration configuration = configurationOf(geometry);
+		ReadableAllocation stock;
+		stock.setNormalizeRPY(true);
+		stock.setEffectivenessMatrix(configuration.effectiveness_matrices[0], ControlAllocation::ActuatorVector(),
+					     ControlAllocation::ActuatorVector(), 4, true);
+		stock.setControlSetpoint(Vector<float, ControlAllocation::NUM_AXES>());
+		stock.allocate();
+
+		const int stock_axis[4] = {ControlAllocation::ROLL, ControlAllocation::PITCH, ControlAllocation::YAW, ControlAllocation::THRUST_Z};
+		const Mat4 b_inv = inv(_allocator.effectiveness());
+
+		for (int motor = 0; motor < 4; motor++) {
+			for (int axis = 0; axis < 4; axis++) {
+				EXPECT_NEAR(b_inv(motor, axis), stock.mix()(motor, stock_axis[axis]), 1e-4f) << motor << "," << axis;
+			}
+		}
+
+		// B * u is the normalised torque and thrust the stock allocation reports for the motor state u
+		Vector<float, ControlAllocation::NUM_AXES> control_sp;
+		control_sp(ControlAllocation::ROLL) = 0.06f;
+		control_sp(ControlAllocation::PITCH) = -0.04f;
+		control_sp(ControlAllocation::YAW) = 0.02f;
+		control_sp(ControlAllocation::THRUST_Z) = -0.5f;
+		stock.setControlSetpoint(control_sp);
+		stock.allocate();
+		const Vector<float, ControlAllocation::NUM_AXES> stock_control = stock.getAllocatedControl();
+
+		Vec4 u_stock;
+
+		for (int i = 0; i < 4; i++) {
+			u_stock(i) = stock.getActuatorSetpoint()(i);
+		}
+
+		const Vec4 control = controlOf(u_stock);
+
+		for (int axis = 0; axis < 4; axis++) {
+			EXPECT_NEAR(control(axis), stock_control(stock_axis[axis]), 1e-4f) << axis;
+			EXPECT_NEAR(control(axis), control_sp(stock_axis[axis]), 1e-4f) << axis;
+		}
+	}
+}
+
+TEST_F(IndiAllocatorTest, UnsaturatedIncrementReproducesRequestedTorqueAndThrust)
+{
+	const Vec4 u_meas = makeVec(0.4f, 0.5f, 0.6f, 0.45f);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, 0.03f, -0.02f, 0.01f, -0.1f));
+
+	EXPECT_TRUE(out.valid);
+	EXPECT_FALSE(out.saturated);
+	EXPECT_FALSE(out.thrust_unachieved);
+	EXPECT_EQ(out.scale_thrust, 1.f);
+	EXPECT_EQ(out.scale_yaw, 1.f);
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
+
+	const Vec4 before = controlOf(u_meas);
+	const Vec4 after = controlOf(out.u_cmd);
+	EXPECT_NEAR(after(0) - before(0), 0.03f, 1e-5f);
+	EXPECT_NEAR(after(1) - before(1), -0.02f, 1e-5f);
+	EXPECT_NEAR(after(2) - before(2), 0.01f, 1e-5f);
+	EXPECT_NEAR(after(3) - before(3), -0.1f, 1e-5f);
+
+	// measured torque and thrust are B * u_meas
+	EXPECT_NEAR(out.torque_meas[0], before(0), 1e-6f);
+	EXPECT_NEAR(out.torque_meas[1], before(1), 1e-6f);
+	EXPECT_NEAR(out.torque_meas[2], before(2), 1e-6f);
+	EXPECT_NEAR(out.thrust_z_meas, before(3), 1e-6f);
+}
+
+TEST_F(IndiAllocatorTest, ZeroIncrementKeepsTheMeasuredState)
+{
+	const Vec4 u_meas = makeVec(0.2f, 0.9f, 0.5f, 0.1f);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, 0.f, 0.f, 0.f, 0.f));
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_NEAR(out.u_cmd(i), u_meas(i), 1e-6f);
+	}
+
+	EXPECT_FALSE(out.saturated);
+}
+
+TEST_F(IndiAllocatorTest, ThrustIsGivenUpFirst)
+{
+	const Vec4 u_meas = uniform(0.9f);
+	// more thrust than the motors have left, roll, pitch and yaw well inside
+	const float roll = 0.2f * 0.1f / motorChange(0);
+	const float yaw = 0.2f * 0.1f / motorChange(2);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, yaw, -0.5f));
+
+	EXPECT_TRUE(out.saturated);
+	EXPECT_TRUE(out.thrust_unachieved);
+	EXPECT_LT(out.scale_thrust, 1.f);
+	EXPECT_EQ(out.scale_yaw, 1.f);
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
+
+	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
+	EXPECT_NEAR(delta(0), roll, 1e-5f);
+	EXPECT_NEAR(delta(2), yaw, 1e-5f);
+	EXPECT_NEAR(delta(3), out.scale_thrust * -0.5f, 1e-5f);
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_LE(out.u_cmd(i), 1.f + 1e-6f);
+		EXPECT_GE(out.u_cmd(i), 0.f);
+	}
+}
+
+TEST_F(IndiAllocatorTest, YawIsReducedAfterThrustAndRollPitchAreKept)
+{
+	const Vec4 u_meas = uniform(0.5f);
+	const float roll = 0.1f * 0.5f / motorChange(0); // uses a fifth of the margin
+	const float yaw = 4.f * 0.5f / motorChange(2);   // alone, four times the margin
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, yaw, -0.2f));
+
+	EXPECT_TRUE(out.saturated);
+	EXPECT_EQ(out.scale_thrust, 0.f);
+	EXPECT_TRUE(out.thrust_unachieved);
+	EXPECT_GT(out.scale_yaw, 0.f);
+	EXPECT_LT(out.scale_yaw, 1.f);
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
+
+	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
+	EXPECT_NEAR(delta(0), roll, 1e-5f);
+	EXPECT_NEAR(delta(2), out.scale_yaw * yaw, 1e-5f);
+	EXPECT_NEAR(delta(3), 0.f, 1e-5f);
+}
+
+TEST_F(IndiAllocatorTest, RollPitchAreReducedLast)
+{
+	const Vec4 u_meas = uniform(0.5f);
+	const float roll = 6.f * 0.5f / motorChange(0); // alone, six times the margin
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, 0.02f, -0.2f));
+
+	EXPECT_TRUE(out.saturated);
+	EXPECT_EQ(out.scale_thrust, 0.f);
+	EXPECT_EQ(out.scale_yaw, 0.f);
+	EXPECT_GT(out.scale_roll_pitch, 0.f);
+	EXPECT_LT(out.scale_roll_pitch, 1.f);
+
+	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
+	EXPECT_NEAR(delta(0), out.scale_roll_pitch * roll, 1e-5f);
+	EXPECT_NEAR(delta(2), 0.f, 1e-5f);
+	EXPECT_NEAR(delta(3), 0.f, 1e-5f);
+
+	// the scale is within the bisection resolution of the largest one
+	const float largest = 0.5f / (motorChange(0) * fabsf(roll));
+	EXPECT_LE(out.scale_roll_pitch, largest * (1.f + 1e-4f));
+	EXPECT_GT(out.scale_roll_pitch, largest - 1.f / (1 << IndiAllocator::kNumBisectionSteps));
+}
+
+TEST_F(IndiAllocatorTest, MeasuredStateOutsideTheLimitsIsClippedAndFlagged)
+{
+	const Vec4 u_meas = makeVec(-0.1f, 0.5f, 0.5f, 1.2f);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, 0.01f, 0.f, 0.f, -0.05f));
+
+	EXPECT_TRUE(out.saturated);
+	EXPECT_EQ(out.u_cmd(0), 0.f);
+	EXPECT_EQ(out.u_cmd(3), 1.f);
+	EXPECT_TRUE(out.valid);
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_GE(out.u_cmd(i), 0.f);
+		EXPECT_LE(out.u_cmd(i), 1.f);
+	}
+}
+
+TEST_F(IndiAllocatorTest, MotorMeasuredSlightlyAboveFullThrustStillGetsTheRollIncrement)
+{
+	constexpr float kOmegaMax_rad_s = 1000.f;
+	constexpr float kRpmPerRadS = 60.f / (2.f * (float)M_PI);
+
+	MeasuredRotor rotor;
+	rotor.setOmegaMax(kOmegaMax_rad_s);
+
+	// motor 3 at 1.015 of the maximum rotor speed (u = 1.03 unclamped), the others at u = 0.5
+	MeasuredRotor::Input in{};
+	in.now_us = 1000000;
+	in.armed = true;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		const float ratio = (i == 3) ? 1.015f : sqrtf(0.5f);
+		in.rpm[i] = ratio * kOmegaMax_rad_s * kRpmPerRadS;
+		in.sample_time_us[i] = in.now_us;
+		in.online[i] = true;
+		in.command[i] = 0.5f;
+	}
+
+	const MeasuredRotor::Result measured = rotor.update(in);
+	ASSERT_TRUE(measured.valid);
+
+	Vec4 u_meas;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		u_meas(i) = measured.u_meas[i];
+	}
+
+	// roll increment that lowers motor 3
+	const float roll = (_b_inv(3, 0) > 0.f) ? -0.01f : 0.01f;
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, 0.f, 0.f));
+
+	EXPECT_TRUE(out.valid);
+	EXPECT_GT(out.scale_roll_pitch, 0.9f);
+	EXPECT_LT(out.u_cmd(3), u_meas(3));
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_GE(out.u_cmd(i), 0.f);
+		EXPECT_LE(out.u_cmd(i), 1.f);
+	}
+
+	// the torque moves in the requested direction by the applied part of the increment
+	const float torque_change = controlOf(out.u_cmd)(0) - out.torque_meas[0];
+	EXPECT_NEAR(torque_change, out.scale_roll_pitch * roll, 1e-4f);
+	EXPECT_GT(torque_change * roll, 0.f);
+}
+
+TEST_F(IndiAllocatorTest, NonFiniteInputGivesNoNonFiniteOutput)
+{
+	const float bad[] = {NAN, INFINITY, -INFINITY};
+
+	for (const float value : bad) {
+		for (int where = 0; where < 8; where++) {
+			IndiAllocator::Input input = request(makeVec(0.4f, 0.5f, 0.6f, 0.5f), 0.01f, 0.01f, 0.01f, -0.05f);
+
+			if (where < 4) {
+				input.u_meas(where) = value;
+
+			} else if (where < 7) {
+				input.torque_increment[where - 4] = value;
+
+			} else {
+				input.thrust_z_increment = value;
+			}
+
+			const IndiAllocator::Output out = _allocator.allocate(input);
+			EXPECT_FALSE(out.valid) << where;
+
+			for (int i = 0; i < kNumMotors; i++) {
+				EXPECT_TRUE(isfinite(out.u_cmd(i))) << where;
+				EXPECT_GE(out.u_cmd(i), 0.f);
+				EXPECT_LE(out.u_cmd(i), 1.f);
+			}
+
+			EXPECT_TRUE(isfinite(out.torque_meas[0]) && isfinite(out.thrust_z_meas)) << where;
+		}
+	}
+}
+
+TEST_F(IndiAllocatorTest, InvalidMeasuredStateIsReported)
+{
+	IndiAllocator::Input input = request(uniform(0.5f), 0.f, 0.f, 0.f, 0.f);
+	input.u_meas_valid = false;
+	EXPECT_FALSE(_allocator.allocate(input).valid);
+}
+
+TEST_F(IndiAllocatorTest, OutputIsAlwaysInsideTheLimits)
+{
+	uint32_t state = 12345;
+	auto uniform01 = [&state]() {
+		state = state * 1664525u + 1013904223u;
+		return (float)(state >> 8) / (float)(1u << 24);
+	};
+
+	for (int n = 0; n < 20000; n++) {
+		Vec4 u_meas;
+
+		for (int i = 0; i < kNumMotors; i++) {
+			u_meas(i) = -0.5f + 2.f * uniform01();
+		}
+
+		const IndiAllocator::Output out = _allocator.allocate(request(u_meas, 2.f * uniform01() - 1.f, 2.f * uniform01() - 1.f,
+						  2.f * uniform01() - 1.f, 4.f * uniform01() - 3.f));
+
+		for (int i = 0; i < kNumMotors; i++) {
+			ASSERT_TRUE(isfinite(out.u_cmd(i)));
+			ASSERT_GE(out.u_cmd(i), 0.f);
+			ASSERT_LE(out.u_cmd(i), 1.f);
+		}
+
+		ASSERT_GE(out.scale_thrust, 0.f);
+		ASSERT_LE(out.scale_thrust, 1.f);
+	}
+}
+
+TEST_F(IndiAllocatorTest, GeometryOtherThanQuadXIsRejected)
+{
+	QuadGeometry hexa;
+	hexa.num_rotors = 6;
+	EXPECT_FALSE(configure(hexa));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotFourMotors);
+
+	QuadGeometry tri;
+	tri.num_rotors = 3;
+	EXPECT_FALSE(configure(tri));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotFourMotors);
+
+	QuadGeometry plus; // rotors on the axes: no roll effectiveness on two of them
+	plus.px[0] = 0.2f;
+	plus.py[0] = 0.f;
+	plus.px[1] = -0.2f;
+	plus.py[1] = 0.f;
+	plus.px[2] = 0.f;
+	plus.py[2] = -0.2f;
+	plus.px[3] = 0.f;
+	plus.py[3] = 0.2f;
+	EXPECT_FALSE(configure(plus));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotQuadX);
+
+	QuadGeometry same_yaw;
+	same_yaw.km[0] = same_yaw.km[1] = same_yaw.km[2] = same_yaw.km[3] = 0.05f;
+	EXPECT_FALSE(configure(same_yaw));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotQuadX);
+
+	QuadGeometry adjacent_yaw; // neighbouring rotors turn the same way
+	adjacent_yaw.km[0] = adjacent_yaw.km[2] = 0.05f;
+	adjacent_yaw.km[1] = adjacent_yaw.km[3] = -0.05f;
+	EXPECT_FALSE(configure(adjacent_yaw));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotQuadX);
+
+	QuadGeometry nan_position;
+	nan_position.px[1] = NAN;
+	EXPECT_FALSE(configure(nan_position));
+
+	QuadGeometry down;
+
+	for (float &ct : down.ct) {
+		ct = -6.5f; // thrust pointing down
+	}
+
+	EXPECT_FALSE(configure(down));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotQuadX);
+
+	// a rejected geometry produces no command
+	EXPECT_FALSE(_allocator.allocate(request(uniform(0.5f), 0.f, 0.f, 0.f, 0.f)).valid);
+}
+
+TEST_F(IndiAllocatorTest, ReversibleMotorIsRejected)
+{
+	EXPECT_TRUE(configure(QuadGeometry{}, 0));
+	EXPECT_FALSE(configure(QuadGeometry{}, 1u << 2));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::ReversibleMotor);
+	EXPECT_TRUE(configure(QuadGeometry{}, 1u << 7)); // not a motor of this vehicle
+}
+
+TEST(IndiAllocatorGeometryTest, NotConfiguredGivesNoCommand)
+{
+	IndiAllocator allocator;
+	EXPECT_EQ(allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotConfigured);
+
+	IndiAllocator::Input input{};
+	input.u_meas_valid = true;
+	EXPECT_FALSE(allocator.allocate(input).valid);
+}
+
+// Plant whose command map differs from the allocator's assumption u_act = u_cmd: idle offset 0.05, a thrust
+// curve error and a first order lag. The outer loop stand-in is a minimal integrator on the torque error that
+// adds to the requested torque; the blend of the INDI control library is not part of this module.
+class IndiAllocatorClosedLoopTest : public IndiAllocatorTest
+{
+public:
+	static constexpr float kDt_s = 0.004f;
+	static constexpr float kLag_s = 0.03f;
+
+	static float commandMap(float u_cmd)
+	{
+		const float c = fminf(fmaxf(u_cmd, 0.f), 1.f);
+		return 0.05f + 0.95f * (0.75f * c + 0.25f * c * c);
+	}
+
+	// returns the largest torque/thrust error at the end
+	float run(float integrator_gain, bool &saturated)
+	{
+		const Vec4 u_ref = makeVec(0.45f, 0.55f, 0.5f, 0.5f);
+		const Vec4 target = controlOf(u_ref);
+
+		Vec4 u_act = uniform(0.5f);
+		Vec4 integral;
+		saturated = false;
+
+		for (int step = 0; step < 2000; step++) { // 8 s
+			const Vec4 meas = controlOf(u_act);
+			const Vec4 requested = target + integral;
+
+			const IndiAllocator::Output out = _allocator.allocate(request(u_act, requested(0) - meas(0), requested(1) - meas(1),
+							  requested(2) - meas(2), requested(3) - meas(3)));
+			saturated = saturated || out.saturated;
+
+			integral += (target - meas) * (integrator_gain * kDt_s);
+
+			for (int i = 0; i < kNumMotors; i++) {
+				u_act(i) += (commandMap(out.u_cmd(i)) - u_act(i)) * (kDt_s / kLag_s);
+			}
+		}
+
+		const Vec4 error = target - controlOf(u_act);
+		return fmaxf(fmaxf(fabsf(error(0)), fabsf(error(1))), fmaxf(fabsf(error(2)), fabsf(error(3))));
+	}
+};
+
+TEST_F(IndiAllocatorClosedLoopTest, DifferentCommandMapReachesTheRequestedTorqueWithTheOuterIntegrator)
+{
+	bool saturated = false;
+	EXPECT_LT(run(2.f, saturated), 1e-3f);
+	EXPECT_FALSE(saturated);
+
+	// the incremental allocation alone does not remove the command map error
+	EXPECT_GT(run(0.f, saturated), 1e-2f);
+}
