@@ -2330,3 +2330,4 @@ Coding of `pr/indi-sim` and `pr/indi-control` (item 10d) can start.
   (tip 172e838d99), row 4 deferred to the sim prune. pr/indi-control: libs commit 491f7924cf, 140 tests pass.
   Gate progress: none (P4 rebuild; plan progress P4.d1.1, d1.2, d1.4, d2.1 verified DONE).
 - S280 (2026-12-03): P4.d2.2 IndiControlStatus fbb353541c; P4.d2.3 MeasuredRotor + IndiAllocator 7a319199bb (key 2: 0 BLOCKER, 2 MAJOR fixed, D-ALLOC-CLAMP); A-60 v1 truth body rate; run_wt_control.sh. Gate progress: none (P4 coding; plan leaves P4.d2.2, P4.d2.3 DONE)
+- S281 (2026-12-03): P4.d2.4 IndiRateLoop 745fe2368a (10 tests, 13 break-checks); key 2 0 BLOCKER/2 MAJOR (K2-1 heading-reset adapt, K2-2 mapping tests), fix pass next session. Gate progress: none (P4 coding; leaf P4.d2.4 committed, waits MAJOR fixes)
