@@ -25,13 +25,18 @@ RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought
    results/pr_sim_smoke_s279/README.md. Fix findings on the branch before P4.d2.
 2. P4.d2.1.. pr/indi-control from pr/indi-sim (worktree /tmp/indi_pr_control), one leaf = one commit, order =
    PLAN leaf order; brief every coder with F-10 and MODE_DESIGN.md.
-3. Sim prune (injectors, baro fix e.g. 74a41870c9): once P5 fixes the campaign list, before P4.e.1.
+3. Sim prune (injectors, baro fix e.g. 74a41870c9): once P5 fixes the campaign list, before P4.e.1. Same time:
+   PR_SIM_KEY2 row 4 (quad5in model absent upstream: add the model or keep the airframe out of the PR).
+4. After the S279 fix pass: one short targeted re-check of key-2 rows 0-3 only (haiku/sonnet low), then P4.d1.3 DONE
+   (evidence = PR_SIM_KEY2.md + new tip sha). v1 note: old ground truth angular_velocity was Euler-differenced
+   (key-2 row 1); check whether any v1 keyed script read it before v2 cites v1 numbers (ANOMALIES line if so).
 5. (e) PRs on the fork, general comment + close PR #1; (f) P5 retest plan.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
 the new allocator keeps those cases.
 
 ## Tasks in flight
-S279: key-2 review of pr/indi-sim (sonnet high) -> design/pr_review/PR_SIM_KEY2.md; P4.d2.1 libs commit on
+S279: key-2 done (0 BLOCKER, 5 MAJOR); fix pass rows 0-3 + autosquash (sonnet high) -> section "Fix pass S279"
+in design/pr_review/PR_SIM_KEY2.md, results/pr_sim_fix_s279/; P4.d2.1 libs commit on
 pr/indi-control (worktree /tmp/indi_pr_control, sonnet medium) -> results/pr_control_d21_s279/README.md.
 Resume: read those files; relaunch the missing one. pr/indi-sim has fixup 516a88d515 (build fix) on top: squash it
 together with the key-2 fixes (`GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main`), then rebase
