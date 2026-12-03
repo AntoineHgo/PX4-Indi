@@ -31,8 +31,11 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-S279: key-2 review of pr/indi-sim (sonnet high) -> design/pr_review/PR_SIM_KEY2.md; smoke flight (sonnet
-medium) -> results/pr_sim_smoke_s279/README.md. Resume: read those files; relaunch the missing one.
+S279: key-2 review of pr/indi-sim (sonnet high) -> design/pr_review/PR_SIM_KEY2.md; P4.d2.1 libs commit on
+pr/indi-control (worktree /tmp/indi_pr_control, sonnet medium) -> results/pr_control_d21_s279/README.md.
+Resume: read those files; relaunch the missing one. pr/indi-sim has fixup 516a88d515 (build fix) on top: squash it
+together with the key-2 fixes (`GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash main`), then rebase
+pr/indi-control onto the new pr/indi-sim and update the shas cited in PLAN/key-2 note.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
