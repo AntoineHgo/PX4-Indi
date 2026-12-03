@@ -27,15 +27,15 @@ RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought
    d2.3 needs a key-2 note (design/ or results/, file name with KEY2, citing the 10-char sha) before DONE.
 3. Sim prune (injectors, baro fix 45e0215159): once P5 fixes the campaign list, before P4.e.1. Same time:
    PR_SIM_KEY2 row 4 (quad5in model absent upstream: add the model or keep the airframe out of the PR), deferred MINORs.
-4. v1 note: old ground truth angular_velocity was Euler-differenced (key-2 row 1); check whether any v1 keyed script
-   read it before v2 cites v1 numbers (ANOMALIES line if so).
+4. A-60 (v1 gate scripts read the Euler-differenced truth rate): applies only if v2 cites a v1 rate-based number.
 5. (e) PRs on the fork, general comment + close PR #1; (f) P5 retest plan.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S280 P4.d2.3 (sonnet high): MeasuredRotor + IndiAllocator + tests in /tmp/indi_pr_control, note
-  results/pr_control_d23/README.md. If cut: check `git -C /tmp/indi_pr_control log -3` and the note, re-brief the rest.
+- S280 key 2 of d2.3 commit a4db27ebb5 (sonnet high) -> design/pr_review/PR_CONTROL_D23_KEY2.md. Then one fix pass on
+  BLOCKER/MAJOR, mark P4.d2.3 DONE (evidence commit + key2 note). Packaging (d2.7) must add
+  CONFIG_MODULES_MC_INDI_CONTROL=y to boards/px4/sitl/test.px4board (results/pr_control_d23/README.md).
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
