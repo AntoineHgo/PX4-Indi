@@ -1,0 +1,97 @@
+{
+ "scenario": "hover",
+ "controller": "pid_default",
+ "seed": 1,
+ "speed": 4.0,
+ "sim": "v1",
+ "instance": 0,
+ "params_file": null,
+ "params_applied": {
+  "NAV_DLL_ACT": 0,
+  "COM_RC_IN_MODE": 4,
+  "COM_RCL_EXCEPT": 4,
+  "SDLOG_PROFILE": 17,
+  "MIS_TAKEOFF_ALT": 5.0
+ },
+ "git": {
+  "commit": "ee9eb9cc51cba2b5d24274fb71fc6b2f28ebf068",
+  "dirty": false
+ },
+ "noise_seed": {
+  "gz_sim_seed": 1,
+  "px4_baro_srand": 1234
+ },
+ "events": [
+  {
+   "name": "hold",
+   "t_us": 55125000,
+   "dur_s": 30.0,
+   "mode": "position",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  }
+ ],
+ "phase_log": [],
+ "exit_status": "ok",
+ "error": null,
+ "physics_step_s": 0.00125,
+ "world": "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/sim/worlds/default.sdf",
+ "imu_rate": 250,
+ "rate_hz": 800,
+ "imu_filter_hz": {
+  "IMU_GYRO_CUTOFF": 40,
+  "IMU_DGYRO_CUTOFF": 20
+ },
+ "probe_ff_drag": 0.0,
+ "provenance": {
+  "commit": "ee9eb9cc51cba2b5d24274fb71fc6b2f28ebf068",
+  "dirty": false,
+  "binary": "/tmp/indi_pr_sim/build/px4_sitl_indi/bin/px4",
+  "binary_sha256": "c0cb282fadb1f793320de47d70c68d01a992b68053113af1ea2bdb21cf7f38ef",
+  "binary_commit": "a5b94d4ba5ed45e35b29b270114e7bdaf09ffa2d",
+  "header_newer_than_binary": false,
+  "files_sha256": {
+   "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/sim/worlds/default.sdf": "851a0e6ca8249cd74427cd1d9215affe0edbce1fde355ffa74fa5622a8cf1bb9"
+  }
+ },
+ "gate_bearing": false,
+ "dly_act_ms": 0,
+ "dly_imu_ms": 0,
+ "gps_dly_ms": 0,
+ "log_poll": "actuator_motors",
+ "log_from_start": true,
+ "t_arm_target_s": 30.0,
+ "t_offboard_target_s": 52.0,
+ "t_before_arm_wait_s": 25.136,
+ "sched": true,
+ "arm_attempts": 1,
+ "t_arm_sent_s": 30.005,
+ "t_arm_us": 30125000,
+ "t_climb_done_s": 40.896,
+ "t_hold_s": 51.005,
+ "hold_pos_ned": [
+  0.01614782027900219,
+  -0.006501274183392525,
+  -4.964263916015625
+ ],
+ "hold_yaw_rad": 1.5881009101867676,
+ "hover_thrust_estimate": 0.72988,
+ "hover_thrust_valid": true,
+ "mpc_thr_hover": 0.6,
+ "hover_thr_used": 0.72988,
+ "hover_thr_source": "hte",
+ "t_offboard_sent_s": 52.005,
+ "t_offboard_us": 52125000,
+ "offboard_custom_mode": [
+  6,
+  0
+ ],
+ "t_window_start_us": 55125000,
+ "t_window_end_us": 85125000,
+ "t_land_cmd_us": 89125000,
+ "ulog": "flight.ulg",
+ "wall_time_s": 36.2,
+ "metrics_status": "ok"
+}

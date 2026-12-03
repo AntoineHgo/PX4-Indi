@@ -1,0 +1,140 @@
+{
+ "scenario": "hover",
+ "controller": "pid_default",
+ "seed": 1,
+ "speed": 4.0,
+ "status": "ok",
+ "warnings": [
+  "effort: motor_rate_rms_per_s refused: logged rate 250 Hz < 400 Hz"
+ ],
+ "window": {
+  "start_s": 55.019999999999996,
+  "end_s": 85.02,
+  "duration_s": 30.0,
+  "offboard_span_s": [
+   52.019999999999996,
+   102.11
+  ],
+  "start_source": "ulog_nav_state+3.0",
+  "runjson_start_s": 55.125,
+  "ulog_anchor_s": 52.019999999999996
+ },
+ "stamps": {
+  "vehicle_angular_velocity": {
+   "stamp": "timestamp_sample",
+   "sorted": false,
+   "zero_dt_pairs": 0
+  },
+  "vehicle_rates_setpoint": {
+   "stamp": "timestamp",
+   "sorted": false,
+   "zero_dt_pairs": 0
+  },
+  "actuator_motors": {
+   "stamp": "timestamp_sample",
+   "sorted": false,
+   "zero_dt_pairs": 0
+  },
+  "sim_ground_truth": {
+   "stamp": "timestamp_sample",
+   "sorted": false,
+   "zero_dt_pairs": 0
+  },
+  "vehicle_attitude": {
+   "stamp": "timestamp_sample",
+   "sorted": false,
+   "zero_dt_pairs": 0
+  },
+  "vehicle_attitude_setpoint": {
+   "stamp": "timestamp",
+   "sorted": false,
+   "zero_dt_pairs": 0
+  }
+ },
+ "rate_tracking": {
+  "roll_rms_rad_s": 0.0008081215135028663,
+  "pitch_rms_rad_s": 0.0006699470427506818,
+  "yaw_rms_rad_s": 0.0008928155414563991,
+  "source": "sim_ground_truth"
+ },
+ "rate_tracking_estimate": {
+  "roll_rms_rad_s": 0.0010296660020883703,
+  "pitch_rms_rad_s": 0.0009066968831605668,
+  "yaw_rms_rad_s": 0.0010368452482368332,
+  "source": "vehicle_angular_velocity"
+ },
+ "attitude_tracking": {
+  "rotation_angle_rms_deg": 0.506952649539656,
+  "roll_rms_deg": 0.0873135301876867,
+  "pitch_rms_deg": 0.06144635488933904,
+  "yaw_rms_deg": 0.49513029484649534,
+  "source": "sim_ground_truth"
+ },
+ "attitude_tracking_estimate": {
+  "rotation_angle_rms_deg": 0.10622625630868442,
+  "roll_rms_deg": 0.0847056708863986,
+  "pitch_rms_deg": 0.059895606543865686,
+  "yaw_rms_deg": 0.022793698855328285,
+  "source": "vehicle_attitude"
+ },
+ "rate_estimator_error": {
+  "roll_rms_rad_s": 0.0005438491663873172,
+  "pitch_rms_rad_s": 0.000551136923552634,
+  "yaw_rms_rad_s": 0.0005242231314003691,
+  "roll_mean_rad_s": 7.046750365537775e-06,
+  "pitch_mean_rad_s": 3.873520697252745e-05,
+  "yaw_mean_rad_s": 9.097713836347177e-05,
+  "n": 7501,
+  "definition": "truth - vehicle_angular_velocity, FRD [rad/s]"
+ },
+ "attitude_estimator_error": {
+  "rotation_angle_rms_deg": 0.498538673524388,
+  "n": 6020,
+  "roll_rms_deg": 0.014727882801580243,
+  "roll_mean_deg": 0.008434862782776685,
+  "pitch_rms_deg": 0.011369977206737719,
+  "pitch_mean_deg": 0.003439435059522298,
+  "yaw_rms_deg": 0.4981932064984499,
+  "yaw_mean_deg": -0.4889148943267973,
+  "definition": "truth - vehicle_attitude, euler diff [deg], rotation angle [deg]"
+ },
+ "steps": [],
+ "position": {
+  "ref_ned": [
+   0.01614782027900219,
+   -0.006501274183392525,
+   -4.964263916015625
+  ],
+  "rms_3d_m": 0.02815753068693214,
+  "rms_horizontal_m": 0.022118471199118753,
+  "rms_vertical_m": 0.01742468843993379,
+  "max_dev_3d_m": 0.04988546296954155,
+  "max_dev_horizontal_m": 0.0497993603348732,
+  "max_dev_vertical_m": 0.0390625
+ },
+ "truth_source": "sim_ground_truth",
+ "effort": {
+  "n_motors": 4,
+  "motor_rate_rms_per_s": null,
+  "motor_rate_rms_per_s_raw": 0.04247880434344548,
+  "motor_rate_rms_per_s_per_motor": null,
+  "motor_rate_bandwidth": {
+   "status": "refused: logged rate 250 Hz < 400 Hz",
+   "grid_hz": 400.0,
+   "lowpass_hz": 50.0,
+   "rms_per_s": null,
+   "per_motor_rms_per_s": null,
+   "logged_rate_hz": 250.0
+  },
+  "motor_spread_mean_abs": 0.00022880148026160896,
+  "motor_mean": 0.728396475315094,
+  "saturation_frac_motors": 0.0,
+  "saturation_frac_high": 0.0,
+  "saturation_frac_low": 0.0
+ },
+ "allocator": {
+  "n_samples": 4487,
+  "frac_any_actuator_saturation": 0.0,
+  "frac_torque_not_achieved": 0.0
+ }
+}
