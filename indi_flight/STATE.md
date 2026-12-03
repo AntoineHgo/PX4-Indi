@@ -21,8 +21,7 @@
 RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought while P4 has a defined plan.
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
-1. P4.d1.3: if "Re-check S279" in design/pr_review/PR_SIM_KEY2.md closes rows 0-3, mark DONE (evidence: that file +
-   commit:172e838d99@pr/indi-sim); an OPEN row gets one fix (fixup + autosquash, rebase pr/indi-control after).
+1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
 2. P4.d2.2.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 491f7924cf), one leaf = one commit, order = PLAN
    leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = copy of bench/run_wt.sh with the path
    changed (run_wt.sh mounts /tmp/indi_pr_sim only).
@@ -35,8 +34,7 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-S279: targeted re-check of key-2 rows 0-3 (sonnet medium) -> section "Re-check S279" in
-design/pr_review/PR_SIM_KEY2.md. Resume: read it; relaunch if missing.
+None.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.

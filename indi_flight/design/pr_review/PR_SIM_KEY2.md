@@ -75,3 +75,12 @@ Worktree /tmp/indi_pr_sim, branch pr/indi-sim, history cleaned with `GIT_SEQUENC
 - timestamp_sample step: median 1250 us (= 1.25 ms physics step), min 1250 us (no duplicate stamps), max 2500 us (24 of 65574 steps, i.e. a pose message was missed; the finite differences then use the true 2.5 ms). Velocity vs dx/dt of the logged x, y, z: max difference 2e-5, 3e-5, 5e-4 m/s (float32 position resolution), so the velocity is consistent with its own position.
 - One sample each above 0.1 rad/s over the whole log (x 3.9, y 2.7, z 0.30 rad/s at t = 97.42 s, after the flight window, i.e. the landing contact). UNVERIFIED that vehicle_angular_velocity shows the same touchdown shock (not checked); the quat step is physical there, not a wrap artefact (z is only 0.3).
 - Not run: x500 flight, a model without navsat (the 3 s baro fallback and its warning are UNVERIFIED at run time), a yaw-wrap manoeuvre (hover has no large yaw motion; the wrap immunity follows from the quaternion method).
+
+## Re-check S279
+
+Re-checked commits: fc6d274386 8ddafbdb7c 45e0215159 f01e7e7487 e0f039104e 5713d636e3 172e838d99 (pr/indi-sim, main..tip, 7 commits; read-only)
+
+- Row 0: CLOSED. fc6d274386 introduces `(int32_t)roundf((float)actuators.velocity(i) * ...)` already cast (GZMixingInterfaceESC.cpp); 8ddafbdb7c moves the line and keeps the cast; `e.vel[i] = msg.velocity(i)` is double to double (GZMixingInterfaceESC.hpp:161). No fixup commit left, 0 Co-Authored-By trailers in main..pr/indi-sim.
+- Row 1: CLOSED. GZBridge.cpp:857-863: q_now is FRD->NED (rotateQuaternion, :1376, composes ENU->NED, FLU->ENU, FLU->FRD), dq = q_prev^-1 * q_now is the step in the old body frame, sign-fixed to dq(0)>=0, imag * 2/dt = FRD body rate; SimGroundTruth.msg:12 label matches. Minor, not blocking: the legacy vehicle_angular_velocity_groundtruth at :879 still uses the Euler difference (stock behaviour, untouched).
+- Row 2: CLOSED. GZBridge.cpp:820-828: pose_time from header stamp, first pose seeds state and returns (:848-852), `pose_time <= _timestamp_prev` returns, so dt > 0 for every division (:863, :879, :888-889); timestamp_sample = pose_time (:929).
+- Row 3: CLOSED. GZBridge.cpp:608-632: hold only when GPS enabled and no navsat reference yet; after BARO_FIX_WAIT_US (3 s, GZBridge.hpp:256) it falls through, warns once (_baro_hold_warned), publishes uncorrected baro; once _alt_ref_set the corrected path runs, so no permanent withholding. Note: with SIM_GZ_EN_GPS>0 stock now delays the first baro by up to 3 s (intended, documented in the comment); GPS disabled is unchanged.
