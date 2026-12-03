@@ -34,7 +34,12 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-None.
+- S281 P4.d2.4 IndiRateLoop committed 745fe2368a (notes PR_CONTROL_D24_NOTES.md, 10 tests, 13 break-checks).
+  Key 2 (sonnet high) writes design/pr_review/PR_CONTROL_D24_KEY2.md; if cut, relaunch it. Then PLAN DONE with
+  `commit:745fe2368a@pr/indi-control; file:design/pr_review/PR_CONTROL_D24_KEY2.md`.
+- For d2.6: the old module read IMU_GYRO_CUTOFF / IMU_DGYRO_CUTOFF for its torque filter (MODE_DESIGN E says "not
+  read": wrong, fix the note); attitude-gain param names undecided; shell supplies torque_allocated_prev = B u_prev.
+  d2.7: test.px4board needs CONFIG_MODULES_MC_INDI_CONTROL=y for the module tests to build.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
