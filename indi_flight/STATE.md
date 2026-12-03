@@ -9,31 +9,30 @@
 - v1 PDF finished S269 (report/pdf/indi_report.pdf, d835072368, 93 pages).
 
 ## Status
-- Phase P4 (PHASES.tsv) = rebuild per owner directive 2026-12-02 late (QUESTIONS.md "INDI as its own flight mode"):
+- Plan P4 (PLAN.tsv, `python3 indi_flight/plan.py`) = rebuild per owner directive 2026-12-02 late (QUESTIONS.md "INDI as its own flight mode"):
   one module `mc_indi_control` with its own mode (mc_nn_control/mc_raptor model), own allocator, every stock module
   zero diff, stacked branches pr/indi-sim -> pr/indi-control from `main` in worktrees outside the repo. It supersedes
   the Q38 refactor: commits 1-3 (e375ef913a..f02f235959) stay on feat/indi-flight as history; commit 4 never started.
   F-1/F-6/F-7 amended there (stock modes are the fallback; activation in flight only).
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
-- v2 PDF waits for P6 (PHASES P7). G3 chain line from the supervisor is stale: ignore it.
+- v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 
 ## Route check
 RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought while P4 has a defined plan.
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
-1. (d1) pr/indi-sim (worktree /tmp/indi_pr_sim from main): S278 agent builds it, notes in
-   design/pr_review/PR_SIM_BUILD.md; then second key on the sim diff (gz_bridge changes vs indi-fw-pr), then smoke
-   flight (4040 stock PID, esc_status rpm plausible). Serves every P6 gate row (campaign tooling).
-2. Carry into coding: pr/indi-sim must publish esc_rpm in rpm (stock gz on main fills rad/s, RECHECK claim 1);
-   refuse THR_MDL_FAC outside (0,1]; never output NaN/negative.
-4. (d) after the answer: pr/indi-sim then pr/indi-control in small commits (two keys for control-law/allocator).
+1. P4.d1.3 second key on the pr/indi-sim diff -> design/pr_review/PR_SIM_KEY2.md; P4.d1.4 smoke flight ->
+   results/pr_sim_smoke_s279/README.md. Fix findings on the branch before P4.d2.
+2. P4.d2.1.. pr/indi-control from pr/indi-sim (worktree /tmp/indi_pr_control), one leaf = one commit, order =
+   PLAN leaf order; brief every coder with F-10 and MODE_DESIGN.md.
+3. Sim prune (injectors, baro fix e.g. 74a41870c9): once P5 fixes the campaign list, before P4.e.1.
 5. (e) PRs on the fork, general comment + close PR #1; (f) P5 retest plan.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
 the new allocator keeps those cases.
 
 ## Tasks in flight
-S278: pr/indi-sim build agent (sonnet high) -> design/pr_review/PR_SIM_BUILD.md, branch pr/indi-sim in
-/tmp/indi_pr_sim. Resume: read the note, `git -C /tmp/indi_pr_sim log --oneline main..`.
+S279: key-2 review of pr/indi-sim (sonnet high) -> design/pr_review/PR_SIM_KEY2.md; smoke flight (sonnet
+medium) -> results/pr_sim_smoke_s279/README.md. Resume: read those files; relaunch the missing one.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.

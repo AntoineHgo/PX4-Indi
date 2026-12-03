@@ -8,22 +8,20 @@ P4.b	Second-key review of the design note	DONE	file:design/pr_review/MODE_DESIGN
 P4.b2	Design re-checked against main (item 13)	DONE	file:design/pr_review/MODE_DESIGN_RECHECK.md; commit:18ff815ddf	MC_INDI_ID_OK dropped (item 14)
 P4.c	Owner question on the gate amendments	DONE	q:Q39; file:design/pr_review/MODE_GATE_AMENDMENTS.md	answer A, N3 hold at the stale point
 P4.d1	Branch pr/indi-sim (simulation support)	ACTIVE	branch:pr/indi-sim	worktree /tmp/indi_pr_sim
-P4.d1.1	Sim commits built, one concern per commit	ACTIVE	branch:pr/indi-sim	S278 agent; notes design/pr_review/PR_SIM_BUILD.md
-P4.d1.2	esc_status esc_rpm published in rpm	TODO		RECHECK claim 1; candidate e15f19e449
+P4.d1.1	Sim commits built, one concern per commit	DONE	commit:a5b94d4ba5@pr/indi-sim; file:design/pr_review/PR_SIM_BUILD.md	S278: 7 commits from main 7d362c6f380; injectors and baro fix kept until the P5 campaign list (prune then)
+P4.d1.2	esc_status esc_rpm published in rpm	DONE	commit:e15f19e449@pr/indi-sim	echo mode rad/s -> rpm on main's gz bridge
 P4.d1.3	Second key on the sim diff	TODO		gz_bridge changes vs indi-fw-pr
 P4.d1.4	Smoke flight on pr/indi-sim	TODO		4040 stock PID, esc_status rpm plausible
-P4.d2	Branch pr/indi-control (INDI mode)	TODO		from pr/indi-sim; two keys on control-law and allocator commits
-P4.d2.1	INDI libraries indi_rate_control and indi_accel_control	TODO		item 3
-P4.d2.2	Messages (indi_control_status and others)	TODO		item 3
-P4.d2.3	McIndiControl shell: mode registration, arming check, entry/exit, setpoint_config	TODO		items 3, 4, 6; missing rpm blocks entry, not arming
-P4.d2.4	IndiPositionLoop with tests (two keys)	TODO		stock PositionControl unchanged; zero I gain via setVelocityGains
-P4.d2.5	IndiRateLoop with tests (two keys)	TODO
-P4.d2.6	IndiAllocator with tests (two keys)	TODO		item 5; priority roll/pitch > yaw > thrust; quad X
-P4.d2.7	Stale-setpoint hold (N3)	TODO		Q39 A: hold position and yaw captured when the setpoint went stale
-P4.d2.8	Guards: THR_MDL_FAC outside (0,1] refused, never NaN/negative output	TODO		STATE carry-over
-P4.d2.9	Packaging: px4_sitl_indi, rc.mc_apps line, debug logging profile	TODO		item 9
-P4.d2.10	docs/en page (experimental badge, G1/G2 identification)	TODO		items 9, 14
-P4.d2.11	Stock zero diff vs main, make format clean, tests pass	TODO		O-11/G7 amended
+P4.d2	Branch pr/indi-control (INDI mode)	TODO		from pr/indi-sim; commit order = leaf order; two keys on control-law and allocator commits
+P4.d2.1	INDI libraries indi_rate_control and indi_accel_control	TODO		MODE_DESIGN F: reused unchanged, F-10 clean
+P4.d2.2	Message IndiControlStatus	TODO		MODE_DESIGN F last row
+P4.d2.3	MeasuredRotor and IndiAllocator with tests (two keys)	TODO		MODE_DESIGN B; priority roll/pitch > yaw > thrust; quad X; final clip, never NaN/negative
+P4.d2.4	IndiRateLoop with tests (two keys)	TODO		AttitudeControl unchanged + IndiRateControl
+P4.d2.5	IndiPositionLoop with tests (two keys)	TODO		stock PositionControl unchanged; zero I gain via setVelocityGains
+P4.d2.6	McIndiControl shell: mode, arming check, entry/exit, setpoint_config, N3 hold, params	TODO		MODE_DESIGN A, C, D, E; W_MAX 0 and THR_MDL_FAC outside (0,1] refuse entry; Q39 A hold
+P4.d2.7	Packaging: px4_sitl_indi module line, rc.mc_apps line, debug logging profile	TODO		MODE_DESIGN G
+P4.d2.8	docs/en page (experimental badge, G1/G2 identification)	TODO		items 9, 14
+P4.d2.9	Stock zero diff vs main, make format clean, tests pass	TODO		O-11/G7 amended
 P4.e	PRs opened, PR #1 closed	TODO
 P4.e.1	PR pr/indi-sim -> main	TODO		evidence when done: pr:pr/indi-sim:open
 P4.e.2	PR pr/indi-control -> pr/indi-sim	TODO		evidence when done: pr:pr/indi-control:open
