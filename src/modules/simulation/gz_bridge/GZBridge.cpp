@@ -215,7 +215,8 @@ bool GZBridge::subscribeClock(bool required)
 
 bool GZBridge::subscribePoseInfo(bool required)
 {
-	std::string world_pose_topic = "/world/" + _world_name + "/pose/info";
+	// dynamic poses: published once per step (dynamic_pose_hertz in server.config), pose/info is throttled to ~60 Hz wall
+	std::string world_pose_topic = "/world/" + _world_name + "/dynamic_pose/info";
 
 	if (!_node.Subscribe(world_pose_topic, &GZBridge::poseInfoCallback, this)) {
 		PX4_ERR("failed to subscribe to %s", world_pose_topic.c_str());
@@ -673,8 +674,16 @@ void GZBridge::poseInfoCallback(const gz::msgs::Pose_V &msg)
 	for (int p = 0; p < msg.pose_size(); p++) {
 		if (msg.pose(p).name() == _model_name) {
 
-			const double dt = math::constrain((timestamp - _timestamp_prev) * 1e-6, 0.001, 0.1);
-			_timestamp_prev = timestamp;
+			// differences are taken over the simulation time of the pose message, not the (clock-slaved) hrt
+			const uint64_t pose_time = msg.header().stamp().sec() * 1000000ULL + msg.header().stamp().nsec() / 1000ULL;
+			const bool first_pose = (_timestamp_prev == 0);
+
+			if (!first_pose && pose_time <= _timestamp_prev) {
+				return;
+			}
+
+			const double dt = first_pose ? 0.0 : (pose_time - _timestamp_prev) * 1e-6;
+			_timestamp_prev = pose_time;
 
 			gz::msgs::Vector3d pose_position = msg.pose(p).position();
 			gz::msgs::Quaternion pose_orientation = msg.pose(p).orientation();
@@ -689,6 +698,29 @@ void GZBridge::poseInfoCallback(const gz::msgs::Pose_V &msg)
 			gz::math::Quaterniond q_nb;
 			GZBridge::rotateQuaternion(q_nb, q_gr);
 
+			const matrix::Quatf q_now{static_cast<float>(q_nb.W()), static_cast<float>(q_nb.X()),
+						  static_cast<float>(q_nb.Y()), static_cast<float>(q_nb.Z())};
+			const matrix::Eulerf euler{q_now};
+			// position ENU -> NED
+			const matrix::Vector3d position{pose_position.y(), pose_position.x(), -pose_position.z()};
+
+			if (first_pose) {
+				_q_prev = q_now;
+				_euler_prev = euler;
+				_position_prev = position;
+				return;
+			}
+
+			// body rate in FRD from the attitude step (small angle)
+			matrix::Quatf dq = _q_prev.inversed() * q_now;
+
+			if (dq(0) < 0.f) {
+				dq = dq * -1.f;
+			}
+
+			const matrix::Vector3f body_rate = dq.imag() * (2.f / static_cast<float>(dt));
+			_q_prev = q_now;
+
 			// publish attitude groundtruth
 			vehicle_attitude_s vehicle_attitude_groundtruth{};
 			vehicle_attitude_groundtruth.timestamp_sample = timestamp;
@@ -700,7 +732,6 @@ void GZBridge::poseInfoCallback(const gz::msgs::Pose_V &msg)
 			_attitude_ground_truth_pub.publish(vehicle_attitude_groundtruth);
 
 			// publish angular velocity groundtruth
-			const matrix::Eulerf euler{matrix::Quatf(vehicle_attitude_groundtruth.q)};
 			vehicle_angular_velocity_s vehicle_angular_velocity_groundtruth{};
 			vehicle_angular_velocity_groundtruth.timestamp_sample = timestamp;
 			const matrix::Vector3f angular_velocity = (euler - _euler_prev) / dt;
@@ -712,8 +743,6 @@ void GZBridge::poseInfoCallback(const gz::msgs::Pose_V &msg)
 
 			vehicle_local_position_s local_position_groundtruth{};
 			local_position_groundtruth.timestamp_sample = timestamp;
-			// position ENU -> NED
-			const matrix::Vector3d position{pose_position.y(), pose_position.x(), -pose_position.z()};
 			const matrix::Vector3d velocity{(position - _position_prev) / dt};
 			const matrix::Vector3d acceleration{(velocity - _velocity_prev) / dt};
 
@@ -752,6 +781,27 @@ void GZBridge::poseInfoCallback(const gz::msgs::Pose_V &msg)
 
 			local_position_groundtruth.timestamp = timestamp;
 			_lpos_ground_truth_pub.publish(local_position_groundtruth);
+
+			// sim-only ground truth with a deep queue (one sample per sim step)
+			sim_ground_truth_s sim_ground_truth{};
+			sim_ground_truth.timestamp_sample = pose_time;
+			sim_ground_truth.timestamp = timestamp;
+
+			for (int i = 0; i < 4; i++) {
+				sim_ground_truth.q[i] = vehicle_attitude_groundtruth.q[i];
+			}
+
+			for (int i = 0; i < 3; i++) {
+				sim_ground_truth.angular_velocity[i] = body_rate(i);
+			}
+
+			sim_ground_truth.x = local_position_groundtruth.x;
+			sim_ground_truth.y = local_position_groundtruth.y;
+			sim_ground_truth.z = local_position_groundtruth.z;
+			sim_ground_truth.vx = local_position_groundtruth.vx;
+			sim_ground_truth.vy = local_position_groundtruth.vy;
+			sim_ground_truth.vz = local_position_groundtruth.vz;
+			_sim_ground_truth_pub.publish(sim_ground_truth);
 			return;
 		}
 	}
