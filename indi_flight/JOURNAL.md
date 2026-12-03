@@ -2324,3 +2324,8 @@ fault, the exit and 5 s after, `logged_topics.cpp` debug line kept). Sub-points:
 - G5.8: yes, if commander does not leave INDI on RC or data-link loss, the row records the stock behaviour, not an
   INDI defect.
 Coding of `pr/indi-sim` and `pr/indi-control` (item 10d) can start.
+
+- S279 (2026-12-03): PLAN.tsv adopted (PHASES.tsv removed, P4.d2 leaves in commit order). pr/indi-sim: smoke flight
+  passes (4040 PID hover, esc_rpm 9536 rpm, truth 800 Hz); key-2 0 BLOCKER/5 MAJOR, rows 0-3 fixed + autosquashed
+  (tip 172e838d99), row 4 deferred to the sim prune. pr/indi-control: libs commit 491f7924cf, 140 tests pass.
+  Gate progress: none (P4 rebuild; plan progress P4.d1.1, d1.2, d1.4, d2.1 verified DONE).
