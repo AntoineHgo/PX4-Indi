@@ -75,6 +75,10 @@ public:
 			_random_state = (z != 0) ? z : 0x12345678u;
 		}
 
+		int32_t dly_act_ms = 0;
+		param_get(param_find("SIM_GZ_DLY_ACT"), &dly_act_ms);
+		_act_delay_us = (uint32_t)math::constrain(dly_act_ms, (int32_t)0, (int32_t)10) * 1000u;
+
 		_erpm_latency = math::constrain(_erpm_latency, (int32_t)0, (int32_t)ERPM_DELAY_LEN - 1);
 		_erpm_poles = math::max(_erpm_poles, (int32_t)2);
 		updateParams();
@@ -84,7 +88,7 @@ public:
 	{
 		OutputModuleInterface::updateParams();
 
-		// Runtime plant changes for the benchmark, read on every parameter update
+		// Read on every parameter update, so they can change at runtime
 		int32_t loss_mask = 0;
 		param_get(param_find("SIM_GZ_ERPM_LOSS"), &loss_mask);
 		_erpm_loss_mask = static_cast<uint32_t>(loss_mask);
@@ -92,6 +96,10 @@ public:
 		int32_t frz_mask = 0;
 		param_get(param_find("SIM_GZ_ERPM_FRZ"), &frz_mask);
 		_erpm_frz_mask = static_cast<uint32_t>(frz_mask);
+
+		float thrust_scale = 1.f;
+		param_get(param_find("SIM_GZ_THR_SC"), &thrust_scale);
+		_motor_speed_scale = sqrtf(math::constrain(thrust_scale, 0.f, 1.f)); // thrust ~ rotor speed squared
 	}
 
 	bool updateOutputs(float outputs[MAX_ACTUATORS], unsigned num_outputs, unsigned num_control_groups_updated) override;
@@ -110,6 +118,8 @@ private:
 	friend class GZBridge;
 
 	void Run() override;
+
+	bool publishDelayed(const gz::msgs::Actuators &msg);
 
 	void motorSpeedCallback(const gz::msgs::Actuators &actuators);
 	void jointStateCallback(const gz::msgs::Model &model);
@@ -132,6 +142,7 @@ private:
 	float _erpm_drop_probability{0.f};
 	uint32_t _erpm_loss_mask{0}; // SIM_GZ_ERPM_LOSS: motors whose every eRPM frame fails
 	uint32_t _erpm_frz_mask{0}; // SIM_GZ_ERPM_FRZ: motors whose eRPM frames are valid but repeat the held value
+	float _motor_speed_scale{1.f}; // sqrt(SIM_GZ_THR_SC), applied to motor outputs
 	float _erpm_reply_rpm[esc_status_s::CONNECTED_ESC_MAX] {}; // speed sampled at the previous frame
 	static constexpr int ERPM_DELAY_LEN = 9; // SIM_GZ_ERPM_LAT up to 8 frames
 	int32_t _erpm_latency{0};
@@ -140,6 +151,30 @@ private:
 	int32_t _erpm_last_rpm[esc_status_s::CONNECTED_ESC_MAX] {}; // last decoded value, held on a dropped frame
 	uint32_t _erpm_errors[esc_status_s::CONNECTED_ESC_MAX] {};
 	uint32_t _random_state{0x12345678u}; // SIM_GZ_SEED 0: fixed, dropouts repeatable run to run
+
+	// SIM_GZ_DLY_ACT delay line. Only touched from updateOutputs(), which runs inside Run() under
+	// _node_mutex. 0 = bypassed. Size: 10 ms at up to 3.2 kHz output calls (PX4 rate loop at most 800 Hz).
+	static constexpr int ACT_DELAY_LEN = 32;
+	struct ActDelayEntry {
+		uint64_t t_in{0};
+		unsigned count{0};
+		double vel[MAX_ACTUATORS] {};
+	};
+	uint32_t _act_delay_us{0};
+	ActDelayEntry _act_delay[ACT_DELAY_LEN] {};
+	int _act_delay_head{0}; // oldest entry
+	int _act_delay_n{0};    // entries stored
+	uint32_t _act_dropped{0}; // due entries skipped (latest wins)
+	uint32_t _act_overflow{0};
+	bool _act_first_logged{false};
+
+	// Release-age statistics over a window of releases, printed at the end of each window
+	static constexpr uint32_t ACT_STAT_WINDOW = 4000;
+	uint32_t _act_stat_n{0};
+	uint32_t _act_stat_drops{0};
+	uint64_t _act_stat_age_min{UINT64_MAX};
+	uint64_t _act_stat_age_max{0};
+	uint64_t _act_stat_age_sum{0};
 
 	gz::transport::Node &_node;
 	pthread_mutex_t _node_mutex;

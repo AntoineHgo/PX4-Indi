@@ -39,6 +39,8 @@
 #include "GZGimbal.hpp"
 
 #include <mathlib/math/WhiteGaussianNoise.hpp>
+#include <random>
+#include <mutex>
 #include <px4_platform_common/atomic.h>
 #include <px4_platform_common/defines.h>
 #include <px4_platform_common/module.h>
@@ -144,7 +146,8 @@ private:
 	void addGpsNoise(double &latitude, double &longitude, double &altitude,
 			 float &vel_north, float &vel_east, float &vel_down, uint8_t instance_index);
 
-	uORB::SubscriptionInterval                    _parameter_update_sub{ORB_ID(parameter_update), 1_s};
+	// no rate limit, so that a multi-motor SIM_GZ_EC_* write is applied in one step
+	uORB::Subscription                            _parameter_update_sub{ORB_ID(parameter_update)};
 
 	// simulated sensors using the general-purpose driver wrappers
 	static constexpr uint8_t _MAX_GNSS_SENSORS = 2;
@@ -161,6 +164,56 @@ private:
 		{1310996}, // 1310996: DRV_IMU_DEVTYPE_SIM, BUS: 2, ADDR: 1, TYPE: SIMULATION
 		{1311004}  // 1311004: DRV_IMU_DEVTYPE_SIM, BUS: 3, ADDR: 1, TYPE: SIMULATION
 	};
+
+	// Rotor-speed-tied IMU vibration (SIM_GZ_VIB_*), driven by the rotor joint speeds of the ESC interface
+	void addRotorVibration(uint64_t timestamp_sample, gz::math::Vector3d &accel_b, gz::math::Vector3d &gyro_b);
+	static constexpr int _MAX_VIB_ROTORS = 4;
+	float _vib_phase{0.f}; // angle of the 1P line at the mean rotor speed [rad]
+	uint64_t _vib_timestamp_last{0};
+
+	// SIM_GZ_DLY_IMU delay line, one ring per IMU instance, shared mutex (gz transport callbacks of
+	// different instances may run on different threads). 0 = bypassed. Size: 10 ms at up to 3.2 kHz IMU rate
+	// (800 Hz at a 1.25 ms step needs 8 samples).
+	static constexpr int IMU_DELAY_LEN = 32;
+	struct ImuDelayEntry {
+		uint64_t timestamp_sample{0};
+		double accel[3] {};
+		double gyro[3] {};
+	};
+	struct ImuDelayRing {
+		ImuDelayEntry e[IMU_DELAY_LEN] {};
+		int head{0};
+		int n{0};
+		uint32_t overflow{0};
+		bool first_logged{false};
+	};
+	std::mutex _imu_delay_mutex;
+	ImuDelayRing _imu_delay_ring[_MAX_IMU_SENSORS] {};
+	uint64_t _imu_delay_us{0};
+
+	// SIM_GZ_GPS_DLY delay line: one ring per GNSS instance of fully built sensor_gnss structs.
+	// 0 = bypassed (original publish path). Size: 250 ms at a 30 Hz navsat needs 8 entries, at 50 Hz 14,
+	// with more than 2x margin. Failure injection is applied at release.
+	static constexpr int GNSS_DELAY_LEN = 32;
+	struct GnssDelayRing {
+		sensor_gnss_s e[GNSS_DELAY_LEN] {};
+		int head{0};
+		int n{0};
+		uint32_t overflow{0};
+		bool first_logged{false};
+		uint64_t age_min_us{UINT64_MAX}; // true age (release - generation) over the run
+		uint64_t age_max_us{0};
+	};
+	std::mutex _gnss_delay_mutex;
+	GnssDelayRing _gnss_delay_ring[_MAX_GNSS_SENSORS] {};
+	uint64_t _gnss_delay_us{0};
+	void releaseDelayedGnss(uint8_t instance_index, uint64_t now); // caller holds _gnss_delay_mutex
+
+	// Extra white IMU noise (SIM_GZ_IMU_NSC), IMU 0, seeded from SIM_GZ_SEED
+	void addExtraImuNoise(gz::math::Vector3d &accel_b, gz::math::Vector3d &gyro_b);
+	std::mt19937 _imu_noise_rng{};
+	std::normal_distribution<double> _imu_noise_dist{0.0, 1.0};
+	bool _imu_noise_init{false};
 
 	static constexpr uint8_t _MAX_MAG_SENSORS = 2;
 	PX4Magnetometer  _px4_mag[_MAX_MAG_SENSORS] {
@@ -242,6 +295,14 @@ private:
 		(ParamInt<px4::params::SIM_GZ_EN_ODOM>) _sim_gz_en_odom,
 		(ParamInt<px4::params::SIM_GZ_EN_GPS>) _sim_gz_en_gps,
 		(ParamInt<px4::params::SIM_GZ_EN_IMU>) _sim_gz_en_imu,
-		(ParamInt<px4::params::SIM_GZ_EN_MAG>) _sim_gz_en_mag
+		(ParamInt<px4::params::SIM_GZ_DLY_IMU>) _sim_gz_dly_imu,
+		(ParamInt<px4::params::SIM_GZ_GPS_DLY>) _sim_gz_gps_dly,
+		(ParamInt<px4::params::SIM_GZ_EN_MAG>) _sim_gz_en_mag,
+		(ParamFloat<px4::params::SIM_GZ_VIB_ACC>) _sim_gz_vib_acc,
+		(ParamFloat<px4::params::SIM_GZ_VIB_GYR>) _sim_gz_vib_gyr,
+		(ParamFloat<px4::params::SIM_GZ_VIB_RPM>) _sim_gz_vib_rpm,
+		(ParamInt<px4::params::SIM_GZ_VIB_NB>) _sim_gz_vib_nb,
+		(ParamInt<px4::params::SIM_GZ_SEED>) _sim_gz_seed,
+		(ParamFloat<px4::params::SIM_GZ_IMU_NSC>) _sim_gz_imu_nsc
 	)
 };

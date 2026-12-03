@@ -71,6 +71,9 @@ bool GZMixingInterfaceESC::init(const std::string &world_name, const std::string
 		_esc_truth_pub.advertise(); // after the telemetry instance: instance 1
 	}
 
+	PX4_INFO("SIM_GZ_DLY_ACT requested %u us (%s), applied = requested rounded up to the ESC output period (logged at first release)",
+		 (unsigned)_act_delay_us, _act_delay_us == 0 ? "bypassed" : "delay line active");
+
 	ScheduleNow();
 
 	return true;
@@ -109,15 +112,106 @@ bool GZMixingInterfaceESC::updateOutputs(float outputs[MAX_ACTUATORS], unsigned 
 		vel->Reserve(active_output_count);
 
 		for (unsigned i = 0; i < active_output_count; ++i) {
-			vel->Add(static_cast<double>(outputs[i]));
+			const float scale = _mixing_output.isMotor(i) ? _motor_speed_scale : 1.f;
+			vel->Add(static_cast<double>(outputs[i] * scale));
 		}
 
 		if (_actuators_pub.Valid()) {
-			return _actuators_pub.Publish(rotor_velocity_message);
+			if (_act_delay_us == 0) {
+				return _actuators_pub.Publish(rotor_velocity_message);
+			}
+
+			return publishDelayed(rotor_velocity_message);
 		}
 	}
 
 	return false;
+}
+
+bool GZMixingInterfaceESC::publishDelayed(const gz::msgs::Actuators &msg)
+{
+	// Called from updateOutputs() with _node_mutex held. Time base: hrt_absolute_time() (slaved to the gz clock).
+	const uint64_t now = hrt_absolute_time();
+
+	if (_act_delay_n >= ACT_DELAY_LEN) {
+		// Never silent: drop the oldest entry, count it
+		_act_delay_head = (_act_delay_head + 1) % ACT_DELAY_LEN;
+		_act_delay_n--;
+
+		if (++_act_overflow == 1) {
+			PX4_WARN("SIM_GZ_DLY_ACT ring overflow (%d entries), oldest command dropped", ACT_DELAY_LEN);
+		}
+	}
+
+	ActDelayEntry &e = _act_delay[(_act_delay_head + _act_delay_n) % ACT_DELAY_LEN];
+	e.t_in = now;
+	e.count = math::min((unsigned)msg.velocity_size(), (unsigned)MAX_ACTUATORS);
+
+	for (unsigned i = 0; i < e.count; i++) {
+		e.vel[i] = msg.velocity(i);
+	}
+
+	_act_delay_n++;
+
+	// Release: newest entry that is due, older due entries are dropped (the gz side keeps only the last command)
+	int due = 0;
+
+	while (due < _act_delay_n
+	       && now >= _act_delay[(_act_delay_head + due) % ACT_DELAY_LEN].t_in + _act_delay_us) {
+		due++;
+	}
+
+	if (due == 0) {
+		return true; // nothing due yet, not an error
+	}
+
+	const ActDelayEntry &out = _act_delay[(_act_delay_head + due - 1) % ACT_DELAY_LEN];
+
+	if (due > 1) {
+		if (_act_dropped == 0) {
+			PX4_INFO("SIM_GZ_DLY_ACT: output calls irregular, due commands skipped (counted, latest wins)");
+		}
+
+		_act_dropped += due - 1;
+		_act_stat_drops += due - 1;
+	}
+
+	const uint64_t age = now - out.t_in;
+
+	if (!_act_first_logged) {
+		_act_first_logged = true;
+		PX4_INFO("SIM_GZ_DLY_ACT applied %u us for requested %u us (first release)",
+			 (unsigned)age, (unsigned)_act_delay_us);
+	}
+
+	_act_stat_n++;
+	_act_stat_age_sum += age;
+	_act_stat_age_min = math::min(_act_stat_age_min, age);
+	_act_stat_age_max = math::max(_act_stat_age_max, age);
+
+	if (_act_stat_n >= ACT_STAT_WINDOW) {
+		PX4_INFO("SIM_GZ_DLY_ACT window t=%llu us: releases %u, age min %u mean %u max %u us, skipped %u",
+			 (unsigned long long)now, (unsigned)_act_stat_n, (unsigned)_act_stat_age_min,
+			 (unsigned)(_act_stat_age_sum / _act_stat_n), (unsigned)_act_stat_age_max, (unsigned)_act_stat_drops);
+		_act_stat_n = 0;
+		_act_stat_drops = 0;
+		_act_stat_age_min = UINT64_MAX;
+		_act_stat_age_max = 0;
+		_act_stat_age_sum = 0;
+	}
+
+	gz::msgs::Actuators delayed;
+	auto *vel = delayed.mutable_velocity();
+	vel->Reserve(out.count);
+
+	for (unsigned i = 0; i < out.count; i++) {
+		vel->Add(out.vel[i]);
+	}
+
+	_act_delay_head = (_act_delay_head + due) % ACT_DELAY_LEN;
+	_act_delay_n -= due;
+
+	return _actuators_pub.Publish(delayed);
 }
 
 void GZMixingInterfaceESC::Run()
