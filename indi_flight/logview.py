@@ -6,7 +6,8 @@
   indi_flight/logview.py RUN.jsonl            one session as a transcript
   indi_flight/logview.py --last               the most recent session
   indi_flight/logview.py --last --follow      the most recent session, live (Ctrl-C to quit)
-  indi_flight/logview.py --dashboard          live project status: owner decisions and blockers, gates, usage
+  indi_flight/logview.py --dashboard          live project status: owner decisions and blockers, the plan
+                                              (PLAN.tsv, evidence checked by plan.py), pr/* branches and PRs, usage
                                               against its targets, supervisor actions, session agents, flights;
                                               full screen, scroll with arrows/PgUp/PgDn/Home/End or the wheel, q quits
   indi_flight/logview.py --dashboard --once   the same, printed once (no colors, no refresh)
@@ -280,10 +281,12 @@ def latest(directory):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Status dashboard (--dashboard): what the owner needs at a glance. Supervisor actions, session and agents, flights
-# and simulations running, gates, usage against its targets, and anything that waits on the owner or blocks.
-# Reads only: supervisor.log, the latest run-*.jsonl, STATE.md, QUESTIONS.md, MISSION.md, GATE_STATUS.tsv, the
-# control files (WAIT_OWNER, STOP, DONE, BYPASS_*) and /proc for the flights and simulators that are running.
+# Status dashboard (--dashboard): what the owner needs at a glance. The plan (PLAN.tsv, each DONE leaf checked against
+# its evidence by plan.py), pr/* branches with their second-key coverage and PRs (gh, in a background thread), usage
+# against its targets, supervisor actions, session and agents, flights and simulations running, and anything that
+# waits on the owner or blocks. Reads only: supervisor.log, the latest run-*.jsonl, PLAN.tsv, STATE.md, QUESTIONS.md,
+# DECISIONS.md, GATE_STATUS.tsv (v1 verdicts, history), design/**/TRIAGE*.tsv, *key2* notes, git, gh, the control
+# files (WAIT_OWNER, STOP, DONE, BYPASS_*) and /proc for the flights and simulators that are running.
 
 REPO = os.path.dirname(HERE)
 ANSI = re.compile(r"(\033\[[0-9;]*m)")
@@ -383,6 +386,9 @@ SUP_RULES = [
      lambda m: (f"told: route check (gates unchanged {m[1]} sessions)", YELLOW)),
     (r"^run \d+: GATE_STATUS.tsv changed: (G\d)\t([^\t]+)", lambda m: (f"GATE CHANGE: {m[1]} -> {m[2]}", "1;32")),
     (r"^run \d+: PHASES.tsv changed: ([^\t]+)\t([^\t;]+)", lambda m: (f"PHASE: {m[1]} -> {m[2]}", "1;32")),
+    (r"^run \d+: PLAN.tsv verified: (.*) \(now (\d+) done\)", lambda m: (f"PLAN: {m[1]} verified ({m[2]} done)", "1;32")),
+    (r"^run \d+: PLAN.tsv no longer verified: (.*)", lambda m: (f"PLAN: evidence no longer holds for {m[1]}", RED)),
+    (r"^run \d+: plan unchanged for (\d+)", lambda m: (f"told: route check (no plan leaf verified for {m[1]} sessions)", YELLOW)),
     (r"^run \d+: STATE.md is (\d+) bytes", lambda m: ("told: trim STATE.md", YELLOW)),
     (r"^run \d+: G3 chain", lambda m: (None, None)),
     (r"^calibration: a 5-hour window holds about \$([\d.]+)", lambda m: (f"calibrated: ${float(m[1]):.1f} per 5-hour window", DIM)),
@@ -548,6 +554,10 @@ class SessionWatch:
 
 # --- project files -----------------------------------------------------------------------------------------------
 
+sys.path.insert(0, HERE)
+import plan as planmod  # noqa: E402  (indi_flight/plan.py: PLAN.tsv and the check of its evidence)
+
+
 def gate_names():
     names = {}
     for m in re.finditer(r"^- \*\*(G\d) ([^.*]+)\.", read(os.path.join(HERE, "MISSION.md")), re.M):
@@ -555,35 +565,11 @@ def gate_names():
     return names
 
 
-def gate_refs(text):
-    """Gates a stage paragraph names: "Gate G1" or a list "G2, G3" (a lone G1 is the control-effectiveness gain)."""
-    refs = re.findall(r"\bGates? (G\d(?:(?:, | and )G\d)*)", text) + re.findall(r"\b(G\d(?:, G\d)+)", text)
-    return sorted(set(re.findall(r"G\d", " ".join(refs))))
-
-
-def stages():
-    """[(number, name, [gates])] from MISSION.md "Order of work" (**Stage N, name.** paragraphs)."""
-    txt = read(os.path.join(HERE, "MISSION.md"))
-    out = []
-    for m in re.finditer(r"^\*\*Stage (\d+), (.+?)\.\*\*(.*?)(?=^\*\*Stage |^## |\Z)", txt, re.S | re.M):
-        out.append((int(m[1]), m[2][0].upper() + m[2][1:], gate_refs(m[3])))
-    return out
-
-
-def state_status():
-    """(stage sentence, [(gates, question)] waits, [sentences that say blocked])"""
-    txt = read(os.path.join(HERE, "STATE.md"))
-    m = re.search(r"^## Status\n(.*?)(?=^## )", txt, re.S | re.M)
+def blocked_sentences():
+    """Sentences of the STATE.md "## Status" section that say BLOCKED."""
+    m = re.search(r"^## Status\n(.*?)(?=^## )", read(os.path.join(HERE, "STATE.md")), re.S | re.M)
     body = " ".join(m[1].split()) if m else ""
-    stage = ""
-    ms = re.search(r"Stage: ([^.]+\.(?: ?FREEZE-\d+)?)", body)
-    if ms:
-        stage = ms[1]
-    waits = []
-    for mw in re.finditer(r"((?:G\d(?:, | and |,? ?))+)[^.;]*?\bwait(?:s|ing)? on (Q\d+)", body):
-        waits.append((re.findall(r"G\d", mw[1]), mw[2]))
-    blocked = [s.strip() for s in re.split(r"(?<=\.) ", body) if re.search(r"\bBLOCKED\b", s)]
-    return stage, waits, blocked
+    return [s.strip() for s in re.split(r"(?<=\.) ", body) if re.search(r"\bBLOCKED\b", s)]
 
 
 def questions():
@@ -596,60 +582,104 @@ def questions():
     return out
 
 
-def phases():
-    """[(phase, status, note)] from PHASES.tsv (owner phases after the gates: PR review, retest, report v2)."""
-    rows = []
-    for line in read(os.path.join(HERE, "PHASES.tsv")).splitlines()[1:]:
-        f = line.split("\t") + ["", ""]
-        if f[0].strip():
-            rows.append((f[0].strip(), f[1].strip().upper(), f[2].strip()))
-    return rows
-
-
-PR_REPO = "AntoineHgo/PX4-Indi"
-_pr_cache = {"t": 0, "n": None, "ids": None}
-
-
-def pr_review():
-    """(PR number, ids of PR comments on GitHub or None, {decision/status: count} from TRIAGE.tsv).
-    The PR number comes from the P2 note ("#N"); GitHub is read with gh at most every 5 min."""
-    n = None
-    for ph, st, note in phases():
-        m = re.search(r"#(\d+)", note) if ph.startswith("P2") else None
-        if m:
-            n = int(m[1])
-    tri, seen = {}, set()
-    for line in read(os.path.join(HERE, "design", "pr_review", "TRIAGE.tsv")).splitlines()[1:]:
-        f = line.split("\t")
-        if len(f) >= 5 and f[0].strip():
-            seen.add(f[0].strip())
-            key = "OPEN" if f[4].strip().upper() == "OPEN" else f[3].strip().upper()
-            tri[key] = tri.get(key, 0) + 1
-    if n and (time.time() - _pr_cache["t"] > 300 or _pr_cache["n"] != n):
-        import subprocess
-        ids = set()
-        try:
-            for ep in (f"pulls/{n}/comments", f"issues/{n}/comments", f"pulls/{n}/reviews"):
-                out = subprocess.run(["gh", "api", "--paginate", f"repos/{PR_REPO}/{ep}", "--jq",
-                                      '.[] | select((.body // "") != "" and (.in_reply_to_id == null)) | .id'],
-                                     capture_output=True, text=True, timeout=15).stdout
-                ids |= set(out.split())
-            _pr_cache["ids"] = ids
-        except (OSError, subprocess.SubprocessError):
-            pass
-        _pr_cache["t"], _pr_cache["n"] = time.time(), n
-    ids = _pr_cache["ids"] if _pr_cache["n"] == n else None
-    untriaged = len(ids - seen) if ids is not None else None
-    return n, untriaged, tri
-
-
 def gates():
+    """[(gate, state, note)] from GATE_STATUS.tsv: the v1 verdicts, history once P6 rows exist in PLAN.tsv."""
     rows = []
     for line in read(os.path.join(HERE, "GATE_STATUS.tsv")).splitlines()[1:]:
         f = line.split("\t")
         if len(f) >= 4 and re.match(r"G\d", f[0]):
             rows.append((f[0], f[1], f[3]))
     return rows
+
+
+def triaged_ids():
+    """Comment ids listed in any design/**/TRIAGE*.tsv (first column)."""
+    ids = set()
+    for p in glob.glob(os.path.join(HERE, "design", "**", "TRIAGE*.tsv"), recursive=True):
+        for line in read(p).splitlines()[1:]:
+            f = line.split("\t")
+            if f and f[0].strip():
+                ids.add(f[0].strip())
+    return ids
+
+
+# --- code: pr/* branches and their worktrees, second-key notes ---------------------------------------------------
+
+class KeyIndex:
+    """Text of the second-key notes (files with "key2" in the name under design/ and results/), cached by mtime.
+    A commit is keyed when its 10-character short sha appears in one of them."""
+
+    def __init__(self):
+        self.files, self.t = {}, 0
+
+    def update(self):
+        if time.time() - self.t < 60:
+            return
+        self.t, seen = time.time(), set()
+        for root in ("design", "results"):
+            for dp, _, fn in os.walk(os.path.join(HERE, root)):
+                for n in fn:
+                    if "key2" not in n.lower():
+                        continue
+                    p = os.path.join(dp, n)
+                    seen.add(p)
+                    try:
+                        mt = os.path.getmtime(p)
+                    except OSError:
+                        continue
+                    if self.files.get(p, (None,))[0] != mt:
+                        self.files[p] = (mt, read(p))
+        for p in set(self.files) - seen:
+            del self.files[p]
+
+    def keyed(self, sha):
+        s = sha[:10]
+        return any(s in t for _, t in self.files.values())
+
+
+def _git_rc(*args, cwd=REPO):
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=10)
+        return r.returncode, r.stdout
+    except (OSError, subprocess.SubprocessError):
+        return 1, ""
+
+
+def _git(*args, cwd=REPO):
+    rc, out = _git_rc(*args, cwd=cwd)
+    return out if rc == 0 else ""
+
+
+def branches():
+    """[dict(name, base, commits [(sha, epoch, subject)] oldest first, worktree, dirty)] for local pr/* branches.
+    The base is main or another pr/* branch: the ancestor with the fewest commits up to the branch (stacked PRs)."""
+    wt = {}
+    path = None
+    for line in _git("worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree "):
+            path = line[9:]
+        elif line.startswith("branch refs/heads/"):
+            wt[line[18:]] = path
+    names = _git("for-each-ref", "--format=%(refname:short)", "refs/heads/pr/").split()
+    out = []
+    for b in names:
+        best = None
+        for cand in ["main"] + [o for o in names if o != b]:
+            if _git_rc("merge-base", "--is-ancestor", cand, b)[0] != 0:
+                continue
+            n = int(_git("rev-list", "--count", f"{cand}..{b}").strip() or 0)
+            if best is None or n < best[1]:
+                best = (cand, n)
+        base = best[0] if best else "main"
+        commits = []
+        for line in _git("log", "--reverse", "--format=%H%x09%ct%x09%s", f"{base}..{b}").splitlines():
+            sha, t, subj = (line.split("\t", 2) + ["", ""])[:3]
+            commits.append((sha, int(t or 0), subj))
+        d = wt.get(b)
+        dirty = len(_git("status", "--porcelain", cwd=d).splitlines()) if d and os.path.isdir(d) else None
+        out.append(dict(name=b, base=base, commits=commits, worktree=d, dirty=dirty))
+    return out
 
 
 # --- flights and simulators: /proc ------------------------------------------------------------------------------
@@ -759,10 +789,22 @@ def _git_head():
 
 
 class Dashboard:
-    def __init__(self, directory, color):
+    """One method per panel; screen() reads the shared inputs once per refresh and joins the panels."""
+
+    PSYM = {"done": "✔", "failed": "✘", "unverified": "⚠", "pending": "?", "DONE": "✔", "FAILED": "✘",
+            "ACTIVE": "▶", "WAITING OWNER": "⏸", "SKIPPED": "–", "TODO": "○"}
+
+    def __init__(self, directory, color, background=True):
         self.dir, self.c = directory, Paint(color)
         self.watch = None
         self.git, self.git_t = None, 0
+        self.gh = planmod.GitHub()
+        if background:
+            self.gh.start()          # gh calls never block the screen
+        else:
+            self.gh.refresh()
+        self.keys = KeyIndex()
+        self.br, self.br_t = [], 0
 
     def section(self, title, cols, note=""):
         c = self.c
@@ -770,33 +812,49 @@ class Dashboard:
         tail = f" {note} ──" if note else ""
         return c("1;34", head + "─" * max(cols - len(head) - len(tail), 3)) + c(DIM, tail)
 
-    def screen(self, cols):
-        c, now = self.c, time.time()
-        L = []
-        flags = {n: os.path.exists(os.path.join(HERE, n)) for n in ("WAIT_OWNER", "STOP", "DONE", "BYPASS_5H",
-                                                                      "BYPASS_7D")}
-        sup_txt = read(os.path.join(self.dir, "supervisor.log"), tail=400000)
-        sup = supervisor_events(sup_txt)
-        sup_alive = lock_held(os.path.join(self.dir, ".lock"))
+    def pcode(self, s):
+        return {"done": GREEN, "DONE": GREEN, "failed": RED, "FAILED": RED, "unverified": YELLOW, "pending": DIM,
+                "ACTIVE": "1;36", "WAITING OWNER": "1;31", "SKIPPED": DIM}.get(s, DIM)
 
+    # ---- inputs shared by several panels
+    def inputs(self):
+        now = time.time()
+        v = dict(now=now)
+        v["flags"] = {n: os.path.exists(os.path.join(HERE, n)) for n in ("WAIT_OWNER", "STOP", "DONE", "BYPASS_5H",
+                                                                         "BYPASS_7D")}
+        v["sup_txt"] = read(os.path.join(self.dir, "supervisor.log"), tail=400000)
+        v["sup"] = sup = supervisor_events(v["sup_txt"])
+        v["sup_alive"] = lock_held(os.path.join(self.dir, ".lock"))
         # current session: the last launch without a matching exit
-        run_file, run_no, run_t, running, last_exit = None, None, None, False, None
+        run_file, run_t, running, last_exit = None, None, False, None
         for t, msg, *_ in sup:
             m = re.match(r"run (\d+): launching .*\(log: (\S+)\)", msg)
             if m:
-                run_no, run_file, run_t, running = m[1], os.path.join(REPO, m[2]), t, True
+                run_file, run_t, running = os.path.join(REPO, m[2]), t, True
             elif re.match(r"run (\d+): exit", msg):
                 running, last_exit = False, (t, msg)
-        running = running and sup_alive
+        v["running"], v["run_t"], v["last_exit"] = running and v["sup_alive"], run_t, last_exit
         path = run_file if run_file and os.path.exists(run_file) else latest(self.dir)
         if path and (self.watch is None or self.watch.path != path):
             self.watch = SessionWatch(path)
         if self.watch:
             self.watch.update()
-        w = self.watch
+        v["rows"] = planmod.load()
+        v["ck"] = planmod.Checker(self.gh)
+        v["st"] = planmod.status(v["rows"], v["ck"])
+        stale_txt = read(os.path.join(self.dir, "gate_status.stale")).strip()
+        v["stale"] = int(stale_txt) if stale_txt.isdigit() else 0
+        v["qs"] = questions()
+        v["fl"] = flights()
+        if now - self.br_t > 30:
+            self.br, self.br_t = branches(), now
+            self.keys.update()
+        return v
 
-        # targets from the latest preflight line; live usage from the session log, else the supervisor probe
-        # (the "targets:" line is logged at start and whenever indi_flight/USAGE_TARGETS changes them)
+    def usage_state(self, v):
+        """Targets from the latest preflight/targets line; live usage from the session log, else the supervisor
+        probe (the "targets:" line is logged at start and whenever indi_flight/USAGE_TARGETS changes them)."""
+        sup, w, now, flags = v["sup"], self.watch, v["now"], v["flags"]
         share5, stretch, share7, pace, slack = 0.8, 3600, 0.7, False, 0.0
         for t, msg, *_ in sup:
             m = re.search(r"shares 5h ([\d.]+) \(1\.0 in the last (\d+)s.*?/ weekly ([\d.]+)", msg)
@@ -814,7 +872,7 @@ class Dashboard:
         if w and w.windows:
             five, seven = w.windows.get("five_hour") or {}, w.windows.get("seven_day") or {}
             r5, r7 = five.get("resetsAt"), seven.get("resetsAt")
-            if running or os.path.getmtime(w.path) > probe_t:
+            if v["running"] or os.path.getmtime(w.path) > probe_t:
                 u5, u7 = five.get("utilization", u5), seven.get("utilization", u7)
         if r5 and r5 < now:
             u5, r5 = 0.0, None     # window reset since the last reading
@@ -825,22 +883,20 @@ class Dashboard:
         lim7 = tgt7         # paced weekly limit now (same formula as weekly_limit in run_orchestrator.sh)
         if tgt7 is not None and pace and r7:
             lim7 = tgt7 * min(1.0, max(0.0, 1 - (r7 - now) / 604800) + slack)
+        return dict(u5=u5, u7=u7, r5=r5, r7=r7, tgt5=tgt5, share5=share5, tgt7=tgt7, lim7=lim7)
 
-        qs = questions()
-        stage, waits, blocked = state_status()
-        g_rows = gates()
-        stale = int(read(os.path.join(self.dir, "gate_status.stale")).strip() or 0) if read(
-            os.path.join(self.dir, "gate_status.stale")).strip().isdigit() else 0
-        fl = flights()
-
-        # ---- header
-        if now - self.git_t > 30:
-            self.git, self.git_t = _git_head(), now
-        L.append(c("1;37", "INDI flight · project status") + "   " + c(DIM, datetime.now().strftime("%a %Y-%m-%d %H:%M:%S")))
+    # ---- panels
+    def p_header(self, v, cols):
+        c = self.c
+        if v["now"] - self.git_t > 30:
+            self.git, self.git_t = _git_head(), v["now"]
+        L = [c("1;37", "INDI flight · project status") + "   " + c(DIM, datetime.now().strftime("%a %Y-%m-%d %H:%M:%S"))]
         if self.git:
             L.append(c(DIM, f"last commit {hhmm(self.git[0])} ({ago(self.git[0])} ago): {self.git[1]}"))
+        return L
 
-        # ---- attention: owner decisions and blockers first
+    def p_attention(self, v, us, cols):
+        c, flags, qs, sup = self.c, v["flags"], v["qs"], v["sup"]
         att = []
         open_q = [q for q in qs if not q[2]]
         if flags["DONE"]:
@@ -851,101 +907,178 @@ class Dashboard:
                                    f"then rm indi_flight/WAIT_OWNER "))
         for q in open_q:
             att.append((RED if flags["WAIT_OWNER"] else YELLOW, f"open question {q[0]}: {q[1]}"))
+        for r in v["rows"]:
+            if r["state"] == "WAITING OWNER":
+                att.append((RED, f"plan {r['id']} waits on the owner: {r['title']}"))
+        for r in v["rows"]:
+            if v["st"].get(r["id"]) == "unverified":
+                bad = [f"{p} ({why})" for p, ok, why in v["ck"].check(r["evidence"])[1] if ok is False]
+                att.append((YELLOW, f"plan {r['id']} marked {r['state']} but its evidence fails: {'; '.join(bad)}"))
         if flags["STOP"]:
             att.append(("1;31", "STOPPED: indi_flight/STOP present (rm it, then start run_orchestrator.sh)"))
-        elif not sup_alive and not flags["DONE"]:
+        elif not v["sup_alive"] and not flags["DONE"]:
             att.append(("1;31", "SUPERVISOR NOT RUNNING: start indi_flight/run_orchestrator.sh"))
-        asked = {q[0] for q in qs}
-        for gs, q in waits:
-            state = "not yet asked, orchestrator preparing it" if q not in asked else (
-                "answered, being acted on" if any(x[0] == q and x[2] for x in qs) else "awaiting owner")
-            att.append((YELLOW, f"waiting on {q} ({state}): {', '.join(gs)} verdicts"))
-        for s in blocked[-2:]:
+        for s in blocked_sentences()[-2:]:
             att.append((RED, "BLOCKED: " + s))
         if sup:
             t, msg, txt, code = sup[-1]
             if txt and txt.startswith("paused"):
                 att.append((YELLOW if code != RED else RED, txt))
+        u7, tgt7, lim7 = us["u7"], us["tgt7"], us["lim7"]
         if tgt7 is not None and u7 is not None and u7 >= tgt7:
             att.append(("1;33", f"weekly usage {u7:.0%} at its {tgt7:.0%} target: no launch before the weekly reset"))
         elif lim7 is not None and u7 is not None and u7 >= lim7:
             att.append(("1;33", f"weekly usage {u7:.0%} ahead of its pace (limit now {lim7:.0%}, target {tgt7:.0%}): "
                                 f"launches resume as the week goes on"))
-        for gr in fl:
+        for gr in v["fl"]:
             for d in gr["chains"]:
                 if os.path.exists(os.path.join(d, "CHAIN_HALTED")):
                     att.append((RED, f"flight chain halted: {os.path.relpath(d, HERE)} (CHAIN_HALTED gives the reason)"))
-        if stale >= 2:
-            att.append((YELLOW, f"no gate or phase moved for {stale} sessions (GATE_STATUS.tsv, PHASES.tsv): route check ordered"))
-        L.append(self.section("ATTENTION", cols))
+        if v["stale"] >= 2:
+            att.append((YELLOW, f"no new verified plan leaf for {v['stale']} sessions: route check ordered"))
+        L = [self.section("ATTENTION", cols)]
         if not att:
             L.append("  " + c(GREEN, "nothing waits on the owner, nothing blocks"))
-        for code, txt in att:
-            L.append("  " + c(code, "▶ " + txt))
+        L += ["  " + c(code, "▶ " + txt) for code, txt in att]
+        return L
 
-        # ---- project: stage and gates, compact
-        n_pass = sum(1 for g_ in g_rows if g_[1].upper() == "PASSED")
-        st_list = stages()
-        cur = re.match(r"(\d+)", stage or "")
-        cur = int(cur[1]) if cur else None
-        L.append(self.section("PROJECT", cols, f"{n_pass}/{len(g_rows) or 8} gates passed"))
-        g_state = {g_[0]: g_[1].upper() for g_ in g_rows}
+    def p_plan(self, v, cols):
+        """Top items on one line; ACTIVE/WAITING items expanded; finished children folded; a P6 node whose
+        children are all leaves (the gate rows of one gate) drawn as a grid of cells."""
+        c, rows, st = self.c, v["rows"], v["st"]
+        if not rows:
+            return [self.section("PLAN", cols), "  " + c(RED, "no indi_flight/PLAN.tsv")]
+        by_id = {r["id"]: r for r in rows}
+        kids = {}
+        for r in rows:
+            kids.setdefault(planmod.parent(r["id"]), []).append(r)
+        all_d = sum(1 for s in st.values() if s == "done")
+        all_t = sum(1 for s in st.values() if s != "SKIPPED")
+        L = [self.section("PLAN", cols, f"{all_d}/{all_t} leaves verified")]
 
-        def gcode(gid):
-            up = g_state.get(gid, "?")
-            return GREEN if up == "PASSED" else RED if "NOT" in up or "FAIL" in up else YELLOW
+        def mark(r):
+            if r["id"] in st:
+                return st[r["id"]]
+            d, t = planmod.progress(rows, st, r["id"])
+            if t and d == t:
+                return "done"
+            below = [s for i, s in st.items() if i.startswith(r["id"] + ".")]
+            if r["state"] == "TODO" and any(s in ("ACTIVE", "WAITING OWNER", "unverified") for s in below):
+                return "ACTIVE"     # a parent left TODO (or added by plan.load) opens when work below it is live
+            return r["state"]
 
-        by_n = {n: (name, gs) for n, name, gs in st_list}
-        line = "  " + c(BOLD, "stage ")
-        if cur in by_n:
-            fr = re.search(r"FREEZE-\d+", stage)
-            line += c("1;36", f"▶ {cur}/{len(st_list)} {by_n[cur][0]}") + (c(DIM, f" ({fr[0]})") if fr else "")
-            if cur + 1 in by_n:
-                nx = by_n[cur + 1]
-                line += c(DIM, f"   next {cur + 1} {nx[0]}" + (f" ({', '.join(nx[1])})" if nx[1] else ""))
-        else:
-            line += stage or "?"
-        if qs:
-            line += "   " + c(BOLD, "owner ") + " ".join(
-                c(GREEN, f"{q[0]} answered") if q[2] else c("1;31", f"{q[0]} AWAITING ANSWER") for q in qs)
-        L.append(line)
-        sym = {GREEN: "✔", RED: "✘", YELLOW: "○"}
-        tags = " ".join(c(gcode(g_[0]), f"{g_[0]}{sym[gcode(g_[0])]}") for g_ in g_rows)
-        wait_q = {}
-        for gs, q in waits:
-            wait_q.setdefault(q, []).extend(gs)
-        tags += "".join(c(YELLOW, f"   ⏸ {' '.join(dict.fromkeys(gs))} wait on {q}") for q, gs in wait_q.items())
-        L.append("  " + c(BOLD, "gates ") + tags)
-        names = gate_names()
-        for gid, st, note in g_rows:
-            if gcode(gid) == RED:
-                L.append(f"    {c(RED, '✘ ' + gid + ' ' + names.get(gid, ''))}: " + c(DIM, one_line(note, cols - 30)))
+        def frac(r):
+            d, t = planmod.progress(rows, st, r["id"])
+            return d, t
 
-        ph = phases()
-        if ph:
-            pcode = {"DONE": GREEN, "SKIPPED": DIM, "ACTIVE": "1;36", "WAITING OWNER": "1;31"}
-            psym = {"DONE": "✔", "SKIPPED": "–", "ACTIVE": "▶", "WAITING OWNER": "⏸"}
-            L.append("  " + c(BOLD, "phases ") + " ".join(
-                c(pcode.get(st, DIM), f"{p_.split()[0]}{psym.get(st, '○')}") for p_, st, _ in ph))
-            for p_, st, note in ph:
-                if st in ("ACTIVE", "WAITING OWNER"):
-                    L.append(f"    {c(pcode[st], psym[st] + ' ' + p_)}" + (c(DIM, ": " + one_line(note, cols - len(p_) - 12))
-                                                                       if note else ""))
-            n_pr, untri, tri = pr_review()
-            if n_pr:
-                parts = [f"{v} {k.lower()}" for k, v in sorted(tri.items())]
-                if untri:
-                    parts.insert(0, c("1;33", f"{untri} not triaged"))
-                L.append("    " + c(BOLD, f"PR #{n_pr} ") + c(DIM, f"github.com/{PR_REPO}/pull/{n_pr}  ") +
-                         (", ".join(parts) if parts else c(DIM, "no comment yet")))
+        def short(i):
+            return i.rsplit(".", 1)[-1]
 
-        # ---- usage against its targets
+        top = []
+        for r in kids.get(None, []):
+            s = mark(r)
+            d, t = frac(r)
+            cnt = f" {d}/{t}" if s not in ("done",) and t > 1 else ""
+            top.append(c(self.pcode(s), f"{r['id']}{self.PSYM.get(s, '○')}") + c(DIM, cnt))
+        L.append("  " + "  ".join(top))
+
+        def grid(r, depth):
+            cells = "".join(c(self.pcode(st.get(k["id"], k["state"])), self.PSYM.get(st.get(k["id"], k["state"]), "○"))
+                            for k in kids[r["id"]])
+            d, t = frac(r)
+            L.append(" " * (2 + 4 * depth) + f"{short(r['id']):<6} {cells} " + c(DIM, f"{d}/{t}  {r['title']}"))
+
+        def node(r, depth):
+            s = mark(r)
+            d, t = frac(r)
+            ch = kids.get(r["id"], [])
+            if r["id"].startswith("P6.") and ch and all(k["id"] not in kids for k in ch):   # gate rows (B)
+                grid(r, depth)
+                return
+            ind = " " * (2 + 4 * depth)
+            name = r["id"] if depth == 0 else short(r["id"])
+            prog = ""
+            if ch:
+                prog = " " + c(self.pcode(s), bar(d / t if t else 0, 12)) + f" {d}/{t}"
+            extra = r["note"] if s in ("ACTIVE", "WAITING OWNER", "unverified") and r["note"] else ""
+            line = ind + c(self.pcode(s), f"{self.PSYM.get(s, '○')} {name}") + f" {r['title']}" + prog
+            L.append(line + (c(DIM, "  · " + one_line(extra, max(cols - len(ANSI.sub('', line)) - 6, 20))) if extra else ""))
+            if not ch or s not in ("ACTIVE", "WAITING OWNER", "unverified"):
+                return
+            fin = [k for k in ch if mark(k) in ("done", "SKIPPED")]
+            if fin:
+                L.append(ind + "    " + c(GREEN, "✔ " + ", ".join(short(k["id"]) for k in fin)) +
+                         c(DIM, "  (done or skipped)"))
+            for k in ch:
+                if k not in fin:
+                    node(k, depth + 1)
+
+        for r in kids.get(None, []):
+            if mark(r) in ("ACTIVE", "WAITING OWNER", "unverified"):
+                node(r, 0)
+        # v1 gate verdicts: history (old architecture); P6 rows in PLAN.tsv are the current ones
+        g = gates()
+        if g:
+            sym = lambda s: "✔" if s.upper() == "PASSED" else "✘" if "NOT" in s.upper() or "FAIL" in s.upper() else "○"
+            L.append("  " + c(DIM, "v1 verdicts (old architecture, history): " + " ".join(f"{a}{sym(b)}" for a, b, _ in g)))
+        return L
+
+    def p_code(self, v, cols):
+        c, prs = self.c, self.gh.prs
+        tri = triaged_ids()
+        L = [self.section("BRANCHES / PULL REQUESTS", cols,
+                          (f"GitHub read {ago(self.gh.t)} ago" if self.gh.t else "GitHub not read yet"))]
+        shown_prs = set()
+
+        def pr_line(p, ind):
+            shown_prs.add(p["number"])
+            code = GREEN if p["state"] == "merged" else "1;36" if p["state"] == "open" else DIM
+            ids = self.gh.comments.get(p["number"]) if p["state"] == "open" else None
+            untri = len(ids - tri) if ids is not None else None
+            s = c(code, f"PR #{p['number']} {p['state']}") + c(DIM, f" {p['head']} → {p['base']}  {p['url']}")
+            if untri:
+                s += "  " + c("1;33", f"{untri} comment{'s' if untri > 1 else ''} not triaged")
+            elif ids is not None:
+                s += c(DIM, f"  {len(ids)} comments, all triaged")
+            L.append(ind + s)
+
+        if not self.br:
+            L.append("  " + c(DIM, "no pr/* branch yet"))
+        for b in self.br:
+            cm = b["commits"]
+            keyed = sum(1 for sha, *_ in cm if self.keys.keyed(sha))
+            last = f", last {hhmm(cm[-1][1])} ({ago(cm[-1][1])} ago)" if cm else ""
+            wt = ""
+            if b["worktree"]:
+                wt = f" · {b['worktree']} " + (c(GREEN, "clean") if b["dirty"] == 0 else
+                                                 c(YELLOW, f"{b['dirty']} dirty") if b["dirty"] else c(RED, "missing"))
+            L.append(f"  {c(BOLD, b['name'])} {c(DIM, '← ' + b['base'])}  {len(cm)} commits, "
+                     + c(GREEN if cm and keyed == len(cm) else DIM, f"{keyed}/{len(cm)} keyed") + last + wt)
+            for sha, t, subj in cm[-6:]:
+                k = self.keys.keyed(sha)
+                L.append(f"      {c(GREEN if k else DIM, 'k' if k else '·')} {c(DIM, sha[:10])} {one_line(subj, cols - 24)}")
+            if len(cm) > 6:
+                L.append("      " + c(DIM, f"… {len(cm) - 6} older"))
+            for p in prs or []:
+                if p["head"] == b["name"]:
+                    pr_line(p, "      ")
+        for p in prs or []:
+            if p["number"] not in shown_prs and p["state"] == "open":
+                pr_line(p, "  ")
+        if prs is None and self.gh.slug:
+            L.append("  " + c(DIM, f"pull requests of {self.gh.slug}: not read yet (gh)"))
+        L.append("  " + c(DIM, "k = short sha cited in a *key2* note under design/ or results/"))
+        return L
+
+    def p_usage(self, v, us, cols):
+        c, flags = self.c, v["flags"]
         wusd = read(os.path.join(self.dir, "window_usd")).strip()
-        L.append(self.section("USAGE", cols, f"≈ ${wusd} per 5-hour window" if wusd else ""))
+        L = [self.section("USAGE", cols, f"≈ ${wusd} per 5-hour window" if wusd else "")]
+        tgt5, share5, tgt7, lim7 = us["tgt5"], us["share5"], us["tgt7"], us["lim7"]
         for label, u, tgt, reset, why in (
-                ("5-hour", u5, tgt5, r5, "BYPASS_5H" if flags["BYPASS_5H"] else
+                ("5-hour", us["u5"], tgt5, us["r5"], "BYPASS_5H" if flags["BYPASS_5H"] else
                  "last hour before reset" if tgt5 == 1.0 and tgt5 != share5 else ""),
-                ("weekly", u7, lim7, r7, "BYPASS_7D, no limit" if flags["BYPASS_7D"] else
+                ("weekly", us["u7"], lim7, us["r7"], "BYPASS_7D, no limit" if flags["BYPASS_7D"] else
                  f"paced, weekly target {tgt7:.0%}" if lim7 is not None and lim7 < tgt7 - 1e-9 else "")):
             if u is None:
                 L.append(f"  {label:<7} n/a")
@@ -958,19 +1091,21 @@ class Dashboard:
             rs = f"resets {datetime.fromtimestamp(reset).strftime('%a %H:%M')}" if reset else ""
             L.append(f"  {label:<7} {c(code, bar(u, 30, tgt))} {c(code, f'{u:>4.0%}')}  {tgt_s}   {c(DIM, rs)}")
         try:
-            hd = f"headroom in this 5-hour window ≈ ${(tgt5 - u5) * float(wusd):.2f} · "
+            hd = f"headroom in this 5-hour window ≈ ${(tgt5 - us['u5']) * float(wusd):.2f} · "
         except (TypeError, ValueError):
             hd = ""
         today = datetime.now().strftime("%Y-%m-%d")
-        spent = [float(m[1]) for line in sup_txt.splitlines() if line.startswith(f"[{today}")
+        spent = [float(m[1]) for line in v["sup_txt"].splitlines() if line.startswith(f"[{today}")
                  for m in [re.search(r"run \d+: exit .*cost \$([\d.]+)", line)] if m]
         L.append(c(DIM, f"  {hd}today {len(spent)} sessions, ${sum(spent):.2f}"))
+        return L
 
-        # ---- supervisor: state in the title, last actions below
-        state = ("waiting for the owner" if flags["WAIT_OWNER"] else "session running" if running else
-                 "stopped" if flags["STOP"] else "not running" if not sup_alive else
+    def p_supervisor(self, v, cols):
+        c, flags, sup = self.c, v["flags"], v["sup"]
+        state = ("waiting for the owner" if flags["WAIT_OWNER"] else "session running" if v["running"] else
+                 "stopped" if flags["STOP"] else "not running" if not v["sup_alive"] else
                  (sup[-1][2] if sup and sup[-1][2] else "between sessions"))
-        L.append(self.section("SUPERVISOR", cols, state))
+        L = [self.section("SUPERVISOR", cols, state)]
         acts, last = [], None
         for t, msg, txt, code in sup:
             if not txt or code == DIM:      # routine lines (usage checks, relaunch timers) left out
@@ -982,88 +1117,87 @@ class Dashboard:
             acts.append(last)
         for t, txt, code, n in acts[-3:]:
             L.append(f"  {c(DIM, hhmm(t))}  {c(code, txt)}" + (c(DIM, f"  ×{n}") if n > 1 else ""))
+        return L
 
-        # ---- session and agents
-        if w:
-            name = os.path.basename(w.path)[:-6]
-            if running:
-                el = ago(run_t or w.start or now)
-                note = f"running {el} · ≥ ${w.cost or 0:.2f} spent"
-            else:
-                note = "ended" + (f" {hhmm(last_exit[0])}" if last_exit else "")
-            L.append(self.section("SESSION " + name, cols, note))
-            # the orchestrator in the agents' layout: model on its row, effort under it, then its purpose
-            o_model, o_effort = "?", "?"
-            for t, msg, *_ in sup:
-                m = re.match(r"preflight ok: .*model (\S+), effort (\w+)", msg)
-                if m:
-                    o_model, o_effort = m[1], m[2]
-                m = re.match(r"run \d+: launching orchestrator \(effort (\w+)\)", msg)
-                if m:
-                    o_effort = m[1]
-            o_model = (re.match(r"claude-([a-z]+)", o_model) or [None, o_model])[1]
-            L.append(f"  {c('1;36', '◆')} {c(MAGENTA, f'{o_model:<7}')} {c(DIM, '|')} {c(CYAN, 'orchestrator')}")
-            L.append(f"    {c(DIM, f'{o_effort:<7}')} {c(DIM, '|')} " + (f"{c(CYAN, 'why: ')}{one_line(w.purpose, cols - 20)}"
-                                                                if w.purpose else ""))
-            if w.say:
-                L.append(f"  {c(DIM, hhmm(w.say[0]))}  {c(CYAN, 'orchestrator:')} {one_line(w.say[1], cols - 25)}")
-            ks = [w.tasks[i] for i in w.order]
-            top = [k for k in ks if not k["sub"]]
-            # agents launched by an agent, listed under it
-            kids = {}
-            for k in ks:
-                if k["sub"] and k["kind"] == "local_agent" and w.agent_parent.get(k["tuid"]):
-                    kids.setdefault(w.agent_parent[k["tuid"]], []).append(k)
+    def p_session(self, v, cols):
+        c, w, sup, now, running = self.c, self.watch, v["sup"], v["now"], v["running"]
+        if not w:
+            return [self.section("SESSION", cols), "  no session log yet"]
+        name = os.path.basename(w.path)[:-6]
+        if running:
+            note = f"running {ago(v['run_t'] or w.start or now)} · ≥ ${w.cost or 0:.2f} spent"
+        else:
+            note = "ended" + (f" {hhmm(v['last_exit'][0])}" if v["last_exit"] else "")
+        L = [self.section("SESSION " + name, cols, note)]
+        # the orchestrator in the agents' layout: model on its row, effort under it, then its purpose
+        o_model, o_effort = "?", "?"
+        for t, msg, *_ in sup:
+            m = re.match(r"preflight ok: .*model (\S+), effort (\w+)", msg)
+            if m:
+                o_model, o_effort = m[1], m[2]
+            m = re.match(r"run \d+: launching orchestrator \(effort (\w+)\)", msg)
+            if m:
+                o_effort = m[1]
+        o_model = (re.match(r"claude-([a-z]+)", o_model) or [None, o_model])[1]
+        L.append(f"  {c('1;36', '◆')} {c(MAGENTA, f'{o_model:<7}')} {c(DIM, '|')} {c(CYAN, 'orchestrator')}")
+        L.append(f"    {c(DIM, f'{o_effort:<7}')} {c(DIM, '|')} " + (f"{c(CYAN, 'why: ')}{one_line(w.purpose, cols - 20)}"
+                                                            if w.purpose else ""))
+        if w.say:
+            L.append(f"  {c(DIM, hhmm(w.say[0]))}  {c(CYAN, 'orchestrator:')} {one_line(w.say[1], cols - 25)}")
+        ks = [w.tasks[i] for i in w.order]
+        top = [k for k in ks if not k["sub"]]
+        kids = {}      # agents launched by an agent, listed under it
+        for k in ks:
+            if k["sub"] and k["kind"] == "local_agent" and w.agent_parent.get(k["tuid"]):
+                kids.setdefault(w.agent_parent[k["tuid"]], []).append(k)
 
-            def why_line(k, depth):
-                # effort under the model column, then the purpose of the brief
-                ind = 4 if depth == 0 else 6 + 4 * depth   # column of the model on the agent's own row
-                why = (c(CYAN, "why: ") + one_line(w.why(k), cols - ind - 16)) if w.why(k) else ""
-                L.append(" " * ind + c(DIM, f"{w.effort(k):<7}") + " " + c(DIM, "|") + " " + why)
+        def why_line(k, depth):
+            ind = 4 if depth == 0 else 6 + 4 * depth   # column of the model on the agent's own row
+            why = (c(CYAN, "why: ") + one_line(w.why(k), cols - ind - 16)) if w.why(k) else ""
+            L.append(" " * ind + c(DIM, f"{w.effort(k):<7}") + " " + c(DIM, "|") + " " + why)
 
-            def nested(k, depth=1):
-                for s_ in kids.get(k["tuid"], []):
-                    live = s_["status"] == "running" and running
-                    ok = s_["status"] in ("running", "completed")
-                    mark = c(GREEN, "●") if live else c(GREEN if ok else RED, "✓" if ok else "✗")
-                    when = ("since " + hhmm(s_["start"])) if live else hhmm(s_["end"] or s_["start"])
-                    L.append(" " * (2 + 4 * depth) + f"└ {mark} {c(MAGENTA if live else DIM, f'{w.model(s_):<7}')} {c(DIM, '|')} "
-                             f"{one_line(s_['desc'], 38 - 4 * depth):<{38 - 4 * depth}} {c(DIM, when)}")
-                    why_line(s_, depth)
-                    nested(s_, depth + 1)
+        def nested(k, depth=1):
+            for s_ in kids.get(k["tuid"], []):
+                live = s_["status"] == "running" and running
+                ok = s_["status"] in ("running", "completed")
+                mark = c(GREEN, "●") if live else c(GREEN if ok else RED, "✓" if ok else "✗")
+                when = ("since " + hhmm(s_["start"])) if live else hhmm(s_["end"] or s_["start"])
+                L.append(" " * (2 + 4 * depth) + f"└ {mark} {c(MAGENTA if live else DIM, f'{w.model(s_):<7}')} {c(DIM, '|')} "
+                         f"{one_line(s_['desc'], 38 - 4 * depth):<{38 - 4 * depth}} {c(DIM, when)}")
+                why_line(s_, depth)
+                nested(s_, depth + 1)
 
-            act = [k for k in top if k["status"] == "running"] if running else []
-            done = [k for k in top if k["status"] != "running" and k["kind"] == "local_agent"]
-            n_ag = sum(1 for k in top if k["kind"] == "local_agent")
-            sub_bg = sum(1 for k in ks if k["sub"] and k["kind"] != "local_agent" and k["status"] == "running") if running else 0
-            n_run = sum(1 for k in act if k["kind"] == "local_agent")
-            n_watch = len(act) - n_run
-            L.append(f"  agents: {c('1;32' if n_run else DIM, f'{n_run} running')}, {n_ag} launched this session"
-                     + (f", {n_watch} background wait{'s' if n_watch > 1 else ''}" if n_watch else "")
-                     + (c(DIM, f" · {sub_bg} subagent background commands") if sub_bg else ""))
-            for k in act:
-                is_agent = k["kind"] == "local_agent"
-                extra = f"{k['tools']} tools, last {k['last']}" if is_agent and k["tools"] else ""
-                L.append(f"  {c(GREEN if is_agent else DIM, '●' if is_agent else '◌')} {c(MAGENTA, f'{w.model(k):<7}')} {c(DIM, '|')} "
-                         f"{one_line(k['desc'], 42):<42} {c(DIM, 'since ' + hhmm(k['start']) + '  ' + extra)}")
-                if is_agent:
-                    why_line(k, 0)
-                    nested(k)
-            for k in done[-4:]:
-                ok = k["status"] == "completed"
-                # with a purpose line the agent's purpose replaces the clipped start of its report
-                tail = "" if w.why(k) else "  " + one_line(k["summary"], 70)
-                L.append(f"  {c(GREEN if ok else RED, '✓' if ok else '✗')} {c(DIM, f'{w.model(k):<7}')} {c(DIM, '|')} "
-                         f"{one_line(k['desc'], 42):<42} " + c(DIM, f"{hhmm(k['end'])}{tail}"))
+        act = [k for k in top if k["status"] == "running"] if running else []
+        done = [k for k in top if k["status"] != "running" and k["kind"] == "local_agent"]
+        n_ag = sum(1 for k in top if k["kind"] == "local_agent")
+        sub_bg = sum(1 for k in ks if k["sub"] and k["kind"] != "local_agent" and k["status"] == "running") if running else 0
+        n_run = sum(1 for k in act if k["kind"] == "local_agent")
+        n_watch = len(act) - n_run
+        L.append(f"  agents: {c('1;32' if n_run else DIM, f'{n_run} running')}, {n_ag} launched this session"
+                 + (f", {n_watch} background wait{'s' if n_watch > 1 else ''}" if n_watch else "")
+                 + (c(DIM, f" · {sub_bg} subagent background commands") if sub_bg else ""))
+        for k in act:
+            is_agent = k["kind"] == "local_agent"
+            extra = f"{k['tools']} tools, last {k['last']}" if is_agent and k["tools"] else ""
+            L.append(f"  {c(GREEN if is_agent else DIM, '●' if is_agent else '◌')} {c(MAGENTA, f'{w.model(k):<7}')} {c(DIM, '|')} "
+                     f"{one_line(k['desc'], 42):<42} {c(DIM, 'since ' + hhmm(k['start']) + '  ' + extra)}")
+            if is_agent:
                 why_line(k, 0)
                 nested(k)
-        else:
-            L.append(self.section("SESSION", cols))
-            L.append("  no session log yet")
+        for k in done[-4:]:
+            ok = k["status"] == "completed"
+            # with a purpose line the agent's purpose replaces the clipped start of its report
+            tail = "" if w.why(k) else "  " + one_line(k["summary"], 70)
+            L.append(f"  {c(GREEN if ok else RED, '✓' if ok else '✗')} {c(DIM, f'{w.model(k):<7}')} {c(DIM, '|')} "
+                     f"{one_line(k['desc'], 42):<42} " + c(DIM, f"{hhmm(k['end'])}{tail}"))
+            why_line(k, 0)
+            nested(k)
+        return L
 
-        # ---- flights and simulations
+    def p_flights(self, v, cols):
+        c, fl = self.c, v["fl"]
         n_sim = sum(len(gr["sims"]) for gr in fl)
-        L.append(self.section("FLIGHTS / SIMULATIONS", cols, f"{n_sim} simulator{'s' if n_sim != 1 else ''} up"))
+        L = [self.section("FLIGHTS / SIMULATIONS", cols, f"{n_sim} simulator{'s' if n_sim != 1 else ''} up")]
         if not fl:
             L.append("  " + c(DIM, "nothing flying"))
         for gr in fl:
@@ -1090,6 +1224,13 @@ class Dashboard:
             for sm in gr["sims"]:
                 L.append(f"      sim {sm['scenario']} · {sm['ctrl']} · {sm['model']} @ {sm['rate']} Hz · {sm['run']}"
                          + c(DIM, f"   up {ago(sm['start'])}" if sm["start"] else ""))
+        return L
+
+    def screen(self, cols):
+        v = self.inputs()
+        us = self.usage_state(v)
+        L = (self.p_header(v, cols) + self.p_attention(v, us, cols) + self.p_plan(v, cols) + self.p_code(v, cols)
+             + self.p_usage(v, us, cols) + self.p_supervisor(v, cols) + self.p_session(v, cols) + self.p_flights(v, cols))
         return [clip(l, cols) for l in L]
 
 
@@ -1101,7 +1242,7 @@ KEYS = [(r"\033\[A|k", -1), (r"\033\[B|j", 1), (r"\033\[5~|b", "-page"), (r"\033
 def dashboard(directory, interval=3.0, once=False):
     """Full-screen status, scrollable: arrows or j/k, PgUp/PgDn or b/space, Home/End or g/G, mouse wheel; q quits."""
     interactive = sys.stdout.isatty() and sys.stdin.isatty() and not once
-    d = Dashboard(directory, interactive)
+    d = Dashboard(directory, interactive, background=interactive)
     if not interactive:
         print("\n".join(d.screen(min(shutil.get_terminal_size((WIDTH, 50))[0], 160))))
         return

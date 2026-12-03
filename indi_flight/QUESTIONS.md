@@ -259,6 +259,25 @@ is at zero diff against `main`. Phase P4 is now this rebuild; update PHASES.tsv 
     5-inch quad: say so in the parameter descriptions, and document in the `docs/en` page how a user identifies
     `G1`/`G2` for their own airframe.
 
+## Owner directive (2026-12-03): progress is tracked in PLAN.tsv (act on it at the start of the next session)
+The gate rows and PHASES.tsv no longer describe the work: the v1 verdicts are history and P4 is weeks of coding in one
+row whose note was rewritten every session. The owner replaces them with a plan tree whose evidence is checked.
+1. **PLAN.tsv replaces PHASES.tsv.** Format and evidence kinds: header of `indi_flight/plan.py`. The owner seeded it
+   (P1-P7, P4 from item 10 of the directive above). First task: run `python3 indi_flight/plan.py`, adjust the P4.d1 and
+   P4.d2 leaves to the real commit plan of `MODE_DESIGN.md` (one leaf = one commit or concern finishable in a session or
+   two), `git rm indi_flight/PHASES.tsv`, and replace the PHASES references in STATE.md by PLAN ids.
+2. **DONE needs evidence that plan.py verifies** (`commit:SHA@BRANCH`, `file:`, `q:`, `pr:`, `gate:`). A DONE leaf
+   whose evidence fails is shown to the owner as such. The note column is context, not a session log: do not rewrite
+   it each session.
+3. **Supervisor progress = new verified DONE/FAILED leaves** (or a GATE_STATUS.tsv change); two sessions without one
+   trigger the route check. Leaf granularity follows the commit plan: do not split or add leaves to show progress.
+4. **Second keys** cite the 10-character short sha of each keyed commit in the key-2 note (file name containing
+   `key2`/`KEY2`, under `design/` or `results/`). The dashboard counts keyed commits per `pr/*` branch from those notes.
+5. **From P5 (rows as leaves).** When the owner approves the retest plan, add one P6 leaf per KEEP/AMEND/new row of
+   `MODE_GATE_AMENDMENTS.md`, ids `P6.G<n>.<row>` (`P6.G5.N1`..`N5` for the new rows), DONE for a pass and FAILED for a
+   fail, evidence = the scores file. GATE_STATUS.tsv stays the v1 history (gate_g8.sh and the v1 report cite it): do
+   not write new verdicts there.
+
 ## Owner directive (2026-11-28, queued): results-first rewrite of the PDF report (act on it only after the directive above is met)
 Sequencing (superseded by the PR-review directive above: v2 starts after its P6): when the professional-PDF directive above is met (all three review levels closed, every page checked),
 commit that PDF and its reviews, then do NOT create `DONE`: start this directive instead. This replaces step 6

@@ -1,0 +1,34 @@
+id	title	state	evidence	note
+P1	Report v1 PDF	DONE	commit:d835072368; file:report/pdf/indi_report.pdf	S269, 93 pages
+P2	PR #1 open on the fork	DONE	pr:#1	S270, head indi-fw-pr fcd212f228
+P3	Owner review of PR #1	DONE	file:design/pr_review/round1/general.json; file:design/pr_review/TRIAGE.tsv	Q38 round 1: 3 general + 3 inline comments
+P4	INDI as its own flight mode (owner directive 2026-12-02 late)	ACTIVE		item 10 order (a)-(f)
+P4.a	Design note MODE_DESIGN.md	DONE	file:design/pr_review/MODE_DESIGN.md; commit:d823209ab2	S275; S277 fix pass 3017c1bced
+P4.b	Second-key review of the design note	DONE	file:design/pr_review/MODE_DESIGN_KEY2.md; commit:b4ef2056e5	S276
+P4.b2	Design re-checked against main (item 13)	DONE	file:design/pr_review/MODE_DESIGN_RECHECK.md; commit:18ff815ddf	MC_INDI_ID_OK dropped (item 14)
+P4.c	Owner question on the gate amendments	DONE	q:Q39; file:design/pr_review/MODE_GATE_AMENDMENTS.md	answer A, N3 hold at the stale point
+P4.d1	Branch pr/indi-sim (simulation support)	ACTIVE	branch:pr/indi-sim	worktree /tmp/indi_pr_sim
+P4.d1.1	Sim commits built, one concern per commit	ACTIVE	branch:pr/indi-sim	S278 agent; notes design/pr_review/PR_SIM_BUILD.md
+P4.d1.2	esc_status esc_rpm published in rpm	TODO		RECHECK claim 1; candidate e15f19e449
+P4.d1.3	Second key on the sim diff	TODO		gz_bridge changes vs indi-fw-pr
+P4.d1.4	Smoke flight on pr/indi-sim	TODO		4040 stock PID, esc_status rpm plausible
+P4.d2	Branch pr/indi-control (INDI mode)	TODO		from pr/indi-sim; two keys on control-law and allocator commits
+P4.d2.1	INDI libraries indi_rate_control and indi_accel_control	TODO		item 3
+P4.d2.2	Messages (indi_control_status and others)	TODO		item 3
+P4.d2.3	McIndiControl shell: mode registration, arming check, entry/exit, setpoint_config	TODO		items 3, 4, 6; missing rpm blocks entry, not arming
+P4.d2.4	IndiPositionLoop with tests (two keys)	TODO		stock PositionControl unchanged; zero I gain via setVelocityGains
+P4.d2.5	IndiRateLoop with tests (two keys)	TODO
+P4.d2.6	IndiAllocator with tests (two keys)	TODO		item 5; priority roll/pitch > yaw > thrust; quad X
+P4.d2.7	Stale-setpoint hold (N3)	TODO		Q39 A: hold position and yaw captured when the setpoint went stale
+P4.d2.8	Guards: THR_MDL_FAC outside (0,1] refused, never NaN/negative output	TODO		STATE carry-over
+P4.d2.9	Packaging: px4_sitl_indi, rc.mc_apps line, debug logging profile	TODO		item 9
+P4.d2.10	docs/en page (experimental badge, G1/G2 identification)	TODO		items 9, 14
+P4.d2.11	Stock zero diff vs main, make format clean, tests pass	TODO		O-11/G7 amended
+P4.e	PRs opened, PR #1 closed	TODO
+P4.e.1	PR pr/indi-sim -> main	TODO		evidence when done: pr:pr/indi-sim:open
+P4.e.2	PR pr/indi-control -> pr/indi-sim	TODO		evidence when done: pr:pr/indi-control:open
+P4.e.3	PR #1 closed after the summary comment	TODO		evidence when done: pr:#1:closed
+P4.f	P5 retest plan sent to the owner	TODO
+P5	Retest plan chosen by the owner	TODO		on approval, add one P6 leaf per KEEP/AMEND/new row of MODE_GATE_AMENDMENTS.md
+P6	Retest on pr/indi-control	TODO		leaves P6.G2.<row> ... P6.G6.<row>, P6.G5.N1-N5
+P7	Report v2 PDF	TODO		report/pdf_v2/, results-first, every number traced to P6

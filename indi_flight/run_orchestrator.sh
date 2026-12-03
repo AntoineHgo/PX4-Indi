@@ -419,13 +419,18 @@ $dirty_dirs"
 $chain_line"
 		log "run $runs: G3 chain $chain_dir: $(jq -r .state "$chain_dir/chain_status.json" 2>/dev/null)${chain_stuck:+ (stuck)}"
 	fi
-	# gate progress is measured on indi_flight/GATE_STATUS.tsv, not on self-reported journal lines (owner, 2026-11-21)
+	# progress is measured on the DONE leaves of indi_flight/PLAN.tsv whose evidence indi_flight/plan.py verifies
+	# (commits, files, PR states, owner answers), not on edited notes or journal lines (owner, 2026-12-03)
+	prompt="$prompt
+- Progress is tracked in indi_flight/PLAN.tsv (format in indi_flight/plan.py): mark a leaf DONE only with evidence
+  that \`python3 indi_flight/plan.py\` verifies; split ACTIVE work into leaves you can finish in a session or two.
+  PHASES.tsv is retired; GATE_STATUS.tsv holds the v1 verdicts (history) until P6 rows replace them."
 	stale=$(cat "$LOG_DIR/gate_status.stale" 2>/dev/null || echo 0)
 	if [ "$stale" -ge 2 ]; then
 		prompt="$prompt
-- indi_flight/GATE_STATUS.tsv and PHASES.tsv have not changed for $stale sessions. Start with the route check (MISSION, \"Route
-  check\"): name what blocks the next gate verdict (or the next phase in PHASES.tsv), cut what does not lead to it, write the cut in STATE.md."
-		log "run $runs: GATE_STATUS.tsv unchanged for $stale sessions, the orchestrator is told to run a route check"
+- No new verified DONE leaf in indi_flight/PLAN.tsv for $stale sessions. Start with the route check (MISSION, \"Route
+  check\"): name what blocks the next leaf of the ACTIVE item, cut what does not lead to it, write the cut in STATE.md."
+		log "run $runs: plan unchanged for $stale sessions, the orchestrator is told to run a route check"
 	fi
 
 	claude -p "$prompt" \
@@ -458,19 +463,29 @@ $chain_line"
 		[$ts, (.input.model // "default"), (.input.subagent_type // "-"), (.input.description // "-")] | @tsv' \
 		"$LOG_DIR/run-$ts.jsonl" >>"$LOG_DIR/agent_ledger.tsv" 2>/dev/null
 	printf '%s\tSESSION\t%s\t%ss\t$%s\n' "$ts" "$subtype" "$elapsed" "${cost:-?}" >>"$LOG_DIR/agent_ledger.tsv"
-	# gate status: count sessions in a row that left GATE_STATUS.tsv unchanged
+	# progress: count sessions in a row that verified no new DONE leaf of PLAN.tsv (a gate verdict change counts too).
+	# A leaf that stops verifying (e.g. GitHub unreachable) is logged, never counted as progress when it comes back.
+	touch "$LOG_DIR/plan_verified.prev"
+	python3 indi_flight/plan.py --verified 2>/dev/null | sort >"$LOG_DIR/plan_verified.now"
+	gained=$(comm -13 "$LOG_DIR/plan_verified.prev" "$LOG_DIR/plan_verified.now" | paste -sd' ')
+	lost=$(comm -23 "$LOG_DIR/plan_verified.prev" "$LOG_DIR/plan_verified.now" | paste -sd' ')
+	[ -z "$lost" ] || log "run $runs: PLAN.tsv no longer verified: $lost"
+	gate_moved=
 	if [ -f indi_flight/GATE_STATUS.tsv ] && ! cmp -s indi_flight/GATE_STATUS.tsv "$LOG_DIR/gate_status.prev"; then
-		echo 0 >"$LOG_DIR/gate_status.stale"
+		gate_moved=1
 		log "run $runs: GATE_STATUS.tsv changed: $(diff "$LOG_DIR/gate_status.prev" indi_flight/GATE_STATUS.tsv 2>/dev/null | grep '^>' | cut -c3-120 | paste -sd';' | cut -c1-300)"
 		cp indi_flight/GATE_STATUS.tsv "$LOG_DIR/gate_status.prev"
-	elif [ -f indi_flight/PHASES.tsv ] && ! cmp -s indi_flight/PHASES.tsv "$LOG_DIR/phases.prev"; then
-		# owner phases after the gates (PR review, retest, report v2) count as progress too
+	fi
+	if [ -n "$gained" ]; then
+		log "run $runs: PLAN.tsv verified: $gained (now $(wc -l <"$LOG_DIR/plan_verified.now") done)"
+	fi
+	if [ -n "$gained" ] || [ -n "$gate_moved" ]; then
 		echo 0 >"$LOG_DIR/gate_status.stale"
-		log "run $runs: PHASES.tsv changed: $(diff "$LOG_DIR/phases.prev" indi_flight/PHASES.tsv 2>/dev/null | grep '^>' | cut -c3-120 | paste -sd';' | cut -c1-300)"
 	else
 		echo $(($(cat "$LOG_DIR/gate_status.stale" 2>/dev/null || echo 0) + 1)) >"$LOG_DIR/gate_status.stale"
 	fi
-	[ -f indi_flight/PHASES.tsv ] && cp indi_flight/PHASES.tsv "$LOG_DIR/phases.prev"
+	# keep the union, so a leaf that drops out and comes back is not new progress
+	sort -u "$LOG_DIR/plan_verified.prev" "$LOG_DIR/plan_verified.now" -o "$LOG_DIR/plan_verified.prev"
 	left=$(git status --porcelain --untracked-files=all -- indi_flight/results 2>/dev/null | wc -l)
 	[ "$left" -eq 0 ] || log "run $runs: left $left dirty paths in indi_flight/results (next session is told to sort them)"
 
