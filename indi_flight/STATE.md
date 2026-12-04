@@ -43,8 +43,14 @@ the new allocator keeps those cases.
 - S287 key 2 on the d2.9 behaviour commits done: PR_CONTROL_D29_KEY2_A.md (4 MINOR), _B.md (3 MINOR), 0 BLOCKER/MAJOR.
 - P4.d2 DONE S287 at 746546e2fd (3 MINOR fixes aad07cc567, 77b7747dd2, 746546e2fd; PR_CONTROL_D29_MINOR_FIX.md).
   Other MINORs (entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary) stay recorded, not fixed.
-- IN FLIGHT S287: RETEST_PLAN section 1 pre-test (first SITL flight of the mode, speed 1 only; not decided by Q40,
-  a failure stops the plan) -> results/pr_control_pretest_s287/README.md. Resume: re-launch with the same brief.
+- Pre-test S287 part 1 flown (results/pr_control_pretest_s287/README.md, 4040_gz_quad5in, 746546e2fd): ext1 entry from
+  loiter, 35 s hold (std z 0.007 m), exit to land; entry step 0.3 %, tilt 0.27 deg, dip 0.011 m; no allocator refusal.
+  NEXT (pre-test part 2, sonnet medium, same folder): (a) Position switch rejected (ack False; likely no manual
+  control source: set COM_RC_IN_MODE / send MANUAL_CONTROL); (b) setpoints: MAVLink publishes trajectory_setpoint
+  only in offboard (mavlink_receiver.cpp:1340,1464), so drive the mode with sim_scenario_player (uORB) for the
+  constant-setpoint leg; (c) Position->INDI->Position edges, 0 module samples after exit, speed 4. Harness only.
+- Docs page carry-over: MAVLink setpoints do not reach the mode (external mode is not offboard); say how setpoints
+  are given (onboard publisher of trajectory_setpoint) or hold-only.
 - MODE_DESIGN rows C (touchdown) and D (resetIntegral) corrected S287. D26 F7, F8 deferred (notes). McIndiControl
   shell not unit tested, NuttX build not run (G7 check later).
 - P4.f DONE: design/pr_review/RETEST_PLAN.md, asked as Q40 (open; recommend B). Q40 blocks the sim prune and so

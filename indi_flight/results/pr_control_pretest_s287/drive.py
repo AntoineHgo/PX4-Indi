@@ -1,0 +1,56 @@
+"""S287 pre-test driver: stock takeoff 3 m, Position 20 s, INDI ext mode 25 s, Position 10 s, land. Reuses run_scenario.Sim."""
+import os, sys, time, json, argparse
+sys.path.insert(0, "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/bench")
+import run_scenario as rs
+
+OUT = os.path.dirname(os.path.abspath(__file__)) + "/flight"
+os.makedirs(OUT, exist_ok=True)
+a = argparse.Namespace(out=OUT, instance=0, model="quad5in", speed=1.0, seed=1, paused_start=False, scenario="hover",
+                       sched=False, sched_anchor=False, stick_mode=None, unpause_after="", watchdog=False)
+rs.LOG_TOPICS.append("indi_control_status")
+sim = rs.Sim(a)
+log = []
+def note(s):
+    log.append(f"sim_t={sim.t:.2f} wall={time.time()-t0:.0f} {s}"); print(log[-1], flush=True)
+t0 = time.time()
+sim.wall0 = t0
+try:
+    sim.load_env()
+    e = sim.env
+    for k, v in {"MC_INDI_EN": 1, "MC_INDI_W_MAX": 2700, "SIM_GZ_ESC_FB": 2, "SIM_GZ_ERPM_DRP": 0, "SIM_GZ_SEED": 0,
+                 "IMU_GYRO_RATEMAX": 800, "IMU_GYRO_CUTOFF": rs.IMU_GYRO_CUTOFF_HZ, "IMU_DGYRO_CUTOFF": rs.IMU_DGYRO_CUTOFF_HZ}.items():
+        e[f"PX4_PARAM_{k}"] = str(v)
+    sim.start_gz(); sim.start_px4()
+    for k, v in {**rs.BASE_PARAMS, "MIS_TAKEOFF_ALT": 3.0, "NAV_DLL_ACT": 0}.items():
+        sim.set_param(k, v)
+    sim.cli("px4-logger", "stop"); time.sleep(1)
+    sim.cli("px4-logger", "start", "-b", "200", "-t", "-p", "actuator_motors", "-f")
+    sim.wait_log("Ready for takeoff", 180)
+    sim.connect()
+    sim.run(1.0, what="warmup")
+    sim.run(None, until=lambda: sim.t >= 30, wall_timeout=200, what="wait30")
+    for i in range(40):
+        if sim.cmd(400, 1): break
+        sim.run(1.0, what="arm_retry")
+    sim.run(None, until=lambda: sim.armed, wall_timeout=30, what="armed"); note("armed")
+    assert sim.cmd(22, float("nan"), 0, 0, float("nan"), float("nan"), float("nan"), float("nan")), "takeoff rejected"
+    sim.run(None, until=lambda: sim.pos and sim.pos[2] <= -2.7, wall_timeout=120, what="climb"); note(f"climb done z={sim.pos}")
+    sim.run(3.0, what="settle")
+    r = sim.cmd(176, 1, 3, 0); note(f"posctl ack {r}")  # POSCTL main mode 3
+    sim.run(20.0, what="pos_hover"); note(f"pos hover end main={sim.main_mode} z={sim.pos}")
+    hold = sim.pos; yaw = sim.yaw
+    note("commander mode ext1 -> " + sim.cli("px4-commander", "mode", "ext1").strip()[-200:])
+    t_in = sim.t
+    sp = lambda: sim.send_pos(hold, yaw)
+    sim.run(25.0, sp=sp, what="indi_hold"); note(f"indi hold end main={sim.main_mode} sub={sim.sub_mode} z={sim.pos}")
+    r = sim.cmd(176, 1, 3, 0); note(f"back posctl ack {r}")
+    sim.run(10.0, what="pos_hover2"); note(f"pos hover2 end main={sim.main_mode} z={sim.pos}")
+    sim.cmd(21, 0, 0, 0, float("nan"), float("nan"), float("nan"), 0)
+    sim.run(None, until=lambda: not sim.armed, wall_timeout=120, what="land"); note("disarmed")
+    sim.run(2.0, what="post")
+    note("OK")
+except BaseException as ex:
+    note(f"FAILED {type(ex).__name__}: {ex}")
+finally:
+    open(OUT + "/driver.log", "w").write("\n".join(log) + "\n")
+    sim.cleanup()

@@ -341,3 +341,9 @@ Recommendation: B (a robustness verdict for a never-flown mode, at ~70 % of C, o
 New scorers needed in every option (small, two keys): G2 acceleration-input cell, G5 stack validity, N1-N4.
 Meanwhile: d2.9 and its key 2 continue. Blocked: the pr/indi-sim prune and so P4.e (PRs) wait for the option,
 because the option fixes which injectors stay in the PR. If you prefer, answer "prune after P6" and I open the PRs now.
+
+S287 update (information, Q40 still open): the INDI mode flew once in SITL (pre-test part 1,
+`results/pr_control_pretest_s287/README.md`): entry from loiter, 35 s hold, exit; entry transient 0.3 % thrust,
+0.27 deg, 0.011 m. Part 2 (Position edges, constant setpoint, speed 4) needs harness fixes only. Note for the option:
+MAVLink setpoints do not reach an external mode (only offboard), so trajectory rows are driven by an onboard
+publisher (sim_scenario_player); a user of the mode gets position hold unless an onboard component publishes setpoints.
