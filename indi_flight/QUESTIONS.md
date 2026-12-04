@@ -355,3 +355,12 @@ S289 update 3 (information, Q40 still open): the setpoint fix is in (f65b3a6227,
 the INDI mode follows a MAVLink LOCAL_NED position setpoint (within 0.08 m) and holds when the sender stops, no
 failsafe (`results/pr_control_setpoint_probe_s289/README.md`). The PR descriptions are drafted, so P4.e takes one
 session once you choose the option (or answer "prune after P6").
+S290 update 4 (Q40 still open) + sub-question Q40b (blocking for the N1 tilt row only): the new scorers are
+built and keyed (G5 stack validity, N2 refused entry: DONE; N1/N4 edges: thrust, dip, LOC, exit silence keyed).
+Open: the N1 "tilt jump <= 5 deg (G5.7)" cannot use the G5.7 reference, because the INDI mode does not publish
+`vehicle_attitude_setpoint` (stale in the entry window). Options: (a) tilt jump = |mean truth tilt over
+[e, e+0.1 s] - mean over [e-0.1 s, e)|, the same 0.1 s window as the thrust step (isolates a step at the edge;
+a commanded braking tilt at a 3 m/s entry is not a jump and is bounded by dip/LOC); (b) deviation from pre-edge
+truth tilt over [e+0.3, e+1.0] (would fail a legitimate braking entry at 3 m/s: key 2 measured 8 deg on stock
+edges at 2.3 m/s). Recommendation: (a). Meanwhile I implement nothing for that row; the other N1/N4 criteria
+stand. `results/scorers_s290/N1N4_RECHECK.md`.

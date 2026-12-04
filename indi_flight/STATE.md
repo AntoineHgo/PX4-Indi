@@ -37,12 +37,11 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- S290 scorers (Q40 open; needed in every option), all in results/scorers_s290/:
-  P6.S2 G5 stack + N2: key1 95a84b3366, key2 (2 BLOCKER 3 MAJOR), fix 8b1d06d4ad; targeted re-check ->
-  G5SV_N2_RECHECK.md. DONE when re-check closes all (evidence: commit + RECHECK file). P6 harness must request the
-  switch via action_request / DO_SET_MODE (not `commander mode ext1`) for the N2 refusal marker.
-  P6.S1 N1/N4: key1 22bdd40fae, key2 N1N4_KEY2.md (1 BLOCKER NaN->PASS, 2 MAJOR skipped entry, tilt window); fix ->
-  N1N4_FIX.md (tilt jump = g57_check.py definition, as the N1 row cites G5.7), then targeted re-check (BLOCKER/MAJOR).
+- S290 scorers, results/scorers_s290/: P6.S2 (G5 stack validity, N2) DONE 8b1d06d4ad. P6 harness must request the
+  INDI switch via action_request / DO_SET_MODE (not `commander mode ext1`) or N2 has no refusal marker.
+  P6.S1 N1/N4 (bench/n1n4_edges.py, fix 7a0395e6aa): thrust/dip/LOC/silence CLOSED (N1N4_RECHECK.md). Tilt jump
+  waits Q40b (QUESTIONS.md S290 update 4): on answer (a) replace g57 tilt_metrics call by the 0.1 s truth-tilt step,
+  one test, break-check, targeted re-check, then P6.S1 DONE. Residual MINOR: mid-window truth gap not checked.
 - pr/indi-control tip f65b3a6227 (P4.d2 DONE incl. d2.10 setpoint source, keyed, probe PASS), not pushed (P4.e
   pushes); worktree /tmp/indi_pr_control, runner bench/run_wt_control.sh. Recorded, not fixed: MINORs entry 1-cycle
   delay, reset() default 0, shell wiring untested, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8. McIndiControl
