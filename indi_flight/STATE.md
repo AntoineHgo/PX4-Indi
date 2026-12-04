@@ -38,9 +38,12 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S285 in flight: key 2 -> design/pr_review/PR_CONTROL_D26_KEY2.md; docs page draft (RC99 d) ->
-  design/pr_review/DOCS_PAGE_DRAFT.md (copied into docs/en by the d2.8 commit). If cut, relaunch per the line below.
-- Key 2 of P4.d2.6 commit ff3a6ebb3e (worktree tip; notes PR_CONTROL_D26_NOTES.md,
+- S285: key 2 done (PR_CONTROL_D26_KEY2.md, 90484d8821): MAJOR F1 (reset re-base of hold) + F2 (fresh-but-invalid
+  setpoint); MINOR F3-F8, F10 -> d2.9. Fix agent in flight: amends ff3a6ebb3e, notes design/pr_review/PR_CONTROL_D26_FIX.md.
+  If cut: check worktree `git -C /tmp/indi_pr_control log -1` / status, relaunch the fix. After the fix: one short
+  targeted re-check of F1/F2 only (RC99 a), file PR_CONTROL_D26_RECHECK_KEY2.md citing the new sha, then P4.d2.6 DONE.
+  Docs draft done (DOCS_PAGE_DRAFT.md, 7df335aec3): TODOs wait for d2.7.
+- (history) Key 2 of P4.d2.6 commit ff3a6ebb3e (worktree tip; notes PR_CONTROL_D26_NOTES.md,
   12 new tests, 17 break-checks) on entry/exit/hold + bumpless init + attitude-reset adaptation only (RC99 c), one
   sonnet high agent, file design/pr_review/PR_CONTROL_D26_KEY2.md citing ff3a6ebb3e; BLOCKER/MAJOR fixed, then
   P4.d2.6 DONE. Also ask it: local-position/heading reset does not move the hold capture (coder's unverified item;
