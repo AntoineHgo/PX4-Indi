@@ -42,8 +42,6 @@ using namespace matrix;
 namespace
 {
 
-// Margin of normalised thrust kept for horizontal control when the vertical thrust saturates, as the stock default
-constexpr float kHorizontalThrustMargin = 0.3f;
 constexpr float kMinHoverThrust = 0.05f;
 
 }
@@ -60,11 +58,7 @@ void IndiPositionLoop::setConfig(const Config &config)
 	_position_control.setVelocityGains(config.velocity_p_gain, Vector3f(), Vector3f());
 	_position_control.setVelocityLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s,
 					    config.velocity_down_max_m_s);
-	// the thrust vector of the stock controller is not used, these keep its internal state consistent
-	_position_control.setTiltLimit(config.tilt_max_rad);
-	_position_control.setThrustLimits(config.thrust_min, config.thrust_max);
-	_position_control.setHorizontalThrustMargin(kHorizontalThrustMargin);
-	_position_control.setHoverThrust(config.hover_thrust);
+	// only the velocity and acceleration setpoints of the stock controller are used; its thrust vector is not
 
 	// Specific force per unit of normalised thrust, the thrust that holds the hover is 1 g
 	const float accel_per_thrust_m_s2 = IndiAccelControl::kGravity / math::max(config.hover_thrust, kMinHoverThrust);
