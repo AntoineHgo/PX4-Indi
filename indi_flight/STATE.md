@@ -23,56 +23,28 @@ leaf P4.d2.10 (one commit, one key 2, probe reuses the pre-test harness, no new 
 draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before Q40 (Q40 told the owner P4.e waits
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
-## Next actions (Q40 ANSWERED 2026-12-04: B, wind 0-8 m/s, gust <= 12 m/s; Q40b (a); D-OWNER-Q40)
-1. P4 DONE (S292): PRs #2 (pr/indi-sim -> main) and #3 (pr/indi-control -> pr/indi-sim) open, PR #1 closed;
-   option B drops no injector; quad5in airframe 4040 on pr/indi-sim (172e838d99), gz model external
-   (PX4_GZ_MODELS); baro fix on pr/indi-sim (design/pr_review/P4E_S292.md). Owner review comments on #2/#3 are
-   triaged as in the P4 rule (TRIAGE.tsv) when they arrive. Deferred PR_SIM_KEY2 MINORs stay recorded there.
-2. P6.PRE (pre-test on pr/indi-control, 1-3 flights) once P6.S3 (b) is in; G3 B150 sampler uses wind 0-8 m/s,
-   gust <= 12 (PID corner flies: results/g3_wind_corner_pid_s293, wind wrapper there holds steady 30 s; G3 wind
-   direction should be drawn, the probe was +x only). P6 harness brief must include: n1n4_edges `source` == truth (silent estimator fallback, N1_TILT_RECHECK MINOR);
-   NOT-COMPUTED / INVALID rows investigated, never dropped or passed.
-3. P6.S3 (G2 accel rows): scorer key 1 d76411c132 (bench/g2_accel_cell.py, 7/7). Before key 2 and any G2 accel
-   flight: (a) DONE S293: a_c in indi_control_status.acceleration_setpoint, 9d52af48d5 pushed (PR #3), key 2
-   APPROVE (results/p6s3_status_ac_s293/STATUS_AC_KEY2.md; 3 MINORs recorded: held path untested, copyTo
-   compile-only, msg comment "has run" = first accepted cycle); (b) indi_control_status added to run_scenario.py
-   LOG_TOPICS S293: confirm >= 64 Hz in the P6.PRE log; (c) force-multisine profile in
-   bench/disturbance.py. Recon c-source is approximate: never gate evidence. Then key 2 of the scorer.
-4. A-60 (v1 gate scripts read the Euler-differenced truth rate): applies only if v2 cites a v1 rate-based number.
-Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
-the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no offboard-loss failsafe in the mode,
-200 ms stale hold only.
+## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
+1. P6.S3 scorer bench/g2_accel_cell.py (D-G2ACC-EST): fix completion -> results/p6s3_scorer_key2_s294/G2ACC_FIX.md,
+   then key 2 re-check by a fresh agent (re-run key2_synth.py/key2_refusals.py) -> P6.S3 DONE -> P6.G2.ACCEL flights.
+   Pass --Tp explicitly; check the force_multisine time origin on the first gz run; recon c-source never gate evidence.
+2. P6.G5.N1/N4: hover entry + user exit rows, 3 seeds with results/p6_pretest_s294/drive.py (n1n4_edges.py, source
+   == truth); then 3 m/s entry and failsafe exit (driver extension).
+3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
+   via action_request or component 190); N3 needs a trajectory_setpoint stream that then stops (truth >= 50 Hz, else
+   INVALID); first status 0.16 s after the entry edge (bound: N3 INVALID only > 2.2 s); NOT-COMPUTED / INVALID rows
+   investigated, never dropped; G3 wind direction drawn (PID corner probe was +x only, results/g3_wind_corner_pid_s293).
+4. PR #2 (pr/indi-sim), #3 (pr/indi-control, tip 9d52af48d5) open: triage owner comments per TRIAGE.tsv when they come.
+5. A-60 only if v2 cites a v1 rate-based number.
+Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4);
+GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S294: key 2 of bench/g2_accel_cell.py (d76411c132) REJECT (results/p6s3_scorer_key2_s294/G2ACC_KEY2.md: B1 wrong
-  loop structure, B2 no-crossover passes, M1 periods, M2 validity). Fix per D-G2ACC-EST in flight -> 
-  results/p6s3_scorer_key2_s294/G2ACC_FIX.md; then key 2 re-check by a fresh agent (re-run key2_synth.py/key2_refusals.py).
-  P6.PRE flight 1 speed 1 PASS (results/p6_pretest_s294/README.md: rebuilt px4_sitl_indi at 9d52af48d5, entry by
-  DO_SET_MODE, exit POSCTL works with a MANUAL_CONTROL stream; status 100 Hz, n1n4 truth PASS, holes PASS, osc 0).
-  Speed 4 re-fly in flight -> same README, section "Speed 4". Harness facts for P6 briefs: DO_SET_MODE makes no
-  action_request (N2 needs a refused-entry flight with its own marker; N3 needs a trajectory_setpoint stream that
-  stops); first status sample 0.16 s after the entry edge (unexplained, n1n4 PASS; bound: N3 INVALID only > 2.2 s).
-- S293: P6.S3 (c) force_multisine key 1 34c84d5322 (8/8, end-to-end via score_cell, not yet run in gz; default
-  0.08 m/s^2 rms = v1, ~0.5 deg tilt: P6.PRE picks the 2 G2 amplitudes by coherence). Key 2 PASS
-  (FORCE_MULTISINE_KEY2.md; MINORs: pass --Tp explicitly when scoring; check the time origin on the first gz run,
-  tests re-implement on_clock). Next: key 2 of
-  the scorer g2_accel_cell.py (c-source status now exists, 9d52af48d5) -> P6.S3 DONE. Unit-test build dir outside the sim build: /tmp/indi_pr_control_build_s293
-  (px4_sitl_test). The SITL build used by flights may predate 9d52af48d5: rebuild px4_sitl_indi before P6.PRE.
-- pr/indi-control tip 9d52af48d5 (pushed S293).
-- S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
-  brief must say: truth topics logged at >= 50 Hz (else N3 INVALID); an INVALID N3 row is investigated, never
-  dropped (a late engagement > 2.2 s shows as INVALID, not FAIL). P6.S3 waits on next action 3 (a)-(c).
-- S290 scorers, results/scorers_s290/: P6.S2 (G5 stack validity, N2) DONE 8b1d06d4ad. P6 harness must request the
-  INDI switch via action_request / DO_SET_MODE (not `commander mode ext1`) or N2 has no refusal marker.
-  P6.S1 N1/N4 DONE S293 (bench/n1n4_edges.py; D-N4-TILT). Residual MINOR: mid-window truth gap not checked.
-- pr/indi-control (P4.d2 DONE incl. d2.10 setpoint source, keyed, probe PASS); worktree /tmp/indi_pr_control, runner bench/run_wt_control.sh. Recorded, not fixed: MINORs entry 1-cycle
-  delay, reset() default 0, shell wiring untested, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8. McIndiControl
-  shell not unit tested, NuttX build not run (G7 check later).
-- bench/hole_report.py is mode-aware (d38446cb6c, keyed: HOLE_REPORT_KEY2.md, MAJORs closed; residual MINOR:
-  possible end-edge false FAIL if a window ends > 1.5 periods after the last status sample, not seen on real logs).
-  S287 pre-test log now FAILs on a status-less INDI window: A-62 (closing test before the P6 pre-test).
-- Q40 closed S292 (B, wind 0-8 m/s, gust <= 12 m/s; Q40b (a)). No open owner question.
-- Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
+- S295: G2 accel scorer fix completion (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_FIX.md (break_check.py there).
+- Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
+  /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
+- Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
+  SETPOINT_KEY2 MINOR 1-2; D26 F7, F8; STATUS_AC_KEY2 MINORs; McIndiControl shell not unit tested, NuttX build not run
+  (G7 later). hole_report residual MINOR end-edge; n1n4 mid-window truth gap unchecked.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
@@ -80,9 +52,7 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 - chatter_cruise_s176.py without RAW= overwrites tracked results/g4_gate_s169/chatter_cruise_s176_raw.txt.
 - Nominal plant: matched GNSS --gps-dly 110 --gnss-delay 110. G4 typical noise: --vib-acc 10 --vib-gyr 0
   --imu-noise-scale 4.0 (D-NOISE-PROF).
-- Runner traps: MC_INDI_EN 1 in a params file does not start the module, only MC_RATE_CTL_TYPE 1 does.
-  margins_of hangs if ts_true=0. Logger misses the first ~0.2 s of indi_pos_status (late subscription).
-- quad5in defaults: bench/params/quad5in_indi_defaults.params (ACT_TC 0.033); MC_INDI_ID_OK 0 halves K.
+- v1 runner traps: margins_of hangs if ts_true=0.
 - Guard blocks long `git commit -m`: use `-F <file>`. Guard denies a segment naming indi_project with rm/tee/git
   apply; run each run.sh call alone, redirect only into indi_flight/. Guard blocks shell reads that touch
   supervisor files (USAGE_TARGETS) in a compound command.
