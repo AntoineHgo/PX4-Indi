@@ -1,0 +1,442 @@
+/****************************************************************************
+*
+*   Copyright (c) 2026 PX4 Development Team. All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions
+* are met:
+*
+* 1. Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+* 2. Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in
+*    the documentation and/or other materials provided with the
+*    distribution.
+* 3. Neither the name PX4 nor the names of its contributors may be
+*    used to endorse or promote products derived from this software
+*    without specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+* "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+* LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+* FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+* COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+* INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+* BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+* OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+* AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+* LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+* ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+* POSSIBILITY OF SUCH DAMAGE.
+*
+****************************************************************************/
+
+
+/**
+ * @file IndiControlCycleTest.cpp
+ *
+ * Unit tests for the control chain of the mode: entry without a step, hold of the entry point, attitude reset,
+ * a missing rotor speed measurement, and the check of the position loop configuration.
+ *
+ * to run, on a config that enables the module:
+ *   cmake -DCMAKE_TESTING=ON build/px4_sitl_test
+ *   ninja -C build/px4_sitl_test unit-IndiControlCycle
+ */
+
+#include <gtest/gtest.h>
+
+#include <math.h>
+
+#include "IndiControlCycle.hpp"
+
+using namespace matrix;
+
+namespace
+{
+
+constexpr float kGravity = 9.81f;
+constexpr float kRateDt_s = 0.002f;
+constexpr float kPositionDt_s = 0.01f;
+constexpr uint64_t kStart_us = 10000000;
+
+// quadrotor X, columns as the stock effectiveness of rotors: moment = ct * position x axis - ct * km * axis
+class QuadEffectiveness : public ActuatorEffectiveness
+{
+public:
+	bool getEffectivenessMatrix(Configuration &configuration, EffectivenessUpdateReason) override
+	{
+		const float px[4] {0.174f, -0.174f, 0.174f, -0.174f};
+		const float py[4] {0.174f, -0.174f, -0.174f, 0.174f};
+		const float km[4] {0.05f, 0.05f, -0.05f, -0.05f};
+		const float ct = 6.5f;
+
+		for (int i = 0; i < 4; i++) {
+			const Vector3f axis(0.f, 0.f, -1.f);
+			const Vector3f moment = ct * Vector3f(px[i], py[i], 0.f).cross(axis) - ct * km[i] * axis;
+
+			for (int j = 0; j < 3; j++) {
+				configuration.effectiveness_matrices[0](j, i) = moment(j);
+			}
+
+			configuration.effectiveness_matrices[0](5, i) = -ct;
+		}
+
+		configuration.num_actuators[(int)ActuatorType::MOTORS] = 4;
+		configuration.num_actuators_matrix[0] = 4;
+		return true;
+	}
+
+	const char *name() const override { return "Quad"; }
+};
+
+float maxAbs(const IndiAllocator::Vector4f &v)
+{
+	return fmaxf(fmaxf(fabsf(v(0)), fabsf(v(1))), fmaxf(fabsf(v(2)), fabsf(v(3))));
+}
+
+class IndiControlCycleTest : public ::testing::Test
+{
+public:
+	void SetUp() override
+	{
+		QuadEffectiveness effectiveness;
+		ASSERT_TRUE(cycle.allocator().configure(effectiveness, 0));
+		ASSERT_TRUE(cycle.setPositionConfig(IndiPositionLoop::Config()));
+		cycle.setRateConfig(IndiRateLoop::Config());
+
+		// motor state at which the collective thrust is the hover thrust of the default configuration
+		IndiAllocator::Vector4f probe;
+		probe.setAll(0.5f);
+		const IndiAllocator::Vector4f control_at_probe = cycle.allocator().effectiveness() * probe;
+		const float collective_at_probe = -control_at_probe(3);
+		hover_u = probe * (0.5f / collective_at_probe);
+	}
+
+	IndiControlCycle::EntryState entryState(const Quatf &q) const
+	{
+		IndiControlCycle::EntryState state;
+		state.now_us = kStart_us;
+		state.q = q;
+		state.position_m = Vector3f(1.f, 2.f, -3.f);
+		state.specific_force_body_m_s2 = q.rotateVectorInverse(Vector3f(0.f, 0.f, -kGravity));
+		state.u_meas = hover_u;
+		state.dt_s = kRateDt_s;
+		return state;
+	}
+
+	IndiControlCycle::RateInput rateInput(const Quatf &q) const
+	{
+		IndiControlCycle::RateInput input;
+		input.q = q;
+		input.u_meas = hover_u;
+		input.u_meas_valid = true;
+		input.dt_s = kRateDt_s;
+		return input;
+	}
+
+	IndiControlCycle::PositionInput positionInput(uint64_t now_us, const Quatf &q,
+			const Vector3f &position_m = Vector3f(1.f, 2.f, -3.f)) const
+	{
+		IndiControlCycle::PositionInput input;
+		input.now_us = now_us;
+		input.position_m = position_m;
+		input.velocity_m_s = Vector3f();
+		input.q = q;
+		input.specific_force_body_m_s2 = q.rotateVectorInverse(Vector3f(0.f, 0.f, -kGravity));
+		input.dt_s = kPositionDt_s;
+		return input;
+	}
+
+	// 0.5 s of cycles at rest: gyro cycles with a position update every fifth one
+	float maxCommandStep(const Quatf &q, int cycles = 250)
+	{
+		float max_step = 0.f;
+
+		for (int i = 0; i < cycles; i++) {
+			const uint64_t now_us = kStart_us + (uint64_t)((i + 1) * kRateDt_s * 1e6f);
+
+			if (i % 5 == 0) {
+				cycle.updatePosition(positionInput(now_us, q));
+			}
+
+			const IndiControlCycle::RateOutput output = cycle.updateRate(rateInput(q));
+			max_step = fmaxf(max_step, maxAbs(output.allocation.u_cmd - hover_u));
+		}
+
+		return max_step;
+	}
+
+	struct Settled {
+		float max_acceleration_setpoint_m_s2{0.f};
+		float max_rate_setpoint_rad_s{0.f};
+	};
+
+	// position cycles at rest at the given estimate, with the rate loop in between
+	Settled positionCycles(const Quatf &q, const Vector3f &position_m, int cycles = 50)
+	{
+		Settled settled;
+
+		for (int i = 0; i < cycles; i++) {
+			const uint64_t now_us = kStart_us + (uint64_t)((i + 1) * kRateDt_s * 1e6f);
+
+			if (i % 5 == 0) {
+				const IndiPositionLoop::Output output = cycle.updatePosition(positionInput(now_us, q, position_m));
+				settled.max_acceleration_setpoint_m_s2 = fmaxf(settled.max_acceleration_setpoint_m_s2,
+						output.acceleration_setpoint_m_s2.norm());
+			}
+
+			settled.max_rate_setpoint_rad_s = fmaxf(settled.max_rate_setpoint_rad_s,
+								cycle.updateRate(rateInput(q)).rate.rate_setpoint_rad_s.norm());
+		}
+
+		return settled;
+	}
+
+	IndiControlCycle cycle;
+	IndiAllocator::Vector4f hover_u;
+};
+
+} // namespace
+
+TEST_F(IndiControlCycleTest, EntryInHoverDoesNotStepTheMotorCommand)
+{
+	// yawed and slightly tilted, so that an attitude setpoint left at its default shows
+	const Quatf q(Eulerf(0.05f, -0.04f, 0.9f));
+	cycle.enter(entryState(q));
+
+	// the first cycle, before the first position update
+	const IndiControlCycle::RateOutput first = cycle.updateRate(rateInput(q));
+	EXPECT_LT(maxAbs(first.allocation.u_cmd - hover_u), 1e-3f);
+	EXPECT_LT(first.rate.rate_setpoint_rad_s.norm(), 1e-3f);
+	EXPECT_NEAR(first.thrust_z_increment, 0.f, 1e-3f);
+
+	// the holding position loop then keeps the command within the noise of the filters
+	EXPECT_TRUE(cycle.holdingSetpoint());
+	EXPECT_LT(maxCommandStep(q), 0.02f);
+}
+
+TEST_F(IndiControlCycleTest, AttitudeResetMovesTheHeldSetpointWithTheEstimate)
+{
+	const Quatf q(Eulerf(0.f, 0.f, 0.3f));
+	cycle.enter(entryState(q));
+	maxCommandStep(q, 50);
+
+	// the estimate jumps by 30 degrees of yaw, the setpoint is older than the new estimate
+	const Quatf delta_q(Eulerf(0.f, 0.f, math::radians(30.f)));
+	const Quatf q_reset = delta_q * q;
+	cycle.onAttitudeReset(delta_q, kStart_us + 10000000);
+
+	float max_rate_setpoint = 0.f;
+
+	for (int i = 0; i < 20; i++) {
+		max_rate_setpoint = fmaxf(max_rate_setpoint, cycle.updateRate(rateInput(q_reset)).rate.rate_setpoint_rad_s.norm());
+	}
+
+	EXPECT_LT(max_rate_setpoint, 0.05f);
+}
+
+TEST_F(IndiControlCycleTest, HeadingResetDoesNotMoveTheHoldAtTheNextPositionCycle)
+{
+	const Quatf q(Eulerf(0.f, 0.f, 0.3f));
+	cycle.enter(entryState(q));
+	positionCycles(q, Vector3f(1.f, 2.f, -3.f), 50);
+
+	// attitude and heading of the estimate jump together
+	const Quatf delta_q(Eulerf(0.f, 0.f, math::radians(30.f)));
+	const Quatf q_reset = delta_q * q;
+	SetpointHold::Reset reset;
+	reset.heading_changed = true;
+	reset.delta_heading_rad = math::radians(30.f);
+	reset.local_position_timestamp_us = kStart_us + 10000000;
+	cycle.onAttitudeReset(delta_q, kStart_us + 10000000);
+	cycle.onLocalPositionReset(reset);
+
+	const Settled settled = positionCycles(q_reset, Vector3f(1.f, 2.f, -3.f));
+	EXPECT_LT(settled.max_rate_setpoint_rad_s, 0.05f);
+	EXPECT_LT(settled.max_acceleration_setpoint_m_s2, 0.05f);
+}
+
+TEST_F(IndiControlCycleTest, XyResetDoesNotMoveTheHoldAtTheNextPositionCycle)
+{
+	const Quatf q(Eulerf(0.f, 0.f, 0.3f));
+	cycle.enter(entryState(q));
+	positionCycles(q, Vector3f(1.f, 2.f, -3.f), 50);
+
+	SetpointHold::Reset reset;
+	reset.xy_changed = true;
+	reset.delta_xy_m = matrix::Vector2f(5.f, -4.f);
+	reset.local_position_timestamp_us = kStart_us + 10000000;
+	cycle.onLocalPositionReset(reset);
+
+	const Settled settled = positionCycles(q, Vector3f(6.f, -2.f, -3.f));
+	EXPECT_LT(settled.max_rate_setpoint_rad_s, 0.05f);
+	EXPECT_LT(settled.max_acceleration_setpoint_m_s2, 0.05f);
+}
+
+TEST_F(IndiControlCycleTest, ZResetDoesNotMoveTheHoldAtTheNextPositionCycle)
+{
+	const Quatf q(Eulerf(0.f, 0.f, 0.3f));
+	cycle.enter(entryState(q));
+	positionCycles(q, Vector3f(1.f, 2.f, -3.f), 50);
+
+	SetpointHold::Reset reset;
+	reset.z_changed = true;
+	reset.delta_z_m = -2.f;
+	reset.local_position_timestamp_us = kStart_us + 10000000;
+	cycle.onLocalPositionReset(reset);
+
+	const Settled settled = positionCycles(q, Vector3f(1.f, 2.f, -5.f));
+	EXPECT_LT(settled.max_rate_setpoint_rad_s, 0.05f);
+	EXPECT_LT(settled.max_acceleration_setpoint_m_s2, 0.05f);
+}
+
+TEST_F(IndiControlCycleTest, AttitudeResetOlderThanTheSetpointIsNotApplied)
+{
+	const Quatf q(Eulerf(0.f, 0.f, 0.3f));
+	cycle.enter(entryState(q));
+	cycle.updatePosition(positionInput(kStart_us + 100000, q));
+
+	// the setpoint was generated after the estimate that carries the reset: it is already in the new frame
+	const Quatf delta_q(Eulerf(0.f, 0.f, math::radians(30.f)));
+	cycle.onAttitudeReset(delta_q, kStart_us + 50000);
+
+	float max_rate_setpoint = 0.f;
+
+	for (int i = 0; i < 20; i++) {
+		max_rate_setpoint = fmaxf(max_rate_setpoint, cycle.updateRate(rateInput(q)).rate.rate_setpoint_rad_s.norm());
+	}
+
+	EXPECT_LT(max_rate_setpoint, 0.05f);
+}
+
+TEST_F(IndiControlCycleTest, MissingRotorMeasurementKeepsTheLastCommand)
+{
+	// a command with roll and pitch torque, so that a state taken as zero shows
+	const Quatf q;
+	IndiControlCycle::EntryState state = entryState(q);
+	const float offset[4] {0.05f, -0.05f, 0.05f, -0.05f};
+	state.u_meas = hover_u;
+
+	for (int i = 0; i < 4; i++) {
+		state.u_meas(i) += offset[i];
+	}
+
+	cycle.enter(state);
+	IndiControlCycle::RateInput input = rateInput(q);
+	input.u_meas = state.u_meas;
+	cycle.updateRate(input);
+
+	input.u_meas = IndiAllocator::Vector4f();
+	input.u_meas_valid = false;
+	const IndiControlCycle::RateOutput output = cycle.updateRate(input);
+
+	EXPECT_FALSE(output.allocation.valid);
+	EXPECT_LT(maxAbs(output.allocation.u_cmd - state.u_meas), 0.02f);
+}
+
+TEST_F(IndiControlCycleTest, FreshSetpointIsFollowedAndAStaleOneHolds)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 100000, q);
+	input.trajectory.timestamp_us = kStart_us + 90000;
+	input.trajectory.position_m = Vector3f(1.f, 2.f, -3.f);
+	cycle.updatePosition(input);
+	EXPECT_FALSE(cycle.holdingSetpoint());
+
+	input.now_us = kStart_us + 600000;
+	cycle.updatePosition(input);
+	EXPECT_TRUE(cycle.holdingSetpoint());
+}
+
+TEST_F(IndiControlCycleTest, FreshSetpointWithoutUsableValuesHoldsAtTheEstimate)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+
+	// a valid setpoint 30 m away is followed
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 100000, q);
+	input.trajectory.timestamp_us = kStart_us + 90000;
+	input.trajectory.position_m = Vector3f(31.f, 2.f, -3.f);
+	const IndiPositionLoop::Output following = cycle.updatePosition(input);
+	EXPECT_FALSE(cycle.holdingSetpoint());
+	EXPECT_GT(following.acceleration_setpoint_m_s2(0), 1.f);
+
+	// the publisher keeps sending, but without position, velocity or acceleration; the vehicle is 18 m closer
+	input.now_us = kStart_us + 200000;
+	input.position_m = Vector3f(19.f, 2.f, -3.f);
+	input.trajectory.timestamp_us = kStart_us + 190000;
+	input.trajectory.position_m = Vector3f(NAN, NAN, NAN);
+	input.trajectory.velocity_m_s = Vector3f(NAN, NAN, NAN);
+	input.trajectory.acceleration_m_s2 = Vector3f(NAN, NAN, NAN);
+	const IndiPositionLoop::Output holding = cycle.updatePosition(input);
+
+	EXPECT_TRUE(cycle.holdingSetpoint());
+	EXPECT_FALSE(holding.held);
+	EXPECT_LT(holding.acceleration_setpoint_m_s2.norm(), 0.05f);
+}
+
+TEST_F(IndiControlCycleTest, InvalidPositionConfigurationIsRefusedAndThePreviousOneKept)
+{
+	IndiPositionLoop::Config good;
+	good.thrust_max = 0.9f;
+	ASSERT_TRUE(cycle.setPositionConfig(good));
+
+	IndiPositionLoop::Config bad = good;
+	bad.thrust_min = 0.9f;
+	bad.thrust_max = 0.4f;
+	EXPECT_FALSE(isValidPositionConfig(bad));
+	EXPECT_FALSE(cycle.setPositionConfig(bad));
+
+	// a climb that needs more than the thrust limit: the limit of the first configuration applies
+	const Quatf q;
+	cycle.enter(entryState(q));
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 10000, q);
+	input.trajectory.timestamp_us = kStart_us + 10000;
+	input.trajectory.position_m = Vector3f(1.f, 2.f, -50.f);
+	IndiPositionLoop::Output output;
+
+	for (int i = 0; i < 50; i++) {
+		input.now_us = kStart_us + 10000 + i * 10000;
+		input.trajectory.timestamp_us = input.now_us;
+		output = cycle.updatePosition(input);
+	}
+
+	EXPECT_GT(output.thrust, 0.6f);
+	EXPECT_LE(output.thrust, 0.9f + 1e-4f);
+}
+
+TEST(IndiControlCycleConfigTest, DefaultsAreValidAndBadValuesAreNot)
+{
+	EXPECT_TRUE(isValidPositionConfig(IndiPositionLoop::Config()));
+
+	IndiPositionLoop::Config config;
+	config.thrust_max = NAN;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	// hover thrust is 0.5: the minimum has to be below it and the maximum above it
+	config = IndiPositionLoop::Config();
+	config.thrust_min = 0.6f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.thrust_max = 0.4f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.thrust_max = 1.2f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.velocity_xy_max_m_s = 0.f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.tilt_max_rad = -0.1f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.position_p_gain(1) = -1.f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+}

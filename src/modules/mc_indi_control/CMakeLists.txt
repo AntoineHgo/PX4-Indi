@@ -34,12 +34,16 @@
 px4_add_library(IndiControlLogic
 	IndiAllocator.cpp
 	IndiAllocator.hpp
+	IndiControlCycle.cpp
+	IndiControlCycle.hpp
 	IndiPositionLoop.cpp
 	IndiPositionLoop.hpp
 	IndiRateLoop.cpp
 	IndiRateLoop.hpp
 	MeasuredRotor.cpp
 	MeasuredRotor.hpp
+	SetpointHold.cpp
+	SetpointHold.hpp
 )
 target_compile_options(IndiControlLogic PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
 target_include_directories(IndiControlLogic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -54,8 +58,25 @@ target_link_libraries(IndiControlLogic
 		mathlib
 )
 
+px4_add_module(
+	MODULE modules__mc_indi_control
+	MAIN mc_indi_control
+	SRCS
+		McIndiControl.cpp
+		McIndiControl.hpp
+	MODULE_CONFIG
+		mc_indi_control_params.yaml
+	DEPENDS
+		IndiControlLogic
+		VehicleActuatorEffectiveness
+		mathlib
+		px4_work_queue
+)
+
 px4_add_unit_gtest(SRC MeasuredRotorTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiAllocatorTest.cpp LINKLIBS IndiControlLogic ControlAllocation)
 px4_add_unit_gtest(SRC IndiPositionLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiRateLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_functional_gtest(SRC IndiAllocatorEffectivenessTest.cpp LINKLIBS IndiControlLogic ControlAllocation VehicleActuatorEffectiveness)
+px4_add_unit_gtest(SRC SetpointHoldTest.cpp LINKLIBS IndiControlLogic)
+px4_add_unit_gtest(SRC IndiControlCycleTest.cpp LINKLIBS IndiControlLogic)
