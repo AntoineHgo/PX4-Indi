@@ -38,7 +38,7 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- None. P4.d2.6 DONE at 22d74d160c (worktree tip, unpushed). NEXT: P4.d2.7 packaging (px4_sitl_indi module line,
+- S285 in flight: P4.d2.7 coder (notes design/pr_review/PR_CONTROL_D27_NOTES.md); if cut, check worktree status, relaunch. P4.d2.6 DONE at 22d74d160c. d2.7 = packaging (px4_sitl_indi module line,
   rc.mc_apps MC_INDI_EN line, debug logging profile for indi_control_status), one sonnet medium coder, no key 2 (RC99 c);
   then d2.8 = copy design/pr_review/DOCS_PAGE_DRAFT.md into docs/en, resolve its TODOs against d2.7.
 - d2.9 also carries PR_CONTROL_D26_KEY2 MINORs F3-F8, F10, untested McIndiControl reset wiring, and the NaN yaw
