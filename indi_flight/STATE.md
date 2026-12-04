@@ -38,10 +38,11 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- None. P4.d2.6 DONE 22d74d160c, P4.d2.7 DONE 1b02a292d6 (px4_sitl_indi builds, module in binary; boot start from
-  rc.mc_apps and `make px4_sitl_indi gz_x500` unverified until the first SITL run in P4.f). NEXT: P4.d2.8 = copy
-  design/pr_review/DOCS_PAGE_DRAFT.md into docs/en (+SUMMARY.md), resolve its TODOs from PR_CONTROL_D27_NOTES.md, one
-  sonnet medium agent, one commit on pr/indi-control; then d2.9.
+- S286: P4.d2.8 docs agent (sonnet medium) -> one commit on pr/indi-control, notes
+  design/pr_review/PR_CONTROL_D28_NOTES.md; if cut, check the worktree log and resume from the notes. Then d2.9.
+- S286: P4.f draft agent (sonnet medium) -> design/pr_review/RETEST_PLAN.md (pre-test, row table, options A/B/C,
+  injector list for the sim prune). Owner question Q40 after d2.9.
+- px4_sitl_indi builds (d2.7); boot start from rc.mc_apps unverified until the first SITL run (retest pre-test).
 - d2.9 also carries PR_CONTROL_D26_KEY2 MINORs F3-F8, F10, untested McIndiControl reset wiring, and the NaN yaw
   reference check (PR_CONTROL_D26_RECHECK_KEY2.md last section). Shell never run: first SITL run in P4.f.
   Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
