@@ -26,10 +26,11 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 1. P6.G2.ACCEL: S296 z pre-test (results/p6_g2_accel_pretest_s296/README.md) flew, scorer ran end to end, no field
    defect; all 4 runs INVALID (coherence < 0.9 near crossover, |T| > 1.25; amp 0.5 vs 1.0 disagree; +-50 ms shift
-   of the disturbance time changes GM/|T| -> alignment unproven). Before 3-seed cells, in order: (a) prove the
-   disturbance time origin against the log (one haiku/sonnet check on the existing logs, no flight); (b) log
-   indi_control_status >= 200 Hz (99.8 Hz now: logger profile on the worktree, sim-only change); (c) driver must stream a
-   setpoint (player row, as amp*s runs) and write run.json; (d) re-fly z at 1.0 m/s^2, then xy pre-test (Tp 20).
+   of the disturbance time changes GM/|T|). (a) DONE S297: aligned within 1 ms (TIME_ORIGIN.md, 4 methods, both runs);
+   INVALID cause is not alignment. (b) status is throttled in firmware (McIndiControl kStatusInterval_us), not the
+   logger: 200 Hz needs a firmware change -> only if c changes faster than ~100 Hz (S297 agent D checks). (c)+(d)
+   S297 agent D: driver writes run.json, z amp 1.0 seeds 1-2 -> results/p6_g2_accel_s297/README.md; then xy (Tp 20).
+   Open lead: |A/D| > 1 above 4 Hz and amplitude-dependent (2.4 at 1.0, 4.8 at 0.5 m/s^2 at 8 Hz).
    Probe bound: if (a)-(d) leave |T| > 1.25, one session of cause search, then re-open D-G2ACC-EST.
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
@@ -43,7 +44,8 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S297 agent B: G2 accel (a) disturbance time origin vs log, no flight -> results/p6_g2_accel_pretest_s296/TIME_ORIGIN.md.
+- S297 agent C: P6.G5.N3 pre-test + cases A/B x 3 seeds -> results/p6_g5_n3_s297/README.md.
+- S297 agent D: G2 accel z re-fly (run.json driver, seeds 1-2, c update rate) -> results/p6_g2_accel_s297/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
