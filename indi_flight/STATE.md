@@ -28,8 +28,7 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    option B drops no injector; quad5in airframe 4040 on pr/indi-sim (172e838d99), gz model external
    (PX4_GZ_MODELS); baro fix on pr/indi-sim (design/pr_review/P4E_S292.md). Owner review comments on #2/#3 are
    triaged as in the P4 rule (TRIAGE.tsv) when they arrive. Deferred PR_SIM_KEY2 MINORs stay recorded there.
-2. P6.S1: Q40b (a) in bench/n1n4_edges.py (replace the g57 tilt_metrics call by the 0.1 s truth-tilt step), one
-   test, break-check, targeted re-check, then P6.S1 DONE. Add P6 leaves per D-OWNER-Q40 (one per row,
+2. P6.S1: finish per "Tasks in flight" S292 (i)-(iii). Add P6 leaves per D-OWNER-Q40 (one per row,
    P6.G<n>.<row>); amend RETEST_PLAN G3 wind/gust and fly the PID wind corner once (O-13) before the G3 set.
 3. P6.S3 (G2 accel rows): scorer key 1 d76411c132 (bench/g2_accel_cell.py, 7/7). Before key 2 and any G2 accel
    flight: (a) firmware commit on pr/indi-control publishing a_c (IndiPositionLoop.cpp:157) as
@@ -42,9 +41,12 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- S292: P6.S1 agent (sonnet medium) applies Q40b (a) in bench/n1n4_edges.py + test + break-check, writes
-  results/scorers_s290/N1_TILT_Q40B.md and commits it. Resume: read that file; if committed, targeted re-check
-  of the tilt change only, then P6.S1 DONE.
+- S292: P6.S1 Q40b (a) committed 3c8d4328d4 (results/scorers_s290/N1_TILT_Q40B.md, 24/0 self-tests, break-check
+  ok, no real ulog scored). Open before P6.S1 DONE: (i) the change also redefines the N4 exit tilt (shared
+  function); decide in DECISIONS (keep: same step definition both edges, or restore G5.7 at exit where the stock
+  setpoint exists) and record; (ii) empty truth window gives NOT-COMPUTED (script has no INVALID) - harness brief
+  must treat it as investigate, never pass; (iii) one targeted re-check agent (sonnet medium, tilt change only,
+  incl. one real S287 pre-test ulog), then P6.S1 DONE with evidence the re-check file.
 - S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
   brief must say: truth topics logged at >= 50 Hz (else N3 INVALID); an INVALID N3 row is investigated, never
   dropped (a late engagement > 2.2 s shows as INVALID, not FAIL). P6.S3 waits on next action 3 (a)-(c).
