@@ -34,6 +34,10 @@ SIM_TOPICS = ["sim_ground_truth", "vehicle_attitude_groundtruth", "vehicle_angul
               "vehicle_local_position_groundtruth", "sensor_gyro"]
 CTRL_TOPICS = ["vehicle_angular_velocity", "vehicle_torque_setpoint", "actuator_motors",
                "vehicle_local_position_setpoint"]
+INDI_NAV_STATE = 23            # vehicle_status.nav_state of the INDI external mode (CLI --indi-nav-state)
+INDI_TOPIC = "indi_control_status"   # module status topic: must be gap-free inside the INDI windows
+STOCK_SETPOINT_TOPICS = ("vehicle_torque_setpoint", "vehicle_local_position_setpoint")   # silent while the stock chain is off
+INDI_EDGE_US = 100_000         # a stock-topic gap is excluded if it lies inside a window widened by this much
 LIM_FRAC = {"sim": 5e-4, "controller": 1e-3, "logger": 1e-3}
 LIM_HOLE_MS = 10.0
 GAP_FACTOR = 1.5
@@ -111,9 +115,33 @@ def _stats(gaps, med, n, span_us, cls, raw):
             "rate_hz": 1e6 / med, "missing_frac": frac, "max_hole_ms": mx, "max_excess_ms": max(exc, 0.0), "pass": bool(ok)}
 
 
-def analyse(topics, t_start, t_end, dropouts=()):
-    """topics {name: timestamps_us}; dropouts [(t_us, duration_ms)]. Returns the report dict (no I/O)."""
+def indi_windows(status_ts, nav_state, target, t_end):
+    """[(lo, hi)] intervals where vehicle_status.nav_state == target (a state holds until the next status sample)."""
+    ts = np.asarray(status_ts, dtype=np.int64)
+    ns = np.asarray(nav_state)
+    o = np.argsort(ts, kind="stable")
+    ts, ns = ts[o], ns[o]
+    out, lo = [], None
+    for i in range(ts.size):
+        if ns[i] == target and lo is None:
+            lo = int(ts[i])
+        elif ns[i] != target and lo is not None:
+            out.append((lo, int(ts[i])))
+            lo = None
+    if lo is not None:
+        out.append((lo, max(int(t_end), lo)))
+    return out
+
+
+def _inside(t, dt, windows, pad):
+    return any(t >= lo - pad and t + dt <= hi + pad for lo, hi in windows)
+
+
+def analyse(topics, t_start, t_end, dropouts=(), indi_win=()):
+    """topics {name: timestamps_us}; dropouts [(t_us, duration_ms)]; indi_win [(lo_us, hi_us)] windows in the INDI mode
+    (default none = unchanged behaviour). Returns the report dict (no I/O)."""
     t_min = t_start + SKIP_US
+    win = [(max(lo, t_min), hi) for lo, hi in indi_win if hi > t_min]
     span = max(t_end - t_min, 1)
     drop_iv = [(t - d * 1000.0, float(t)) for t, d in dropouts if t >= t_min]
     rows, classes = [], {"sim": [], "controller": [], "logger": []}
@@ -147,11 +175,16 @@ def analyse(topics, t_start, t_end, dropouts=()):
             nl = [g for g in gaps if not _overlaps(g[0], g[1], drop_iv, pad)]   # not logger-explained
             c = [g for g in nl if not _overlaps(g[0], g[1], sim_iv, pad)]
             rw = [g for g in raw_gaps(topics[name], t_min) if not _overlaps(g[0], g[1], drop_iv, pad)]
+            if win and name in STOCK_SETPOINT_TOPICS:   # stock chain legitimately silent in the INDI mode: drop gaps inside windows
+                ex = [g for g in nl if _inside(g[0], g[1], win, INDI_EDGE_US)]
+                nl = [g for g in nl if g not in ex]
+                c = [g for g in c if g not in ex]
+                rw = [g for g in rw if not _inside(g[0], g[1], win, INDI_EDGE_US)]
             r = _stats(c, med, n, span, "controller", rw)   # excess limit holds even if a sim hole explains the gap
             # count cross-check: gap-based missing (all non-logger gaps) vs round(span/median)+1-n; > tolerance (1 + DUP_NOISE x duplicate stamps) apart = not PASS
             gm = sum(m for _, _, m in nl)
             lg = [g for g in gaps if g not in nl]   # logger-explained gaps are not in gm, so remove them from the count basis
-            cm = count_missing(topics[name], t_min) - sum(m for _, _, m in lg)
+            cm = count_missing(topics[name], t_min) - sum(m for _, _, m in lg)   # excluded INDI-window gaps are in lg too
             r["missing_count_based"] = cm
             # tolerance: 1 (rounding of span/median) + DUP_NOISE * (number of duplicate stamps). A duplicate stamp that no gap
             # within DUP_WINDOW can absorb moves gap-based missing above count-based missing by exactly 1 each (gm - cm = unpaired
@@ -164,7 +197,28 @@ def analyse(topics, t_start, t_end, dropouts=()):
             if r["count_disagree"]:
                 r["pass"] = False
             r["topic"] = name
+            if win and name in STOCK_SETPOINT_TOPICS:
+                r["excluded_s"] = sum(hi - lo for lo, hi in win) / 1e6
             rows.append(r)
+    if win:   # INDI mode: the module status topic must be gap-free inside the windows
+        gaps, raw, meds, n = [], [], [], 0
+        ts_all = np.sort(np.asarray(topics.get(INDI_TOPIC, []), dtype=np.int64))
+        for lo, hi in win:
+            seg = ts_all[(ts_all >= lo) & (ts_all <= hi)]
+            g, m, k = find_gaps(seg, lo)
+            if np.isfinite(m):
+                gaps += [x for x in g if not _overlaps(x[0], x[1], drop_iv, m)]
+                raw += [x for x in raw_gaps(seg, lo) if not _overlaps(x[0], x[1], drop_iv, m)]
+                meds.append(m)
+            n += k
+        if meds:
+            r = _stats(gaps, float(np.median(meds)), n, span, "controller", raw)
+        else:   # absent or too short: not assessable inside the mode, so not PASS
+            r = {"class": "controller", "count": 1, "missing": 0, "samples": n, "median_ms": float("nan"), "rate_hz": float("nan"),
+                 "missing_frac": float("nan"), "max_hole_ms": 0.0, "max_excess_ms": 0.0, "pass": False}
+        r["topic"] = INDI_TOPIC
+        r["window_only"] = True
+        rows.append(r)
     out = {"span_s": span / 1e6, "topics": rows, "classes": {}}
     for cls in ("sim", "controller"):
         rs = [r for r in rows if r["class"] == cls]
@@ -189,21 +243,31 @@ def analyse(topics, t_start, t_end, dropouts=()):
     out["classes"]["logger"] = {
         "count": sum(1 for t, _ in dropouts if t >= t_min), "missing_frac": lf, "max_hole_ms": mxd, "max_excess_ms": mxd,
         "pass": bool(lf <= LIM_FRAC["logger"] and mxd <= LIM_HOLE_MS), "limit_frac": LIM_FRAC["logger"], "present": True}
+    if win:
+        out["indi_windows"] = {"count": len(win), "duration_s": sum(hi - lo for lo, hi in win) / 1e6,
+                               "excluded_topics": [t for t in STOCK_SETPOINT_TOPICS if t in topics], "checked_topic": INDI_TOPIC}
     out["pass"] = all(c["pass"] for c in out["classes"].values() if c["pass"] is not None)
     out["limits"] = {"frac": LIM_FRAC, "single_hole_ms": LIM_HOLE_MS}
     return out
 
 
 def load_ulog(path):
+    return load_ulog_ex(path)[:4]
+
+
+def load_ulog_ex(path, nav_state=INDI_NAV_STATE):
+    """-> topics, t_start, t_end, dropouts, indi_windows (nav_state None = no window detection)."""
     from pyulog import ULog
     u = ULog(path)
-    topics = {}
+    topics, win = {}, []
     for d in u.data_list:
-        if d.multi_id == 0 and d.name in SIM_TOPICS + CTRL_TOPICS:
+        if d.multi_id == 0 and d.name in SIM_TOPICS + CTRL_TOPICS + [INDI_TOPIC]:
             topics[d.name] = np.asarray(d.data["timestamp"], dtype=np.int64)
-    t_end = max((int(v[-1]) for v in topics.values() if len(v)), default=int(u.last_timestamp))
+        if d.multi_id == 0 and d.name == "vehicle_status" and nav_state is not None:
+            win = indi_windows(d.data["timestamp"], d.data["nav_state"], nav_state, int(u.last_timestamp))
+    t_end = max((int(v[-1]) for k, v in topics.items() if len(v) and k != INDI_TOPIC), default=int(u.last_timestamp))
     drops = [(int(d.timestamp), float(d.duration)) for d in getattr(u, "dropouts", [])]
-    return topics, int(u.start_timestamp), t_end, drops
+    return topics, int(u.start_timestamp), t_end, drops, win
 
 
 def fmt(rep, label):
@@ -219,6 +283,10 @@ def fmt(rep, label):
             v = "FAIL " + c["verdict"]
         L.append(f"CLASS {k:10s} holes {c['count']:4d}  missing {100 * c['missing_frac']:.4f} % (limit "
                  f"{100 * c['limit_frac']:.2f} %)  max {c['max_hole_ms']:.2f} ms, excess {c['max_excess_ms']:.2f} ms (limit 10 excess)  {v}")
+    if "indi_windows" in rep:
+        w = rep["indi_windows"]
+        L.append(f"INDI mode: {w['count']} window(s), {w['duration_s']:.1f} s; excluded from the scan: {', '.join(w['excluded_topics'])}; "
+                 f"checked inside the windows: {w['checked_topic']}")
     L.append("OVERALL " + ("PASS" if rep["pass"] else "FAIL"))
     return "\n".join(L)
 
@@ -227,13 +295,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("path", help="run directory (with flight.ulg) or a .ulg file")
     ap.add_argument("--out", help="JSON report path")
+    ap.add_argument("--indi-nav-state", type=int, default=INDI_NAV_STATE,
+                    help="vehicle_status.nav_state of the INDI mode (default %(default)s); -1 = no window detection")
     a = ap.parse_args()
     p = os.path.join(a.path, "flight.ulg") if os.path.isdir(a.path) else a.path
-    topics, t0, t1, drops = load_ulog(p)
+    topics, t0, t1, drops, win = load_ulog_ex(p, None if a.indi_nav_state < 0 else a.indi_nav_state)
     if not topics:
         print("no known topics in", p)
         return 2
-    rep = analyse(topics, t0, t1, drops)
+    rep = analyse(topics, t0, t1, drops, win)
     rep["source"] = p
     if os.path.isdir(a.path) and os.path.exists(os.path.join(a.path, "run.json")):
         try:

@@ -243,5 +243,40 @@ j = topics(1250); j["vehicle_local_position_setpoint"] = with_gap(50000, 61000)
 row = row_of(j, "vehicle_local_position_setpoint")
 check("S88d 20 Hz topic, one 61 ms gap: FAIL (excess 11 ms)", not row["pass"] and abs(row["max_excess_ms"] - 11.0) < 1e-6)
 
+# S289 INDI-mode windows: stock setpoint topics may be silent inside a window; indi_control_status must be gap-free there
+W = [(T0 + 20_000_000, T0 + 40_000_000)]
+
+
+def indi_topics(stock_cut=(), indi_cut=()):
+    j = topics(1250)
+    for k in ("vehicle_torque_setpoint", "vehicle_local_position_setpoint"):
+        j[k] = reg(1250 if k == "vehicle_torque_setpoint" else 11236, stock_cut)
+    j["indi_control_status"] = reg(10000, indi_cut)
+    return j
+
+
+def verdict(j, win=W):
+    r = hr.analyse(j, T0, END, (), win)
+    return r["pass"], r
+
+
+inside = [(W[0][0] + 100_000, W[0][1] - 100_000)]
+check("S289a stock topics silent only inside the INDI window: PASS", verdict(indi_topics(stock_cut=inside))[0])
+check("S289a2 same silence without window info: FAIL (as before)", not hr.analyse(indi_topics(stock_cut=inside), T0, END)["pass"])
+out_cut = [(T0 + 45_000_000, T0 + 45_050_000)]
+check("S289b stock topic hole outside the window: FAIL", not verdict(indi_topics(stock_cut=inside + out_cut))[0])
+ok, r = verdict(indi_topics(stock_cut=inside, indi_cut=[(T0 + 30_000_000, T0 + 30_100_000)]))
+check("S289c indi_control_status 100 ms hole inside the window: FAIL", not ok and
+      not [x for x in r["topics"] if x["topic"] == "indi_control_status"][0]["pass"])
+ok, r = verdict(indi_topics(stock_cut=inside))
+check("S289d report keys: excluded duration + indi_control_status row PASS",
+      abs(r["indi_windows"]["duration_s"] - 20.0) < 1e-9 and [x for x in r["topics"] if x["topic"] == "indi_control_status"][0]["pass"])
+j = indi_topics(stock_cut=inside); del j["indi_control_status"]
+check("S289e indi_control_status absent in the window: FAIL", not verdict(j)[0])
+j = indi_topics(); r0 = hr.analyse(j, T0, END)
+check("S289f no window: no new keys, indi topic ignored", "indi_windows" not in r0 and not any(x["topic"] == "indi_control_status" for x in r0["topics"]))
+check("S289g windows from nav_state", hr.indi_windows([1, 2, 3, 4], [4, 23, 23, 4], 23, 9) == [(2, 4)]
+      and hr.indi_windows([1, 2], [4, 23], 23, 9) == [(2, 9)])
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)
