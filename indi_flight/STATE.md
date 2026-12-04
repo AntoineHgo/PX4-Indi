@@ -36,7 +36,12 @@ fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 lin
    INDI entry in hover (reuse the G5.8 driver entry); pre-test 1 flight (check the reset counter moves), 3 seeds
    serial on bench/run_wt_control.sh, score bench/g511_check.py (key 2 results/g511_fix_s161/key2_g511.py), PID ref
    same seeds. Output results/p6_g5_11_s308/.
-4. Then G5.10 (g510_check.py), G5.5, G5.7, G2.RATE/ATT, G4.
+4. Then G5.10 (g510_check.py), G5.5, G5.7, G4.
+4b. P6.G2.RATE: no reusable data (results/p6_g2_rate_att_reuse_s310/README.md). Needs (i) torque multisine profile in
+   bench/disturbance.py (sim hook, two keys; L = -u/v with v = u + d at plant input), (ii) ULog rate-cell scorer key 1
+   + key 2 from g2_accel_cell.py / g2_key2_outer_s164.py, c from indi_control_status, (iii) check status log rate vs
+   band and 400 Hz support, then pre-test 1 cell, then 3 axes x {800, 400} x 2 seeds + 267 Hz reported.
+   P6.G2.ATT has no cell (amendment row 2): follows P6.G2.ACCEL xy (not flown).
 5. Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
    NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
    Re-arm refused while INDI mode selected (select POSCTL first): fact for the docs page.
