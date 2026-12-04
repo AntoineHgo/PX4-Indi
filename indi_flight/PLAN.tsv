@@ -57,7 +57,7 @@ P6.G5.8	G5.8 RC loss and link loss from INDI	DONE	file:results/p6_g5_8_s303/READ
 P6.FW.KILL	mc_indi_control kill/disarm stop and reset, restart as entry (two keys)	DONE	commit:e544a526e2@pr/indi-control; file:results/p6_fw_kill_s302/KEY2.md	Q45 B; b4d7e0a981 + fix e544a526e2, key 2 APPROVE; merge into pr/indi-control before 9K/9R
 P6.G5.9K	G5.9 kill in flight	DONE	file:results/p6_g5_9k_s303/README.md	needs P6.FW.KILL (Q45 B), then re-fly 3 seeds
 P6.G5.9R	G5.9 re-arm	DONE	file:results/p6_g5_9k_s303/README.md	needs P6.FW.KILL (Q45 B), then re-fly 3 seeds
-P6.G5.10	G5.10 saturation part	TODO		
+P6.G5.10	G5.10 saturation part	SKIPPED	file:results/p6_g5_10_s311/README.md	INVALID both stacks at pre-test (all motors >= 0.99 for 0.054 s INDI, 0 s PID, need 1 s); amendment row: covered by G3 C3 (check option B G3 keeps a saturation corner)
 P6.G5.11	G5.11 EKF reset in hold	TODO		
 P6.G5.N1	N1 bumpless entry	DONE	file:results/p6_g5_n1n4_hover_s295/README.md; file:results/p6_g5_n1n4_move_fs_s295/README.md	needs P6.S1
 P6.G5.N2	N2 entry refused	DONE	file:results/p6_g5_n2_s297/README.md; q:Q41	frozen case = while commands vary (Q41 A); calm hover a stated limit
