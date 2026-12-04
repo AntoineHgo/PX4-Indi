@@ -51,3 +51,18 @@ Earlier S161 stock-PID flights in g5_events (hold after take-off, nav 4) showed 
 - Why truth follows the reset (setpoint/reference handling around xy_reset_counter in mc_indi_control not read; stock POSCTL behaviour not read).
 - The INDI acceleration-setpoint tilt is a proxy for the stock attitude-setpoint tilt; no cross-check between the two sources on one flight (PID flights have no status topic).
 - Hover only, 3 seeds = noise seeds, z reset not tested (Q8 b).
+
+## S310 cause check (is the xy failure INDI-specific?)
+1. PID reference in stock Hold (AUTO_LOITER, nav_state 4), `drive_pid_hold.py` = drive_pid.py with `DO_SET_MODE 176 (1, 4, 3)` at the point where INDI entry would be (same +3 s yaw / +12 s xy timing), seeds 1-3 (folders pidhold1..3), same binary, scored with g511_check.py and key2_g511.py. All flights OK, nav 4 constant, counter once.
+| run | t_a xy (s) | tilt jump (deg) | horizontal excursion (m) | 3-D excursion (m) | osc | key 1 | key 2 |
+|---|---|---|---|---|---|---|---|
+| pidhold1 | 72.095 | 7.33 | 0.231 | 0.231 | no | excursion PASS (legacy tilt FAIL) | FAIL (tilt jump only) |
+| pidhold2 | 71.136 | 7.20 | 0.146 | 0.148 | no | excursion PASS (legacy tilt FAIL) | FAIL (tilt jump only) |
+| pidhold3 | 71.185 | 7.28 | 0.165 | 0.166 | no | excursion PASS (legacy tilt FAIL) | FAIL (tilt jump only) |
+Yaw reset in Hold: tilt jump 0.19-0.23 deg, excursion 0.035-0.082 m, key 1 and key 2 PASS 3/3.
+Result: in stock Hold the xy truth excursion is 0.15-0.23 m (<= 0.5 m), as in the old S161 flights (0.16-0.21 m); the 0.84-0.93 m POSCTL reference and the 1.05-1.12 m INDI numbers are NOT what Hold does. So the ~1 m move is INDI-specific against Hold (POSCTL is a poor reference). The stock Hold tilt jump is 7.2-7.3 deg (larger than INDI 6.4, POSCTL 4), so a raw 1 deg tilt limit on xy fails for stock Hold too (key 2 rule); only the excursion criterion separates INDI.
+2. INDI mode reset handling (/tmp/indi_pr_control, read only): McIndiControl.cpp:331 sync, :342 applyLocalPositionReset (:389-405), reads counters/deltas at :379-384; SetpointHold.cpp:59-71 rebase of held position (xy :60-63, z :65-67, yaw :69-71 with delta_heading) and :74-91 rebase of a followed trajectory setpoint older than the estimate; IndiControlCycle.cpp onLocalPositionReset (called McIndiControl.cpp:397); attitude reset IndiControlCycle.cpp:196. Position-loop class (IndiPositionLoop.cpp) has no reset-counter handling and no loop-state shift (only reset() at entry, :74). So hold position and yaw are shifted by delta; loop state (accel/rate filters) is not.
+   Stock: FlightTask.cpp:63-66 calls _ekfResetHandlerPositionXY(delta_xy); for Hold (FlightTaskAuto.cpp:697-704) it does `_position_smoothing.forceSetPosition(current estimated position)` (+ liftoff position shift), i.e. the setpoint is re-pinned to the new estimate, not shifted by delta.
+## Unverified (S310)
+- Why the INDI hold ends at the reset offset although rebase adds delta_xy (sign/frame of delta_xy, order of rebase vs. position-loop update, or a later re-capture of the hold point): not traced, no INDI flight or log analysis done in this check.
+- Stock Hold tilt-jump cause not analysed; PID Hold is hover only, 3 noise seeds.

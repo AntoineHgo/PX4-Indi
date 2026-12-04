@@ -1,0 +1,6 @@
+self-test ok: 3 deg tilt -> 3.000000 deg
+seed pidhold3 ekf_yaw: all increments (us) [62177500]; run.json t_applied_us 62173000
+pidhold3  ekf_yaw  t_a=62.178s (run.json dt +4 ms) nav_state=[4] valid=True(n_inc=1) tilt_jump=0.191deg(<=1) truth_exc=0.082m(<=0.5) PASS
+pidhold3  ekf_yaw no-event ref tilt jump (t_a-2..-9 s): min=0.160 max=1.113 deg  all=[0.36, 0.452, 1.113, 0.381, 0.173, 0.16, 0.214, 0.203]
+seed pidhold3 ekf_xy: all increments (us) [71185000]; run.json t_applied_us 71173000
+pidhold3  ekf_xy   t_a=71.185s (run.json dt +12 ms) nav_state=[4] valid=True(n_inc=1) tilt_jump=7.280deg(<=1) truth_exc=0.166m(<=0.5) FAIL
