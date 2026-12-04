@@ -58,7 +58,12 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- None (S310 ended with all agents done and committed).
+- S311 G5.11 cause search agent (sonnet high): output results/p6_g5_11_s308/CAUSE_S311.md, script
+  bench/reset_trace.py. Hypothesis under test: the injected 43003 estimate is pulled back to GNSS truth after the
+  reset without a counter increment, so a delta-shift hold (INDI, POSCTL) follows it while stock Hold (global
+  anchor) does not -> test defect, owner question; else an INDI handling defect -> fix probe.
+- S311 key-2 review of the tilt-source scorer change 126fe64f67 (sonnet medium): output
+  results/p6_g5_11_s308/TILT_SOURCE_KEY2.md (decides whether the yaw 3/3 pass counts).
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
