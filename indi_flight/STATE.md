@@ -26,7 +26,7 @@ commit; (f) P4.f retest plan drafted while d2.9 runs; A-60 and carry-over limits
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.5.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 4643d76d7e), one leaf = one commit, order = PLAN
+2. P4.d2.6.. on pr/indi-control (worktree /tmp/indi_pr_control, tip cb301ca5e2), one leaf = one commit, order = PLAN
    leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
    Two-key leaves need a KEY2 note citing the 10-char sha. d2.7 adds CONFIG_MODULES_MC_INDI_CONTROL=y to
    boards/px4/sitl/test.px4board; d2.9 closes PR_CONTROL_D23_KEY2 MINORs 3, 5-7.
@@ -38,9 +38,11 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S284: P4.d2.5 finish coder (sonnet high) on /tmp/indi_pr_control: code was uncommitted, break-check
-  bench/d25_break.out 58/62 killed; agent closes 4 survivors, commits, notes design/pr_review/PR_CONTROL_D25_NOTES.md.
-  Key 2 (one pass, BLOCKER/MAJOR fixed first) after its commit.
+- S284: P4.d2.6 shell coder (sonnet high) on /tmp/indi_pr_control (tip cb301ca5e2), notes
+  design/pr_review/PR_CONTROL_D26_NOTES.md; if cut off, uncommitted code stays in the worktree: resume from the notes.
+  Key 2 on entry/exit/hold + bumpless init only (RC99 c).
+- d2.9 carries PR_CONTROL_D25_KEY2 MINORs F1-F7 (F1 q norm check in update, F2 setConfig validation, F4 jerk test at
+  non-level attitude/yaw); d2.5 key 2 had 0 BLOCKER/0 MAJOR.
 - For d2.6: call IndiRateLoop::adaptAttitudeSetpoint(delta_q) on a quat_reset_counter change when the attitude
   setpoint is older than the estimate (stock mc_att_control_main.cpp:356-363), with a test. The old module read IMU_GYRO_CUTOFF / IMU_DGYRO_CUTOFF for its torque filter (MODE_DESIGN E says "not
   read": wrong, fix the note); attitude-gain param names undecided; shell supplies torque_allocated_prev = B u_prev.
