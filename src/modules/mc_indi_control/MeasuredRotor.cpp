@@ -40,6 +40,7 @@
 #include <math.h>
 #include <string.h>
 
+#include <indi_rate_control.hpp>
 #include <mathlib/math/Functions.hpp>
 #include <px4_platform_common/defines.h>
 
@@ -91,11 +92,10 @@ void MeasuredRotor::ingest(MotorState &motor, const Input &input, int index) con
 
 	const float rpm = input.rpm[index];
 	const float omega_rad_s = fabsf(rpm) * (2.f * M_PI_F / 60.f);
-	const float ratio = omega_rad_s / _omega_max_rad_s;
-
-	motor.plausible = PX4_ISFINITE(ratio) && (ratio <= kMaxOmegaRatio);
 	// a motor measured slightly above full thrust is taken as full thrust
-	motor.u = motor.plausible ? math::constrain(ratio * ratio, 0.f, 1.f) : 0.f;
+	float u = 0.f;
+	motor.plausible = IndiRateControl::normalisedThrustFromRpm(omega_rad_s, _omega_max_rad_s, u);
+	motor.u = motor.plausible ? u : 0.f;
 	motor.sample_time_us = report_time_us;
 
 	// any change of the reported rpm restarts the detection and clears the frozen state

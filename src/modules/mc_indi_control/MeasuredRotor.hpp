@@ -51,7 +51,6 @@ public:
 	static constexpr uint64_t kSampleMaxAge_us = 20000; ///< an older ESC sample is stale
 	static constexpr float kFrozenCommandVariation = 0.02f; ///< command range that proves a motor must change speed
 	static constexpr float kMinFrozenWindow_s = 0.1f; ///< shortest frozen window, a shorter setting is raised to it
-	static constexpr float kMaxOmegaRatio = 1.5f; ///< above this multiple of omega_max a rotor speed is implausible
 
 	struct Input {
 		uint64_t now_us{0};
@@ -67,7 +66,7 @@ public:
 		float u_meas[kNumMotors] {};               ///< (omega / omega_max)^2 limited to [0, 1], 0 for a motor that is not usable
 		bool stale[kNumMotors] {};                 ///< no sample, offline or older than kSampleMaxAge_us
 		bool frozen[kNumMotors] {};                ///< rpm unchanged although the command varied
-		bool implausible[kNumMotors] {};           ///< non finite or above kMaxOmegaRatio
+		bool implausible[kNumMotors] {};           ///< non finite or above 1.5 times the full thrust speed
 		uint64_t oldest_sample_time_us{0};         ///< oldest sample among the usable motors
 		bool valid{false};                         ///< all motors usable
 	};
