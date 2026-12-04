@@ -66,7 +66,7 @@ public:
 		float u_meas[kNumMotors] {};               ///< (omega / omega_max)^2 limited to [0, 1], 0 for a motor that is not usable
 		bool stale[kNumMotors] {};                 ///< no sample, offline or older than kSampleMaxAge_us
 		bool frozen[kNumMotors] {};                ///< rpm unchanged although the command varied
-		bool implausible[kNumMotors] {};           ///< non finite or above 1.5 times the full thrust speed
+		bool implausible[kNumMotors] {};           ///< non finite or implausibly above the full thrust speed
 		uint64_t oldest_sample_time_us{0};         ///< oldest sample among the usable motors
 		bool valid{false};                         ///< all motors usable
 	};

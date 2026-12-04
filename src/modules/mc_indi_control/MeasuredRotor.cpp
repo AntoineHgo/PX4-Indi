@@ -94,7 +94,7 @@ void MeasuredRotor::ingest(MotorState &motor, const Input &input, int index) con
 	const float omega_rad_s = fabsf(rpm) * (2.f * M_PI_F / 60.f);
 	// a motor measured slightly above full thrust is taken as full thrust
 	float u = 0.f;
-	motor.plausible = IndiRateControl::normalisedThrustFromRpm(omega_rad_s, _omega_max_rad_s, u);
+	motor.plausible = IndiRateControl::normalisedThrustFromRotorSpeed(omega_rad_s, _omega_max_rad_s, u);
 	motor.u = motor.plausible ? u : 0.f;
 	motor.sample_time_us = report_time_us;
 

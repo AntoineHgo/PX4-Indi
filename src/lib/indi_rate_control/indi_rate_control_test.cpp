@@ -1107,52 +1107,52 @@ TEST(IndiRateControlMeasurementTest, SampleRateChangeKeepsMeasurementFiltersCont
 	}
 }
 
-TEST(IndiRateControlMeasurementTest, NormalisedThrustFromRpm)
+TEST(IndiRateControlMeasurementTest, NormalisedThrustFromRotorSpeed)
 {
 	float u = -1.f;
 
-	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRpm(0.f, 10000.f, u));
+	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRotorSpeed(0.f, 10000.f, u));
 	EXPECT_FLOAT_EQ(u, 0.f);
-	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRpm(5000.f, 10000.f, u));
+	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRotorSpeed(5000.f, 10000.f, u));
 	EXPECT_FLOAT_EQ(u, 0.25f);
-	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRpm(10000.f, 10000.f, u));
+	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRotorSpeed(10000.f, 10000.f, u));
 	EXPECT_FLOAT_EQ(u, 1.f);
 
 	// above rpm_max but plausible: clamped to 1
-	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRpm(12000.f, 10000.f, u));
+	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRotorSpeed(12000.f, 10000.f, u));
 	EXPECT_FLOAT_EQ(u, 1.f);
-	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRpm(15000.f, 10000.f, u));
+	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRotorSpeed(15000.f, 10000.f, u));
 	EXPECT_FLOAT_EQ(u, 1.f);
 
 	// rejected cases leave u untouched
 	u = 0.123f;
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(15001.f, 10000.f, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(-1.f, 10000.f, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(5000.f, 0.f, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(5000.f, -10000.f, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(NAN, 10000.f, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(INFINITY, 10000.f, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(5000.f, NAN, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(5000.f, INFINITY, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(15001.f, 10000.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(-1.f, 10000.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(5000.f, 0.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(5000.f, -10000.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(NAN, 10000.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(INFINITY, 10000.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(5000.f, NAN, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(5000.f, INFINITY, u));
 	EXPECT_FLOAT_EQ(u, 0.123f);
 }
 
-TEST(IndiRateControlMeasurementTest, NormalisedThrustFromRpmZeroBoundary)
+TEST(IndiRateControlMeasurementTest, NormalisedThrustFromRotorSpeedZeroBoundary)
 {
 	float u = 0.123f;
 
 	// a tiny negative rpm is rejected, squared it would be a valid thrust
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(-1e-3f, 10000.f, u));
-	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRpm(-1e-6f, 10000.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(-1e-3f, 10000.f, u));
+	EXPECT_FALSE(IndiRateControl::normalisedThrustFromRotorSpeed(-1e-6f, 10000.f, u));
 	EXPECT_FLOAT_EQ(u, 0.123f);
 
 	// a tiny positive rpm gives the exact square, not a raised floor
-	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRpm(1.f, 10000.f, u));
+	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRotorSpeed(1.f, 10000.f, u));
 	EXPECT_FLOAT_EQ(u, 1e-8f);
 	EXPECT_GT(u, 0.f);
 
 	// zero and negative zero are valid and give no thrust
-	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRpm(-0.f, 10000.f, u));
+	EXPECT_TRUE(IndiRateControl::normalisedThrustFromRotorSpeed(-0.f, 10000.f, u));
 	EXPECT_EQ(u, 0.f);
 }
 

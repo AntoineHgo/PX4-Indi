@@ -188,20 +188,20 @@ public:
 	}
 
 	/**
-	 * Normalised rotor thrust u = (rpm / rpm_max)^2 clamped to [0, 1], for building the measured torque.
-	 * @param rpm measured rotor speed, rpm_max the speed at full thrust (same unit)
+	 * Normalised rotor thrust u = (speed / max_speed)^2 clamped to [0, 1], for building the measured torque.
+	 * @param rotor_speed_rad_s measured rotor speed, max_rotor_speed_rad_s the speed at full thrust (same unit)
 	 * @param u set only if the return value is true
-	 * @return false (u untouched) for a non finite rpm or rpm_max, rpm_max <= 0, rpm < 0 or an implausible
-	 *         rpm > kMaxRpmRatio x rpm_max
+	 * @return false (u untouched) for a non finite input, max_rotor_speed_rad_s <= 0, a negative speed or an
+	 *         implausible speed above kMaxSpeedRatio x max_rotor_speed_rad_s
 	 */
-	static bool normalisedThrustFromRpm(float rpm, float rpm_max, float &u)
+	static bool normalisedThrustFromRotorSpeed(float rotor_speed_rad_s, float max_rotor_speed_rad_s, float &u)
 	{
-		if (!math::isFinite(rpm) || !math::isFinite(rpm_max) || !(rpm_max > 0.f) || (rpm < 0.f)
-		    || (rpm > kMaxRpmRatio * rpm_max)) {
+		if (!math::isFinite(rotor_speed_rad_s) || !math::isFinite(max_rotor_speed_rad_s) || !(max_rotor_speed_rad_s > 0.f)
+		    || (rotor_speed_rad_s < 0.f) || (rotor_speed_rad_s > kMaxSpeedRatio * max_rotor_speed_rad_s)) {
 			return false;
 		}
 
-		const float ratio = rpm / rpm_max;
+		const float ratio = rotor_speed_rad_s / max_rotor_speed_rad_s;
 		u = math::constrain(ratio * ratio, 0.f, 1.f);
 		return true;
 	}
@@ -292,8 +292,8 @@ public:
 	 */
 	static constexpr int kMeasValidCycles = 20;
 
-	/// Measured rpm above this multiple of rpm_max is rejected as implausible by normalisedThrustFromRpm()
-	static constexpr float kMaxRpmRatio = 1.5f;
+	/// A speed above this multiple of the full thrust speed is rejected as implausible by normalisedThrustFromRotorSpeed()
+	static constexpr float kMaxSpeedRatio = 1.5f;
 
 private:
 	static constexpr float kMaxLeadGain = 2.f; ///< upper limit of the lead gain c = scale K tau_c
