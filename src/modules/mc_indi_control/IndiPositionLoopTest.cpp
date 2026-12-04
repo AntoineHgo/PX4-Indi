@@ -47,6 +47,8 @@
 
 #include <math.h>
 
+#include <vector>
+
 #include <mathlib/math/filter/LowPassFilter2p.hpp>
 
 #include "IndiPositionLoop.hpp"
