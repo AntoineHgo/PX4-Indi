@@ -101,6 +101,32 @@ def test_steps_json_row_g52():
         K.load_flight = old
 
 
+def test_z_settle_band_floor_q10b():
+    """G5.2 z settle band = max(2 % d, 0.10 m) (Q10 B). d = 2 m: plain band 4 cm. A z step that ends 7 cm short counts as settled; 12 cm short does not.
+    The xy step keeps the plain 2 % band (7 cm short of 3 m -> unsettled)."""
+    t = np.arange(0, 22, 1 / 400.)
+    def run(zerr, xerr):
+        def seg(t_on, t_rel, d):
+            return d * np.clip((t - t_on) / (t_rel - t_on), 0, 1)
+        pos = np.stack([seg(11, 12, 3.0 - xerr), np.zeros_like(t), -10 - seg(3, 5, 2.0 - zerr)], 1)
+        F = dict(run={'stick': {'mode': 'indi'}}, t=t, tilt=np.zeros_like(t), rates=np.zeros((len(t), 3)), pos=pos, ts=None, ch=None,
+                 w0=0.0, w1=22.0, nav_t=t, nav_v=np.full(len(t), 23))
+        steps = {'mode': 'indi', 'nav_state': 23, 'window': [0.0, 22.0],
+                 'z': {'t_on': 3.0, 't_release': 5.0, 'd_cmd': 2.0, 'dir': [0, 0, -1]}, 'x': {'t_on': 11.0, 't_release': 12.0, 'd_cmd': 3.0, 'dir': [1, 0, 0]}}
+        old = K.load_flight; K.load_flight = lambda d, st=None: F
+        try:
+            _, res, info, invalid = K.row_g52('x', steps)
+        finally:
+            K.load_flight = old
+        return {n.split(' [')[0]: (v, o) for n, v, lim, o in res}
+    r = run(0.07, 0.0)
+    assert r['z settle'][1] and r['z settle'][0] == 0.0, r['z settle']
+    r = run(0.12, 0.0)
+    assert not r['z settle'][1], r['z settle']
+    r = run(0.0, 0.07)
+    assert not r['x settle'][1], r['x settle']
+
+
 if __name__ == '__main__':
     for n, f in list(globals().items()):
         if n.startswith('test_'):

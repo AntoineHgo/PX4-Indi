@@ -45,14 +45,15 @@ def plateau_rms(t, err, windows):
     return float(np.sqrt(np.mean(err[m] ** 2)))
 
 
-def step_metrics(t, s, t_rel, d, win=6.0, band=0.02):
+def step_metrics(t, s, t_rel, d, win=6.0, band=0.02, band_min=0.0):
     """s = truth coordinate along the step direction, in units where final = d.
-    Returns (overshoot, settle) after the release edge t_rel."""
+    Returns (overshoot, settle) after the release edge t_rel.
+    Settle band = max(band*d, band_min) (G5.2 z: band_min 0.10 m, owner amendment Q10 B)."""
     t = np.asarray(t); s = np.asarray(s)
     m = (t >= t_rel) & (t <= t_rel + win)
     tt, ss = t[m], s[m]
     os_ = max(0.0, float(np.max(ss - d)))
-    out = np.abs(ss - d) > band * d
+    out = np.abs(ss - d) > max(band * d, band_min)
     if out.any():
         settle = float(tt[np.nonzero(out)[0][-1]] - t_rel)
     else:
@@ -250,12 +251,12 @@ def row_g52(d, steps=None):
         if steps:   # commanded size and direction (up = -dir_z)
             dd = float(steps['z']['d_cmd']); sg = -float(steps['z']['dir'][2])
         s = (up - start) * sg
-        os_, st = step_metrics(t, s, r_, dd)
+        os_, st = step_metrics(t, s, r_, dd, band_min=0.10)
         res.append(('z step size d [m] (valid >= %g)' % LIM['z_dmin'], dmeas, '>= %g' % LIM['z_dmin'], dmeas >= LIM['z_dmin']))
         if dmeas < LIM['z_dmin']:
             invalid.append('z d')
         res.append(('z overshoot [m]', os_, '<= %g' % LIM['z_os'], os_ <= LIM['z_os']))
-        res.append(('z settle [s]', st, '<= %g' % LIM['settle'], st <= LIM['settle']))
+        res.append(('z settle [s] (band max(2%%d,0.10m)=%.3f m)' % max(0.02 * dd, 0.10), st, '<= %g' % LIM['settle'], st <= LIM['settle']))
         m = (t >= e) & (t <= r_ + 6.0)
         info.append('z-step off-axis xy max %.2f m' % np.hypot(pos[m, 0] - pos[m, 0][0], pos[m, 1] - pos[m, 1][0]).max())
     # x step (only if present)
