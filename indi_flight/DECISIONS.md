@@ -1621,3 +1621,13 @@ Limits: SET_POSITION_TARGET_GLOBAL_INT stays OFFBOARD-only (stock code); no offb
 external mode, the module's 200 ms stale hold is the only protection (docs page text).
 Overturn if: the fix probe (constant LOCAL_NED setpoint leg in INDI) shows no trajectory_setpoint at the sender rate,
 or a failsafe fires on sender stop.
+
+## D-OWNER-Q40 (S291, 2026-12-04): retest option B with harsher wind; N1 tilt jump (a); PRs now
+- Owner answer (QUESTIONS.md "OWNER ANSWER Q40"): option B of design/pr_review/RETEST_PLAN.md (pre-test, G2, G4,
+  G5, N1-N5 rows, new G3 of 150 runs, PID on 60 same seeds, no saturation corner, no weak motor stacked with sag),
+  but steady wind 0-10 m/s and gust peak <= 15 m/s instead of 0-3 / <= 6. C or a 300-run extension decided after B.
+- Q40b: N1 tilt jump = |mean truth tilt over [e, e+0.1 s] - mean over [e-0.1 s, e)|, limit 5 deg (G5.7).
+- Trim pr/indi-sim injectors to the B set and open the PRs now (P4.e).
+- Consequence: the wind range is new for the 600 g 5-inch model. Before it enters the G3 set (O-13, lesson 7) the
+  PID reference flies the corner (10 m/s + 15 m/s gust) once; if PID cannot fly it, ask the owner before the campaign.
+- Overturned by: the owner only.

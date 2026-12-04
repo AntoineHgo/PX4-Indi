@@ -23,13 +23,14 @@ leaf P4.d2.10 (one commit, one key 2, probe reuses the pre-test harness, no new 
 draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before Q40 (Q40 told the owner P4.e waits
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
-## Next actions (P4 rebuild; remaining leaves P4.e.1-3 wait on Q40)
-1. Q40 answer: then sim prune (injectors, baro fix 45e0215159) per the chosen option, PR_SIM_KEY2 row 4 (quad5in
-   model absent upstream: add it or keep the airframe out of the PR), deferred MINORs; then P4.e.1-3 with the drafts
-   design/pr_review/PR_BODY_SIM.md, PR_BODY_CONTROL.md, PR1_CLOSE_COMMENT.md (re-run their build/fly commands, update
-   the sim commit list after the prune). If the owner answers "prune after P6", open the PRs at once.
-2. Then P5 leaves per MODE_GATE_AMENDMENTS (owner directive 2026-12-03 item 5) and the P6 scorers RETEST_PLAN lists
-   (G2 accel-input cell, G5 stack validity, N1-N4; small, two keys).
+## Next actions (Q40 ANSWERED 2026-12-04: B, wind 0-10 m/s, gust <= 15 m/s; Q40b (a); D-OWNER-Q40)
+1. P4.e now: sim prune of pr/indi-sim to the option-B injector set (RETEST_PLAN injector list; baro fix
+   45e0215159), PR_SIM_KEY2 row 4 (quad5in model: add it or keep the airframe out), deferred MINORs; then P4.e.1-3
+   with design/pr_review/PR_BODY_SIM.md, PR_BODY_CONTROL.md, PR1_CLOSE_COMMENT.md (re-run their build/fly commands,
+   update the sim commit list after the prune). Then close Q40 in QUESTIONS.md (move to JOURNAL).
+2. P6.S1: Q40b (a) in bench/n1n4_edges.py (replace the g57 tilt_metrics call by the 0.1 s truth-tilt step), one
+   test, break-check, targeted re-check, then P6.S1 DONE. Add P6 leaves per D-OWNER-Q40 (one per row,
+   P6.G<n>.<row>); amend RETEST_PLAN G3 wind/gust and fly the PID wind corner once (O-13) before the G3 set.
 3. P6.S3 (G2 accel rows): scorer key 1 d76411c132 (bench/g2_accel_cell.py, 7/7). Before key 2 and any G2 accel
    flight: (a) firmware commit on pr/indi-control publishing a_c (IndiPositionLoop.cpp:157) as
    indi_control_status.acceleration_setpoint[3] NED (status-only, two keys, gtest); (b) bench LOG_TOPICS logs

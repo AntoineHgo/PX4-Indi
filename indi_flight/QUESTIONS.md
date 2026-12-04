@@ -364,3 +364,12 @@ a commanded braking tilt at a 3 m/s entry is not a jump and is bounded by dip/LO
 truth tilt over [e+0.3, e+1.0] (would fail a legitimate braking entry at 3 m/s: key 2 measured 8 deg on stock
 edges at 2.3 m/s). Recommendation: (a). Meanwhile I implement nothing for that row; the other N1/N4 criteria
 stand. `results/scorers_s290/N1N4_RECHECK.md`.
+
+OWNER ANSWER Q40 (2026-12-04):
+- Q40: B, but with harsher wind: steady wind 0-10 m/s and gust peak <= 15 m/s (instead of 0-3 m/s and <= 6 m/s).
+  Everything else in option B is unchanged (150 runs, no saturation corner, no weak motor together with sag,
+  PID on 60 same seeds).
+- Q40b: (a) tilt jump = |mean truth tilt over [e, e+0.1 s] - mean over [e-0.1 s, e)|.
+- Trim the injectors to the B set and open the PRs now (P4.e).
+- Decide on C or the 300-run extension only after B's result.
+S291: answer received at session end; acted on from S292 (STATE next actions 1-2). Entry closed once acted on.

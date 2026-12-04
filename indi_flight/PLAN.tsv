@@ -28,10 +28,10 @@ P4.e.1	PR pr/indi-sim -> main	TODO		evidence when done: pr:pr/indi-sim:open
 P4.e.2	PR pr/indi-control -> pr/indi-sim	TODO		evidence when done: pr:pr/indi-control:open
 P4.e.3	PR #1 closed after the summary comment	TODO		evidence when done: pr:#1:closed
 P4.f	P5 retest plan sent to the owner	DONE	file:design/pr_review/RETEST_PLAN.md	asked as Q40 (S286)
-P5	Retest plan chosen by the owner	TODO	q:Q40	on approval, add one P6 leaf per KEEP/AMEND/new row of MODE_GATE_AMENDMENTS.md
+P5	Retest plan chosen by the owner	DONE	q:Q40	owner answer 2026-12-04: B with wind 0-10 m/s, gust <= 15 m/s; Q40b (a); prune + PRs now
 P6	Retest on pr/indi-control	TODO		leaves P6.G2.<row> ... P6.G6.<row>, P6.G5.N1-N5
 P7	Report v2 PDF	TODO		report/pdf_v2/, results-first, every number traced to P6
-P6.S1	Scorer N1 entry / N4 exit edges (two keys)	WAITING OWNER		thrust/dip/LOC/silence keyed (N1N4_RECHECK.md); tilt reference waits Q40b
+P6.S1	Scorer N1 entry / N4 exit edges (two keys)	ACTIVE		thrust/dip/LOC/silence keyed (N1N4_RECHECK.md); tilt reference waits Q40b
 P6.S2	Check G5 stack validity and N2 entry refused (two keys)	DONE	commit:8b1d06d4ad@feat/indi-flight; file:results/scorers_s290/G5SV_N2_RECHECK.md	key2 G5SV_N2_KEY2.md; N2 untested on a real refusal log
 P6.S3	Scorer G2 acceleration-input cell (two keys)	ACTIVE		c = commanded acceleration from indi_control_status; self-test + key 2
 P6.S4	Scorer N3 stale setpoint hold (two keys)	DONE	commit:6c35162b80@feat/indi-flight; file:results/scorers_s291/N3_RECHECK.md	key2 N3_KEY2.md; P6 harness must log truth at >= 50 Hz (F-4) else INVALID
