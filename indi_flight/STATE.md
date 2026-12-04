@@ -26,6 +26,9 @@ stated seed count); "1-40 Hz as written" (key 2 M2 calls it a test change; STATE
    counted reset; INDI rebase correct. No re-fly/re-score/notes on xy until Q49 is answered.
 4. (P6.G5.10 SKIPPED S311: invalid both stacks, covered by G3 C3 per the amendment row; when the P6 G3 leaves run,
    check option B keeps a saturation corner, else say so in the G3 write-up.) Next: G5.5, G5.7, G4.
+4a. P6.G4.PROFILES/CHATTER: no P6 log reusable (results/p6_g4_reuse_s313/README.md): fly hover 60 s + lemniscate
+   cruise x 3 profiles x 3 seeds (18 INDI) + matching PID guard runs, after G5.5 ends (one sim batch at a time).
+   Confirm quiet/harsh flags in design/noise_profiles.md first; pre-test 1-2 flights.
 4b. P6.G2.RATE: no reusable data (results/p6_g2_rate_att_reuse_s310/README.md). Needs (i) torque multisine profile in
    bench/disturbance.py (sim hook, two keys; L = -u/v with v = u + d at plant input), (ii) ULog rate-cell scorer key 1
    + key 2 from g2_accel_cell.py / g2_key2_outer_s164.py, c from indi_control_status, then pre-test 1 cell, then
