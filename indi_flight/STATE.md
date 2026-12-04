@@ -23,6 +23,9 @@ adopted: G5.8 link seeds and G5.11 flown by one agent (shared entry driver); G5.
 written if both stacks fail; G5.10/G5.5 closed FAILED as written on the first scored result if stock misses the
 limit too; G2.RATE/ATT: check whether existing cells can be scored before flying. Deferred: G2 accel z cause search,
 rc 3 m/s case, G3 last. G2.STEP_RP/YAW: harness/scorer to confirm. RC101 cuts stand.
+S310 (supervisor: 5 sessions without a DONE leaf): RC103 is one session old, no new agent. Blocker of the next
+leaves P6.G5.2/G5.3M was a key-2 defect (g51_g52_key2.py z settle band plain 2 %, GATES Q10 B says max(2 % d, 0.10 m));
+fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 link, G5.11 are the next leaves.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 1. P6.G5.2 + P6.G5.3M (D-OWNER-Q46): accel feed-forward = derivative of the same shaped profile in the setpoint
@@ -49,8 +52,8 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S309: route check agent -> design/route_check_103.md; Q46 B flight agent -> results/p6_g5_shaped_ff_s309/.
-  Resume: read their README/notes; if absent, relaunch per next actions 1.
+- S310: key-2 band fix + re-score -> results/p6_g5_shaped_ff_s309/README.md (flown S309, committed 923970b567);
+  G5.8 link row (Q47 C) -> results/p6_g5_8_s303/README.md "Link row" section. Resume: read those; if absent, relaunch.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
