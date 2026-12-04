@@ -50,9 +50,13 @@ the new allocator keeps those cases.
   stock setpoint topics silent in the mode (needs a mode-aware hole_report before gate use).
 - OPEN DESIGN GAP (first, before P6 trajectory rows): no trajectory_setpoint ever reaches the mode: MAVLink
   (mavlink_receiver.cpp:1340,1464) and sim_scenario_player publish it only when accepts_offboard_setpoints, which
-  mc_indi_control does not request, so the mode is hold-only. NEXT: sonnet high reads how upstream mc_nn_control /
-  mc_raptor / external modes get setpoints on `main` and proposes the minimal module change (DECISIONS entry, then
-  a two-key commit on pr/indi-control, fix probe = constant-setpoint leg). Also the docs page text.
+  mc_indi_control does not request, so the mode is hold-only. Study done S288 (design/pr_review/SETPOINT_SOURCE.md,
+  D-MODE-SETPOINTS): fix = `request.request_offboard_setpoints = true;` in McIndiControl::registerMode()
+  (McIndiControl.cpp:143-150), as mc_raptor.cpp:263. NEXT: sonnet medium makes the commit on pr/indi-control
+  (F-10, format, gtests, SITL build; also check NaN fields of a position-only setpoint are handled), key 2 (sonnet
+  medium, one interface: commit vs D-MODE-SETPOINTS), fix probe = constant LOCAL_NED / scenario-player setpoint leg
+  in INDI then sender stop -> hold, no failsafe (probe in SETPOINT_SOURCE.md). Docs page: GLOBAL_INT stays
+  OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 - MODE_DESIGN rows C (touchdown) and D (resetIntegral) corrected S287. D26 F7, F8 deferred (notes). McIndiControl
   shell not unit tested, NuttX build not run (G7 check later).
 - P4.f DONE: design/pr_review/RETEST_PLAN.md, asked as Q40 (open; recommend B). Q40 blocks the sim prune and so

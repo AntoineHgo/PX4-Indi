@@ -1608,3 +1608,16 @@ one the v1 chain flew); the allocator keeps its defensive clip. Measured torque 
 gap the actuator blend absorbs.
 Alternatives: feasibility evaluated around clip(u_meas) only (keeps the unclamped torque estimate, more code).
 Overturn if: a P6 run shows a sustained torque error at full thrust that the clamp causes.
+
+## D-MODE-SETPOINTS (S288, 2026-12-04): INDI mode requests offboard setpoints
+Problem: the INDI mode never receives trajectory_setpoint (hold-only). MAVLink LOCAL_NED and sim_scenario_player
+publish it only when vehicle_status.accepts_offboard_setpoints, which commander copies from the mode's
+register_ext_component_request.request_offboard_setpoints (default false). Study: design/pr_review/SETPOINT_SOURCE.md.
+Choice: set `request_offboard_setpoints = true` in McIndiControl::registerMode() (as mc_raptor does); no
+replace_internal_mode. Stock modules stay at zero diff.
+Alternatives: (a) leave hold-only like mc_nn_control (trajectory rows unflyable); (b) a module-private setpoint topic
+(needs a new publisher, not usable from MAVLink); (c) stock mavlink change (violates zero diff).
+Limits: SET_POSITION_TARGET_GLOBAL_INT stays OFFBOARD-only (stock code); no offboard-loss failsafe is added for an
+external mode, the module's 200 ms stale hold is the only protection (docs page text).
+Overturn if: the fix probe (constant LOCAL_NED setpoint leg in INDI) shows no trajectory_setpoint at the sender rate,
+or a failsafe fires on sender stop.
