@@ -530,6 +530,55 @@ TEST_F(IndiAllocatorTest, GeometryOtherThanQuadXIsRejected)
 	EXPECT_FALSE(_allocator.allocate(request(uniform(0.5f), 0.f, 0.f, 0.f, 0.f)).valid);
 }
 
+TEST_F(IndiAllocatorTest, UnevenRotorsAreAcceptedUpToTwiceTheMeanEffectiveness)
+{
+	QuadGeometry strong = QuadGeometry{};
+	strong.ct[0] = 15.f; // 1.8 times the mean thrust effectiveness
+	EXPECT_TRUE(configure(strong));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::Ok);
+
+	// the inverse of the stored matrix is consistent with it: a torque increment that stays inside the limits
+	// is produced exactly
+	const Vec4 u_meas = uniform(0.5f);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, 0.02f, -0.03f, 0.01f, -0.1f));
+	ASSERT_TRUE(out.valid);
+	ASSERT_FALSE(out.saturated);
+	const Vec4 produced = _allocator.effectiveness() * (out.u_cmd - u_meas);
+	EXPECT_NEAR(produced(0), 0.02f, 1e-4f);
+	EXPECT_NEAR(produced(1), -0.03f, 1e-4f);
+	EXPECT_NEAR(produced(2), 0.01f, 1e-4f);
+	EXPECT_NEAR(produced(3), -0.1f, 1e-4f);
+}
+
+TEST_F(IndiAllocatorTest, RotorMoreThanTwiceTheMeanEffectivenessIsRejected)
+{
+	QuadGeometry too_strong = QuadGeometry{};
+	too_strong.ct[0] = 20.f; // 2.03 times the mean thrust effectiveness
+	EXPECT_FALSE(configure(too_strong));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotQuadX);
+
+	QuadGeometry too_weak = QuadGeometry{};
+	too_weak.ct[0] = 0.5f;
+	EXPECT_FALSE(configure(too_weak));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::NotQuadX);
+}
+
+TEST_F(IndiAllocatorTest, MirroredYawDirectionsAreAccepted)
+{
+	QuadGeometry mirrored = QuadGeometry{};
+	mirrored.km[0] = mirrored.km[1] = -0.05f;
+	mirrored.km[2] = mirrored.km[3] = 0.05f;
+	EXPECT_TRUE(configure(mirrored));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::Ok);
+
+	// a positive yaw torque lowers the thrust of the two motors that turn the other way
+	const Vec4 u_meas = uniform(0.5f);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, 0.f, 0.f, 0.02f, 0.f));
+	ASSERT_TRUE(out.valid);
+	EXPECT_GT(out.u_cmd(2) - u_meas(2), 0.f);
+	EXPECT_LT(out.u_cmd(0) - u_meas(0), 0.f);
+}
+
 TEST_F(IndiAllocatorTest, ReversibleMotorIsRejected)
 {
 	EXPECT_TRUE(configure(QuadGeometry{}, 0));
