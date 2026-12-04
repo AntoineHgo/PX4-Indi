@@ -31,9 +31,8 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    indi_control_status >= 200 Hz (99.8 Hz now: logger profile on the worktree, sim-only change); (c) driver must stream a
    setpoint (player row, as amp*s runs) and write run.json; (d) re-fly z at 1.0 m/s^2, then xy pre-test (Tp 20).
    Probe bound: if (a)-(d) leave |T| > 1.25, one session of cause search, then re-open D-G2ACC-EST.
-2. P6.G5.N4: user exit 6/6 and failsafe (RC loss -> Hold -> RTL) 3/3 PASS (results/p6_g5_n1n4_move_fs_s295); DONE
-   after A-64 closes (hole_report window must be armed-only). P6.G5.N1 DONE S295 (moving entry thrust step 7.9-9.1 %
-   of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s: report it in v2).
+2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
+   S297 (A-64 closed, hole_report armed-only window).
 3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
    via action_request or component 190); N3 needs a trajectory_setpoint stream that then stops (truth >= 50 Hz, else
    INVALID); first status 0.16 s after the entry edge (bound: N3 INVALID only > 2.2 s); NOT-COMPUTED / INVALID rows
@@ -44,6 +43,7 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
+- S297 agent B: G2 accel (a) disturbance time origin vs log, no flight -> results/p6_g2_accel_pretest_s296/TIME_ORIGIN.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
