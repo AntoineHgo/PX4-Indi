@@ -59,8 +59,11 @@ link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q4
   44 runs serial, ends ~02:30): results/p6_g5_5_s311/ (run folders, batch.log) stays dirty until it ends. Then commit
   run.json + scores.jsonl + SCORES.md, check INVALID lines, mark P6.G5.5 DONE/FAILED. Resume: see README.md
   (re-running batch_g55.sh skips runs with a run.json).
-- S312 P6.G2.RATE (i)+(ii) tooling agent (sonnet high, no flights): torque multisine in bench/disturbance.py, key-1
-  scorer bench/g2_rate_cell.py + self-test; notes results/p6_g2_rate_tool_s312/README.md. Key 2 next, then pre-test.
+- S312 P6.G2.RATE tooling committed 9ceb3b93ec (torque_multisine in bench/disturbance.py, key-1 bench/g2_rate_cell.py,
+  self-test 11/11; README results/p6_g2_rate_tool_s312/). Key-2 review agent running -> G2_RATE_KEY2.md there. Open:
+  band 1-40 Hz (v1 1-60, status 100 Hz): decide after key 2 whether it is a test-definition change (owner question);
+  I*G1 scale and c source (sum vs torque_measured) checked on the pre-test; two-amplitude linearity pre-test next.
+  test_disturbance_multisine.py 6/8 (2 old failures: g2_accel_cell.lagint missing), anomaly line if it matters.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
