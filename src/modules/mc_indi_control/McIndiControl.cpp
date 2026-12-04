@@ -451,9 +451,9 @@ void McIndiControl::publishMotors(const IndiControlCycle::RateOutput &output)
 	_actuator_motors_pub.publish(motors);
 }
 
-void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output)
+void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output, bool force)
 {
-	if (hrt_elapsed_time(&_last_status_us) < kStatusInterval_us) {
+	if (!force && hrt_elapsed_time(&_last_status_us) < kStatusInterval_us) {
 		return;
 	}
 
@@ -463,7 +463,7 @@ void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output)
 	status.timestamp = _last_status_us;
 	status.timestamp_sample = _angular_velocity.timestamp_sample;
 	status.mode_active = _mode_active;
-	status.outputs_published = !_control_mode.flag_control_allocation_enabled;
+	status.outputs_published = _mode_active && !_control_mode.flag_control_allocation_enabled;
 	status.setpoint_hold = _cycle.holdingSetpoint();
 	status.allocator_valid = output.allocation.valid;
 
@@ -533,14 +533,31 @@ void McIndiControl::Run()
 
 	if (_vehicle_status_sub.update(&vehicle_status)) {
 		_armed = (vehicle_status.arming_state == vehicle_status_s::ARMING_STATE_ARMED);
-		const bool was_active = _mode_active;
-		_mode_active = _armed && (vehicle_status.nav_state == _mode_id);
+		_mode_selected = (vehicle_status.nav_state == _mode_id);
+	}
 
-		if (_mode_active && !was_active) {
-			configureMode();
+	actuator_armed_s actuator_armed;
 
-		} else if (!_mode_active && was_active) {
-			_cycle_running = false;
+	if (_actuator_armed_sub.update(&actuator_armed)) {
+		_actuators_killed = actuator_armed.kill || actuator_armed.lockdown;
+	}
+
+	ModeActivation::Input activation_input;
+	activation_input.armed = _armed;
+	activation_input.mode_selected = _mode_selected;
+	activation_input.actuators_killed = _actuators_killed;
+	const ModeActivation::Result activation = _activation.update(activation_input);
+	_mode_active = activation.active;
+
+	if (activation.entered) {
+		configureMode();
+
+	} else if (activation.left) {
+		_cycle_running = false;
+
+		if (activation.left_by_kill_or_disarm) {
+			// one sample so that the log shows the stop
+			publishStatus(IndiControlCycle::RateOutput(), true);
 		}
 	}
 

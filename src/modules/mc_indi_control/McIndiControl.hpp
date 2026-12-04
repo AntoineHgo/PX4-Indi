@@ -51,6 +51,7 @@
 #include <uORB/Publication.hpp>
 #include <uORB/Subscription.hpp>
 #include <uORB/SubscriptionCallback.hpp>
+#include <uORB/topics/actuator_armed.h>
 #include <uORB/topics/actuator_motors.h>
 #include <uORB/topics/arming_check_reply.h>
 #include <uORB/topics/arming_check_request.h>
@@ -75,6 +76,7 @@
 #include "EstimatorResets.hpp"
 #include "IndiControlCycle.hpp"
 #include "MeasuredRotor.hpp"
+#include "ModeActivation.hpp"
 
 class McIndiControl : public ModuleBase, public ModuleParams, public px4::ScheduledWorkItem
 {
@@ -139,13 +141,14 @@ private:
 	EstimatorResets::LocalPosition localPositionResetState() const;
 	void runRate(hrt_abstime now, float dt_s);
 	void publishMotors(const IndiControlCycle::RateOutput &output);
-	void publishStatus(const IndiControlCycle::RateOutput &output);
+	void publishStatus(const IndiControlCycle::RateOutput &output, bool force = false);
 
 	uORB::SubscriptionCallbackWorkItem _angular_velocity_sub{this, ORB_ID(vehicle_angular_velocity)};
 	uORB::Subscription _parameter_update_sub{ORB_ID(parameter_update)};
 	uORB::Subscription _register_ext_component_reply_sub{ORB_ID(register_ext_component_reply)};
 	uORB::Subscription _arming_check_request_sub{ORB_ID(arming_check_request)};
 	uORB::Subscription _vehicle_status_sub{ORB_ID(vehicle_status)};
+	uORB::Subscription _actuator_armed_sub{ORB_ID(actuator_armed)};
 	uORB::Subscription _vehicle_control_mode_sub{ORB_ID(vehicle_control_mode)};
 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
 	uORB::Subscription _attitude_sub{ORB_ID(vehicle_attitude)};
@@ -180,7 +183,10 @@ private:
 	bool _sent_mode_registration{false};
 
 	bool _armed{false};
-	bool _mode_active{false};          ///< nav_state is the mode of this module
+	bool _mode_selected{false};        ///< nav_state is the mode of this module
+	bool _actuators_killed{false};     ///< kill or lockdown of the actuators
+	bool _mode_active{false};          ///< selected, armed and not killed
+	ModeActivation _activation;
 	bool _cycle_running{false};        ///< the cycle was entered from the measured state
 	bool _position_updated{false};
 	EstimatorResets _resets;
