@@ -25,12 +25,11 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 1. P6.G2.ACCEL: set-up steps (a)-(d) done S296-S297, z still INVALID on |T| > 1.25 (1.45-1.51, 3 runs) and coh < 0.9
-   near crossover 0.33 Hz on 2/3 (results/p6_g2_accel_s297/README.md; alignment within 1 ms TIME_ORIGIN.md; c updates
-   at the 89 Hz position-loop rate, so 200 Hz status logging is moot, dropped). PM 53-60, GM 17.6-18.5 if flags
-   ignored. Next = the ONE session of cause search (probe bound): sonnet high investigation of where |T| peaks
-   (agent D's own L/(1+L) peaks at the lowest bin 0.2 Hz, unverified) and whether the outer position/velocity loop,
-   closed around the break point, violates the structure-B assumption of D-G2ACC-EST at low frequency; also the
-   amplitude-dependent |A/D| > 1 above 4 Hz. If unresolved after that session: re-open D-G2ACC-EST. xy waits.
+   near crossover 0.33 Hz on 2/3 (results/p6_g2_accel_s297/README.md). Cause search S298 done, unresolved
+   (CAUSE_S298.md): estimator structure holds; |A/D| 2.4 at the 8 Hz top bin (~4 dB on the inner c->a loop, peak
+   above band) and c->a 0.4-0.76 at 0.2-1 Hz, amplitude-dependent. D-G2ACC-EST re-opened (S298 line). Next = ONE
+   probe (haiku/sonnet low-medium, 3 flights z): amplitudes 0.25/0.5/1.0 m/s^2, band to ~20 Hz, log post-limit c;
+   then decide whether c->a is its own G2 break point (if it changes row 14's test text: owner question). xy waits.
 1b. P6.G5.N2 flown 9/9 PASS (results/p6_g5_n2_s297) but frozen case needs stick motion: Q41 open, BLOCKING N2 only.
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).

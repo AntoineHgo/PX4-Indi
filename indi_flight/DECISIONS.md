@@ -1658,3 +1658,9 @@ or a failsafe fires on sender stop.
 - Before first use: synthetic structure-B plant (with the measurement filter) within 0.5 deg / 1 dB, key 2 re-check.
 - Overturn if: the synthetic or flight cross-check shows -c/a departs from F (structure B does not hold), or the
   owner reads row 14 differently.
+- S298 (2026-12-04): re-opened after the one-session cause search (results/p6_g2_accel_s297/CAUSE_S298.md, verdict
+  unresolved). Overturn condition NOT met: c = -F a holds per bin (0.96-1.06), so the estimator stands. The INVALID
+  flags look like real dynamics, not an estimator defect: c->a |A/D| up to 2.4 at the 8 Hz top bin (coh ~1, true
+  peak above the band, about 4 dB margin on the inner c->a loop, hidden in L = F T because F attenuates ~10x there),
+  and an amplitude-dependent c->a response at 0.2-1 Hz (0.4-0.76 at 1.0 m/s^2). Next: one probe, z, amplitudes 0.25 /
+  0.5 / 1.0, band to ~20 Hz, log the post-limit c; then decide whether the c->a loop is its own G2 break point.
