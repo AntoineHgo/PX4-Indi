@@ -1,12 +1,6 @@
 # STATE (budget 8000 bytes: read at every launch, resume essentials only)
 
-## Final summary (S259, 2026-11-27; DONE removed S260 for the owner PDF directive)
-- G1, G2, G4, G5, G7, G8 PASSED (G7, G8 with justified limits). G3 NOT PASSED (final, owner Q35 A: draw 3 INDI-only
-  2 Hz pitch, draw 264 LOC on saturation + weak motor). G6 NOT PASSED (needs G3; item 7 6/58 failures). All written
-  up with data: GATES.md verdict sections, report 03_validation 3.3/3.6, 04_limits 4.1/4.2. Simulation only.
-- R1 enforced in firmware: INDI refuses arming without fresh rpm on every motor (e6af4b6b0d) or with W_MAX 0 / no
-  rotor geometry (ac744d360e); 6 break-checked tests (results/q36_s258, q37_s259).
-- v1 PDF finished S269 (report/pdf/indi_report.pdf, d835072368, 93 pages).
+## v1 (history): verdicts in GATE_STATUS.tsv (G3, G6 NOT PASSED), v1 PDF report/pdf/indi_report.pdf (S269).
 
 ## Status
 - Plan P4 (PLAN.tsv, `python3 indi_flight/plan.py`) = rebuild per owner directive 2026-12-02 late (QUESTIONS.md "INDI as its own flight mode"):
@@ -18,19 +12,15 @@
 - Open owner question Q49 (S311): G5.11 xy test defect, blocking for that row only; other leaves continue.
 
 ## Route check
-RC103 (S309, design/route_check_309.md; file name avoids the S103 route_check_103.md): no owner blocker left. Cuts
-adopted: G5.8 link seeds and G5.11 flown by one agent (shared entry driver); G5.2/G5.3M one serial re-fly, FAILED as
-written if both stacks fail; G5.10/G5.5 closed FAILED as written on the first scored result if stock misses the
-limit too; G2.RATE/ATT: check whether existing cells can be scored before flying. Deferred: G2 accel z cause search,
-rc 3 m/s case, G3 last. G2.STEP_RP/YAW: harness/scorer to confirm. RC101 cuts stand.
-S310 (supervisor: 5 sessions without a DONE leaf): RC103 is one session old, no new agent. Blocker of the next
-leaves P6.G5.2/G5.3M was a key-2 defect (g51_g52_key2.py z settle band plain 2 %, GATES Q10 B says max(2 % d, 0.10 m));
-fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 link, G5.11 are the next leaves.
+RC104 (S313, design/route_check_313.md). Next leaf to declare: P6.G5.5 (blocked only by batch end + keyed scoring).
+Order adopted: G5.5 score -> G5.7 -> G4 (first check whether G5.5/G3 logs carry the 3 noise profiles; else 1 flight
+set per profile per GATES) -> G2.RATE (one fix pass on key-2 findings, targeted re-check of B1/M1 only) -> G3 last.
+Parked: G2.ATT (needs G2.ACCEL xy), G5.11 xy (Q49). Rejected: 1-seed G2.RATE with conditional 2nd seed (lowers the
+stated seed count); "1-40 Hz as written" (key 2 M2 calls it a test change; STATE 4b plan stands). RC103 cuts stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. (P6.G5.2, P6.G5.3M DONE S310: PASS 3/3 both keys, results/p6_g5_shaped_ff_s309/README.md.)
-2. (P6.G5.8 DONE S310: rc 3/3, link 3/3 vs flag rise, Q48 A.) Docs page/v2: 5.26-5.27 s last-hb -> flag, 1 Hz status. Key 2 needs `--variant rc`. Arm blocked unless failsafe params are set after
-   the GCS link is up (driver does it). Output results/p6_g5_8_s303/ (new subfolders linkN).
+2. Docs page/v2 facts (G5.8): 5.26-5.27 s last-hb -> flag, 1 Hz status; key 2 needs `--variant rc`; arm blocked
+   unless failsafe params are set after the GCS link is up (driver does it).
 3. P6.G5.11: yaw PASS 3/3 both keys (tilt source keyed S311, TILT_SOURCE_KEY2.md). xy WAITS Q49 (blocking for the xy
    row only): cause found S311 (CAUSE_S311.md): 43003 param3 = 0 -> GNSS pulls the estimate back in ~1 s without a
    counted reset; INDI rebase correct. No re-fly/re-score/notes on xy until Q49 is answered.
