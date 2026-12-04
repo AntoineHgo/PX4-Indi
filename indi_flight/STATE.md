@@ -43,6 +43,9 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
+- S300 P6.G5.3M: agent A flies 3 seeds INDI into results/p6_g5_3m_s300/ (README.md there); agent B writes the
+  independent key 2 bench/g53_mission_key2.py + bench/tests/test_g53_mission_key2.py (notes in the same README dir,
+  KEY2_SCRIPT_S300.md). If cut: check those files, re-launch only the missing half.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
