@@ -18,10 +18,11 @@
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 
 ## Route check
-RC100 (S289, design/route_check_100.md) current; blocker of P4.e.1 = Q40 only. Cuts adopted: setpoint fix = own
-leaf P4.d2.10 (one commit, one key 2, probe reuses the pre-test harness, no new scorer, NaN check = one gtest);
-draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before Q40 (Q40 told the owner P4.e waits
-for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
+RC101 (S307, design/route_check_101.md) current. Nothing verified since S302: G5.8 rc row is held by Q47, G2 accel
+search serves an already FAILED leaf. Cuts adopted: (1) G2 accel z cause search DEFERRED until free rows are scored
+(leaf stays FAILED on the S304 evidence); (2) rc 3 m/s case not flown unless a moving INDI setpoint stream already
+exists (note it); (3) no re-fly of G5.2/G5.3M/link row. Next leaf: P6.G5.11 (no open question), then G5.10, G5.5,
+G2.RATE/ATT, G4. G5.8 not split (owner rule). RC99 (b), (f) stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 Q41-Q45 answered and recorded S302 (DECISIONS D-OWNER-Q41..Q45, GATES "Owner amendment Q41-Q45"); N2 DONE,
@@ -40,7 +41,9 @@ G2.ACCEL FAILED (z as written).
    Next: rc 3 m/s case (GATES row says 3 m/s; AMEND text silent: fly it if a moving INDI setpoint stream exists,
    else note it). Fly serially. Key 2 needs `--variant rc`. Leaf P6.G5.8 stays TODO until the link row (Q47).
    Arm blocked unless failsafe params are set after the GCS link is up (driver does it).
-5. Next free rows: G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
+5. NEXT (RC101): P6.G5.11 EKF reset in hold, 3 seeds serial on bench/run_wt_control.sh + g5_events.py, scored by
+   bench/g511_check.py (v1 ref results/g511_fix_s161), key 2 re-score; first check the reset injector is in the
+   pr/indi-sim build, else take G5.10 (g510_check.py). Then G5.5, G5.7, G2.RATE/ATT, G4. Item 3 deferred (RC101).
    Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
