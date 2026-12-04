@@ -352,3 +352,22 @@ Options:
   both fail -> A. Cost ~0.5 session (~25 min CPU).
 - C: as B, plus x step at 3 m/s over 5.25 m so the peak speed of the old step is kept.
 Meanwhile: 9K/9R re-fly after merging the kill fix, G2.ACCEL_INV, G5.8, other rows. Not blocked overall.
+
+## Q47 (S304, 2026-12-04): G5.8 link-loss timeout reference is defeated by the 1 Hz log of telemetry_status (BLOCKING for the P6.G5.8 link row only)
+Context: G5.8 pre-test, hover, seed 1 (results/p6_g5_8_s303/: README.md, PID_REF_S304.md, KEY2_S304.md). Reference per
+GATES S144: last logged telemetry_status with heartbeat_type_gcs=1 + COM_DL_LOSS_T (3 s); limit: leave INDI <= 1 s after.
+| | last hb sent | last logged hb sample | gcs_connection_lost rise | mode exit | exit - (sample + 3 s) | exit - flag |
+| INDI link1 | 68.633 | 69.899 | 73.906 | 73.916 (23 -> hold) | +1.0175 s FAIL by 17.5 ms | +0.010 s |
+| PID pid_link1 | 68.503 | 69.769 | 73.774 | 73.784 (POSCTL -> hold) | +1.015 s FAIL | +0.010 s |
+Cause (key 2): telemetry_status is logged at 1 Hz (logger logged_topics.cpp:190), so the last logged sample is not the one
+the commander used; the flag rises 3.000 s after a publication (~70.906) that falls between two logged samples. Both
+stacks behave identically; excursion 0.040 m INDI / 0.091 m PID horizontal. The rc row passes on both keys (+0.010 s).
+Info: from the last heartbeat actually sent to the flag is 5.27 s in both stacks (stock MAVLink keeps hb_gcs=1 ~2.3 s).
+Options (limit 1 s unchanged in all):
+- A: link row FAILED as written (a logging artefact, PID identical, reported). Cost: none.
+- B: reference = rise of failsafe_flags.gcs_connection_lost (the firmware's own "timeout reached", as the rc row uses).
+  3 seeds flown and scored on both keys. Cost ~0.3 session.
+- C (recommended): keep the S144 definition and fix the instrument: log telemetry_status at full rate in the G5.8 driver
+  (lesson 2), check on one log that the last hb sample + 3 s = flag rise, then 3 seeds. Cost ~0.4 session.
+Meanwhile: key 1 fixes (excursion horizontal per row text, tilt window bounded, LOC alt 1 m) and the rc row 3 seeds;
+G2.ACCEL_INV; other rows. Not blocked overall.
