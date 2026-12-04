@@ -264,9 +264,78 @@ def make_force_multisine(axis="z", Tp=None, np_=MS_NP, amp=MS_AMP):
     return fn, np_ * Tp, {"axis": axis, "Tp": Tp, "np": np_, "amp_rms": amp, "bins": m, "duration": np_ * Tp}
 
 
+# torque_multisine (S312, G2 rate cell, bench/g2_rate_cell.py): the v1 rate-loop multisine (MC_INDI_INJ_*: 1..FMAX Hz, 10 bins per decade
+# on the 1/Tp grid = margins_est.log_bins, equal-power Schroeder phases, AMP = amplitude of EACH sine in normalised torque, Tp 10 s,
+# NP 3, first period discarded) as a physical BODY-axis torque: tau = amp * I_axis * G1_axis * sum_k cos(2 pi f_k t + phi_k) [N m] about
+# the FRD body axis roll / pitch / yaw (positive = right wing down / nose up / clockwise seen from above, the sign of the logged torque).
+# FMAX 40 Hz: indi_control_status (the scored c) is a plain 100 Hz sample, no anti-alias, so the band stops below 0.8 Nyquist.
+# Frame: gz applies the wrench in the WORLD frame, so main() rotates the body torque (FRD -> FLU = (x, -y, -z), then the pose
+# orientation of the model, body FLU -> world ENU) at every clock tick; disturbance.csv holds the applied WORLD torque and the scorer
+# rotates it back with the logged vehicle_attitude. G1 [rad/s^2 per unit torque] only sizes the amplitude (default: quad5in, the
+# MC_INDI_G1_* defaults); the scorer reads G1 and the inertia from the log and the SDF, not from here.
+TQMS_AXES = {"roll": 0, "pitch": 1, "yaw": 2}
+TQMS_G1 = {"roll": 1757.0, "pitch": 1640.0, "yaw": 205.0}
+TQMS_AMP, TQMS_NP, TQMS_TP, TQMS_FMIN, TQMS_FMAX = 0.003, 3, 10.0, 1.0, 40.0
+BODY_PROFILES = ("torque_multisine",)     # fn returns a BODY (FLU) wrench, main() rotates it to the world frame
+
+
+def log_bins(fmin, fmax, Tp, per_decade=10):
+    """Integer bins k (f = k/Tp), pure-python copy of margins_est.log_bins (single axis); tests check equality."""
+    df = 1.0 / Tp
+    n = int(math.ceil(math.log10(fmax / fmin) * per_decade)) + 1
+    ks = sorted({int(round(fmin * 10.0 ** (i / per_decade) / df)) for i in range(n)})
+    return [k for k in ks if k >= 1 and k * df <= fmax * (1 + 0.5 * df / fmax)]
+
+
+def make_torque_multisine(axis="roll", Tp=None, np_=TQMS_NP, amp=TQMS_AMP, fmin=TQMS_FMIN, fmax=TQMS_FMAX, g1=None):
+    """-> (fn(t, af), duration [s], info). fn: BODY-frame (FLU) wrench, torque about `axis` = amp * I * G1 * multisine(t) [N m]."""
+    if axis not in TQMS_AXES:
+        raise ValueError(f"--tq-axis must be roll, pitch or yaw, got {axis!r}")
+    Tp = TQMS_TP if Tp is None else float(Tp)
+    g1 = TQMS_G1[axis] if g1 is None else float(g1)
+    if not (Tp > 0 and math.isfinite(Tp)):
+        raise ValueError(f"--Tp must be > 0, got {Tp}")
+    if np_ < 2:
+        raise ValueError(f"--np must be >= 2 (the scorer discards the first period), got {np_}")
+    for name, v in (("--tq-amp", amp), ("--tq-g1", g1), ("--fmin", fmin), ("--fmax", fmax)):
+        if not (v > 0 and math.isfinite(v)):
+            raise ValueError(f"{name} must be > 0, got {v}")
+    if fmax <= fmin:
+        raise ValueError("--fmax must exceed --fmin")
+    ks = log_bins(fmin, fmax, Tp)
+    n = len(ks)
+    if n < 3:
+        raise ValueError(f"only {n} bins in {fmin}..{fmax} Hz at Tp {Tp}")
+    w = [2 * math.pi * k / Tp for k in ks]
+    ph = [-math.pi * (i + 1) * i / n for i in range(n)]
+    i_ax, sign = TQMS_AXES[axis], (1.0, -1.0, -1.0)[TQMS_AXES[axis]]   # FRD -> FLU: roll +, pitch -, yaw -
+
+    def fn(t, af):
+        tq = amp * af.inertia[i_ax] * g1 * sum(math.cos(wi * t + pi) for wi, pi in zip(w, ph))
+        out = [0.0, 0.0, 0.0]
+        out[i_ax] = sign * tq
+        return (0.0, 0.0, 0.0, out[0], out[1], out[2])
+
+    return fn, np_ * Tp, {"axis": axis, "Tp": Tp, "np": np_, "amp_norm": amp, "g1": g1, "fmin": fmin, "fmax": fmax,
+                          "bins": ks, "freqs_hz": [k / Tp for k in ks], "duration": np_ * Tp}
+
+
+def rotate_body_to_world(q, v):
+    """v [3] in the body (FLU) frame -> world (ENU) with the gz pose quaternion q = (w, x, y, z), body -> world."""
+    w, x, y, z = q
+    n = math.sqrt(w * w + x * x + y * y + z * z)
+    w, x, y, z = w / n, x / n, y / n, z / n
+    return (
+        (1 - 2 * (y * y + z * z)) * v[0] + 2 * (x * y - w * z) * v[1] + 2 * (x * z + w * y) * v[2],
+        2 * (x * y + w * z) * v[0] + (1 - 2 * (x * x + z * z)) * v[1] + 2 * (y * z - w * x) * v[2],
+        2 * (x * z - w * y) * v[0] + 2 * (y * z + w * x) * v[1] + (1 - 2 * (x * x + y * y)) * v[2],
+    )
+
+
 PROFILES = {"torque_steps": (torque_steps, TQ_DURATION), "gust_x": (gust_x, GUST_DURATION), "payload_add": (payload_add, PAYLOAD_DURATION),
             "gust_diag": (gust_diag, DIAG_DURATION), "com_shift": (com_shift, PAYLOAD_DURATION),
-            "force_multisine": make_force_multisine()[:2]}   # defaults (z, Tp 10, np 5); main() rebuilds it from --axis/--Tp/--np/--accel-amp
+            "force_multisine": make_force_multisine()[:2],
+            "torque_multisine": make_torque_multisine()[:2]}   # defaults; main() rebuilds the multisines from their own args
 
 
 def main():
@@ -293,12 +362,36 @@ def main():
     ap.add_argument("--np", type=int, default=None, help=f"force_multisine only: number of periods (default {MS_NP}; the first is settling)")
     ap.add_argument("--accel-amp", type=float, default=None,
                     help=f"force_multisine only: RMS acceleration [m/s^2], force = amp x vehicle mass (default {MS_AMP})")
+    ap.add_argument("--tq-axis", choices=sorted(TQMS_AXES), default=None,
+                    help="torque_multisine only: FRD body axis of the torque (required); --Tp (default 10) and --np (default 3) as above")
+    ap.add_argument("--tq-amp", type=float, default=None,
+                    help=f"torque_multisine only: amplitude of EACH sine in normalised torque (v1 MC_INDI_INJ_AMP, default {TQMS_AMP}); "
+                         "N m = amp x base_link inertia x G1")
+    ap.add_argument("--tq-g1", type=float, default=None, help="torque_multisine only: G1 [rad/s^2 per unit torque] for sizing (default quad5in)")
+    ap.add_argument("--fmin", type=float, default=None, help=f"torque_multisine only: lowest bin Hz (default {TQMS_FMIN})")
+    ap.add_argument("--fmax", type=float, default=None, help=f"torque_multisine only: highest bin Hz (default {TQMS_FMAX})")
     a = ap.parse_args()
-    ms_given = any(x is not None for x in (a.axis, a.Tp, a.np, a.accel_amp))
+    tq_given = any(x is not None for x in (a.tq_axis, a.tq_amp, a.tq_g1, a.fmin, a.fmax))
+    ms_given = any(x is not None for x in (a.axis, a.accel_amp)) or (
+        a.profile != "torque_multisine" and (a.Tp is not None or a.np is not None))
     ms_info = None
     if ms_given and a.profile != "force_multisine":
-        print("--axis/--Tp/--np/--accel-amp only for --profile force_multisine", file=sys.stderr)
+        print("--axis/--Tp/--np/--accel-amp only for --profile force_multisine (--Tp/--np also for torque_multisine)", file=sys.stderr)
         return 2
+    if tq_given and a.profile != "torque_multisine":
+        print("--tq-axis/--tq-amp/--tq-g1/--fmin/--fmax only for --profile torque_multisine", file=sys.stderr)
+        return 2
+    if a.profile == "torque_multisine":
+        if a.duration is not None or a.tq_axis is None:
+            print("torque_multisine: --tq-axis is required, --duration is not allowed (duration = --np x --Tp)", file=sys.stderr)
+            return 2
+        try:
+            ms_fn, ms_dur, ms_info = make_torque_multisine(
+                a.tq_axis, a.Tp, TQMS_NP if a.np is None else a.np, TQMS_AMP if a.tq_amp is None else a.tq_amp,
+                TQMS_FMIN if a.fmin is None else a.fmin, TQMS_FMAX if a.fmax is None else a.fmax, a.tq_g1)
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 2
     if a.profile == "force_multisine":
         if a.duration is not None:
             print("--duration not for force_multisine: the duration is --np x --Tp", file=sys.stderr)
@@ -331,6 +424,9 @@ def main():
 
     def write_summary():
         # read by run_scenario.py into run.json["disturbance"]["injector"]: a gust_x run with vel-None ticks is marked
+        if a.profile == "torque_multisine":
+            json.dump({"profile": a.profile, "inertia": list(af.inertia), "att_none_ticks": state["att_none"], "updates": state["n"],
+                       **{k: v for k, v in ms_info.items() if k != "bins"}}, open(os.path.join(a.out, "disturbance_summary.json"), "w"))
         if a.profile == "gust_x":
             json.dump({"profile": a.profile, "vel_none_ticks": state["vel_none"], "updates": state["n"],
                        "first_valid_vel_sim_s": state["vel_first_t"]}, open(os.path.join(a.out, "disturbance_summary.json"), "w"))
@@ -403,7 +499,7 @@ def main():
 
     csv = open(os.path.join(a.out, "disturbance.csv"), "w", buffering=1)
     csv.write("sim_time_s,px4_time_s,fx,fy,fz,tx,ty,tz\n")
-    state = {"onset": None, "t": None, "ended": False, "last_pub": None, "n": 0, "stop": False, "t_end_sim": None, "vel_none": 0, "vel_first_t": None}
+    state = {"onset": None, "t": None, "ended": False, "last_pub": None, "n": 0, "stop": False, "t_end_sim": None, "vel_none": 0, "vel_first_t": None, "att_none": 0, "q": None}
     wall0 = time.time()
 
     def apply(wr):
@@ -418,6 +514,8 @@ def main():
     def on_pose(msg):  # /world/<w>/pose/info: pose of every entity, stamped with sim time
         for p in msg.pose:
             if p.name == a.model:
+                o = p.orientation
+                state["q"] = (o.w, o.x, o.y, o.z)
                 pv.update(msg.header.stamp.sec + msg.header.stamp.nsec * 1e-9, (p.position.x, p.position.y, p.position.z))
                 return
 
@@ -450,6 +548,12 @@ def main():
                     write_summary()
             else:
                 wr = fn(tp, af)
+                if a.profile in BODY_PROFILES:   # body (FLU) torque -> gz world frame with the latest model orientation
+                    if state["q"] is None:
+                        state["att_none"] += 1
+                        wr = (0.0,) * 6
+                    else:
+                        wr = (*wr[0:3], *rotate_body_to_world(state["q"], wr[3:6]))
             apply(wr)
         state["n"] += 1
         csv.write(f"{t:.4f},{t - CLOCK_OFFSET_S:.4f}," + ",".join(f"{x:.5f}" for x in wr) + "\n")
@@ -461,9 +565,14 @@ def main():
         say("subscribe to clock failed")
         return 3
     say(f"airframe {af.name}: mass {af.mass:.4f} kg, inertia {af.inertia}, CdA {af.cda}, cop_z {af.cop_z}, source {af.source}")
-    if ms_info is not None:
+    if ms_info is not None and a.profile == "force_multisine":
         say(f"force_multisine: axis {ms_info['axis']} (NED) Tp {ms_info['Tp']} s np {ms_info['np']} rms {ms_info['amp_rms']} m/s^2 "
             f"= force rms {ms_info['amp_rms'] * af.mass:.5f} N; bins {ms_info['bins']}")
+    if a.profile == "torque_multisine":
+        i_ax = TQMS_AXES[ms_info["axis"]]
+        say(f"torque_multisine: axis {ms_info['axis']} (FRD body) Tp {ms_info['Tp']} s np {ms_info['np']} amp {ms_info['amp_norm']} per sine "
+            f"(normalised torque) G1 {ms_info['g1']} I {af.inertia[i_ax]} -> {ms_info['amp_norm'] * ms_info['g1'] * af.inertia[i_ax]:.5f} N m per sine; "
+            f"{len(ms_info['bins'])} bins {ms_info['freqs_hz'][0]}..{ms_info['freqs_hz'][-1]} Hz")
     say(f"profile {a.profile}, duration {dur} s; waiting for trigger {trigger}")
     signal.signal(signal.SIGTERM, lambda *_: state.update(stop=True))
     signal.signal(signal.SIGINT, lambda *_: state.update(stop=True))

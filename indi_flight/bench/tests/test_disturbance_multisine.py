@@ -228,7 +228,7 @@ def test_other_profiles_untouched():
     assert D.PROFILES["com_shift"][0] is D.com_shift
     assert D.PROFILES["torque_steps"][1] == D.TQ_DURATION and D.PROFILES["gust_x"][1] == D.GUST_DURATION
     assert D.payload_add(1.0, af)[2] == -D.PAYLOAD_FRAC * af.mass * D.GRAVITY
-    assert sorted(D.PROFILES) == ["com_shift", "force_multisine", "gust_diag", "gust_x", "payload_add", "torque_steps"]
+    assert sorted(D.PROFILES) == ["com_shift", "force_multisine", "gust_diag", "gust_x", "payload_add", "torque_multisine", "torque_steps"]
 
 
 def main():
