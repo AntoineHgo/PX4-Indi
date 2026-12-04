@@ -13,6 +13,9 @@
 
 ## Route check
 RC104 (S313, design/route_check_313.md). Next leaf to declare: P6.G5.5 (blocked only by batch end + keyed scoring).
+S314 (supervisor asked a route check, 3 sessions without a DONE leaf): RC104 is one session old and its answer stands;
+no new agent. Blocker of the next leaf = batch_g55.sh still flying (00:44 at seed 2 of 3, ~2 min/run, ends ~02:00).
+Cut: nothing else starts until G5.5 is scored; the G2.RATE fix agent (~$1.3) waits for a session with budget for it.
 Order adopted: G5.5 score -> G5.7 -> G4 (first check whether G5.5/G3 logs carry the 3 noise profiles; else 1 flight
 set per profile per GATES) -> G2.RATE (one fix pass on key-2 findings, targeted re-check of B1/M1 only) -> G3 last.
 Parked: G2.ATT (needs G2.ACCEL xy), G5.11 xy (Q49). Rejected: 1-seed G2.RATE with conditional 2nd seed (lowers the
@@ -48,8 +51,8 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S312 P6.G5.5: pre-test valid, INDI 2/2 PASS both keys (README.md). batch_g55.sh RUNNING detached (started 00:20,
-  44 runs serial, ends ~02:30): results/p6_g5_5_s311/ (run folders, batch.log) stays dirty until it ends. Then commit
+- S312 P6.G5.5: pre-test valid, INDI 2/2 PASS both keys (README.md). batch_g55.sh RUNNING detached (S314 00:44: seed 1
+  done, seed 2 flying, ends ~02:00): results/p6_g5_5_s311/ (run folders, batch.log) stays dirty until it ends. Then commit
   run.json + scores.jsonl + SCORES.md, check INVALID lines, mark P6.G5.5 DONE/FAILED. Resume: see README.md
   (re-running batch_g55.sh skips runs with a run.json).
 - S312 P6.G2.RATE tooling committed 9ceb3b93ec (torque_multisine in bench/disturbance.py, key-1 bench/g2_rate_cell.py,
