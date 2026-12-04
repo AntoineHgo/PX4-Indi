@@ -1,0 +1,164 @@
+/****************************************************************************
+*
+*   Copyright (c) 2026 PX4 Development Team. All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions
+* are met:
+*
+* 1. Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+* 2. Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in
+*    the documentation and/or other materials provided with the
+*    distribution.
+* 3. Neither the name PX4 nor the names of its contributors may be
+*    used to endorse or promote products derived from this software
+*    without specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+* "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+* LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+* FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+* COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+* INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+* BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+* OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+* AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+* LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+* ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+* POSSIBILITY OF SUCH DAMAGE.
+*
+****************************************************************************/
+
+/**
+ * @file IndiPositionLoop.cpp
+ */
+
+#include "IndiPositionLoop.hpp"
+
+using namespace matrix;
+
+namespace
+{
+
+// Margin of normalised thrust kept for horizontal control when the vertical thrust saturates, as the stock default
+constexpr float kHorizontalThrustMargin = 0.3f;
+constexpr float kMinHoverThrust = 0.05f;
+
+}
+
+IndiPositionLoop::IndiPositionLoop()
+{
+	setConfig(Config());
+}
+
+void IndiPositionLoop::setConfig(const Config &config)
+{
+	_position_control.setPositionGains(config.position_p_gain);
+	// The velocity integral gain is zero: the collective blend of the acceleration loop removes steady offsets
+	_position_control.setVelocityGains(config.velocity_p_gain, Vector3f(), Vector3f());
+	_position_control.setVelocityLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s,
+					    config.velocity_down_max_m_s);
+	// the thrust vector of the stock controller is not used, these keep its internal state consistent
+	_position_control.setTiltLimit(config.tilt_max_rad);
+	_position_control.setThrustLimits(config.thrust_min, config.thrust_max);
+	_position_control.setHorizontalThrustMargin(kHorizontalThrustMargin);
+	_position_control.setHoverThrust(config.hover_thrust);
+
+	// Specific force per unit of normalised thrust, the thrust that holds the hover is 1 g
+	const float accel_per_thrust_m_s2 = IndiAccelControl::kGravity / math::max(config.hover_thrust, kMinHoverThrust);
+	_accel_control.setThrustModel(accel_per_thrust_m_s2, 1.f);
+	_accel_control.setLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s, config.velocity_down_max_m_s,
+				 config.tilt_max_rad, config.thrust_min, config.thrust_max);
+	_accel_control.setFilter(config.sample_rate_hz, config.measurement_cutoff_hz);
+	_accel_control.setMeasurementDelay(config.measurement_delay_samples);
+	_accel_control.setBlendTimeConstant(config.blend_time_constant_s);
+	_accel_control.setFeedforward(config.jerk_feedforward);
+}
+
+IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
+{
+	const float collective_thrust = PX4_ISFINITE(state.collective_thrust) ? math::max(state.collective_thrust, 0.f) : 0.f;
+
+	_accel_control.reset(state.specific_force_body_m_s2, collective_thrust, state.mean_u);
+	_accel_control.resetBlend();
+
+	_output = Output();
+	_output.q_d = (state.q.isAllFinite() && state.q.norm() > 0.5f) ? state.q.normalized() : Quatf();
+	_output.thrust = collective_thrust;
+	return _output;
+}
+
+IndiPositionLoop::Output IndiPositionLoop::holdOutput()
+{
+	Output output = _output;
+	output.held = true;
+	return output;
+}
+
+IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
+{
+	// a NaN cycle time would stay in the integral state of the stock controller, whatever its gain
+	if (!(input.dt_s >= IndiAccelControl::kMinDt && input.dt_s <= IndiAccelControl::kMaxDt)) {
+		return holdOutput();
+	}
+
+	// the acceleration loop rejects a non-finite attitude
+	const Quatf q = input.q.normalized();
+
+	PositionControlStates states;
+	states.position = input.position_m;
+	states.velocity = input.velocity_m_s;
+	// the velocity derivative gain is zero, the value only has to be finite
+	states.acceleration = Vector3f();
+	states.yaw = Eulerf(q).psi();
+	_position_control.setState(states);
+
+	trajectory_setpoint_s setpoint = PositionControl::empty_trajectory_setpoint;
+	input.setpoint.position_m.copyTo(setpoint.position);
+	input.setpoint.velocity_m_s.copyTo(setpoint.velocity);
+	input.setpoint.acceleration_m_s2.copyTo(setpoint.acceleration);
+	setpoint.yaw = input.setpoint.yaw_rad;
+	setpoint.yawspeed = input.setpoint.yawspeed_rad_s;
+	_position_control.setInputSetpoint(setpoint);
+
+	if (!_position_control.update(input.dt_s)) {
+		return holdOutput();
+	}
+
+	vehicle_local_position_setpoint_s local_setpoint{};
+	_position_control.getLocalPositionSetpoint(local_setpoint);
+
+	IndiAccelControl::Input accel_input;
+	accel_input.accel_only = true;
+	accel_input.q = q;
+	accel_input.f_b = input.specific_force_body_m_s2;
+	accel_input.f_b_valid = input.specific_force_valid;
+	accel_input.mean_u = input.mean_u;
+	accel_input.mean_u_valid = input.mean_u_valid;
+	accel_input.alloc_saturated = input.allocator_saturated;
+	accel_input.a_ref = Vector3f(local_setpoint.acceleration);
+	// the jerk is derived from the feedforward alone, the feedback part of the acceleration must not enter it
+	accel_input.a_ff = input.setpoint.acceleration_m_s2;
+	accel_input.j_ref = input.setpoint.jerk_m_s3;
+	accel_input.yaw_ref = local_setpoint.yaw;
+	accel_input.yawspeed_ref = local_setpoint.yawspeed;
+	accel_input.dt = input.dt_s;
+
+	IndiAccelControl::Output accel_output;
+
+	if (!_accel_control.update(accel_input, accel_output)) {
+		return holdOutput();
+	}
+
+	_output.q_d = accel_output.q_d;
+	_output.yawspeed_rad_s = accel_output.yawspeed_ff;
+	_output.thrust = accel_output.thrust;
+	_output.rate_feedforward_rad_s = accel_output.omega_ff;
+	_output.acceleration_setpoint_m_s2 = accel_output.a_c;
+	_output.acceleration_measured_m_s2 = accel_output.a_f;
+	_output.blend = accel_output.blend;
+	_output.blend_frozen = accel_output.blend_frozen;
+	return _output;
+}

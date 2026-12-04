@@ -34,6 +34,8 @@
 px4_add_library(IndiControlLogic
 	IndiAllocator.cpp
 	IndiAllocator.hpp
+	IndiPositionLoop.cpp
+	IndiPositionLoop.hpp
 	IndiRateLoop.cpp
 	IndiRateLoop.hpp
 	MeasuredRotor.cpp
@@ -45,12 +47,15 @@ target_link_libraries(IndiControlLogic
 	PUBLIC
 		ActuatorEffectiveness
 		AttitudeControl
+		IndiAccelControl
 		IndiRateControl
+		PositionControl
 	PRIVATE
 		mathlib
 )
 
 px4_add_unit_gtest(SRC MeasuredRotorTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiAllocatorTest.cpp LINKLIBS IndiControlLogic ControlAllocation)
+px4_add_unit_gtest(SRC IndiPositionLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiRateLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_functional_gtest(SRC IndiAllocatorEffectivenessTest.cpp LINKLIBS IndiControlLogic ControlAllocation VehicleActuatorEffectiveness)
