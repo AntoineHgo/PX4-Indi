@@ -30,7 +30,7 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    the sim commit list after the prune). If the owner answers "prune after P6", open the PRs at once.
 2. Then P5 leaves per MODE_GATE_AMENDMENTS (owner directive 2026-12-03 item 5) and the P6 scorers RETEST_PLAN lists
    (G2 accel-input cell, G5 stack validity, N1-N4; small, two keys).
-3. A-61 (47 deg tilt on a raw 5 m step): closing test before any P6 position-step row (see ANOMALIES).
+3. A-61 (47 deg tilt on a raw 5 m step): closing test before any P6 position-step row; A-62 before the P6 pre-test.
 4. A-60 (v1 gate scripts read the Euler-differenced truth rate): applies only if v2 cites a v1 rate-based number.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
 the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no offboard-loss failsafe in the mode,
@@ -41,8 +41,9 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
   pushes); worktree /tmp/indi_pr_control, runner bench/run_wt_control.sh. Recorded, not fixed: MINORs entry 1-cycle
   delay, reset() default 0, shell wiring untested, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8. McIndiControl
   shell not unit tested, NuttX build not run (G7 check later).
-- S289 IN FLIGHT: mode-aware hole_report (sonnet) -> results/hole_report_mode_s289/README.md; needs key 2 before
-  first gate use.
+- bench/hole_report.py is mode-aware (d38446cb6c, keyed: HOLE_REPORT_KEY2.md, MAJORs closed; residual MINOR:
+  possible end-edge false FAIL if a window ends > 1.5 periods after the last status sample, not seen on real logs).
+  S287 pre-test log now FAILs on a status-less INDI window: A-62 (closing test before the P6 pre-test).
 - Q40 open (recommend B). No WAIT_OWNER while unblocked P6 prerequisites remain.
 - Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
 

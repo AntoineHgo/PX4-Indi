@@ -34,3 +34,10 @@ mid-window), e (absent), f, g exist. Gaps: no test for the padding limits (a/b p
 pad constant and `_inside` could be widened to seconds without failing; b would only fail at pad >= 5 s), none for a loop topic
 hole inside the window (excluding actuator_motors would pass all tests), none for edge silence of the status topic
 (MAJOR-1 passes the tests), none for a two-window or log-starting-in-mode case, S289g covers only two edge cases.
+
+## Targeted re-check (MAJOR-1, MAJOR-2)
+Commit d38446cb6c, `python3 -I indi_flight/bench/tests/test_hole_report.py`: ALL PASS (S289h-p).
+- MAJOR-1 CLOSED: hole_report.py:221-226 adds window-edge gaps (lo..first, last..hi); death mid-window (S289h) and late start >250 ms (S289i, S289k) FAIL, 150 ms passes (S289j).
+- MAJOR-2 CLOSED: windows with <3 samples are no longer dropped; a long one gets an edge gap (221) and FAILs (S289l); only too-short windows (<3 periods, :215) are skipped and reported, all-short FAILs (S289p).
+- Start allowance only on t==lo of INDI_TOPIC (:223); end edge gets none; stock/loop topics untouched (S289n, S289o).
+- Residual: end edge threshold is 1.5 periods, so a window end >1.5 periods after the last sample (jitter) would false-FAIL; not hit by the tests or S287/S289 logs. A 0-sample window shorter than 1.5 periods+250 ms (but >=3 periods) passes silently (MINOR).
