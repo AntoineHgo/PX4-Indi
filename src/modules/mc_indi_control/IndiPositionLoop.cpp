@@ -104,7 +104,11 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 		return holdOutput();
 	}
 
-	// the acceleration loop rejects a non-finite attitude
+	// reject before normalising: a tiny or non-finite quaternion is not an attitude
+	if (!(input.q.norm() > 0.5f)) {
+		return holdOutput();
+	}
+
 	const Quatf q = input.q.normalized();
 
 	PositionControlStates states;

@@ -47,8 +47,6 @@
 
 #include <math.h>
 
-#include <vector>
-
 #include <mathlib/math/filter/LowPassFilter2p.hpp>
 
 #include "IndiPositionLoop.hpp"
@@ -865,6 +863,10 @@ TEST(IndiPositionLoopTest, RejectedInputsRepeatThePreviousOutputAndRecover)
 	in = good;
 	in.q = Quatf(0.f, 0.f, 0.f, 0.f);
 	add("attitude of zero norm", in);
+
+	in = good;
+	in.q = Quatf(0.01f, 0.f, 0.f, 0.f);
+	add("attitude of tiny norm", in);
 
 	in = good;
 	in.specific_force_body_m_s2 = Vector3f(kNaN, 0.f, -kG);
