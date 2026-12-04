@@ -2602,3 +2602,4 @@ linkq1-3 runs (no re-fly). Record it in GATES/DECISIONS as a reference change ma
 keep the 0/3 under the old reference (last hb sample + 3 s, misses 15-19 ms, INDI = PID) next to the 3/3 PASS. Report
 the 5.26-5.27 s last-hb-sent -> flag latency (vs COM_DL_LOSS_T 3 s) and the ~1 Hz telemetry_status limit as stock
 behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case, hold action only, 3 seeds.
+- S310: G5.11 flown INDI + PID POSCTL 3 seeds (7240921653): yaw PASS 3/3, xy FAIL both stacks (INDI 1.05-1.12 m, PID 0.84-0.93 m, limit 0.5); PID Hold reference flight launched. Gate progress: P6.G5.11 scored, xy fail, cause check running.
