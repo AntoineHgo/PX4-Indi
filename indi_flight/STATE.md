@@ -18,9 +18,11 @@
 - No open owner question (Q46 B, Q47 C answered and recorded S309).
 
 ## Route check
-RC103 (S309, design/route_check_103.md): pending agent. RC101 cuts stand: G2 accel z cause search DEFERRED (leaf
-FAILED on S304 evidence); rc 3 m/s case only if a moving INDI setpoint stream exists; no re-fly of rows already
-scored. A session only picks a leaf that can reach DONE/FAILED without an owner answer.
+RC103 (S309, design/route_check_309.md; file name avoids the S103 route_check_103.md): no owner blocker left. Cuts
+adopted: G5.8 link seeds and G5.11 flown by one agent (shared entry driver); G5.2/G5.3M one serial re-fly, FAILED as
+written if both stacks fail; G5.10/G5.5 closed FAILED as written on the first scored result if stock misses the
+limit too; G2.RATE/ATT: check whether existing cells can be scored before flying. Deferred: G2 accel z cause search,
+rc 3 m/s case, G3 last. G2.STEP_RP/YAW: harness/scorer to confirm. RC101 cuts stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 1. P6.G5.2 + P6.G5.3M (D-OWNER-Q46): accel feed-forward = derivative of the same shaped profile in the setpoint
