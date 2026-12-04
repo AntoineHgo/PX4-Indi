@@ -353,3 +353,8 @@ Options:
 - C: a finer instrument (heartbeat receive time logged by the mavlink module): needs a stock-module or PR change,
   out of scope per the owner note of 2026-11-21. Not recommended.
 Meanwhile: G5.11 (EKF reset in hold), then G5.10, G5.5. Not blocked overall; the link row waits.
+**Owner answer Q48** (2026-12-04): A. Reference = gcs_connection_lost rise, limit 1 s unchanged; row verdict from the S310
+linkq1-3 runs (no re-fly). Record it in GATES/DECISIONS as a reference change made after the Q47 check failed, and
+keep the 0/3 under the old reference (last hb sample + 3 s, misses 15-19 ms, INDI = PID) next to the 3/3 PASS. Report
+the 5.26-5.27 s last-hb-sent -> flag latency (vs COM_DL_LOSS_T 3 s) and the ~1 Hz telemetry_status limit as stock
+behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case, hold action only, 3 seeds.
