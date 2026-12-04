@@ -1729,3 +1729,10 @@ or a failsafe fires on sender stop.
   Also reported: exit - flag rise (option B metric) and the 5.27 s last-hb-sent -> flag figure as stock behaviour
   (docs page, v2).
 - Overturned by: the check log showing sample + 3 s != flag rise at full rate (then owner question).
+
+## D-OWNER-Q48 (S310, 2026-12-04): G5.8 link reference = gcs_connection_lost rise
+- Owner answer A to Q48 (Q47 C check failed: telemetry_status ~1 Hz, last hb sample + 3 s is 1.009 s before the flag).
+  Row scored on linkq1-3 without re-fly: PASS 3/3 both keys (exit 10 ms after the flag); the old-reference 0/3 is
+  kept beside it (GATES "Owner amendment Q48"). Supersedes the reference of D-OWNER-Q47.
+- Alternatives: B FAILED as written (stack-independent); C finer instrument (stock change, out of scope).
+- Overturned by: a link-loss case where commander raises the flag but the mode does not leave within 1 s.

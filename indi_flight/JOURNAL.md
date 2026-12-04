@@ -2580,3 +2580,25 @@ unchanged.
   (B's metric, free from the same runs) and the 5.27 s last-hb-sent -> flag figure as stock behaviour (docs page, v2).
 - S310: key-2 z band fixed to GATES Q10 B (5252591e57); P6.G5.2 and P6.G5.3M DONE, PASS 3/3 both keys INDI and PID with Q46 B feed-forward (results/p6_g5_shaped_ff_s309). Gate progress: P6.G5.2, P6.G5.3M passed.
 - S310: G5.8 link row re-flown per Q47 C (068bc9046c): hold 10 ms after the flag, +1.015-1.019 s vs last logged hb + 3 s (telemetry_status ~1 Hz); Q48 asked. G5.11 flight agent launched. Gate progress: P6.G5.8 link row flown and scored, verdict waits Q48.
+- S310 Q48 closed (owner answer A; GATES "Owner amendment Q48", D-OWNER-Q48; P6.G5.8 DONE). Full text:
+## Q48 (S310, 2026-12-04): G5.8 link row, the Q47 C check does not hold (BLOCKING for P6.G5.8 link row only)
+Context. Per Q47 C the driver now logs telemetry_status at its full rate, but the topic is only published at ~1 Hz
+per instance, so the log reference (last hb_gcs sample) has 1 s resolution (gap 1.25 s at the loss). Check log
+linkq1: last hb sample + 3 s = 72.909, gcs_connection_lost rise 73.918 (+1.009 s). D-OWNER-Q47 names exactly this
+as the overturn case. Seeds 1-3 (results/p6_g5_8_s303/README.md "Link row (Q47 C, S310)"): hold entered 10 ms after
+the flag in every seed, +1.015 / 1.015 / 1.019 s after (sample + 3 s), limit 1 s -> 0/3 as written, misses 15-19 ms.
+Excursion <= 0.087 m (limit 1 m), no LOC. Both keys agree on every number. Stock PID shows the same lag (S304
+PID_REF_S304.md: 1.015 s, exit 10 ms after the flag): the miss is the reference instrument, not the INDI stack.
+Options:
+- A (recommended): reference = gcs_connection_lost rise (commander's own detection of COM_DL_LOSS_T); the row checks
+  what the INDI mode controls, leaving to the configured failsafe: 0.010 s, PASS 3/3 both keys. Report the 5.27 s
+  last-sent -> flag and the 1 Hz instrument limit as stock behaviour in the docs page and v2.
+- B: FAILED as written (stack-independent, INDI = PID), same reporting.
+- C: a finer instrument (heartbeat receive time logged by the mavlink module): needs a stock-module or PR change,
+  out of scope per the owner note of 2026-11-21. Not recommended.
+Meanwhile: G5.11 (EKF reset in hold), then G5.10, G5.5. Not blocked overall; the link row waits.
+**Owner answer Q48** (2026-12-04): A. Reference = gcs_connection_lost rise, limit 1 s unchanged; row verdict from the S310
+linkq1-3 runs (no re-fly). Record it in GATES/DECISIONS as a reference change made after the Q47 check failed, and
+keep the 0/3 under the old reference (last hb sample + 3 s, misses 15-19 ms, INDI = PID) next to the 3/3 PASS. Report
+the 5.26-5.27 s last-hb-sent -> flag latency (vs COM_DL_LOSS_T 3 s) and the ~1 Hz telemetry_status limit as stock
+behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case, hold action only, 3 seeds.

@@ -1011,3 +1011,12 @@ Verdicts of G1-G8 above stand as history for the old architecture; new verdicts 
 - G5.2 and G5.3M: setpoints shaped with the stock jerk/acceleration limits (D-OWNER-Q43); limits unchanged; INDI and
   PID fly the same setpoint file.
 - G5.9: kill/disarm handling added to the module before 9K/9R are re-flown (D-OWNER-Q45); limits unchanged.
+
+## Owner amendment Q48 (S310, 2026-12-04): G5.8 link-loss reference (DECISIONS D-OWNER-Q48)
+- Reference change made after the Q47 C check failed (telemetry_status is published at ~1 Hz, so the last logged
+  hb_gcs sample has 1 s resolution): the link-loss timeout reference is the gcs_connection_lost rise; limit 1 s and
+  excursion 1 m unchanged. Verdict from the S310 runs linkq1-3 (results/p6_g5_8_s303/README.md "Link row (Q47 C,
+  S310)"), no re-fly: hold entered 0.010 s after the flag, excursion <= 0.087 m, PASS 3/3 both keys.
+- Kept next to it: 0/3 under the old reference (last hb sample + 3 s), misses 15-19 ms, INDI = PID (S304).
+- Stock behaviour, outside this row's limit (docs page, v2): 5.26-5.27 s last-hb-sent -> flag (COM_DL_LOSS_T 3 s),
+  ~1 Hz telemetry_status. Caveat: one hover case, hold action only, 3 seeds.
