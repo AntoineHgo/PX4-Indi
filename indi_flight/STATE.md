@@ -28,11 +28,9 @@ Q41-Q45 answered and recorded S302 (DECISIONS D-OWNER-Q41..Q45, GATES "Owner ame
 G2.ACCEL FAILED (z as written).
 1. P6.G5.2 + P6.G5.3M WAIT on Q46 (shaped re-fly: z passes, xy os and G5.3M speed fail BOTH stacks, INDI <= PID;
    results/p6_g5_shaped_s302). Do not re-fly or re-score them until answered. Fly serially only (A-66).
-2. P6.G5.9K/9R: kill fix DONE (e544a526e2, key 2 APPROVE, diff confined: N1/N4 stay valid) and ff-merged into
-   pr/indi-control S302 (not pushed). Next: rebuild /tmp/indi_pr_control/build/px4_sitl_indi (binary is still
-   9d52af48d5), re-fly 9K/9R 3 seeds per results/p6_g5_9_s301 + one info run per seed with the kill released after
-   ~0.5 s in INDI (driver change); check the NAN sample and reset status sample on the log (KEY2 m3/m5). Then push
-   pr/indi-control (PR #3) and delete branch pr/indi-control-kill + worktree /tmp/indi_pr_kill.
+2. P6.G5.9K/9R DONE S303 (results/p6_g5_9k_s303: 3/3 both; one NaN stop sample = PX4 disarmed encoding, then
+   silent). pr/indi-control pushed S303 (PR #3). Left: delete branch pr/indi-control-kill + worktree
+   /tmp/indi_pr_kill; optional info run (kill released after ~0.5 s) not flown.
 3. P6.G2.ACCEL_INV (Q42 B): d = 0 sine/chirp on the accel setpoint, a vs c measured and truth; artefact -> owner.
 4. Next free rows: G5.8 (12 flights: pre-test first), G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
    Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
@@ -49,10 +47,9 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value detector); G2 accel z NOT PASSED.
 
 ## Tasks in flight
-- None. Worktree /tmp/indi_pr_control now at e544a526e2 (source), SITL binary still 9d52af48d5: rebuild before
-  any flight. Kill-fix MINORs open: Run() wiring untested (flight check), readiness while killed (m5), docs (m4).
+- None. Worktree /tmp/indi_pr_control at e544a526e2, SITL binary rebuilt S303 from it (sha256 b4c90f94f5b9...). Kill-fix MINORs open: Run() wiring untested (flight check), readiness while killed (m5), docs (m4).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
-  /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
+  /tmp/indi_pr_control/build/px4_sitl_indi at e544a526e2; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
   SETPOINT_KEY2 MINOR 1-2; D26 F7, F8; STATUS_AC_KEY2 MINORs; McIndiControl shell not unit tested, NuttX build not run
   (G7 later). hole_report residual MINOR end-edge; n1n4 mid-window truth gap unchecked.
