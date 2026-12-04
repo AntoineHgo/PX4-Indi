@@ -1,0 +1,205 @@
+[
+ {
+  "mode_id": 23,
+  "hover": 0.13699999451637268,
+  "edges": [
+   {
+    "t_s": 56.37625,
+    "from": 2,
+    "to": 23,
+    "kind": "entry",
+    "check": "N1",
+    "source": "truth",
+    "speed_mps": 0.025913378223776817,
+    "thrust_step": 0.0003284364938735962,
+    "thrust_step_pct_hover": 0.23973467665675358,
+    "n_thr_after": 80,
+    "n_thr_before": 80,
+    "tilt_jump_deg": 0.006035670638084412,
+    "dip_m": 0.0019135475158691406,
+    "loc": false,
+    "tilt_max_deg": 0.34321126341819763,
+    "h_min_m": 2.9612808227539062,
+    "criteria": {
+     "thrust": {
+      "value": 0.23973467665675358,
+      "limit": 10.0,
+      "pass": true
+     },
+     "tilt": {
+      "value": 0.006035670638084412,
+      "limit": 5.0,
+      "pass": true
+     },
+     "dip": {
+      "value": 0.0019135475158691406,
+      "limit": 0.3,
+      "pass": true
+     },
+     "no_loc": {
+      "value": 0.0,
+      "limit": 0.0,
+      "pass": true
+     }
+    },
+    "verdict": "PASS",
+    "not_computed": []
+   },
+   {
+    "t_s": 68.29625,
+    "from": 23,
+    "to": 5,
+    "kind": "exit",
+    "check": "N4",
+    "source": "truth",
+    "speed_mps": 0.0,
+    "thrust_step": 0.851749449968338,
+    "thrust_step_pct_hover": 621.7149518692474,
+    "n_thr_after": 80,
+    "n_thr_before": 79,
+    "tilt_jump_deg": 2.9802322387695312e-08,
+    "status_after": 1032,
+    "status_any_after": 1033,
+    "motor_n": 800,
+    "motor_rate_ratio": 0.9999999999990905,
+    "motor_short_dt": 0,
+    "dip_m": 0.0,
+    "criteria": {
+     "thrust": {
+      "value": 621.7149518692474,
+      "limit": 20.0,
+      "pass": false
+     },
+     "tilt": {
+      "value": 2.9802322387695312e-08,
+      "limit": 5.0,
+      "pass": true
+     },
+     "status_silent": {
+      "value": 1032.0,
+      "limit": 0.0,
+      "pass": false
+     },
+     "motors_single_publisher": {
+      "value": 0.9999999999990905,
+      "limit": 1.1,
+      "pass": true
+     }
+    },
+    "verdict": "FAIL",
+    "not_computed": []
+   },
+   {
+    "t_s": 104.88749999999999,
+    "from": 2,
+    "to": 23,
+    "kind": "entry",
+    "check": "N1",
+    "source": "truth",
+    "speed_mps": 0.01709809899330139,
+    "thrust_step": 0.0004173070192337036,
+    "thrust_step_pct_hover": 0.30460367586644815,
+    "n_thr_after": 80,
+    "n_thr_before": 80,
+    "tilt_jump_deg": 0.03542761504650116,
+    "dip_m": 0.005556583404541016,
+    "loc": false,
+    "tilt_max_deg": 0.3748224973678589,
+    "h_min_m": 2.8869736194610596,
+    "criteria": {
+     "thrust": {
+      "value": 0.30460367586644815,
+      "limit": 10.0,
+      "pass": true
+     },
+     "tilt": {
+      "value": 0.03542761504650116,
+      "limit": 5.0,
+      "pass": true
+     },
+     "dip": {
+      "value": 0.005556583404541016,
+      "limit": 0.3,
+      "pass": true
+     },
+     "no_loc": {
+      "value": 0.0,
+      "limit": 0.0,
+      "pass": true
+     }
+    },
+    "verdict": "PASS",
+    "not_computed": []
+   },
+   {
+    "t_s": 115.2175,
+    "from": 23,
+    "to": 2,
+    "kind": "exit",
+    "check": "N4",
+    "source": "truth",
+    "speed_mps": 0.012886790558695793,
+    "thrust_step": 0.00455041229724884,
+    "thrust_step_pct_hover": 3.321468963055343,
+    "n_thr_after": 80,
+    "n_thr_before": 79,
+    "tilt_jump_deg": 0.012479215860366821,
+    "status_after": 0,
+    "status_any_after": 0,
+    "motor_n": 799,
+    "motor_rate_ratio": 0.9987499999990916,
+    "motor_short_dt": 0,
+    "dip_m": 0.0,
+    "criteria": {
+     "thrust": {
+      "value": 3.321468963055343,
+      "limit": 20.0,
+      "pass": true
+     },
+     "tilt": {
+      "value": 0.012479215860366821,
+      "limit": 5.0,
+      "pass": true
+     },
+     "status_silent": {
+      "value": 0.0,
+      "limit": 0.0,
+      "pass": true
+     },
+     "motors_single_publisher": {
+      "value": 0.9987499999990916,
+      "limit": 1.1,
+      "pass": true
+     }
+    },
+    "verdict": "PASS",
+    "not_computed": []
+   }
+  ],
+  "skipped": [
+   {
+    "t_s": 71.95625,
+    "from": 5,
+    "to": 23,
+    "kind": "entry",
+    "disarm_fallback": true,
+    "reason": "module not active around the edge, vehicle disarmed (disarm fallback)"
+   },
+   {
+    "t_s": 76.22625,
+    "from": 23,
+    "to": 2,
+    "kind": "exit",
+    "disarm_fallback": true,
+    "reason": "module not active around the edge, vehicle disarmed (disarm fallback)"
+   }
+  ],
+  "warnings": [],
+  "reasons": [
+   "N4 @ 68.296 s thrust",
+   "N4 @ 68.296 s status_silent"
+  ],
+  "verdict": "FAIL",
+  "log": "indi_flight/results/p6_g5_9_s301/pre/flight.ulg"
+ }
+]
