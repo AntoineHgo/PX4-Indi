@@ -198,6 +198,24 @@ public:
 
 } // namespace
 
+TEST_F(IndiControlCycleTest, SetpointPublishedBeforeEntryIsNotFollowed)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 10000, q);
+	input.trajectory.timestamp_us = kStart_us - 5000; // published by the previous mode
+	input.trajectory.position_m = Vector3f(11.f, 2.f, -3.f);
+	cycle.updatePosition(input);
+	EXPECT_TRUE(cycle.holdingSetpoint());
+
+	input = positionInput(kStart_us + 20000, q);
+	input.trajectory.timestamp_us = kStart_us + 15000;
+	input.trajectory.position_m = Vector3f(11.f, 2.f, -3.f);
+	cycle.updatePosition(input);
+	EXPECT_FALSE(cycle.holdingSetpoint());
+}
+
 TEST_F(IndiControlCycleTest, EntryInHoverDoesNotStepTheMotorCommand)
 {
 	// yawed and slightly tilted, so that an attitude setpoint left at its default shows

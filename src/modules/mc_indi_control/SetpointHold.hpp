@@ -75,8 +75,11 @@ public:
 		uint64_t local_position_timestamp_us{0};
 	};
 
-	/// Start holding the given position and yaw, until a fresh setpoint arrives
-	void reset(const matrix::Vector3f &position_m, float yaw_rad);
+	/**
+	 * Start holding the given position and yaw, until a fresh setpoint arrives.
+	 * A setpoint stamped before entry_time_us is never followed: it was published before the mode was entered.
+	 */
+	void reset(const matrix::Vector3f &position_m, float yaw_rad, uint64_t entry_time_us = 0);
 
 	/**
 	 * Setpoint for this cycle. On the cycle in which a followed setpoint turns stale or unusable, the measured
@@ -105,4 +108,5 @@ private:
 	matrix::Vector3f _hold_position_m;
 	float _hold_yaw_rad{0.f};
 	bool _holding{true};
+	uint64_t _entry_time_us{0};
 };

@@ -91,8 +91,9 @@ void SetpointHold::rebase(const Reset &reset, Trajectory &trajectory)
 	}
 }
 
-void SetpointHold::reset(const Vector3f &position_m, float yaw_rad)
+void SetpointHold::reset(const Vector3f &position_m, float yaw_rad, uint64_t entry_time_us)
 {
+	_entry_time_us = entry_time_us;
 	_hold_position_m = position_m;
 	_hold_yaw_rad = yaw_rad;
 	_holding = true;
@@ -103,7 +104,7 @@ IndiPositionLoop::Setpoint SetpointHold::select(uint64_t now_us, const Trajector
 {
 	IndiPositionLoop::Setpoint setpoint;
 
-	if (isFresh(now_us, trajectory.timestamp_us) && isUsable(trajectory)) {
+	if (isFresh(now_us, trajectory.timestamp_us) && (trajectory.timestamp_us >= _entry_time_us) && isUsable(trajectory)) {
 		_holding = false;
 		setpoint.position_m = trajectory.position_m;
 		setpoint.velocity_m_s = trajectory.velocity_m_s;

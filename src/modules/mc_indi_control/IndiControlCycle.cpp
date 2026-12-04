@@ -106,7 +106,7 @@ void IndiControlCycle::enter(const EntryState &state)
 	_position_output = _position_loop.reset(measured);
 	_position_output_time_us = state.now_us;
 
-	_setpoint_hold.reset(state.position_m, Eulerf(state.q).psi());
+	_setpoint_hold.reset(state.position_m, Eulerf(state.q).psi(), state.now_us);
 }
 
 IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &input)

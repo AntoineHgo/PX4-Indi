@@ -68,6 +68,23 @@ SetpointHold::Trajectory trajectoryAt(uint64_t timestamp_us)
 
 } // namespace
 
+TEST(SetpointHoldTest, SetpointPublishedBeforeEntryIsNotFollowed)
+{
+	SetpointHold hold;
+	hold.reset(Vector3f(1.f, 2.f, -3.f), 0.5f, kSecond_us);
+
+	// 50 ms old, so fresh by age, but published before the entry
+	IndiPositionLoop::Setpoint setpoint = hold.select(kSecond_us + 50000, trajectoryAt(kSecond_us - 50000), Vector3f(9.f, 9.f, -9.f), 0.1f);
+	EXPECT_TRUE(hold.holding());
+	EXPECT_FLOAT_EQ(setpoint.position_m(0), 1.f); // the entry point, not the setpoint and not the estimate of this cycle
+	EXPECT_EQ(setpoint.velocity_m_s, Vector3f());
+
+	// published after the entry
+	hold.reset(Vector3f(1.f, 2.f, -3.f), 0.5f, kSecond_us);
+	setpoint = hold.select(kSecond_us + 50000, trajectoryAt(kSecond_us + 20000), Vector3f(9.f, 9.f, -9.f), 0.1f);
+	EXPECT_FALSE(hold.holding());
+}
+
 TEST(SetpointHoldTest, FreshSetpointIsFollowedWithItsFeedforward)
 {
 	SetpointHold hold;
