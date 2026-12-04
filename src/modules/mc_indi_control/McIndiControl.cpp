@@ -451,6 +451,24 @@ void McIndiControl::publishMotors(const IndiControlCycle::RateOutput &output)
 	_actuator_motors_pub.publish(motors);
 }
 
+void McIndiControl::stopAndReset()
+{
+	// the output driver keeps the last motor sample, NAN gives the disarmed output
+	actuator_motors_s motors{};
+	motors.timestamp = hrt_absolute_time();
+	motors.timestamp_sample = _angular_velocity.timestamp_sample;
+
+	for (int i = 0; i < actuator_motors_s::NUM_CONTROLS; i++) {
+		motors.control[i] = NAN;
+	}
+
+	_actuator_motors_pub.publish(motors);
+
+	_cycle.reset();
+	_rotor = MeasuredRotor::Result();
+	publishStatus(IndiControlCycle::RateOutput(), true);
+}
+
 void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output, bool force)
 {
 	if (!force && hrt_elapsed_time(&_last_status_us) < kStatusInterval_us) {
@@ -556,8 +574,7 @@ void McIndiControl::Run()
 		_cycle_running = false;
 
 		if (activation.left_by_kill_or_disarm) {
-			// one sample so that the log shows the stop
-			publishStatus(IndiControlCycle::RateOutput(), true);
+			stopAndReset();
 		}
 	}
 

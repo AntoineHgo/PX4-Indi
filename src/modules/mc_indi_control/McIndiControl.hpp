@@ -141,6 +141,7 @@ private:
 	EstimatorResets::LocalPosition localPositionResetState() const;
 	void runRate(hrt_abstime now, float dt_s);
 	void publishMotors(const IndiControlCycle::RateOutput &output);
+	void stopAndReset();
 	void publishStatus(const IndiControlCycle::RateOutput &output, bool force = false);
 
 	uORB::SubscriptionCallbackWorkItem _angular_velocity_sub{this, ORB_ID(vehicle_angular_velocity)};

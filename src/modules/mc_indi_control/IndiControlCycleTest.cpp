@@ -426,6 +426,19 @@ TEST_F(IndiControlCycleTest, AccelerationSetpointIsNaNUntilThePositionLoopHasRun
 	EXPECT_FALSE(cycle.accelerationSetpoint().isAllFinite());
 }
 
+TEST_F(IndiControlCycleTest, ResetClearsTheCommandAndTheAccelerationSetpoint)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	positionCycles(q, Vector3f(4.f, 2.f, -3.f));
+	ASSERT_GT(maxAbs(cycle.lastCommand()), 0.1f);
+
+	cycle.reset();
+	EXPECT_EQ(maxAbs(cycle.lastCommand()), 0.f);
+	EXPECT_FALSE(cycle.accelerationSetpoint().isAllFinite());
+	EXPECT_TRUE(cycle.holdingSetpoint());
+}
+
 TEST_F(IndiControlCycleTest, FreshSetpointWithoutUsableValuesHoldsAtTheEstimate)
 {
 	const Quatf q;

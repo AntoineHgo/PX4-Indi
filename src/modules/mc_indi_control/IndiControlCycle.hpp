@@ -124,6 +124,9 @@ public:
 	/** Start every state from the measured state, so that the first command equals the measured motor state. */
 	void enter(const EntryState &state);
 
+	/** Return every state to the one of enter() without a measurement: zero motor state and an identity attitude. */
+	void reset() { enter(EntryState()); }
+
 	/** Position loop cycle: selects the setpoint (fresh trajectory or hold) and updates attitude setpoint and thrust. */
 	IndiPositionLoop::Output updatePosition(const PositionInput &input);
 
