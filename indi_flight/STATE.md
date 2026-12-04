@@ -40,7 +40,7 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 
 ## Tasks in flight
 - S295: key 2 re-check (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_KEY2_RECHECK.md (+ key2_*_v2.py).
-- A-63 closed S295 (b53b56014b, key 2 APPROVE).
+- S295: N1 from 3 m/s + N4 failsafe exit, 3 seeds (sonnet) -> results/p6_g5_n1n4_move_fs_s295/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
