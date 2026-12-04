@@ -93,14 +93,17 @@ def raw_gaps(ts, t_min):
 
 
 def count_missing(ts, t_min):
-    """Count-based missing samples: round(span / median) + 1 - n (all samples >= t_min, duplicate stamps counted as samples,
+    """Count-based missing samples: round(span / mean non-gap step) + 1 - n (all samples >= t_min, duplicate stamps counted as samples,
     because a publisher-jitter duplicate replaces a stamp without losing a sample). Independent of the gap/dup-cancel logic."""
     ts = np.sort(np.asarray(ts, dtype=np.int64))
     ts = ts[ts >= t_min]
     if ts.size < 3:
         return 0
-    med = float(np.median(np.diff(ts)))
-    return int(round((ts[-1] - ts[0]) / med) + 1 - ts.size)
+    d = np.diff(ts)
+    med = float(np.median(d))
+    ok = d[(d > 0) & (d <= GAP_FACTOR * med)]   # mean of the non-gap steps: the median of a quantised-grid period is biased (A-63)
+    per = float(ok.mean()) if ok.size else med
+    return int(round((ts[-1] - ts[0]) / per) + 1 - ts.size)
 
 
 def _overlaps(t, dt, intervals, pad):

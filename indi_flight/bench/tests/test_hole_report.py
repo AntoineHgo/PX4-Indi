@@ -296,5 +296,41 @@ j = indi_topics(stock_cut=inside); j["actuator_motors"] = with_gap(1250, 50000, 
 check("S289o loop topic hole inside the window is not excluded: FAIL", not verdict(j)[0])
 check("S289p only a too-short window and no status anywhere: FAIL", not verdict(indi_topics(stock_cut=[], indi_cut=[(T0, END + 1)]), [(lo, lo + 20_000)])[0])
 
+# A-63: quantised 1.25 ms grid, median step above the mean (seed-2 case): span/median over-predicts the period count
+def grid_topic(seed=2, n=5300):
+    rng = np.random.default_rng(seed)
+    d = rng.choice([10000, 11250, 12500], size=n - 1, p=[0.15, 0.80, 0.05])   # median 11250, mean ~11.19 ms
+    return T0 + np.concatenate(([0], np.cumsum(d))).astype(np.int64)
+
+
+def outer_row(ts):
+    j = topics(1250); j["vehicle_local_position_setpoint"] = ts
+    return [x for x in hr.analyse(j, T0, END)["topics"] if x["topic"] == "vehicle_local_position_setpoint"][0]
+
+
+g = grid_topic()
+check("A63 premise: median step above mean step", np.median(np.diff(g)) > np.diff(g).mean() + 20)
+row = outer_row(g)
+check("A63a gapless quantised-grid topic (median > mean): no count_disagree, missing 0, PASS",
+      not row["count_disagree"] and row["missing"] == 0 and row["pass"])
+check("A63a' count-based missing within tolerance", abs(row["missing_count_based"]) <= row["count_tol"])
+check("A63b one sample lost (22.5 ms step, a gap by the 1.5x rule): counted by both methods, topic FAIL",
+      (lambda r: r["missing"] == 1 and r["missing_count_based"] == 1 and not r["count_disagree"] and not r["pass"])(
+          outer_row(np.delete(g, 2500))))
+dup = np.sort(np.concatenate((g, g[1000:6000:600])))   # 9 unpaired duplicate stamps = real surplus
+row = outer_row(dup)
+check("A63c 9 duplicated samples on the quantised grid (real surplus): count_disagree and FAIL",
+      row["count_disagree"] and not row["pass"])
+check("A63d count_missing: lost sample in a non-gap-sized place still shows (+1 vs gapless)",
+      hr.count_missing(np.delete(g, 2500), T0) - hr.count_missing(g, T0) == 1)
+
+# a step of exactly 1.5 x median is not a gap (find_gaps uses >), so it must be in the mean (found on freeze9_s183, 400 Hz topics)
+rng = np.random.default_rng(5)
+b = T0 + np.concatenate(([0], np.cumsum(rng.choice([1250, 2500, 3750], size=24000, p=[0.2, 0.6, 0.2])))).astype(np.int64)
+j = topics(2500); j["actuator_motors"] = b
+row = [x for x in hr.analyse(j, T0, END)["topics"] if x["topic"] == "actuator_motors"][0]
+check("A63e 400 Hz topic with steps of exactly 1.5x median (not a gap): no count_disagree, missing 0",
+      row["missing"] == 0 and not row["count_disagree"])
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)
