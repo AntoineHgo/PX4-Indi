@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Self-test of bench/g2_accel_cell.py (S291). Run: python3 indi_flight/bench/tests/test_g2_accel_cell.py
-Synthetic closed loops with known analytic margins; d enters as a gz-world (ENU) force on disturbance.csv, c is the
-controller response on its own timestamps, so the whole path (csv -> NED acceleration -> interpolation -> FRF -> margins)
-is exercised, including axis mapping (fx -> East, fy -> North, fz -> -Down), the mass scaling and the sign of c + d."""
+"""Self-test of bench/g2_accel_cell.py (S291, rewritten S295 for estimator D-G2ACC-EST). Run: python3 indi_flight/bench/tests/test_g2_accel_cell.py
+Synthetic closed loops with the firmware structure B (a = T c + (1 - T) d, c = -F a, known L = F T), simulated on the 800 Hz
+csv grid; d enters as a gz-world (ENU) force on disturbance.csv, c is logged at 100 Hz, a at 266.7 Hz (own timestamps, first-order
+measurement filter on the logged a), so csv -> NED acceleration -> interpolation -> FRF -> L = -c (a - d)/(a (c - d)) -> margins
+is exercised. Break-check record: results/p6s3_scorer_key2_s294/break_check.py (one textual mutation per test)."""
 import os
 import sys
 import tempfile
@@ -14,20 +15,16 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import g2_accel_cell as G  # noqa: E402
 import g2_key2_outer_s164 as K  # noqa: E402
 
-FS = 100.0            # c rate of the synthetic status stream
+TS = 1.0 / 800.0
 MASS = 0.7            # kg, scales the csv force
-T0 = 50.5             # window start [s], deliberately off the 800 Hz csv grid
+T0 = 50.5             # window start [s]
 NP = 5
+TP = 20.0
+FM = 30.0             # measurement filter on the logged a (first order), Hz
+T_G = np.arange(T0 - 3.0, T0 + NP * TP + 6.0, TS)
 
 
-def lagint(Kg, p_hz, mdel):
-    """L(z) = Kg Ts/(1-z^-1) * (1-a)/(1-a z^-1) z^-m  (integrator times unity-DC-gain lag), as in g2_key2_outer_s164."""
-    Ts = 1 / FS
-    a = np.exp(-2 * np.pi * p_hz * Ts)
-    return [Kg * Ts * (1 - a)], np.convolve([1, -1], [1, -a]), mdel
-
-
-def d_fun(t, Tp, amp, seed_ph=0):
+def d_fun(t, Tp, amp, seed_ph=0.0):
     K.FMIN, K.FMAX = 0.2, 8.0
     fk, ph, a = K.schroeder(Tp, amp=amp)
     out = np.zeros_like(t)
@@ -36,39 +33,73 @@ def d_fun(t, Tp, amp, seed_ph=0):
     return np.where((t >= T0) & (t < T0 + NP * Tp), out, 0.0)
 
 
-def simulate(num, den, md, Tp, amp, seed, noise=0.003, procnoise=0.01, ph0=0.0):
-    """closed loop on the c grid: x = c + d + w, c = -L x. Returns t_c (own, jittery-free but off-grid), c (noisy), d at t_c."""
+def plant_T(f, f_in, m):
+    """Discrete T(z) of the simulator: one-sample + m-sample delay, first-order lag f_in."""
+    z = np.exp(2j * np.pi * np.asarray(f) * TS)
+    al = np.exp(-2 * np.pi * f_in * TS)
+    return (1 - al) * z ** (-1 - m) / (1 - al / z)
+
+
+def law_F(f, kp, kv):
+    """Discrete outer law of the simulator: c_k = -kv (kp p_k + v_k), p, v Euler-integrated from a."""
+    z = np.exp(2j * np.pi * np.asarray(f) * TS)
+    V = TS / z / (1 - 1 / z)
+    return kv * (kp * V * V + V)
+
+
+def true_margins(kp, kv, f_in, m, fg=None):
+    fg = np.geomspace(0.2, 8.0, 20000) if fg is None else fg
+    return K.margins(fg, law_F(fg, kp, kv) * plant_T(fg, f_in, m))
+
+
+def simulate(kp, kv, f_in, m=16, amp=0.5, seed=1, noise_c=0.001, noise_a=0.003, proc=0.002, kv_law=None):
+    """Structure B on the 800 Hz grid T_G: a = d + T (c - d) + w, c = -F a. Returns t_c, c (100 Hz), t_a, a_meas (266.7 Hz,
+    first-order filtered at FM, noisy), d on T_G. kv_law != kv makes the logged c follow a different law than the gains say."""
     rng = np.random.default_rng(seed)
-    N = int(round((NP * Tp + 4.0) * FS))
-    t = T0 - 2.0 + np.arange(N) / FS + 0.0037        # not aligned with the csv grid
-    d = d_fun(t, Tp, amp, ph0)
-    x = np.zeros(N); Lo = np.zeros(N); c = np.zeros(N)
+    N = len(T_G)
+    d = d_fun(T_G, TP, amp)
+    al = np.exp(-2 * np.pi * f_in * TS)
+    be = np.exp(-2 * np.pi * FM * TS)
+    e = np.zeros(N); y = np.zeros(N); a = np.zeros(N); c = np.zeros(N); am = np.zeros(N)
+    p = v = 0.0
+    kvl = kv if kv_law is None else kv_law
+    w = proc * rng.standard_normal(N)
     for k in range(N):
-        s = 0.0
-        for i, b in enumerate(num):
-            if k - i - md >= 0:
-                s += b * x[k - i - md]
-        for j in range(1, len(den)):
-            if k - j >= 0:
-                s -= den[j] * Lo[k - j]
-        Lo[k] = s; c[k] = -s
-        x[k] = c[k] + d[k] + procnoise * rng.standard_normal()
-    return t, c + noise * rng.standard_normal(N), x
+        c[k] = -kvl * (kp * p + v)
+        e[k] = c[k] - d[k]
+        y[k] = al * (y[k - 1] if k else 0.0) + (1 - al) * (e[k - 1 - m] if k - 1 - m >= 0 else 0.0)
+        a[k] = d[k] + y[k] + w[k]
+        am[k] = be * (am[k - 1] if k else 0.0) + (1 - be) * a[k]
+        p, v = p + TS * v, v + TS * a[k]
+    ic, ia = np.arange(3, N, 8), np.arange(1, N, 3)
+    return (T_G[ic], c[ic] + noise_c * rng.standard_normal(len(ic)), T_G[ia], am[ia] + noise_a * rng.standard_normal(len(ia)), d)
 
 
-def analytic_margins(num, den, md):
-    fg = np.geomspace(0.2, 8.0, 20000)
-    return K.margins(fg, K.analytic(num, den, md, FS, fg))
+def csv_ned(d_ned_by_axis):
+    """NED acceleration (per axis, on T_G) -> gz ENU force csv (fx = East = y, fy = North = x, fz = Up = -z) -> load_disturbance."""
+    f_enu = np.column_stack([MASS * d_ned_by_axis["y"], MASS * d_ned_by_axis["x"], -MASS * d_ned_by_axis["z"]])
+    with tempfile.TemporaryDirectory() as td:
+        pth = os.path.join(td, "disturbance.csv")
+        with open(pth, "w") as f:
+            f.write("sim_time_s,px4_time_s,fx,fy,fz,tx,ty,tz\n")
+            for ti, (fx, fy, fz) in zip(T_G, f_enu):
+                f.write(f"{ti:.4f},{ti:.4f},{fx:.5f},{fy:.5f},{fz:.5f},0,0,0\n")
+        return G.load_disturbance(pth, MASS)
 
 
-def write_csv(path, tg, f_enu):
-    with open(path, "w") as f:
-        f.write("sim_time_s,px4_time_s,fx,fy,fz,tx,ty,tz\n")
-        for ti, (fx, fy, fz) in zip(tg, f_enu):
-            f.write(f"{ti:.4f},{ti:.4f},{fx:.5f},{fy:.5f},{fz:.5f},0,0,0\n")
+def score(sim, kp, kv, scale=1.0, np_=NP, tp=TP, a_filter=(1, FM), run_flags=None, gains=True):
+    t_c, c, t_a, a, d = sim
+    t_d, d_ned = csv_ned({"x": np.zeros_like(d), "y": np.zeros_like(d), "z": d})
+    return G.score_cell(t_c, c, t_d, scale * d_ned[:, 2], t_a, a, tp, np_, 800.0, gains=(kp, kv) if gains else None,
+                        a_filter=a_filter, run_flags=run_flags)
 
 
-# ---------------------------------------------------------------------------------------------- tests
+PLANTS = [  # (name, kp, kv, inner lag Hz)
+    ("z  inner  5 Hz", 1.0, 4.0, 5.0), ("z  inner 20 Hz", 1.0, 4.0, 20.0),
+    ("xy inner  2 Hz", 1.2, 2.4, 2.0), ("xy inner 10 Hz", 1.2, 2.4, 10.0),
+]
+
+
 def test_frame_mapping():
     """gz ENU force -> NED: +fx(East) -> E, +fy(North) -> N, +fz(Up) -> -D."""
     ned = G.force_enu_to_ned(np.array([1., 0, 0]), np.array([0, 1., 0]), np.array([0, 0, 1.]))
@@ -91,93 +122,185 @@ def test_recon_law():
     assert np.allclose(c, [[-4.08, 0.0, -4.4]]), c
 
 
-def test_three_axis_closed_loop():
-    """Three independent loops with different known margins on N, E, D; csv force in gz ENU with a mass; each axis must come
-    back with its own analytic PM/GM/DM (a swapped or sign-flipped axis fails)."""
-    loops = {"x": (lagint(6.0, 6.0, 4), 20.0, 0.08),   # North  <- fy
-             "y": (lagint(3.0, 30.0, 1), 20.0, 0.05),  # East   <- fx (different amplitude and phase per axis: a swapped axis is visible)
-             "z": (lagint(8.0, 5.0, 3), 10.0, 0.08)}   # Down   <- -fz
-    # per axis the window must not overlap the others' scoring: all share T0 but each axis is scored on its own nonzero d
-    t_g = np.arange(T0 - 3.0, T0 + 100.0 + 6.0, 1 / 800.0)
-    force = {}
-    sims = {}
-    for k, ((num, den, md), Tp, amp) in loops.items():
-        PH = {"x": 0.0, "y": 1.3, "z": 2.1}
-        sims[k] = [simulate(num, den, md, Tp, amp, seed=sd, ph0=PH[k]) for sd in (1, 2, 3)]   # 3 noise seeds, median compared
-        t = sims[k][0][0]
-        force[k] = MASS * d_fun(t_g, Tp, amp, PH[k])              # N [csv grid] along the NED axis
-    # NED -> gz ENU csv: fx = East = y, fy = North = x, fz = Up = -z
-    f_enu = np.column_stack([force["y"], force["x"], -force["z"]])
-    with tempfile.TemporaryDirectory() as td:
-        pth = os.path.join(td, "disturbance.csv")
-        write_csv(pth, t_g, f_enu)
-        t_d, d_ned = G.load_disturbance(pth, MASS)
-    ok = True
-    for k, ((num, den, md), Tp, amp) in loops.items():
-        i = G.AXES[k]
-        ra = analytic_margins(num, den, md)
-        rs = [G.score_cell(t, c, t_d, d_ned[:, i], Tp=Tp, np_=NP, rate_hz=800.0, gt=(t_g, np.interp(t_g, t, x)))
-              for (t, c, x) in sims[k]]   # gt: true acceleration = c + d
-        med = lambda key: float(np.median([r[key] for r in rs]))  # noqa: E731
-        r = {"pm_deg": med("pm_deg"), "gm_db": med("gm_db"), "plateau_gm_db": med("plateau_gm_db"), "dm_s": med("dm_s"),
-             "valid": all(q["valid"] for q in rs), "flags": [f for q in rs for f in q["flags"]],
-             "frame_check": {"median_re_a_over_x_below_1Hz": float(np.median([q["frame_check"]["median_re_a_over_x_below_1Hz"] for q in rs]))}}
-        dpm = abs(r["pm_deg"] - ra["pm"]) if not (np.isnan(ra["pm"]) or np.isnan(r["pm_deg"])) else (0 if np.isnan(ra["pm"]) == np.isnan(r["pm_deg"]) else 99)
-        e_g = np.nanmin([r["gm_db"], r["plateau_gm_db"]]) if not (np.isnan(r["gm_db"]) and np.isnan(r["plateau_gm_db"])) else np.nan
-        fk, _, _ = K.schroeder(Tp)                            # plateau GM is defined on the excited bins (as in the key-2 self-test)
-        rb = K.margins(fk, K.analytic(num, den, md, FS, fk))
-        a_g = np.nanmin([ra["gm"], rb["pgm"]]) if not (np.isnan(ra["gm"]) and np.isnan(rb["pgm"])) else np.nan
-        dgm = 0 if (np.isnan(a_g) and (np.isnan(e_g) or e_g >= 20)) else abs(e_g - a_g)
-        ddm = abs(r["dm_s"] - ra["dm"]) / ra["dm"] if not np.isnan(ra["dm"]) else 0
-        fc = r["frame_check"]["median_re_a_over_x_below_1Hz"]
-        good = r["valid"] and dpm <= 1.0 and dgm <= 0.5 and ddm <= 0.05 and abs(fc - 1.0) < 0.2
-        ok &= good
-        print(f"  axis {k}: PM est {r['pm_deg']:.2f} ana {ra['pm']:.2f} | GM/pl est {e_g:.2f} ana {a_g:.2f} | "
-              f"DM est {r['dm_s'] * 1e3:.1f} ana {ra['dm'] * 1e3:.1f} ms | frame {fc:.2f} | valid {r['valid']} {r['flags']} -> {'ok' if good else 'FAIL'}")
-    assert ok, "a synthetic axis does not reproduce its analytic margins"
+# ---------------------------------------------------------------------------------------------- tests (S295)
+DPM_MAX, DGM_MAX, DDM_REL = 0.5, 1.0, 0.05      # stated bounds: PM [deg], GM [dB], DM relative error
 
 
-def test_mass_and_sign_matter():
-    """The same series scored with the wrong mass (x2) or with d sign flipped must NOT reproduce the margins."""
-    (num, den, md), Tp, amp = lagint(6.0, 6.0, 4), 20.0, 0.08
-    t, c, x = simulate(num, den, md, Tp, amp, seed=5)
-    t_g = np.arange(T0 - 3.0, T0 + 100.0 + 6.0, 1 / 800.0)
-    d = d_fun(t_g, Tp, amp)
-    ra = analytic_margins(num, den, md)
-    good = G.score_cell(t, c, t_g, d, Tp=Tp, np_=NP)
-    assert abs(good["pm_deg"] - ra["pm"]) <= 1.0
-    for name, dd_ in (("mass x2", 2 * d), ("sign flipped", -d)):
-        r = G.score_cell(t, c, t_g, dd_, Tp=Tp, np_=NP)
-        if name == "mass x2":
-            assert abs(r["pm_deg"] - ra["pm"]) > 3.0 or abs(np.nanmin([r["gm_db"], r["plateau_gm_db"]]) - ra["gm"]) > 1.0, name
-        else:  # x = c + d' with d' = -d is not the plant input: the estimate must move
-            assert abs(r["pm_deg"] - ra["pm"]) > 3.0 or abs(np.nanmin([r["gm_db"], r["plateau_gm_db"]]) - ra["gm"]) > 1.0, name
+def test_structure_B_known_margins():
+    """B1: a = T c + (1 - T) d with a first-order measurement filter on the logged a; the scorer returns the known PM / GM / DM
+    (z and xy gains, inner lag 2-20 Hz, noise on c and a, process noise) within 0.5 deg / 1 dB / 5 % DM, valid, cross-check inside."""
+    for name, kp, kv, fi in PLANTS:
+        ra = true_margins(kp, kv, fi, 16)
+        for seed in (1, 2):
+            r = score(simulate(kp, kv, fi, seed=seed), kp, kv)
+            assert r["valid"] and r["pass"], (name, seed, r["flags"])
+            dpm, ddm = abs(r["pm_deg"] - ra["pm"]), abs(r["dm_s"] / ra["dm"] - 1)
+            dgm = abs(r["plateau_gm_db"] - ra["pgm"])                       # plateau GM on the excited bins is the defined value here
+            if not np.isnan(r["gm_db"]) and not np.isnan(ra["gm"]):
+                dgm = max(dgm, abs(r["gm_db"] - ra["gm"]))
+            print(f"  {name} seed {seed}: PM {r['pm_deg']:.2f} ({ra['pm']:.2f}) GM/pl {r['gm_db']:.2f}/{r['plateau_gm_db']:.2f} "
+                  f"({ra['gm']:.2f}/{ra['pgm']:.2f}) DM {r['dm_s'] * 1e3:.1f} ({ra['dm'] * 1e3:.1f}) ms, xcheck {r['xcheck']['worst_mag_db']:.2f} dB "
+                  f"{r['xcheck']['worst_phase_deg']:.1f} deg")
+            assert dpm <= DPM_MAX and dgm <= DGM_MAX and ddm <= DDM_REL, (name, seed, dpm, dgm, ddm)
 
 
-def test_decimated_c_not_scored():
-    (num, den, md), Tp, amp = lagint(6.0, 6.0, 4), 20.0, 0.08
-    t, c, x = simulate(num, den, md, Tp, amp, seed=5)
-    t_g = np.arange(T0 - 3.0, T0 + 100.0 + 6.0, 1 / 800.0)
-    r = G.score_cell(t[::10], c[::10], t_g, d_fun(t_g, Tp, amp), Tp=Tp, np_=NP)   # 10 Hz < 8 x 8 Hz
-    assert not r["valid"] and not r["pass"]
+def test_old_key1_formula_would_fail():
+    """The key 1 estimator L = -c/(c + d) on the same structure-B data finds no crossover (key 2 B1): documents why a is needed."""
+    kp, kv, fi = 1.0, 4.0, 5.0
+    t_c, c, t_a, a, d = simulate(kp, kv, fi)
+    t_d, d_ned = csv_ned({"x": 0 * d, "y": 0 * d, "z": d})
+    dc = np.interp(t_c, t_d, d_ned[:, 2])
+    f, L, cx, cy = K.frf(t_c, dc, c + dc, c, TP)
+    assert np.isnan(K.margins(f, L)["pm"]), "key 1 formula should not see a gain crossover on structure B"
 
 
-def test_verdict_thresholds():
-    """A loop with PM below 45 deg must not pass; a robust one must."""
-    t_g = np.arange(T0 - 3.0, T0 + 100.0 + 6.0, 1 / 800.0)
-    for (K_, p_, m_), want in ((lagint(3.0, 30.0, 1), True), (lagint(12.0, 6.0, 6), False)):
-        t, c, x = simulate(K_, p_, m_, 20.0, 0.08, seed=2)
-        r = G.score_cell(t, c, t_g, d_fun(t_g, 20.0, 0.08), Tp=20.0, np_=NP, rate_hz=800.0)
-        ra = analytic_margins(K_, p_, m_)
-        print(f"  verdict case PM ana {ra['pm']:.1f} est {r['pm_deg']:.1f} pass {r['pass']} valid {r['valid']} {r['flags']}")
-        if want:
-            assert r["pass"], r
+def test_wrong_mass_or_force_scale_not_pass():
+    """B2: the good loop scored with d x0.5 or sign flipped (mass too large by 2, wrong sign) must not PASS: the implied c -> a
+    response exceeds |T| = 1.25. LIMIT (G2ACC_FIX.md): d x2 (mass too small by 2) is NOT detectable from c, a, d alone
+    (c = -F a closes the loop identically for any scale); it is printed here, not asserted. The mass comes from disturbance.log."""
+    kp, kv, fi = 1.0, 4.0, 5.0
+    sim = simulate(kp, kv, fi)
+    assert score(sim, kp, kv)["pass"]
+    for scale in (0.5, -1.0, 0.25):
+        r = score(sim, kp, kv, scale=scale)
+        print(f"  scale {scale}: valid {r['valid']} pass {r['pass']} PM {r['pm_deg']:.1f} T_peak {r['T_peak']:.2f} {r['flags'][:1]}")
+        assert not r["pass"] and not r["valid"], scale
+    r2 = score(sim, kp, kv, scale=2.0)
+    print(f"  scale 2.0 (documented limit): valid {r2['valid']} pass {r2['pass']} PM {r2['pm_deg']:.1f} vs true 63.9")
+
+
+def test_no_gain_crossover_is_invalid():
+    """B2: a loop whose |L| never exceeds 1 in the band has no gain crossover: INVALID with its flag, never a pass."""
+    kp, kv, fi = 0.1, 0.1, 5.0
+    r = score(simulate(kp, kv, fi, amp=1.5), kp, kv)
+    assert np.isnan(r["pm_deg"]) and not r["valid"] and not r["pass"], r["flags"]
+    assert any("no gain crossover" in f for f in r["flags"]), r["flags"]
+
+
+def test_no_phase_crossover_rule():
+    """B2: no phase crossover in band: GM reported '> X dB', accepted only with PM and DM and X >= 6 dB; X < 6 -> INVALID."""
+    kp, kv, fi = 1.0, 4.0, 20.0                      # |L(8 Hz)| small, phase stays above -180: no phase crossing in 0.2-8 Hz
+    sim = simulate(kp, kv, fi, m=0)
+    ra = true_margins(kp, kv, fi, 0)
+    assert np.isnan(ra["gm"])
+    r = score(sim, kp, kv)
+    assert np.isnan(r["gm_db"]) and r["gm_lower_bound_db"] >= 6.0 and not np.isnan(r["pm_deg"]), r
+    assert r["valid"] and r["pass"] and any("no phase crossover" in f for f in r["flags"]), r["flags"]
+    kv2 = 40.0                                         # |L(8 Hz)| about -2 dB: GM > 2 dB only, not established
+    r2 = score(simulate(kp, kv2, fi, m=0), kp, kv2)
+    assert np.isnan(r2["gm_db"]) and r2["gm_lower_bound_db"] < 6.0, r2["gm_lower_bound_db"]
+    assert not r2["valid"] and not r2["pass"], r2["flags"]
+    # the bound rule itself (not another flag of this high-gain run) must be what refuses it and sets the gm check False
+    assert any("GM not established" in f for f in r2["flags"]) and r2["checks"]["gm"] is False, (r2["flags"], r2["checks"])
+    assert r["checks"]["gm"] is True and r["checks"]["no_phase_crossover"] is True, r["checks"]
+
+
+def test_fewer_than_three_periods_refused():
+    """M1: np < 3 is refused (one scored period makes the cross-period coherence identically 1)."""
+    sim = simulate(1.0, 4.0, 5.0)
+    for n in (1, 2):
+        try:
+            score(sim, 1.0, 4.0, np_=n)
+        except SystemExit as e:
+            assert "NP" in str(e)
+            continue
+        raise AssertionError(f"np={n} must be refused")
+    assert "pass" in score(sim, 1.0, 4.0, np_=3)                    # three periods are accepted by the rule (verdict decided by data)
+
+
+def test_crosscheck_breach_is_invalid():
+    """B1: logged c follows another law than the logged gains say (kv x1.5): -c/a departs from F -> INVALID, never a pass."""
+    kp, kv, fi = 1.0, 4.0, 5.0
+    sim = simulate(kp, kv, fi, kv_law=1.5 * kv)
+    r = score(sim, kp, kv)
+    assert not r["valid"] and not r["pass"] and any("cross-check" in f for f in r["flags"]), r["flags"]
+    assert r["xcheck"]["worst_mag_db"] > 3.0                                  # 20 log10(1.5) = 3.5 dB
+    r0 = score(sim, kp, 1.5 * kv)                                              # gains matching the data: valid
+    assert r0["valid"], r0["flags"]
+    assert not score(sim, kp, kv, gains=False)["valid"]                        # no gains -> cross-check impossible -> INVALID
+
+
+def _status(n=200, **over):
+    t = 60.0 + np.arange(n) * 0.01
+    st = {"timestamp": (t * 1e6).astype(np.uint64), "mode_active": np.ones(n, np.uint8), "setpoint_hold": np.zeros(n, np.uint8),
+          "allocator_valid": np.ones(n, np.uint8), "saturated": np.zeros(n, np.uint8), "thrust_unachieved": np.zeros(n, np.uint8),
+          "motor_rpm_stale_mask": np.zeros(n, np.uint8), "motor_rpm_frozen_mask": np.zeros(n, np.uint8)}
+    st.update(over)
+    ld = {"timestamp": np.array([1e6], np.uint64), "landed": np.array([0], np.uint8)}
+    return {"indi_control_status": st, "vehicle_land_detected": ld}
+
+
+def test_run_validity_conditions():
+    """M2: each GATES G2 run-validity condition on the log makes run_validity() fail on its own; the clean log has none."""
+    assert G.run_validity(_status(), 60.5, 61.5) == []
+    n = 200
+    half = np.r_[np.ones(n // 2, np.uint8), np.zeros(n - n // 2, np.uint8)]
+    cases = {"mode_active": dict(mode_active=half), "setpoint_hold": dict(setpoint_hold=half), "allocator_valid": dict(allocator_valid=half),
+             "saturated": dict(saturated=half), "thrust_unachieved": dict(thrust_unachieved=half),
+             "motor_rpm_stale_mask": dict(motor_rpm_stale_mask=half), "motor_rpm_frozen_mask": dict(motor_rpm_frozen_mask=half)}
+    for key, over in cases.items():
+        bad = G.run_validity(_status(**over), 60.5, 61.5)
+        assert any(key in b or key.replace("_", " ") in b for b in bad), (key, bad)
+    dd = _status(); dd["vehicle_land_detected"] = {"timestamp": np.array([1e6, 60.9e6], np.uint64), "landed": np.array([0, 1], np.uint8)}
+    assert any("landed" in b for b in G.run_validity(dd, 60.5, 61.5))                 # landed during the window
+    dd["vehicle_land_detected"] = {"timestamp": np.array([1e6], np.uint64), "landed": np.array([1], np.uint8)}
+    assert any("landed" in b for b in G.run_validity(dd, 60.5, 61.5))                 # landed held since before the window
+    for missing in ("indi_control_status", "vehicle_land_detected"):
+        dd = _status(); del dd[missing]
+        assert G.run_validity(dd, 60.5, 61.5), missing                                # not checkable -> failure, not a silent pass
+    # a sub-1 % saturation share is tolerated, a 5 % share is not
+    sat = np.zeros(n, np.uint8); sat[:1] = 1
+    assert G.run_validity(_status(saturated=sat), 60.0, 62.0) == []
+    sat[:10] = 1
+    assert G.run_validity(_status(saturated=sat), 60.0, 62.0)
+
+
+def test_run_flags_and_periodicity_make_invalid():
+    """M2: failures from run_validity() and a wrong Tp (periodicity residual) invalidate the score, whatever the margins say."""
+    kp, kv, fi = 1.0, 4.0, 5.0
+    sim = simulate(kp, kv, fi)
+    r = score(sim, kp, kv, run_flags=["setpoint_hold true on 3/200 status samples in the window"])
+    assert not r["valid"] and not r["pass"] and any("run validity" in f for f in r["flags"])
+    r = score(sim, kp, kv, tp=TP * 0.93)
+    assert r["periodicity_resid"] > 0.05 and not r["valid"] and not r["pass"], r["flags"]
+    # a Tp wrong by 4 ms (0.02 %, about 3 csv ticks) is seen by the periodicity residual alone: all other checks still pass
+    r = score(sim, kp, kv, tp=TP - 0.004)
+    assert r["periodicity_resid"] > 0.05 and len(r["flags"]) == 1 and "not periodic" in r["flags"][0], r["flags"]
+    assert not r["valid"] and not r["pass"], r["flags"]
+    assert score(sim, kp, kv, tp=TP - 0.002)["valid"]                          # 2 ms (residual 0.04) is inside the 0.05 limit
+    # c gap > 3 periods inside the window
+    t_c, c, t_a, a, d = sim
+    keep = ~((t_c > T0 + 30) & (t_c < T0 + 30.1))
+    r = score((t_c[keep], c[keep], t_a, a, d), kp, kv)
+    assert not r["valid"] and any("gap" in f for f in r["flags"]), r["flags"]
+
+
+def test_accel_pipeline_rotation_and_filter():
+    """a source: body specific force rotated with q (+ gravity) gives NED acceleration; yaw 90 deg and a tilt are handled."""
+    n = 50
+    t = (np.arange(n) * 3750 + 1000).astype(np.uint64)
+    for q, f_b, want in (([1, 0, 0, 0], [0.0, 0.0, -9.80665], [0, 0, 0]),                    # hover, level
+                         ([np.sqrt(.5), 0, 0, np.sqrt(.5)], [1.0, 0.0, -9.80665], [0, 1.0, 0]),  # yaw +90 deg: body x -> East
+                         ([np.cos(.1), np.sin(.1), 0, 0], [0.0, 0.0, -9.80665 / np.cos(.2)], None)):  # roll 0.2 rad, thrust only
+        dd = {"vehicle_acceleration": {"timestamp": t, "timestamp_sample": t, **{f"xyz[{i}]": np.full(n, f_b[i]) for i in range(3)}},
+              "vehicle_attitude": {"timestamp": t, "timestamp_sample": t, **{f"q[{i}]": np.full(n, q[i]) for i in range(4)}}}
+        _, a, info = G.accel_ned_from_log(dd)
+        if want is not None:
+            assert np.allclose(a[0], want, atol=1e-6), (q, a[0])
         else:
-            assert not r["pass"] and r["pm_deg"] < 45.0, r
+            assert abs(a[0][0]) < 1e-6 and abs(a[0][1] - 9.80665 * np.tan(0.2)) < 1e-4 and abs(a[0][2]) < 1e-6, a[0]   # roll right -> East
+        assert 250 < info["a_rate_hz"] < 280
+    r1 = G.filter_response(np.array([0.0, 30.0]), (1, 30.0)); r2 = G.filter_response(np.array([0.0, 30.0]), (2, 30.0))
+    assert np.allclose(np.abs(r1), [1, 1 / np.sqrt(2)]) and np.allclose(np.abs(r2), [1, 1 / np.sqrt(2)])
+    assert np.allclose(np.degrees(np.angle(r1)), [0, -45]) and np.allclose(np.degrees(np.angle(r2)), [0, -90]), (r1, r2)   # order 1 vs 2
+    assert np.all(G.filter_response(np.array([1.0]), None) == 1.0)
 
 
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    only = sys.argv[1:]
+    if only:
+        tests = [t for t in tests if t.__name__ in only]
     bad = 0
     for fn in tests:
         try:

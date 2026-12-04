@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
-"""G2 acceleration-input cell scorer for the INDI flight mode (mc_indi_control), rows z and xy (S291).
+"""G2 acceleration-input cell scorer for the INDI flight mode (mc_indi_control), rows z and xy (S291, fixed S295).
 
-Loop definition (MODE_GATE_AMENDMENTS.md rows 14-15, same convention as g2_key2_outer_s164.py / margins_est.py):
-    d  = sim force disturbance / vehicle mass, NED, [m/s^2]   (disturbance.csv written by bench/disturbance.py)
-    c  = commanded acceleration of the INDI position loop, NED, [m/s^2]
-    x  = c + d (plant input as the loop sees it),  y = c,   L = -G_yd/G_xd = -c/(c+d)  per excited bin.
+Loop definition (MODE_GATE_AMENDMENTS.md rows 14-15; estimator D-G2ACC-EST in DECISIONS.md, key 2 B1):
+    d = sim force disturbance / vehicle mass, NED [m/s^2] (disturbance.csv of bench/disturbance.py), enters at the plant,
+    c = commanded acceleration of the INDI position loop (indi_control_status.acceleration_setpoint, NED),
+    a = measured vehicle acceleration, NED, gravity removed.
+The INDI acceleration law cancels d up to its measurement filter (a = T c + (1 - T) d, T = c -> a response), so
+`-c/(c+d)` is NOT the loop. With c = -F a, the loop gain is L = F T = -c (a - d) / (a (c - d)), formed per excited bin
+from the period-averaged FRFs G_cd = c/d and G_ad = a/d:   L = -G_cd (G_ad - 1) / (G_ad (G_cd - 1)).
+Cross-check per bin: -G_cd/G_ad against F(s) = Kv (Kp + s) / s^2 from the logged MC_INDI gains (stock P-PI law,
+accel_only, I = D = 0); a breach of XCHK_* makes the run INVALID.
 
-Sources of c (--c-source):
-  status  indi_control_status.acceleration_setpoint[0..2]: NOT in IndiControlStatus.msg today (see G2ACC_KEY1.md);
-          the scorer reads it as soon as the firmware publishes it and refuses cleanly until then.
-  recon   offline replay of the stock PositionControl law that mc_indi_control runs (accel_only = true, I and D gains
-          zero):  a_c = Kv (Kp (p_sp - p) + v_sp) - Kv v + a_sp, from vehicle_local_position (own timestamps) and a
-          CONSTANT trajectory_setpoint. Gains from the MC_INDI_XY_P/XY_VP/Z_P/Z_VP values in the ulog parameters.
-  auto    status if the field exists, else recon.
+a source (real log): vehicle_acceleration.xyz (body specific force, 266.7 Hz in the pre-test log, filtered by the sensors
+module 2nd-order Butterworth at IMU_ACCEL_CUTOFF, sample-time stamped) rotated to NED with vehicle_attitude.q, gravity is a
+constant offset and drops out at the excited (non-DC) bins. The filter response is divided out per bin. No acceleration is
+logged by the simulator (sim_ground_truth has velocity only, vehicle_local_position_groundtruth ax/ay/az are noisy), and a
+difference of a velocity is never used.
 
-Frames: disturbance.csv force is the gz world frame (ENU, default.sdf world_frame_orientation ENU); NED = (fy, fx, -fz).
-Times: d on disturbance.csv px4_time_s (= simulation time, CLOCK_OFFSET_S, --clock-offset), c on its own `timestamp`
-[us] column; d is linearly interpolated onto the c timestamps (no zero-order hold of c; the ratio is formed on the c
-sample times only).
-Usage: g2_accel_cell.py run.ulg --axis z|x|y|auto|x,y [--dist-csv F --mass KG --Tp S --np 5 --rate-hz 800
-       --latency-ms 0 --c-source auto --out-json F --out-md F]
+Verdict rules (INVALID = re-fly or fix, never a pass):
+  - fewer than 3 periods: refused (SystemExit); no gain crossover in the excited band: INVALID;
+  - no phase crossover in the band: GM reported as "> X dB" (X = -20 log10 max|L| over the top octave of the band) and accepted
+    only if PM and DM exist and X >= 6 dB, else INVALID;
+  - run-validity conditions of GATES G2 available on the log (run_validity()): each failing one makes the run INVALID.
+Frames: disturbance.csv force is the gz world frame (ENU); NED = (fy, fx, -fz).
+Usage: g2_accel_cell.py run.ulg --axis z|x|y|auto|x,y --Tp S [--dist-csv F --mass KG --np 5 --rate-hz 800
+       --latency-ms 0 --c-source status --out-json F --out-md F]
 """
 import argparse
 import json
@@ -37,6 +42,13 @@ AXES = {"x": 0, "y": 1, "z": 2}
 GM_MIN_DB, PM_MIN_DEG = 6.0, 45.0
 COH_NEAR = 0.9           # GATES G2 estimator: coherence >= 0.9 within one decade of each crossover
 STATUS_FIELD = "acceleration_setpoint"
+XCHK_FMAX_HZ = 3.0       # cross-check -c/a against F: bins up to here (above, ZOH/EKF lags of the real c are not modelled)
+XCHK_MAG_DB = 1.5        # tolerance on 20 log10 |(-c/a)/F|
+XCHK_PHASE_DEG = 10.0    # tolerance on arg((-c/a)/F)
+SAT_SHARE_MAX = 0.01     # allocator saturated / thrust_unachieved share of status samples allowed in the window
+GM_BOUND_MIN_DB = 6.0    # "GM > X dB" without phase crossover needs X >= this
+T_PEAK_MAX = 1.25        # |T| = |(G_ad - 1)/(G_cd - 1)| of the c -> a response may not exceed this (a passive unit-DC lag, 2 dB of peaking)
+MIN_PERIODS = 3          # GATES G2: NP >= 3, first period discarded
 
 
 # ------------------------------------------------------------------ disturbance -> NED acceleration
@@ -45,10 +57,11 @@ def force_enu_to_ned(fx, fy, fz):
     return np.column_stack([np.asarray(fy, float), np.asarray(fx, float), -np.asarray(fz, float)])
 
 
-def load_disturbance(path, mass, clock_offset=0.0):
-    """disturbance.csv -> (t [s, ulog time base], a_ned [N,3] m/s^2)."""
+def load_disturbance(path, mass):
+    """disturbance.csv -> (t [s, ulog time base], a_ned [N,3] m/s^2). px4_time_s already has CLOCK_OFFSET_S applied by
+    disturbance.py:455 (key 2 m1: the former --clock-offset double counted it and is removed)."""
     a = np.loadtxt(path, delimiter=",", skiprows=1)
-    t = a[:, 1] + clock_offset                         # px4_time_s column, not sim_time_s
+    t = a[:, 1]                                        # px4_time_s column, not sim_time_s
     return t, force_enu_to_ned(a[:, 2], a[:, 3], a[:, 4]) / mass
 
 
@@ -73,7 +86,8 @@ def recon_accel(t_lp, p, v, psp, vsp, asp, kp, kv):
 
 def read_ulog(path, c_source):
     from pyulog import ULog
-    names = ["indi_control_status", "vehicle_local_position", "trajectory_setpoint", "sim_ground_truth"]
+    names = ["indi_control_status", "vehicle_local_position", "trajectory_setpoint", "vehicle_acceleration", "vehicle_attitude",
+             "vehicle_land_detected"]
     ul = ULog(path, names)
     dd = {d.name: d.data for d in ul.data_list if d.multi_id == 0}
     params = dict(ul.initial_parameters)
@@ -119,6 +133,89 @@ def commanded_accel(dd, params, c_source, window=None):
     return t, c, {"c_source": "recon", "kp": kp, "kv": kv, "note": "stock-law replay, velocity clamps not modelled"}
 
 
+# ------------------------------------------------------------------ measured acceleration a
+def quat_to_rot(q):
+    """q [N,4] (w,x,y,z), body -> NED rotation matrices [N,3,3]."""
+    q = q / np.linalg.norm(q, axis=1, keepdims=True)
+    w, x, y, z = q.T
+    return np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], -1),
+                     np.stack([2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], -1),
+                     np.stack([2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)], -1)], 1)
+
+
+def accel_ned_from_log(dd, g=9.80665):
+    """vehicle_acceleration (body specific force) rotated with vehicle_attitude, plus gravity -> (t [s], a_ned [N,3], info).
+    Sample-time stamps (timestamp_sample); q is lerped onto the acceleration samples (re-normalised, sign-continuous)."""
+    va, at = dd.get("vehicle_acceleration"), dd.get("vehicle_attitude")
+    if va is None or at is None:
+        raise SystemExit("a source: vehicle_acceleration and vehicle_attitude must be in the log (run_scenario.py LOG_TOPICS)")
+    ta = np.asarray(va.get("timestamp_sample", va["timestamp"]), float) * 1e-6
+    tq = np.asarray(at.get("timestamp_sample", at["timestamp"]), float) * 1e-6
+    q = np.column_stack([np.asarray(at[f"q[{i}]"], float) for i in range(4)])
+    flips = np.concatenate([[1.0], np.where(np.sum(q[1:] * q[:-1], axis=1) < 0, -1.0, 1.0)])
+    q = q * np.cumprod(flips)[:, None]    # sign-continuous
+    qi = np.column_stack([np.interp(ta, tq, q[:, i]) for i in range(4)])
+    f_b = np.column_stack([np.asarray(va[f"xyz[{i}]"], float) for i in range(3)])
+    a = np.einsum("nij,nj->ni", quat_to_rot(qi), f_b) + np.array([0.0, 0.0, g])
+    return ta, a, {"a_source": "vehicle_acceleration rotated with vehicle_attitude", "a_rate_hz": float(1.0 / np.median(np.diff(ta)))}
+
+
+def filter_response(f, kind):
+    """kind = (order, cutoff_hz) of the low-pass the logged a went through; None = unfiltered."""
+    if kind is None or not kind[1]:
+        return np.ones_like(np.asarray(f, float), complex)
+    x = np.asarray(f, float) / kind[1]
+    return 1.0 / (1 + 1j * x) if kind[0] == 1 else 1.0 / (1 - x * x + 1j * np.sqrt(2.0) * x)
+
+
+def outer_law(f, kp, kv, tau=0.0):
+    """F(j 2 pi f) = kv (kp + s) / s^2 e^{-s tau}: c = -F a for the stock P-PI position law with a constant setpoint."""
+    s = 2j * np.pi * np.asarray(f, float)
+    return kv * (kp + s) / s ** 2 * np.exp(-s * tau)
+
+
+# ------------------------------------------------------------------ run validity (GATES G2 "Validity of each run")
+def run_validity(dd, t0, t1):
+    """GATES G2 conditions that the log carries, over [t0, t1): -> list of failure strings (empty = valid).
+    Not on the log, therefore not checked here: injected d == generator on timestamp_sample, the sim-hole leave-out
+    comparison, the two-amplitude linearity pre-test (these stay with disturbance.py, hole_report.py and the second run)."""
+    bad = []
+    st = dd.get("indi_control_status")
+    if st is None:
+        return ["indi_control_status missing: mode_active, setpoint_hold, allocator state not checkable"]
+    m = (np.asarray(st["timestamp"], float) * 1e-6 >= t0) & (np.asarray(st["timestamp"], float) * 1e-6 < t1)
+    if not m.any():
+        return ["no indi_control_status sample in the scored window"]
+    n = int(m.sum())
+    for key, want, text in (("mode_active", 1, "mode_active false"), ("allocator_valid", 1, "allocator_valid false"),
+                            ("setpoint_hold", 0, "setpoint_hold true")):
+        if key not in st:
+            bad.append(f"{key} not in the log")
+        elif np.any(np.asarray(st[key])[m].astype(int) != want):
+            bad.append(f"{text} on {int(np.sum(np.asarray(st[key])[m].astype(int) != want))}/{n} status samples in the window")
+    for key in ("saturated", "thrust_unachieved"):
+        if key in st:
+            share = float(np.mean(np.asarray(st[key])[m].astype(bool)))
+            if share > SAT_SHARE_MAX:
+                bad.append(f"allocator {key} share {share:.3f} > {SAT_SHARE_MAX} in the window")
+        else:
+            bad.append(f"{key} not in the log")
+    for key in ("motor_rpm_stale_mask", "motor_rpm_frozen_mask"):
+        if key in st and np.any(np.asarray(st[key])[m] != 0):
+            bad.append(f"{key} nonzero in the window")
+    ld = dd.get("vehicle_land_detected")
+    if ld is None:
+        bad.append("vehicle_land_detected missing: landed not checkable")
+    else:
+        tl = np.asarray(ld["timestamp"], float) * 1e-6
+        landed = np.asarray(ld["landed"]).astype(bool)
+        before = np.flatnonzero(tl < t0)
+        held = landed[before[-1]] if before.size else False        # state in force at the window start (published on change)
+        if held or np.any(landed[(tl >= t0) & (tl < t1)]):
+            bad.append("landed true inside the window")
+    return bad
+
+
 # ------------------------------------------------------------------ the cell
 def window_of(t_d, d_axis):
     nz = np.flatnonzero(np.abs(d_axis) > 1e-9)
@@ -134,59 +231,92 @@ def periodicity_residual(t_d, d, t0, Tp, np_):
     return float(np.sqrt(np.mean((a - b) ** 2)) / max(np.sqrt(np.mean(a ** 2)), 1e-12))
 
 
-def gain_ratio(t, d, x, a, Tp, np_):
-    """G_ad/G_xd (period 2..np_) per excited bin: true NED acceleration over c + d. ~ +1 at low f when frame and sign are right."""
+def frf_accel(t, d, c, a, Tp, np_, fmin, fmax):
+    """Period 2..np_ averaged FRFs at the bins excited in d. -> f, G_cd, G_ad, coh_c, coh_a (coherence across periods)."""
     t0 = t[0]
     nb = np.arange(int(np.floor(0.15 * Tp)), int(np.ceil(8.5 * Tp)) + 1)
     f = nb / Tp
-    D, X, A = [], [], []
+    D, C, A = [], [], []
     for p in range(1, np_):
         m = (t >= t0 + p * Tp) & (t < t0 + (p + 1) * Tp)
         w = np.gradient(t[m])
-        D.append(K.dft(t[m], d[m], f, w)[0]); X.append(K.dft(t[m], x[m], f, w)[0]); A.append(K.dft(t[m], a[m], f, w)[0])
-    D, X, A = np.array(D), np.array(X), np.array(A)
-    ex = (np.abs(D.mean(0)) > 0.1 * np.abs(D.mean(0)).max()) & (f >= K.FMIN - 1e-9) & (f <= K.FMAX + 1e-9)
-    gxd = (X * D.conj()).sum(0)[ex] / (np.abs(D) ** 2).sum(0)[ex]
-    gad = (A * D.conj()).sum(0)[ex] / (np.abs(D) ** 2).sum(0)[ex]
-    return f[ex], gad / gxd
+        D.append(K.dft(t[m], d[m], f, w)[0]); C.append(K.dft(t[m], c[m], f, w)[0]); A.append(K.dft(t[m], a[m], f, w)[0])
+    D, C, A = np.array(D), np.array(C), np.array(A)
+    Dm = np.abs(D.mean(0))
+    ex = (Dm > 0.1 * Dm.max()) & (f >= fmin - 1e-9) & (f <= fmax + 1e-9)
+    f, D, C, A = f[ex], D[:, ex], C[:, ex], A[:, ex]
+    sdd = (np.abs(D) ** 2).sum(0)
+    gcd, gad = (C * D.conj()).sum(0) / sdd, (A * D.conj()).sum(0) / sdd
+    coh = lambda Z: np.abs((Z * D.conj()).sum(0)) ** 2 / ((np.abs(Z) ** 2).sum(0) * sdd)  # noqa: E731
+    return f, gcd, gad, coh(C), coh(A)
 
 
-def score_cell(t_c, c_axis, t_d, d_axis, Tp=None, np_=5, rate_hz=800.0, latency_ms=0.0, fmin=0.2, fmax=8.0,
-               gt=None):
-    """One axis. t_c/c_axis: commanded acceleration series (own timestamps); t_d/d_axis: disturbance acceleration series.
-    gt = (t_gt, a_gt_axis) optional ground-truth acceleration for the frame/sign plausibility line."""
+def loop_gain(gcd, gad):
+    """L = -c (a - d) / (a (c - d)) per bin from G_cd = c/d, G_ad = a/d (= F T when a = T c + (1 - T) d, c = -F a)."""
+    return -gcd * (gad - 1.0) / (gad * (gcd - 1.0))
+
+
+def score_cell(t_c, c_axis, t_d, d_axis, t_a, a_axis, Tp, np_=5, rate_hz=800.0, latency_ms=0.0, fmin=0.2, fmax=8.0,
+               gains=None, a_filter=None, run_flags=None, ctrl_delay_s=0.0):
+    """One axis. t_c/c_axis commanded acceleration, t_d/d_axis disturbance acceleration, t_a/a_axis measured acceleration (each
+    on its own timestamps, [s] and [m/s^2]); gains = (kp, kv) of this axis from MC_INDI_*; a_filter = (order, cutoff Hz) of
+    the low-pass the logged a went through (divided out); run_flags = failures from run_validity() (each -> INVALID)."""
+    if Tp is None or not Tp > 0:
+        raise SystemExit("Tp (multisine period, s) is required: the default window/NP is short by one csv tick (key 2 m6)")
+    if np_ < MIN_PERIODS:
+        raise SystemExit(f"NP = {np_} < {MIN_PERIODS}: with one scored period the cross-period coherence is identically 1")
     K.FMIN, K.FMAX, K.NP = fmin, fmax, np_
-    t_a, t_b = window_of(t_d, d_axis)
-    if Tp is None:
-        Tp = (t_b - t_a) / np_
-    res = {"Tp_s": Tp, "NP": np_, "window_s": [float(t_a), float(t_b)], "valid": True, "flags": []}
-    res["periodicity_resid"] = periodicity_residual(t_d, d_axis, t_a, Tp, np_)
+    t_a0, t_b = window_of(t_d, d_axis)
+    res = {"Tp_s": Tp, "NP": np_, "window_s": [float(t_a0), float(t_b)], "valid": True, "flags": [],
+           "rate_hz_dm_threshold": rate_hz}
+    for fl in (run_flags or []):
+        res["valid"] = False; res["flags"].append("run validity: " + fl)
+    res["periodicity_resid"] = periodicity_residual(t_d, d_axis, t_a0, Tp, np_)
     if res["periodicity_resid"] > 0.05:
+        res["valid"] = False
         res["flags"].append(f"d not periodic with Tp={Tp:.3f} s (residual {res['periodicity_resid']:.3f}): wrong Tp or NP")
-    m = (t_c >= t_a) & (t_c < t_a + np_ * Tp)
+    ok = np.isfinite(c_axis)
+    m = ok & (t_c >= t_a0) & (t_c < t_a0 + np_ * Tp)
     t, c = t_c[m], c_axis[m]
     if t.size < 50 or np.any(np.diff(t) <= 0):
         res["valid"] = False; res["flags"].append("c timestamps empty or not strictly increasing in the window")
         return res
+    if np.mean(ok[(t_c >= t_a0) & (t_c < t_a0 + np_ * Tp)]) < 1.0:
+        res["valid"] = False; res["flags"].append("c is NaN inside the window")
     dt = np.diff(t)
     res["c_rate_hz"] = float(1.0 / np.median(dt)); res["c_max_gap_s"] = float(dt.max())
     if res["c_max_gap_s"] > 3.0 * np.median(dt):
-        res["flags"].append(f"gap {dt.max() * 1e3:.1f} ms > 3 periods in c")
+        res["valid"] = False; res["flags"].append(f"gap {dt.max() * 1e3:.1f} ms > 3 periods in c")
     if res["c_rate_hz"] < 8 * fmax:
         res["valid"] = False; res["flags"].append(f"c rate {res['c_rate_hz']:.1f} Hz < 8 x fmax: decimated topic, not scored")
-    d = np.interp(t, t_d, d_axis)            # on the c sample times, linear (d is smooth); c is never held
-    x = c + d
-    f, L, cx, cy = K.frf(t, d, x, c, Tp)
-    keep = (cx >= K.COH_MIN) & (cy >= K.COH_MIN)
+    ma = (t_a >= t_a0 - 0.05) & (t_a < t_a0 + np_ * Tp + 0.05)
+    res["a_rate_hz"] = float(1.0 / np.median(np.diff(t_a[ma]))) if ma.sum() > 2 else 0.0
+    if res["a_rate_hz"] < 8 * fmax:
+        res["valid"] = False; res["flags"].append(f"a rate {res['a_rate_hz']:.1f} Hz < 8 x fmax: not scored")
+        return res
+    # FRFs are formed on the faster of the two streams (a, 266.7 Hz in the pre-test log, vs c 100 Hz); the slower one and d are
+    # linearly interpolated onto it (never held). Interpolating the 266 Hz a down to the 100 Hz c grid cost -0.2 deg PM.
+    if res["a_rate_hz"] > res["c_rate_hz"]:
+        tb = t_a[ma & (t_a >= t_a0) & (t_a < t_a0 + np_ * Tp)]
+        a = np.interp(tb, t_a[ma], a_axis[ma]); c = np.interp(tb, t, c)
+    else:
+        tb = t
+        a = np.interp(tb, t_a[ma], a_axis[ma])
+    t = tb
+    d = np.interp(t, t_d, d_axis)
+    f, gcd, gad, cc, ca = frf_accel(t, d, c, a, Tp, np_, fmin, fmax)
+    gad = gad / filter_response(f, a_filter)                    # undo the measurement filter of the logged a
+    L = loop_gain(gcd, gad)
+    T_est = (gad - 1.0) / (gcd - 1.0)                           # c -> a response implied by structure B
+    keep = (cc >= K.COH_MIN) & (ca >= K.COH_MIN)
     mg = K.margins(f[keep], L[keep])
     res.update(pm_deg=mg["pm"], gm_db=mg["gm"], plateau_gm_db=mg["pgm"], dm_s=mg["dm"], ms=mg["ms"],
                crossover_hz=[float(w) for w in mg["wc"]], phase_crossing_hz=[float(w) for w in mg["wpi"]],
-               n_kept=int(keep.sum()), n_excited=int(len(f)))
-    both = np.minimum(cx, cy)
+               n_kept=int(keep.sum()), n_excited=int(len(f)), f_hz=f.tolist(), L=[[x.real, x.imag] for x in L])
+    both = np.minimum(cc, ca)
     res["coherence"] = {"min_kept": float(both[keep].min()) if keep.any() else float("nan"),
                         "median_all": float(np.median(both)), "min_all": float(both.min())}
-    # coherence >= 0.9 within one decade of each crossover (GATES G2 estimator rule); a miss makes the run invalid
-    for fc in res["crossover_hz"] + res["phase_crossing_hz"]:
+    for fc in res["crossover_hz"] + res["phase_crossing_hz"]:    # GATES G2: coherence >= 0.9 within a decade of each crossover
         near = (f >= fc / 10) & (f <= fc * 10)
         if not near.any() or both[near].min() < COH_NEAR:
             res["valid"] = False
@@ -194,33 +324,52 @@ def score_cell(t_c, c_axis, t_d, d_axis, Tp=None, np_=5, rate_hz=800.0, latency_
             break
     if not keep.any() or len(f[keep]) < 2:
         res["valid"] = False; res["flags"].append("no coherent bins")
-    gm_eff = np.nanmin([mg["gm"], mg["pgm"]]) if not (np.isnan(mg["gm"]) and np.isnan(mg["pgm"])) else float("nan")
+    res["T_peak"] = float(np.max(np.abs(T_est[keep]))) if keep.any() else float("nan")
+    if not res["T_peak"] <= T_PEAK_MAX:     # d too small (mass too large / force scale < 1) turns T into a gain > 1
+        res["valid"] = False
+        res["flags"].append(f"estimated c->a response peaks at |T| = {res['T_peak']:.2f} > {T_PEAK_MAX}: d scale or mass wrong, or structure B does not hold")
+    # ---- cross-check -c/a against the analytic outer law (B1)
+    if gains is None:
+        res["valid"] = False; res["flags"].append("cross-check -c/a vs F impossible: MC_INDI position/velocity gains not given")
+        res["xcheck"] = None
+    else:
+        ratio = (-gcd / gad) / outer_law(f, gains[0], gains[1], ctrl_delay_s)
+        mag, ph = 20 * np.log10(np.abs(ratio)), np.degrees(np.angle(ratio))
+        sel = (f <= XCHK_FMAX_HZ) & (cc >= K.COH_MIN) & (ca >= K.COH_MIN)
+        res["xcheck"] = {"bins": int(sel.sum()), "worst_mag_db": float(np.max(np.abs(mag[sel]))) if sel.any() else float("nan"),
+                         "worst_phase_deg": float(np.max(np.abs(ph[sel]))) if sel.any() else float("nan"),
+                         "worst_mag_db_all_bins": float(np.max(np.abs(mag))), "worst_phase_deg_all_bins": float(np.max(np.abs(ph))),
+                         "tol_mag_db": XCHK_MAG_DB, "tol_phase_deg": XCHK_PHASE_DEG, "fmax_hz": XCHK_FMAX_HZ,
+                         "gains": list(map(float, gains))}
+        x = res["xcheck"]
+        if not sel.any() or x["worst_mag_db"] > XCHK_MAG_DB or x["worst_phase_deg"] > XCHK_PHASE_DEG:
+            res["valid"] = False
+            res["flags"].append(f"cross-check -c/a vs F breached: worst {x['worst_mag_db']:.2f} dB / {x['worst_phase_deg']:.1f} deg "
+                                f"(tolerance {XCHK_MAG_DB} dB / {XCHK_PHASE_DEG} deg, bins <= {XCHK_FMAX_HZ} Hz): structure B or the a/c data do not hold")
+    # ---- crossovers (B2)
+    no_gc = bool(np.isnan(mg["pm"]))
+    no_pc = bool(np.isnan(mg["gm"]) and np.isnan(mg["pgm"]))
+    if no_gc:
+        res["valid"] = False
+        res["flags"].append("no gain crossover inside the excited band: INVALID (wrong mass/force scale, loop gain out of range, or no rejection)")
+    gm_gt = float("nan")
+    if no_pc and not no_gc:
+        top = f[keep] >= fmax / 2                                 # the top octave of the band: GM can only be lost above it
+        gm_gt = float(-20 * np.log10(np.max(np.abs(L[keep][top])))) if top.any() else float("nan")
+        res["flags"].append(f"no phase crossover inside the band: GM reported as > {gm_gt:.1f} dB (PM and DM computed)")
+        if not (gm_gt >= GM_BOUND_MIN_DB):
+            res["valid"] = False
+            res["flags"].append(f"no phase crossover and |L| above the gain crossover leaves only GM > {gm_gt:.1f} dB < {GM_BOUND_MIN_DB}: GM not established")
+    res["gm_lower_bound_db"] = gm_gt
+    gm_eff = np.nanmin([mg["gm"], mg["pgm"]]) if not no_pc else float("nan")
     dm_min = 2.0 / rate_hz + latency_ms * 1e-3
     res.update(gm_eff_db=float(gm_eff), dm_min_s=dm_min)
-    ok_gm = np.isnan(gm_eff) or gm_eff >= GM_MIN_DB
-    ok_pm = np.isnan(mg["pm"]) or mg["pm"] >= PM_MIN_DEG
-    ok_dm = np.isnan(mg["dm"]) or mg["dm"] >= dm_min
+    ok_gm = bool((gm_gt >= GM_BOUND_MIN_DB) if no_pc else gm_eff >= GM_MIN_DB)
+    ok_pm = bool(not no_gc and mg["pm"] >= PM_MIN_DEG)
+    ok_dm = bool(not no_gc and mg["dm"] >= dm_min)
     res["pass"] = bool(res["valid"] and ok_gm and ok_pm and ok_dm)
-    res["checks"] = {"gm": bool(ok_gm), "pm": bool(ok_pm), "dm": bool(ok_dm),
-                     "no_gain_crossover": bool(np.isnan(mg["pm"])), "no_phase_crossover": bool(np.isnan(mg["gm"]))}
-    if gt is not None:
-        t_g, a_g = gt
-        mg_ = (t_g >= t_a) & (t_g < t_a + np_ * Tp)
-        fr, r = gain_ratio(t_g[mg_], np.interp(t_g[mg_], t_d, d_axis), np.interp(t_g[mg_], t, c) + np.interp(t_g[mg_], t_d, d_axis),
-                           a_g[mg_], Tp, np_)
-        low = fr <= 1.0
-        res["frame_check"] = {"median_re_a_over_x_below_1Hz": float(np.median(r[low].real)) if low.any() else float("nan"),
-                              "expect": "about +1 (true acceleration follows c + d with the same sign and axis)"}
+    res["checks"] = {"gm": ok_gm, "pm": ok_pm, "dm": ok_dm, "no_gain_crossover": no_gc, "no_phase_crossover": no_pc}
     return res
-
-
-def gt_acceleration(dd):
-    g = dd.get("sim_ground_truth")
-    if g is None:
-        return None
-    t = np.asarray(g["timestamp"], float) * 1e-6
-    v = np.column_stack([g["vx"], g["vy"], g["vz"]]).astype(float)
-    return t, np.gradient(v, t, axis=0)
 
 
 # ------------------------------------------------------------------ report
@@ -229,18 +378,20 @@ def fmt(v, p=2, s=1.0):
 
 
 def markdown(name, out):
-    md = [f"# G2 accel cell: {name}\n", f"c source: {out['c_info']}  |  mass {out['mass_kg']} kg ({out['mass_src']})\n",
-          "| axis | valid | PASS | PM deg | GM dB | plateau GM dB | min(GM,pl) dB | DM ms (min) | crossover Hz | kept/exc | coh min kept | flags |",
-          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    md = [f"# G2 accel cell: {name}\n",
+          f"c source: {out['c_info']}  |  a source: {out['a_info']}  |  mass {out['mass_kg']} kg ({out['mass_src']})  |  "
+          f"DM threshold rate {out['rate_hz']} Hz\n",
+          "| axis | valid | PASS | PM deg | GM dB | plateau GM dB | min(GM,pl) dB | DM ms (min) | crossover Hz | kept/exc | coh min kept | xcheck mag dB / phase deg | flags |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for ax, r in out["axes"].items():
         if "pm_deg" not in r:
-            md.append(f"| {ax} | {r['valid']} | no | | | | | | | | | {'; '.join(r['flags'])} |"); continue
+            md.append(f"| {ax} | {r['valid']} | no | | | | | | | | | | {'; '.join(r['flags'])} |"); continue
+        x = r.get("xcheck")
+        xs = f"{x['worst_mag_db']:.2f} / {x['worst_phase_deg']:.1f}" if x else "n/a"
         md.append(f"| {ax} | {r['valid']} | {'PASS' if r['pass'] else 'no'} | {fmt(r['pm_deg'])} | {fmt(r['gm_db'])} | {fmt(r['plateau_gm_db'])} | "
                   f"{fmt(r['gm_eff_db'])} | {fmt(r['dm_s'], 1, 1e3)} ({fmt(r['dm_min_s'], 1, 1e3)}) | "
-                  f"{','.join(f'{x:.2f}' for x in r['crossover_hz']) or 'none'} | {r['n_kept']}/{r['n_excited']} | "
-                  f"{fmt(r['coherence']['min_kept'], 3)} | {'; '.join(r['flags']) or '-'} |")
-        if "frame_check" in r:
-            md.append(f"|  | frame check vs sim_ground_truth: median Re(a_gt/(c+d)) below 1 Hz = {fmt(r['frame_check']['median_re_a_over_x_below_1Hz'])} (expect about +1) | | | | | | | | | | |")
+                  f"{','.join(f'{x_:.2f}' for x_ in r['crossover_hz']) or 'none'} | {r['n_kept']}/{r['n_excited']} | "
+                  f"{fmt(r['coherence']['min_kept'], 3)} | {xs} | {'; '.join(r['flags']) or '-'} |")
     return "\n".join(md) + "\n"
 
 
@@ -250,32 +401,39 @@ def main(argv=None):
     ap.add_argument("--axis", default="auto", help="z | x | y | x,y | auto (every axis with a disturbance)")
     ap.add_argument("--dist-csv", default=None)
     ap.add_argument("--mass", type=float, default=None)
-    ap.add_argument("--clock-offset", type=float, default=0.0)
-    ap.add_argument("--Tp", type=float, default=None, help="multisine period [s]; default = window / NP")
+    ap.add_argument("--Tp", type=float, required=True, help="multisine period [s] (required: window/NP is short by one csv tick)")
     ap.add_argument("--np", type=int, default=5)
     ap.add_argument("--fmin", type=float, default=0.2)
     ap.add_argument("--fmax", type=float, default=8.0)
-    ap.add_argument("--rate-hz", type=float, default=800.0, help="controller rate for the delay-margin threshold (2 periods)")
+    ap.add_argument("--rate-hz", type=float, default=800.0, help="controller (rate-loop) rate for the delay-margin threshold of 2 periods")
     ap.add_argument("--latency-ms", type=float, default=0.0, help="telemetry latency added to the delay-margin threshold")
-    ap.add_argument("--c-source", choices=("auto", "status", "recon"), default="auto")
+    ap.add_argument("--c-source", choices=("status", "recon"), default="status", help="gate evidence uses status; recon is a stock-law replay")
     ap.add_argument("--out-json", default=None)
     ap.add_argument("--out-md", default=None)
     a = ap.parse_args(argv)
+    if a.np < MIN_PERIODS:
+        raise SystemExit(f"--np {a.np} < {MIN_PERIODS}: refused")
     run_dir = os.path.dirname(os.path.abspath(a.ulg))
     mass, msrc = find_mass(run_dir, a.mass)
-    t_d, d_ned = load_disturbance(a.dist_csv or os.path.join(run_dir, "disturbance.csv"), mass, a.clock_offset)
+    t_d, d_ned = load_disturbance(a.dist_csv or os.path.join(run_dir, "disturbance.csv"), mass)
     dd, params = read_ulog(a.ulg, a.c_source)
     nzr = np.flatnonzero(np.max(np.abs(d_ned), axis=1) > 1e-9)
     if nzr.size == 0:
         raise SystemExit("disturbance.csv has no force")
     t_c, c_ned, info = commanded_accel(dd, params, a.c_source, (t_d[nzr[0]], t_d[nzr[-1]]))
-    gt = gt_acceleration(dd)
+    t_a, a_ned, ainfo = accel_ned_from_log(dd)
+    cut = params.get("IMU_ACCEL_CUTOFF")
+    a_filter = (2, float(cut)) if cut else None
+    ainfo.update(filter=f"2nd-order low-pass {cut} Hz divided out (IMU_ACCEL_CUTOFF)" if cut else "none")
+    gk = [params.get(n) for n in ("MC_INDI_XY_P", "MC_INDI_Z_P", "MC_INDI_XY_VP", "MC_INDI_Z_VP")]
     axes = [k for k in "xyz" if np.max(np.abs(d_ned[:, AXES[k]])) > 1e-9] if a.axis == "auto" else a.axis.split(",")
-    out = {"ulg": a.ulg, "mass_kg": mass, "mass_src": msrc, "c_info": info, "axes": {}}
+    out = {"ulg": a.ulg, "mass_kg": mass, "mass_src": msrc, "c_info": info, "a_info": ainfo, "rate_hz": a.rate_hz, "axes": {}}
     for ax in axes:
         i = AXES[ax]
-        out["axes"][ax] = score_cell(t_c, c_ned[:, i], t_d, d_ned[:, i], a.Tp, a.np, a.rate_hz, a.latency_ms, a.fmin, a.fmax,
-                                     None if gt is None else (gt[0], gt[1][:, i]))
+        t0, t1 = window_of(t_d, d_ned[:, i])
+        gains = None if any(g is None for g in gk) else ((gk[0], gk[2]) if ax in "xy" else (gk[1], gk[3]))
+        out["axes"][ax] = score_cell(t_c, c_ned[:, i], t_d, d_ned[:, i], t_a, a_ned[:, i], a.Tp, a.np, a.rate_hz, a.latency_ms,
+                                     a.fmin, a.fmax, gains, a_filter, run_validity(dd, t0, t0 + a.np * a.Tp))
     md = markdown(os.path.basename(a.ulg), out)
     if a.out_json:
         json.dump(out, open(a.out_json, "w"), indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))

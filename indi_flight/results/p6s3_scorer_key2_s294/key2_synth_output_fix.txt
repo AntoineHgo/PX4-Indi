@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/results/p6s3_scorer_key2_s294/key2_synth.py", line 123, in <module>
+    main()
+  File "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/results/p6s3_scorer_key2_s294/key2_synth.py", line 84, in main
+    r = run(lambda s: -Lf(s) / (1 + Lf(s)))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/results/p6s3_scorer_key2_s294/key2_synth.py", line 71, in run
+    return G.score_cell(t_c, c_ned[:, 2], t_d, d_ned[:, 2], Tp=Tp, np_=5, rate_hz=800.0)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: score_cell() missing 2 required positional arguments: 't_a' and 'a_axis'

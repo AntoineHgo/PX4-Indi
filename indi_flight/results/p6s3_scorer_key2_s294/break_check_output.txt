@@ -1,0 +1,32 @@
+baseline test_accel_pipeline_rotation_and_filter: PASS
+baseline test_crosscheck_breach_is_invalid: PASS
+baseline test_fewer_than_three_periods_refused: PASS
+baseline test_no_gain_crossover_is_invalid: PASS
+baseline test_no_phase_crossover_rule: PASS
+baseline test_run_flags_and_periodicity_make_invalid: PASS
+baseline test_run_validity_conditions: PASS
+baseline test_structure_B_known_margins: PASS
+baseline test_wrong_mass_or_force_scale_not_pass: PASS
+FAILS (good)         test_structure_B_known_margins <- B1 key-1 formula L=-c/(c+d)
+FAILS (good)         test_structure_B_known_margins <- B1 no measurement-filter compensation
+FAILS (good)         test_crosscheck_breach_is_invalid <- B1 cross-check breach not invalidating
+FAILS (good)         test_crosscheck_breach_is_invalid <- B1 missing gains not invalidating
+FAILS (good)         test_wrong_mass_or_force_scale_not_pass <- B2 |T| > 1.25 not invalidating
+FAILS (good)         test_no_gain_crossover_is_invalid <- B2 no gain crossover not invalidating
+FAILS (good)         test_no_phase_crossover_rule <- B2 GM '> X dB' accepted with X < 6
+FAILS (good)         test_no_phase_crossover_rule <- B2 no phase crossover -> pass needs bound (ok_gm ignores bound)
+FAILS (good)         test_fewer_than_three_periods_refused <- M1 minimum periods 3 -> 1
+FAILS (good)         test_run_validity_conditions <- M2 mode_active unchecked
+FAILS (good)         test_run_validity_conditions <- M2 allocator_valid unchecked
+FAILS (good)         test_run_validity_conditions <- M2 setpoint_hold unchecked
+FAILS (good)         test_run_validity_conditions <- M2 allocator saturation unchecked
+FAILS (good)         test_run_validity_conditions <- M2 rpm stale/frozen unchecked
+FAILS (good)         test_run_validity_conditions <- M2 landed unchecked
+FAILS (good)         test_run_validity_conditions <- M2 status topic missing passes silently
+FAILS (good)         test_run_validity_conditions <- M2 land_detected missing passes silently
+FAILS (good)         test_run_flags_and_periodicity_make_invalid <- M2 run flags not invalidating
+FAILS (good)         test_run_flags_and_periodicity_make_invalid <- M2 periodicity flag not invalidating
+FAILS (good)         test_run_flags_and_periodicity_make_invalid <- M2 c gap not invalidating
+FAILS (good)         test_accel_pipeline_rotation_and_filter <- a pipeline gravity sign
+FAILS (good)         test_accel_pipeline_rotation_and_filter <- a pipeline filter order
+break-check: OK
