@@ -375,6 +375,47 @@ def load(d):
     return L, meta, dict(ul.initial_parameters), changes
 
 
+INDI_NAV_STATE = 23   # NAVIGATION_STATE_EXTERNAL1: the INDI mode is the first (only) external mode (as hole_report.py, S287 ana2.py)
+
+
+def mode_stack_valid(params, nav_t, nav_v, st_t, st_active, nav_state=INDI_NAV_STATE):
+    """S290 stack validity for the mode-based INDI build (mc_indi_control; the old mc_indi_rate/pos_control rule is unchanged).
+    Valid = MC_INDI_EN == 1 AND vehicle_status.nav_state == nav_state at some sample AND indi_control_status exists with
+    mode_active true at some status sample inside a nav_state window (a state holds until the next vehicle_status sample).
+    Returns (ok, reasons list, n_active_samples_in_window)."""
+    nav_t, nav_v = np.asarray(nav_t, float), np.asarray(nav_v)
+    why = []
+    if params.get("MC_INDI_EN") != 1:
+        why.append(f"MC_INDI_EN {params.get('MC_INDI_EN')} != 1")
+    inm = nav_v == nav_state
+    if not inm.any():
+        why.append(f"nav_state never {nav_state}")
+    n_act = 0
+    if st_t is None or len(st_t) == 0:
+        why.append("no indi_control_status")
+    elif inm.any():
+        st_t, act = np.asarray(st_t, float), np.asarray(st_active).astype(bool)
+        end = np.append(nav_t[1:], np.inf)
+        inw = np.zeros(len(st_t), bool)
+        for lo, hi in zip(nav_t[inm], end[inm]):
+            inw |= (st_t >= lo) & (st_t < hi)
+        n_act = int((act & inw).sum())
+        if n_act == 0:
+            why.append("no indi_control_status with mode_active true while in the INDI nav_state")
+    return (not why), why, n_act
+
+
+def mode_stack_check(path, nav_state=INDI_NAV_STATE):
+    from pyulog import ULog
+    u = ULog(path)
+    d = {x.name: x.data for x in u.data_list if x.multi_id == 0}
+    vs, st = d.get("vehicle_status"), d.get("indi_control_status")
+    if vs is None:
+        return False, ["no vehicle_status"], 0
+    return mode_stack_valid(dict(u.initial_parameters), vs["timestamp"] * 1e-6, vs["nav_state"],
+                            None if st is None else st["timestamp"] * 1e-6, None if st is None else st["mode_active"], nav_state)
+
+
 def main(dirs, out_dir=None):
     for d in dirs:
         L, meta, params, changes = load(d)
@@ -390,6 +431,18 @@ def main(dirs, out_dir=None):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "--mode-stack" in a:    # python3 g5_rows_check.py --mode-stack LOG.ulg... [--indi-nav-state N]: S290 mode-based stack validity
+        ns = INDI_NAV_STATE
+        if "--indi-nav-state" in a:
+            i = a.index("--indi-nav-state")
+            ns = int(a[i + 1])
+            a = a[:i] + a[i + 2:]
+        rc = 0
+        for f in [x for x in a if x != "--mode-stack"]:
+            ok, why, n = mode_stack_check(f, ns)
+            print(f"{'STACK-VALID' if ok else 'STACK-INVALID'} {f}: active samples in INDI nav_state {n}" + ("" if ok else " | " + "; ".join(why)))
+            rc |= (not ok)
+        sys.exit(rc)
     od = None
     if "--out" in a:       # write results to this directory instead of into the run dirs
         i = a.index("--out")
