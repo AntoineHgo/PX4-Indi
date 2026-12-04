@@ -26,7 +26,7 @@ commit; (f) P4.f retest plan drafted while d2.9 runs; A-60 and carry-over limits
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.7.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 22d74d160c), one leaf = one commit, order = PLAN
+2. P4.d2.8.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 1b02a292d6), one leaf = one commit, order = PLAN
    leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
    Two-key leaves need a KEY2 note citing the 10-char sha. d2.7 adds CONFIG_MODULES_MC_INDI_CONTROL=y to
    boards/px4/sitl/test.px4board; d2.9 closes PR_CONTROL_D23_KEY2 MINORs 3, 5-7.
@@ -38,9 +38,10 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S285 in flight: P4.d2.7 coder (notes design/pr_review/PR_CONTROL_D27_NOTES.md); if cut, check worktree status, relaunch. P4.d2.6 DONE at 22d74d160c. d2.7 = packaging (px4_sitl_indi module line,
-  rc.mc_apps MC_INDI_EN line, debug logging profile for indi_control_status), one sonnet medium coder, no key 2 (RC99 c);
-  then d2.8 = copy design/pr_review/DOCS_PAGE_DRAFT.md into docs/en, resolve its TODOs against d2.7.
+- None. P4.d2.6 DONE 22d74d160c, P4.d2.7 DONE 1b02a292d6 (px4_sitl_indi builds, module in binary; boot start from
+  rc.mc_apps and `make px4_sitl_indi gz_x500` unverified until the first SITL run in P4.f). NEXT: P4.d2.8 = copy
+  design/pr_review/DOCS_PAGE_DRAFT.md into docs/en (+SUMMARY.md), resolve its TODOs from PR_CONTROL_D27_NOTES.md, one
+  sonnet medium agent, one commit on pr/indi-control; then d2.9.
 - d2.9 also carries PR_CONTROL_D26_KEY2 MINORs F3-F8, F10, untested McIndiControl reset wiring, and the NaN yaw
   reference check (PR_CONTROL_D26_RECHECK_KEY2.md last section). Shell never run: first SITL run in P4.f.
   Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
