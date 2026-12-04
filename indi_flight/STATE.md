@@ -23,37 +23,27 @@ leaf P4.d2.10 (one commit, one key 2, probe reuses the pre-test harness, no new 
 draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before Q40 (Q40 told the owner P4.e waits
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
-## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
-1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.8.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 1b02a292d6), one leaf = one commit, order = PLAN
-   leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
-   Two-key leaves need a KEY2 note citing the 10-char sha. d2.7 adds CONFIG_MODULES_MC_INDI_CONTROL=y to
-   boards/px4/sitl/test.px4board; d2.9 closes PR_CONTROL_D23_KEY2 MINORs 3, 5-7.
-3. Sim prune (injectors, baro fix 45e0215159): once P5 fixes the campaign list, before P4.e.1. Same time:
-   PR_SIM_KEY2 row 4 (quad5in model absent upstream: add the model or keep the airframe out of the PR), deferred MINORs.
+## Next actions (P4 rebuild; remaining leaves P4.e.1-3 wait on Q40)
+1. Q40 answer: then sim prune (injectors, baro fix 45e0215159) per the chosen option, PR_SIM_KEY2 row 4 (quad5in
+   model absent upstream: add it or keep the airframe out of the PR), deferred MINORs; then P4.e.1-3 with the drafts
+   design/pr_review/PR_BODY_SIM.md, PR_BODY_CONTROL.md, PR1_CLOSE_COMMENT.md (re-run their build/fly commands, update
+   the sim commit list after the prune). If the owner answers "prune after P6", open the PRs at once.
+2. Then P5 leaves per MODE_GATE_AMENDMENTS (owner directive 2026-12-03 item 5) and the P6 scorers RETEST_PLAN lists
+   (G2 accel-input cell, G5 stack validity, N1-N4; small, two keys).
+3. A-61 (47 deg tilt on a raw 5 m step): closing test before any P6 position-step row (see ANOMALIES).
 4. A-60 (v1 gate scripts read the Euler-differenced truth rate): applies only if v2 cites a v1 rate-based number.
-5. (e) PRs on the fork, general comment + close PR #1; (f) P5 retest plan.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
-the new allocator keeps those cases.
+the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no offboard-loss failsafe in the mode,
+200 ms stale hold only.
 
 ## Tasks in flight
-- pr/indi-control tip 746546e2fd (P4.d2 DONE), not pushed yet (P4.e pushes). Pre-test parts 1-2 PASS
-  (results/pr_control_pretest_s287/README.md); hole_report needs a mode-aware version before gate use.
-  Recorded, not fixed: MINORs entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary.
-- OPEN DESIGN GAP (first, before P6 trajectory rows): no trajectory_setpoint ever reaches the mode: MAVLink
-  (mavlink_receiver.cpp:1340,1464) and sim_scenario_player publish it only when accepts_offboard_setpoints, which
-  mc_indi_control does not request, so the mode is hold-only. Study done S288 (design/pr_review/SETPOINT_SOURCE.md,
-  D-MODE-SETPOINTS): fix = `request.request_offboard_setpoints = true;` in McIndiControl::registerMode()
-  (McIndiControl.cpp:143-150), as mc_raptor.cpp:263. S289 IN FLIGHT: commit agent -> notes
-  design/pr_review/PR_CONTROL_SETPOINT_NOTES.md; route check RC100 -> design/route_check_100.md. Then: the commit on pr/indi-control
-  (F-10, format, gtests, SITL build; also check NaN fields of a position-only setpoint are handled), key 2 (sonnet
-  medium, one interface: commit vs D-MODE-SETPOINTS), fix probe = constant LOCAL_NED / scenario-player setpoint leg
-  in INDI then sender stop -> hold, no failsafe (probe in SETPOINT_SOURCE.md). Docs page: GLOBAL_INT stays
-  OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
-- MODE_DESIGN rows C (touchdown) and D (resetIntegral) corrected S287. D26 F7, F8 deferred (notes). McIndiControl
+- pr/indi-control tip f65b3a6227 (P4.d2 DONE incl. d2.10 setpoint source, keyed, probe PASS), not pushed (P4.e
+  pushes); worktree /tmp/indi_pr_control, runner bench/run_wt_control.sh. Recorded, not fixed: MINORs entry 1-cycle
+  delay, reset() default 0, shell wiring untested, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8. McIndiControl
   shell not unit tested, NuttX build not run (G7 check later).
-- P4.f DONE: design/pr_review/RETEST_PLAN.md, asked as Q40 (open; recommend B). Q40 blocks the sim prune and so
-  P4.e (unless the owner answers "prune after P6"); d2.9 + its key 2 continue meanwhile. No WAIT_OWNER while d2.9 runs.
+- S289 IN FLIGHT: mode-aware hole_report (sonnet) -> results/hole_report_mode_s289/README.md; needs key 2 before
+  first gate use.
+- Q40 open (recommend B). No WAIT_OWNER while unblocked P6 prerequisites remain.
 - Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
 
 ## Notes

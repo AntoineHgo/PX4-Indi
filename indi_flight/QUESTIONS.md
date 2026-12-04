@@ -351,3 +351,7 @@ S287 update 2: pre-test part 2 flew Position -> INDI -> Position at speed 1 and 
 oscillation). Found: no setpoint reaches the mode today (stock publishers only feed trajectory_setpoint in offboard),
 so it is hold-only; I fix this in the module next session (one firmware commit, two keys). It does not change the
 options' costs, only makes the trajectory rows flyable.
+S289 update 3 (information, Q40 still open): the setpoint fix is in (f65b3a6227, keyed, 0 BLOCKER/MAJOR). Probe:
+the INDI mode follows a MAVLink LOCAL_NED position setpoint (within 0.08 m) and holds when the sender stops, no
+failsafe (`results/pr_control_setpoint_probe_s289/README.md`). The PR descriptions are drafted, so P4.e takes one
+session once you choose the option (or answer "prune after P6").

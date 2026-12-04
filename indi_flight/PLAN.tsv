@@ -12,7 +12,7 @@ P4.d1.1	Sim commits built, one concern per commit	DONE	commit:172e838d99@pr/indi
 P4.d1.2	esc_status esc_rpm published in rpm	DONE	commit:fc6d274386@pr/indi-sim	echo mode rad/s -> rpm on main's gz bridge
 P4.d1.3	Second key on the sim diff	DONE	file:design/pr_review/PR_SIM_KEY2.md; commit:172e838d99@pr/indi-sim	S279: 0 BLOCKER, 5 MAJOR; rows 0-3 fixed and re-checked CLOSED, row 4 deferred to the sim prune
 P4.d1.4	Smoke flight on pr/indi-sim	DONE	file:results/pr_sim_smoke_s279/README.md	S279: 4040 stock PID 5 m hover, esc_rpm 9536 rpm (999 rad/s = sqrt(0.137) x 2700), x500 flies; build fix in fixup 516a88d515
-P4.d2	Branch pr/indi-control (INDI mode)	ACTIVE	commit:746546e2fd@pr/indi-control; file:design/pr_review/PR_CONTROL_D29_KEY2_A.md; file:design/pr_review/PR_CONTROL_D29_KEY2_B.md; file:design/pr_review/PR_CONTROL_D29_MINOR_FIX.md	from pr/indi-sim; commit order = leaf order; two keys on control-law and allocator commits
+P4.d2	Branch pr/indi-control (INDI mode)	DONE	commit:f65b3a6227@pr/indi-control; file:design/pr_review/PR_CONTROL_D29_KEY2_A.md; file:design/pr_review/PR_CONTROL_D29_KEY2_B.md; file:design/pr_review/PR_CONTROL_D29_MINOR_FIX.md	from pr/indi-sim; commit order = leaf order; two keys on control-law and allocator commits
 P4.d2.1	INDI libraries indi_rate_control and indi_accel_control	DONE	commit:491f7924cf@pr/indi-control; file:results/pr_control_d21_s279/README.md	140 unit tests pass; MODE_DESIGN F: reused unchanged, F-10 clean
 P4.d2.2	Message IndiControlStatus	DONE	commit:fbb353541c@pr/indi-control; file:results/pr_control_d22/README.md	MODE_DESIGN F last row
 P4.d2.3	MeasuredRotor and IndiAllocator with tests (two keys)	DONE	commit:7a319199bb@pr/indi-control; file:design/pr_review/PR_CONTROL_D23_KEY2.md	MODE_DESIGN B; priority roll/pitch > yaw > thrust; quad X; final clip, never NaN/negative
@@ -22,7 +22,7 @@ P4.d2.6	McIndiControl shell: mode, arming check, entry/exit, setpoint_config, N3
 P4.d2.7	Packaging: px4_sitl_indi module line, rc.mc_apps line, debug logging profile	DONE	commit:1b02a292d6@pr/indi-control; file:design/pr_review/PR_CONTROL_D27_NOTES.md	MODE_DESIGN G
 P4.d2.8	docs/en page (experimental badge, G1/G2 identification)	DONE	commit:f741b3f9b1@pr/indi-control; file:design/pr_review/PR_CONTROL_D28_NOTES.md	items 9, 14
 P4.d2.9	Stock zero diff vs main, make format clean, tests pass	DONE	commit:ef34c85c69@pr/indi-control; file:design/pr_review/PR_CONTROL_D29_NOTES.md	O-11/G7 amended
-P4.d2.10	Setpoint source: mode requests offboard setpoints (two keys, fix probe)	ACTIVE		D-MODE-SETPOINTS; found by the S287 pre-test; evidence when done: commit + KEY2 note + probe README
+P4.d2.10	Setpoint source: mode requests offboard setpoints (two keys, fix probe)	DONE	commit:f65b3a6227@pr/indi-control; file:design/pr_review/PR_CONTROL_SETPOINT_KEY2.md; file:results/pr_control_setpoint_probe_s289/README.md	D-MODE-SETPOINTS; key 2 0 BLOCKER/0 MAJOR; probe PASS (A-61 tilt on raw step open)
 P4.e	PRs opened, PR #1 closed	TODO
 P4.e.1	PR pr/indi-sim -> main	TODO		evidence when done: pr:pr/indi-sim:open
 P4.e.2	PR pr/indi-control -> pr/indi-sim	TODO		evidence when done: pr:pr/indi-control:open
