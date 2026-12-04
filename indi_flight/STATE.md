@@ -15,7 +15,7 @@
   F-1/F-6/F-7 amended there (stock modes are the fallback; activation in flight only).
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
-- No open owner question (Q48 A answered and recorded S310).
+- Open owner question Q49 (S311): G5.11 xy test defect, blocking for that row only; other leaves continue.
 
 ## Route check
 RC103 (S309, design/route_check_309.md; file name avoids the S103 route_check_103.md): no owner blocker left. Cuts
@@ -31,13 +31,9 @@ fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 lin
 1. (P6.G5.2, P6.G5.3M DONE S310: PASS 3/3 both keys, results/p6_g5_shaped_ff_s309/README.md.)
 2. (P6.G5.8 DONE S310: rc 3/3, link 3/3 vs flag rise, Q48 A.) Docs page/v2: 5.26-5.27 s last-hb -> flag, 1 Hz status. Key 2 needs `--variant rc`. Arm blocked unless failsafe params are set after
    the GCS link is up (driver does it). Output results/p6_g5_8_s303/ (new subfolders linkN).
-3. P6.G5.11 (flown S310, results/p6_g5_11_s308/README.md): yaw PASS 3/3 both keys; xy FAIL 3/3 (truth 1.05-1.12 m,
-   limit 0.5; truth ends at the reset offset = hold follows the estimate). PID Hold passes (0.15-0.23 m, pidhold1-3)
-   -> INDI-specific, one session of cause search (S311): the mode reads the deltas (McIndiControl.cpp:379-405) and
-   SetpointHold.cpp:59-71 shifts the held point, IndiPositionLoop.cpp has no reset handling; find on the log why
-   truth still moves 1 m (delta sign/frame, order vs capture, re-capture, loop state), then a fix probe (1 flight),
-   two keys, re-fly 3 seeds; G5.11 rows re-flown. If not found in S311: re-open the hold design. Key 2 owed: tilt-source
-   adaptation (126fe64f67) was made in both keys by one agent: independent review before the yaw pass counts.
+3. P6.G5.11: yaw PASS 3/3 both keys (tilt source keyed S311, TILT_SOURCE_KEY2.md). xy WAITS Q49 (blocking for the xy
+   row only): cause found S311 (CAUSE_S311.md): 43003 param3 = 0 -> GNSS pulls the estimate back in ~1 s without a
+   counted reset; INDI rebase correct. No re-fly/re-score/notes on xy until Q49 is answered.
 4. Then G5.10 (g510_check.py), G5.5, G5.7, G4.
 4b. P6.G2.RATE: no reusable data (results/p6_g2_rate_att_reuse_s310/README.md). Needs (i) torque multisine profile in
    bench/disturbance.py (sim hook, two keys; L = -u/v with v = u + d at plant input), (ii) ULog rate-cell scorer key 1
@@ -58,12 +54,7 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S311 G5.11 cause search agent (sonnet high): output results/p6_g5_11_s308/CAUSE_S311.md, script
-  bench/reset_trace.py. Hypothesis under test: the injected 43003 estimate is pulled back to GNSS truth after the
-  reset without a counter increment, so a delta-shift hold (INDI, POSCTL) follows it while stock Hold (global
-  anchor) does not -> test defect, owner question; else an INDI handling defect -> fix probe.
-- S311 key-2 review of the tilt-source scorer change 126fe64f67 (sonnet medium): output
-  results/p6_g5_11_s308/TILT_SOURCE_KEY2.md (decides whether the yaw 3/3 pass counts).
+- S311 P6.G5.10 agent (sonnet medium): pre-test + seeds, output results/p6_g5_10_s311/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
