@@ -24,10 +24,10 @@ draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before 
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
 ## Next actions (Q40 ANSWERED 2026-12-04: B, wind 0-10 m/s, gust <= 15 m/s; Q40b (a); D-OWNER-Q40)
-1. P4.e now: sim prune of pr/indi-sim to the option-B injector set (RETEST_PLAN injector list; baro fix
-   45e0215159), PR_SIM_KEY2 row 4 (quad5in model: add it or keep the airframe out), deferred MINORs; then P4.e.1-3
-   with design/pr_review/PR_BODY_SIM.md, PR_BODY_CONTROL.md, PR1_CLOSE_COMMENT.md (re-run their build/fly commands,
-   update the sim commit list after the prune). Then close Q40 in QUESTIONS.md (move to JOURNAL).
+1. P4 DONE (S292): PRs #2 (pr/indi-sim -> main) and #3 (pr/indi-control -> pr/indi-sim) open, PR #1 closed;
+   option B drops no injector; quad5in airframe 4040 on pr/indi-sim (172e838d99), gz model external
+   (PX4_GZ_MODELS); baro fix on pr/indi-sim (design/pr_review/P4E_S292.md). Owner review comments on #2/#3 are
+   triaged as in the P4 rule (TRIAGE.tsv) when they arrive. Deferred PR_SIM_KEY2 MINORs stay recorded there.
 2. P6.S1: Q40b (a) in bench/n1n4_edges.py (replace the g57 tilt_metrics call by the 0.1 s truth-tilt step), one
    test, break-check, targeted re-check, then P6.S1 DONE. Add P6 leaves per D-OWNER-Q40 (one per row,
    P6.G<n>.<row>); amend RETEST_PLAN G3 wind/gust and fly the PID wind corner once (O-13) before the G3 set.
@@ -42,7 +42,10 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- No agent in flight. S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
+- S292: P6.S1 agent (sonnet medium) applies Q40b (a) in bench/n1n4_edges.py + test + break-check, writes
+  results/scorers_s290/N1_TILT_Q40B.md and commits it. Resume: read that file; if committed, targeted re-check
+  of the tilt change only, then P6.S1 DONE.
+- S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
   brief must say: truth topics logged at >= 50 Hz (else N3 INVALID); an INVALID N3 row is investigated, never
   dropped (a late engagement > 2.2 s shows as INVALID, not FAIL). P6.S3 waits on next action 3 (a)-(c).
 - S290 scorers, results/scorers_s290/: P6.S2 (G5 stack validity, N2) DONE 8b1d06d4ad. P6 harness must request the
@@ -57,7 +60,7 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 - bench/hole_report.py is mode-aware (d38446cb6c, keyed: HOLE_REPORT_KEY2.md, MAJORs closed; residual MINOR:
   possible end-edge false FAIL if a window ends > 1.5 periods after the last status sample, not seen on real logs).
   S287 pre-test log now FAILs on a status-less INDI window: A-62 (closing test before the P6 pre-test).
-- Q40 open (recommend B). No WAIT_OWNER while unblocked P6 prerequisites remain.
+- Q40 closed S292 (B, wind 0-10 m/s, gust <= 15 m/s; Q40b (a)). No open owner question.
 - Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
 
 ## Notes

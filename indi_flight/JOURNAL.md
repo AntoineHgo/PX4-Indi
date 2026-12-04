@@ -2343,3 +2343,52 @@ Coding of `pr/indi-sim` and `pr/indi-control` (item 10d) can start.
 - S289 2026-12-04: route check 100 (setpoint fix as own leaf; opening PRs before Q40 not adopted); P4.d2.10 setpoint source f65b3a6227 (request_offboard_setpoints), key 2 0 BLOCKER/MAJOR, probe PASS (LOCAL_NED 5 m leg tracked within 0.08 m, hold after sender stop, no failsafe; A-61 47 deg tilt on raw step); PR bodies drafted; hole_report mode-aware (ff697c0abe + fix d38446cb6c, keyed, MAJORs closed; A-62 status-less window on S287 log). Gate progress: P4.d2.10 verified DONE (PLAN leaf); P6 hole reporter keyed.
 - S290 (2026-12-04): Q40 open; built and keyed the P6 scorers needed in every option: G5 mode-stack validity + N2 refused entry (95a84b3366, fix 8b1d06d4ad, re-check closed: P6.S2 DONE); N1/N4 edge scorer (22bdd40fae, fix 7a0395e6aa) all criteria closed except tilt reference -> Q40b. Gate progress: P6.S2 DONE (prerequisite of G5/N2 rows), P6.S1 waits Q40b.
 - S291 (2026-12-04): Q40/Q40b still open; A-61, A-62 closed (e47841140c: A-62 gap is post-disarm; A-61 higher INDI P gains saturate the 45 deg tilt, PID ref 35.4 deg); P6.S3 G2 accel scorer key 1 d76411c132 (needs a_c published in indi_control_status, full-rate status log, force-multisine profile); P6.S4 N3 scorer 8777261ae3, key 2 dcc15cf751 (1 BLOCKER, 3 MAJOR), fix 6c35162b80. Gate progress: P6 scorer prerequisites for G2 accel and N3 rows (needed in every Q40 option).
+
+- S292 (2026-12-04): P4.e DONE: PRs #2 (pr/indi-sim -> main), #3 (pr/indi-control -> pr/indi-sim) opened, PR #1 closed after the summary comment; option B prunes no injector (design/pr_review/P4E_S292.md). Q40 closed, full text below. Gate progress: none (P4 PR leaves DONE, plan progress; no gate row scored).
+
+## Q40 (2026-12-04, S286): retest plan for the INDI flight mode (P5) - which option?
+Context: pr/indi-control has every planned commit (d2.1-d2.8; d2.9 clean-up running now). The mode has never flown.
+Plan: `indi_flight/design/pr_review/RETEST_PLAN.md` (pre-test, one row per KEEP/AMEND/new row of
+MODE_GATE_AMENDMENTS.md, options with costs, injector list). Costs are projections from v1 campaigns, not measured.
+Options (G6 excluded from all; it is added only if G3 passes, about +590 flights, +4 sessions):
+- (A) pre-test + G2, G4, G5, N1-N5 rows only: ~205 flights, ~4 h wall, 5-7 sessions. No G3 verdict.
+- (B) A + a new milder G3 of 150 runs (wind 0-3 m/s, gust <= 6 m/s, no saturation corner, no weak motor stacked
+  with sag; rest of the factor table unchanged; PID on 60 same seeds): ~415 flights, ~7 h wall, 9-11 sessions.
+  0 failures in 150 bounds the rate < 2 % (95 %); 300 runs for < 1 % costs +2 h wall, +1 session.
+- (C) A + the full 300-run v1 G3 table: ~585 flights, ~10 h wall, 10-14 sessions.
+Recommendation: B (a robustness verdict for a never-flown mode, at ~70 % of C, on the normal envelope; C can follow).
+New scorers needed in every option (small, two keys): G2 acceleration-input cell, G5 stack validity, N1-N4.
+Meanwhile: d2.9 and its key 2 continue. Blocked: the pr/indi-sim prune and so P4.e (PRs) wait for the option,
+because the option fixes which injectors stay in the PR. If you prefer, answer "prune after P6" and I open the PRs now.
+
+S287 update (information, Q40 still open): the INDI mode flew once in SITL (pre-test part 1,
+`results/pr_control_pretest_s287/README.md`): entry from loiter, 35 s hold, exit; entry transient 0.3 % thrust,
+0.27 deg, 0.011 m. Part 2 (Position edges, constant setpoint, speed 4) needs harness fixes only. Note for the option:
+MAVLink setpoints do not reach an external mode (only offboard), so trajectory rows are driven by an onboard
+publisher (sim_scenario_player); a user of the mode gets position hold unless an onboard component publishes setpoints.
+S287 update 2: pre-test part 2 flew Position -> INDI -> Position at speed 1 and 4 (edges within limits, no
+oscillation). Found: no setpoint reaches the mode today (stock publishers only feed trajectory_setpoint in offboard),
+so it is hold-only; I fix this in the module next session (one firmware commit, two keys). It does not change the
+options' costs, only makes the trajectory rows flyable.
+S289 update 3 (information, Q40 still open): the setpoint fix is in (f65b3a6227, keyed, 0 BLOCKER/MAJOR). Probe:
+the INDI mode follows a MAVLink LOCAL_NED position setpoint (within 0.08 m) and holds when the sender stops, no
+failsafe (`results/pr_control_setpoint_probe_s289/README.md`). The PR descriptions are drafted, so P4.e takes one
+session once you choose the option (or answer "prune after P6").
+S290 update 4 (Q40 still open) + sub-question Q40b (blocking for the N1 tilt row only): the new scorers are
+built and keyed (G5 stack validity, N2 refused entry: DONE; N1/N4 edges: thrust, dip, LOC, exit silence keyed).
+Open: the N1 "tilt jump <= 5 deg (G5.7)" cannot use the G5.7 reference, because the INDI mode does not publish
+`vehicle_attitude_setpoint` (stale in the entry window). Options: (a) tilt jump = |mean truth tilt over
+[e, e+0.1 s] - mean over [e-0.1 s, e)|, the same 0.1 s window as the thrust step (isolates a step at the edge;
+a commanded braking tilt at a 3 m/s entry is not a jump and is bounded by dip/LOC); (b) deviation from pre-edge
+truth tilt over [e+0.3, e+1.0] (would fail a legitimate braking entry at 3 m/s: key 2 measured 8 deg on stock
+edges at 2.3 m/s). Recommendation: (a). Meanwhile I implement nothing for that row; the other N1/N4 criteria
+stand. `results/scorers_s290/N1N4_RECHECK.md`.
+
+OWNER ANSWER Q40 (2026-12-04):
+- Q40: B, but with harsher wind: steady wind 0-8 m/s and gust peak <= 12 m/s (instead of 0-3 m/s and <= 6 m/s).
+  Everything else in option B is unchanged (150 runs, no saturation corner, no weak motor together with sag,
+  PID on 60 same seeds).
+- Q40b: (a) tilt jump = |mean truth tilt over [e, e+0.1 s] - mean over [e-0.1 s, e)|.
+- Trim the injectors to the B set and open the PRs now (P4.e).
+- Decide on C or the 300-run extension only after B's result.
+S291: answer received at session end; acted on from S292 (STATE next actions 1-2). Entry closed once acted on.

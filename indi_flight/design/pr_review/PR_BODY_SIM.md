@@ -2,8 +2,6 @@
 
 Base: `main`. Head: `pr/indi-sim`. The next PR (INDI flight mode) is stacked on this one.
 
-Status: the commit list below is the current content of the branch and will be updated after the branch is pruned.
-
 ## What it adds
 
 - `fc6d274` fix(gz_bridge): report esc_status esc_rpm in rpm
