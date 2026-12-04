@@ -44,7 +44,9 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- No task in flight (S293 end). Unit-test build dir outside the sim build: /tmp/indi_pr_control_build_s293
+- S293 in flight: P6.S3 (c) force_multisine profile in bench/disturbance.py + self-test (key 1, uncommitted),
+  notes results/p6s3_force_multisine_s293/README.md. If the session was cut: check that file and the diff of
+  disturbance.py, commit if tests pass, then key 2 (sonnet medium) before first gate use. Unit-test build dir outside the sim build: /tmp/indi_pr_control_build_s293
   (px4_sitl_test). The SITL build used by flights may predate 9d52af48d5: rebuild px4_sitl_indi before P6.PRE.
 - pr/indi-control tip 9d52af48d5 (pushed S293).
 - S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
