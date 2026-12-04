@@ -41,7 +41,7 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 
 ## Tasks in flight
 - S295: key 2 re-check (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_KEY2_RECHECK.md (+ key2_*_v2.py).
-- S295: F1 mass guard (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_FIX.md "F1 fix".
+- S295: F1 guard f681ede503 (14/14); targeted key 2 (sonnet) -> results/p6s3_scorer_key2_s294/F1_KEY2.md; CLOSED -> mark P6.S3 DONE (evidence: that file).
 - S295: N1 from 3 m/s + N4 failsafe exit, 3 seeds (sonnet) -> results/p6_g5_n1n4_move_fs_s295/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
