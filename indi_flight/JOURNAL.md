@@ -2528,3 +2528,4 @@ unchanged.
 - S303 2026-12-04: rebuilt px4_sitl_indi at e544a526e2, re-flew G5.9K/9R 3 seeds: PASS 3/3 both (results/p6_g5_9k_s303); P6.G5.9K/9R DONE; PR #3 branch pushed. Gate progress: P6.G5.9K and P6.G5.9R passed.
 - S303 2026-12-04: G5.8 pre-test (results/p6_g5_8_s303): scenario OK, rc PASS, link exit 1.0175 s after last heartbeat (commander detection lag, PID reference next). Gate progress: P6.G5.8 pre-test flown, scorer written.
 - S304 2026-12-04: G5.8 PID link reference (same +1.015 s lag in stock) and key 2 scorer (rc1 PASS agreed; link verdict hinges on the 1 Hz-logged telemetry_status reference) -> Q47 asked, blocking the link row; kill worktree/branch removed. Gate progress: P6.G5.8 rc row keyed (2 keys agree on pre-test), link row to owner (Q47).
+- S304 2026-12-04: G2.ACCEL_INV d = 0 probe (results/p6_g2_accel_inv_s304): 8 Hz c->a peak REAL (|a/c| 5.5-9.0 at 8-8.5 Hz, truth = measured), route B cause search next. Gate progress: P6.G2.ACCEL_INV DONE.
