@@ -47,6 +47,8 @@
 
 #include <math.h>
 
+#include <vector>
+
 #include <mathlib/math/filter/LowPassFilter2p.hpp>
 
 #include "IndiPositionLoop.hpp"
@@ -835,9 +837,8 @@ TEST(IndiPositionLoopTest, RejectedInputsRepeatThePreviousOutputAndRecover)
 		const char *name;
 		IndiPositionLoop::Input input;
 	};
-	Case cases[12];
-	int n = 0;
-	auto add = [&](const char *name, const IndiPositionLoop::Input & input) { cases[n].name = name; cases[n].input = input; n++; };
+	std::vector<Case> cases;
+	auto add = [&](const char *name, const IndiPositionLoop::Input & input) { cases.push_back(Case{name, input}); };
 
 	IndiPositionLoop::Input in = good;
 	in.position_m(0) = kNaN;
@@ -889,11 +890,11 @@ TEST(IndiPositionLoopTest, RejectedInputsRepeatThePreviousOutputAndRecover)
 	in.dt_s = -kDt_s;
 	add("cycle time negative", in);
 
-	for (int i = 0; i < n; i++) {
-		const IndiPositionLoop::Output output = loop.update(cases[i].input);
-		EXPECT_TRUE(output.held) << cases[i].name;
-		EXPECT_TRUE(finite(output)) << cases[i].name;
-		EXPECT_TRUE(sameCommand(output, reference)) << cases[i].name;
+	for (const Case &c : cases) {
+		const IndiPositionLoop::Output output = loop.update(c.input);
+		EXPECT_TRUE(output.held) << c.name;
+		EXPECT_TRUE(finite(output)) << c.name;
+		EXPECT_TRUE(sameCommand(output, reference)) << c.name;
 	}
 
 	const IndiPositionLoop::Output recovered = loop.update(good);
