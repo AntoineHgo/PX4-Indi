@@ -37,6 +37,9 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
+- S290 (Q40 still open; scorers are in every option): key 1 of bench/n1n4_edges.py (N1 entry, N4 exit) -> 
+  results/scorers_s290/N1N4_KEY1.md; key 1 of G5 stack validity + N2 check -> results/scorers_s290/G5SV_N2_KEY1.md.
+  Plan leaves P6.S1, P6.S2. Key 2 of each next.
 - pr/indi-control tip f65b3a6227 (P4.d2 DONE incl. d2.10 setpoint source, keyed, probe PASS), not pushed (P4.e
   pushes); worktree /tmp/indi_pr_control, runner bench/run_wt_control.sh. Recorded, not fixed: MINORs entry 1-cycle
   delay, reset() default 0, shell wiring untested, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8. McIndiControl
