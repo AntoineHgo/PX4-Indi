@@ -1,0 +1,34 @@
+# G2 accel cell: z.ulg
+
+c source: {'c_source': 'status', 'field': 'indi_control_status.acceleration_setpoint[3]'}  |  a source: {'a_source': 'vehicle_acceleration rotated with vehicle_attitude', 'a_rate_hz': 266.6666666669092, 'filter': '2nd-order low-pass 30.0 Hz divided out (IMU_ACCEL_CUTOFF)'}  |  mass 0.61 kg (--mass)  |  DM threshold rate 800.0 Hz
+
+| axis | valid | PASS | PM deg | GM dB | plateau GM dB | min(GM,pl) dB | DM ms (min) | crossover Hz | kept/exc | coh min kept | xcheck mag dB / phase deg | flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| z | False | no | 67.64 | 12.94 | 8.80 | 8.80 | 259.1 (2.5) | 0.73 | 18/25 | 0.870 | 1.50 / 10.0 | coherence < 0.9 within one decade of crossover 0.73 Hz: re-fly, not a failure; estimated c->a response peaks at |T| = 4.73 > 1.25: d scale or mass wrong, or structure B does not hold; cross-check -c/a vs F breached: worst 1.50 dB / 10.0 deg (tolerance 1.5 dB / 10.0 deg, bins <= 3.0 Hz): structure B or the a/c data do not hold |
+
+f_hz |Test| |a/c| coh
+0.20 0.692 0.258 0.338
+0.30 1.032 0.234 0.137
+0.40 0.925 1.070 0.309
+0.50 0.994 0.456 0.632
+0.60 0.955 1.085 0.283
+0.70 0.999 0.902 0.870
+0.80 0.963 1.280 0.891
+0.90 1.003 1.256 0.751
+1.00 0.817 1.535 0.976
+1.20 0.967 1.693 0.750
+1.30 1.021 2.029 0.972
+1.50 1.018 2.432 0.979
+1.70 0.974 2.745 0.968
+2.00 1.099 2.797 0.875
+2.20 0.902 3.587 0.969
+2.50 1.156 3.828 0.974
+2.90 1.009 4.490 0.987
+3.30 1.081 5.285 0.991
+3.70 1.106 5.943 0.996
+4.20 1.085 6.604 0.998
+4.80 1.255 7.881 0.996
+5.50 1.565 9.048 0.998
+6.20 1.770 10.110 0.994
+7.00 1.959 11.390 0.998
+8.00 4.732 13.030 0.992
