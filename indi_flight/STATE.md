@@ -48,7 +48,11 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 
 ## Tasks in flight
 - S302 agent A: G5.2/G5.3M shaped re-fly -> results/p6_g5_shaped_s302/README.md (uses /tmp/indi_pr_control binary).
-- S302 agent B: Q45 firmware -> /tmp/indi_pr_kill (pr/indi-control-kill), results/p6_fw_kill_s302/README.md.
+- S302 Q45 firmware on pr/indi-control-kill (/tmp/indi_pr_kill, not pushed): b4d7e0a981 (key 2 REJECT on M1 stale
+  latched motor sample at kill release) + fix e544a526e2 (all-NAN sample + cycle reset at kill/disarm edge); M1
+  re-check -> results/p6_fw_kill_s302/KEY2.md. Then ff-merge into pr/indi-control (only when no campaign uses
+  /tmp/indi_pr_control), rebuild px4_sitl_indi, re-fly 9K/9R. Open MINORs: Run() wiring untested (flight check),
+  readiness while killed (m5), docs (m4).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
