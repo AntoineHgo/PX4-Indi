@@ -38,7 +38,9 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- None. NEXT (first action): key 2 of P4.d2.6 commit ff3a6ebb3e (worktree tip; notes PR_CONTROL_D26_NOTES.md,
+- S285 in flight: key 2 -> design/pr_review/PR_CONTROL_D26_KEY2.md; docs page draft (RC99 d) ->
+  design/pr_review/DOCS_PAGE_DRAFT.md (copied into docs/en by the d2.8 commit). If cut, relaunch per the line below.
+- Key 2 of P4.d2.6 commit ff3a6ebb3e (worktree tip; notes PR_CONTROL_D26_NOTES.md,
   12 new tests, 17 break-checks) on entry/exit/hold + bumpless init + attitude-reset adaptation only (RC99 c), one
   sonnet high agent, file design/pr_review/PR_CONTROL_D26_KEY2.md citing ff3a6ebb3e; BLOCKER/MAJOR fixed, then
   P4.d2.6 DONE. Also ask it: local-position/heading reset does not move the hold capture (coder's unverified item;
