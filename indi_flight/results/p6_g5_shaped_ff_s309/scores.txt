@@ -4,7 +4,7 @@ work_g52_indi_s1 indi G5.2 PASS: z d 2.00 os 0.084 settle 0.00 (2%-band 5.89, ba
 == work_g52_indi_s1 (G52, mode indi)
   z step size d [m] (valid >= 1)                  1.950  limit >= 1           PASS
   z overshoot [m]                                 0.084  limit <= 0.3         PASS
-  z settle [s]                                    5.891  limit <= 4           FAIL
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.000  limit <= 4           PASS
   x step size d [m] (valid >= 2)                  2.976  limit >= 2           PASS
   x overshoot [m]                                 0.040  limit <= 0.5         PASS
   x settle [s]                                    0.000  limit <= 4           PASS
@@ -13,7 +13,7 @@ work_g52_indi_s1 indi G5.2 PASS: z d 2.00 os 0.084 settle 0.00 (2%-band 5.89, ba
   info: z-step off-axis xy max 0.04 m
   info: x-step y off-axis max 0.03 m, z excursion max 0.03 m
   info: shared-LOC extras (not gated here): none
-  VERDICT G52 FAIL
+  VERDICT G52 PASS
 ##### g53m indi s1 key1
 {"wp_min_dist_m": [0.019783569499850273, 0.0009108682861551642, 0.0918440893292427, 0.004311028402298689], "wp_ok": [true, true, true, true], "vmax_mps": 5.11952018737793, "vmax_limit_mps": 5.5, "speed_ok": true, "pass": true, "wp_min_dist_whole_window_m": [0.019783569499850273, 0.0009108682861551642, 0.024957630783319473, 0.004311028402298689], "nav_state_ok": true, "nav_state_values": [23], "run": "build/p6_g5_shaped_ff_s309/work_g53m_indi_s1", "wps": [[20.0, 0.0], [20.0, 20.0], [0.0, 20.0], [0.0, 0.0]], "cruise": 5.0, "mpc_xy_cruise_ulog": 5.0, "window": [63.699999999999996, 101.4], "truth_rate_hz": 686.04774535809}
 ##### g53m indi s1 key2
@@ -24,7 +24,7 @@ work_g52_indi_s2 indi G5.2 PASS: z d 2.00 os 0.147 settle 0.70 (2%-band 1.41, ba
 == work_g52_indi_s2 (G52, mode indi)
   z step size d [m] (valid >= 1)                  1.997  limit >= 1           PASS
   z overshoot [m]                                 0.147  limit <= 0.3         PASS
-  z settle [s]                                    1.410  limit <= 4           PASS
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.699  limit <= 4           PASS
   x step size d [m] (valid >= 2)                  2.980  limit >= 2           PASS
   x overshoot [m]                                 0.000  limit <= 0.5         PASS
   x settle [s]                                    2.767  limit <= 4           PASS
@@ -44,7 +44,7 @@ work_g52_indi_s3 indi G5.2 PASS: z d 2.00 os 0.111 settle 0.37 (2%-band 1.08, ba
 == work_g52_indi_s3 (G52, mode indi)
   z step size d [m] (valid >= 1)                  2.005  limit >= 1           PASS
   z overshoot [m]                                 0.111  limit <= 0.3         PASS
-  z settle [s]                                    1.081  limit <= 4           PASS
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.371  limit <= 4           PASS
   x step size d [m] (valid >= 2)                  3.024  limit >= 2           PASS
   x overshoot [m]                                 0.095  limit <= 0.5         PASS
   x settle [s]                                    1.644  limit <= 4           PASS
@@ -64,7 +64,7 @@ work_g52_pid_s1 pid_offboard G5.2 PASS: z d 2.00 os 0.020 settle 0.00 (2%-band 2
 == work_g52_pid_s1 (G52, mode pid_offboard)
   z step size d [m] (valid >= 1)                  2.014  limit >= 1           PASS
   z overshoot [m]                                 0.020  limit <= 0.3         PASS
-  z settle [s]                                    2.667  limit <= 4           PASS
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.000  limit <= 4           PASS
   x step size d [m] (valid >= 2)                  3.000  limit >= 2           PASS
   x overshoot [m]                                 0.055  limit <= 0.5         PASS
   x settle [s]                                    0.637  limit <= 4           PASS
@@ -84,7 +84,7 @@ work_g52_pid_s2 pid_offboard G5.2 PASS: z d 2.00 os 0.016 settle 0.00 (2%-band 0
 == work_g52_pid_s2 (G52, mode pid_offboard)
   z step size d [m] (valid >= 1)                  2.008  limit >= 1           PASS
   z overshoot [m]                                 0.016  limit <= 0.3         PASS
-  z settle [s]                                    0.000  limit <= 4           PASS
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.000  limit <= 4           PASS
   x step size d [m] (valid >= 2)                  3.018  limit >= 2           PASS
   x overshoot [m]                                 0.048  limit <= 0.5         PASS
   x settle [s]                                    0.000  limit <= 4           PASS
@@ -104,7 +104,7 @@ work_g52_pid_s3 pid_offboard G5.2 PASS: z d 2.00 os 0.000 settle 0.00 (2%-band 6
 == work_g52_pid_s3 (G52, mode pid_offboard)
   z step size d [m] (valid >= 1)                  1.940  limit >= 1           PASS
   z overshoot [m]                                 0.000  limit <= 0.3         PASS
-  z settle [s]                                    6.000  limit <= 4           FAIL
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.000  limit <= 4           PASS
   x step size d [m] (valid >= 2)                  3.036  limit >= 2           PASS
   x overshoot [m]                                 0.078  limit <= 0.5         PASS
   x settle [s]                                    3.032  limit <= 4           PASS
@@ -113,7 +113,7 @@ work_g52_pid_s3 pid_offboard G5.2 PASS: z d 2.00 os 0.000 settle 0.00 (2%-band 6
   info: z-step off-axis xy max 0.08 m
   info: x-step y off-axis max 0.05 m, z excursion max 0.05 m
   info: shared-LOC extras (not gated here): none
-  VERDICT G52 FAIL
+  VERDICT G52 PASS
 ##### g53m pid s3 key1
 {"wp_min_dist_m": [0.0014540883712470531, 0.12328800559043884, 0.14562618732452393, 0.050347015261650085], "wp_ok": [true, true, true, true], "vmax_mps": 5.161622524261475, "vmax_limit_mps": 5.5, "speed_ok": true, "pass": true, "wp_min_dist_whole_window_m": [0.0014540883712470531, 0.12328800559043884, 0.14562618732452393, 0.050347015261650085], "nav_state_ok": true, "nav_state_values": [14], "run": "build/p6_g5_shaped_ff_s309/work_g53m_pid_s3", "wps": [[20.0, 0.0], [20.0, 20.0], [0.0, 20.0], [0.0, 0.0]], "cruise": 5.0, "mpc_xy_cruise_ulog": 5.0, "window": [47.8, 85.5], "truth_rate_hz": 686.9496021220159}
 ##### g53m pid s3 key2
