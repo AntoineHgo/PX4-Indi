@@ -42,3 +42,26 @@ Same command as rc1 (`run_wt_control.sh -n g58rcN -t 600 -e PX4_INDI_BUILD=... -
 | 3 (rc3) | PASS | +0.010 | 0.0394 | PASS | +0.010 | 0.0393 |
 
 Keys agree on all three seeds (verdict, exit lag, excursion within 0.05 mm). Not verified: link row not flown; RTL/land and the 3 m/s case not flown.
+
+## Link row (Q47 C, S310)
+Driver change only: `drive.py` appends `telemetry_status` to `rs.LOG_TOPICS` (logger_topics.txt interval 0 = every publication). Flown serially, hover, seeds 1-3, same command as rc rows with `-n g58linkqN ... drive.py 4 linkqN N link`; folders linkq1..linkq3 (link1, the S303 run, untouched). Scorers unchanged: key 1 (score_g58.py) already uses the last logged hb_gcs>0 sample before the exit as reference; key 2 (score_g58_key2.py) reports the same log reference as `lag_log` next to its flag-derived `lag_flag`. Self-tests of both pass. Raw ulg/rootfs/logs/.out are git-ignored (checked).
+
+Check flight (linkq1): telemetry_status is published by the firmware at ~1 Hz per instance, so "full rate" = 1 sample/s per instance (instance 1, the GCS link, gaps 1.0-1.26 s); the log has every publication. Last hb_gcs=1 sample + 3 s vs gcs_connection_lost rise:
+
+| seed | last hb=1 sample | next hb=0 sample | sample + 3 s | flag rise | flag - (sample + 3) |
+|---|---|---|---|---|---|
+| 1 | 69.909 | 71.159 | 72.909 | 73.9175 | 1.009 s |
+| 2 | 69.750 | 71.010 | 72.750 | 73.755 | 1.005 s |
+| 3 | 70.001 | 71.261 | 73.001 | 74.010 | 1.009 s |
+
+Reading of the check: the flag minus 3 s (the commander's own reference) lies after the last logged hb=1 sample and before the first hb=0 sample in all 3 seeds, so it is bracketed by the actual sample gap (1.25-1.26 s). It is NOT within 1.0 s: it is 1.005-1.009 s after the last hb=1 sample, i.e. slightly more than one nominal period, because the log has no sample with hb=1 in that final gap. The Q47 check therefore holds only with the observed gap as the "sample period" (judgement; flagged for the orchestrator).
+
+| seed | fault (sim s) | last hb sent | flag rise | exit (nav 23 -> 4) | exit - (ref + 3) (key 1) | key 2 log / flag lag | exit - flag | excursion k1 / k2 (m) | LOC | last sent -> flag | key 1 | key 2 (log ref) | key 2 (flag ref) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 68.903 | 68.645 | 73.9175 | 73.9275 | +1.0188 | +1.0187 / +0.010 | 0.010 | 0.0484 / 0.0485 | no | 5.273 s | FAIL | FAIL | PASS |
+| 2 | 68.935 | 68.496 | 73.755 | 73.765 | +1.0150 | +1.015 / +0.010 | 0.010 | 0.0656 / 0.0657 | no | 5.259 s | FAIL | FAIL | PASS |
+| 3 | 69.186 | 68.736 | 74.010 | 74.020 | +1.0188 | +1.0187 / +0.010 | 0.010 | 0.0870 / 0.0870 | no | 5.274 s | FAIL | FAIL | PASS |
+
+Keys agree on every number (lag within 0.1 ms, excursion within 0.2 mm); they differ only in which reference their verdict uses (key 2 primary = flag). Failsafe (hold, nav 4) entered 10 ms after the flag in all seeds; no LOC; excursion <= 0.09 m.
+Row verdict (Q47 C, reference = last logged hb_gcs sample + 3 s, limit 1 s): FAIL, 0/3 seeds pass by 15-19 ms. By the flag reference (option B metric, exit - flag = 0.010 s) 3/3 pass; the log reference adds the ~1.0 s between the commander reference (flag - 3 s) and the last logged hb=1 sample. Stock behaviour to report: ~5.26-5.27 s from last heartbeat sent to gcs_connection_lost.
+Unverified: one hover case, hold action only, 3 seeds = Gazebo noise only; "full rate" is the topic's own publication rate (~1 Hz), not faster.

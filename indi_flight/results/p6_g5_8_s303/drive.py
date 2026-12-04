@@ -14,9 +14,10 @@ OUT = os.path.dirname(os.path.abspath(__file__)) + "/" + (sys.argv[2] if len(sys
 os.makedirs(OUT, exist_ok=True)
 a = argparse.Namespace(out=OUT, instance=0, model="quad5in", speed=float((sys.argv[1] if len(sys.argv)>1 else "1")), seed=int(sys.argv[3]) if len(sys.argv)>3 else 1, paused_start=False, scenario="hover",
                        sched=False, sched_anchor=False, stick_mode=None, unpause_after="", watchdog=False)
+# S310 (Q47 C): telemetry_status at every publication (interval 0), so the last logged heartbeat_type_gcs sample is the link-loss reference
 # event topics at every publication (as g5_events.py), module status and takeoff state
 [rs.LOG_TOPICS.append(t) for t in ("indi_control_status","vehicle_command","action_request","event","vehicle_command_ack",
-                                   "failsafe_flags","actuator_outputs","actuator_armed","manual_control_switches") if t not in rs.LOG_TOPICS]
+                                   "failsafe_flags","actuator_outputs","actuator_armed","manual_control_switches","telemetry_status") if t not in rs.LOG_TOPICS]
 sim = rs.Sim(a)
 log = []; evs = []; st = {"kill": False, "rc": True, "hb": True, "rc_t": -9.0, "hb_t": -9.0}
 VARIANT = sys.argv[4]
