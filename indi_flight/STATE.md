@@ -37,6 +37,8 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
+- S291 (Q40/Q40b still open): P6.S3 G2 accel-input scorer key 1 -> results/scorers_s291/G2ACC_KEY1.md (then key 2);
+  A-62 then A-61 closing tests -> results/anomaly_closing_s291/README.md; P6.S4 N3 scorer queued.
 - S290 scorers, results/scorers_s290/: P6.S2 (G5 stack validity, N2) DONE 8b1d06d4ad. P6 harness must request the
   INDI switch via action_request / DO_SET_MODE (not `commander mode ext1`) or N2 has no refusal marker.
   P6.S1 N1/N4 (bench/n1n4_edges.py, fix 7a0395e6aa): thrust/dip/LOC/silence CLOSED (N1N4_RECHECK.md). Tilt jump
