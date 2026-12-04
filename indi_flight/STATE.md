@@ -40,10 +40,11 @@ the new allocator keeps those cases.
 ## Tasks in flight
 - None. P4.d2.8 DONE f741b3f9b1, P4.d2.9 DONE ef34c85c69 (16 commits, 271 gtests pass, 58 files all allowed, format
   clean; notes design/pr_review/PR_CONTROL_D29_NOTES.md). pr/indi-control not pushed yet (P4.e pushes).
-- IN FLIGHT S287: key 2 (sonnet high, commit to its review finding + test) on the d2.9 behaviour commits, two agents:
-  A = 611f99ea1a, 3f2c5e196a, f7314d7984, 3b7865e3e4 -> design/pr_review/PR_CONTROL_D29_KEY2_A.md;
-  B = df1e5e8ea3, cb97a08e98, 640e79fde2 -> design/pr_review/PR_CONTROL_D29_KEY2_B.md. Resume: re-launch the
-  missing half with the same brief. Then fix pass on BLOCKER/MAJOR only (RC99 a), then P4.d2 DONE.
+- S287 key 2 on the d2.9 behaviour commits done: PR_CONTROL_D29_KEY2_A.md (4 MINOR), _B.md (3 MINOR), 0 BLOCKER/MAJOR.
+- P4.d2 DONE S287 at 746546e2fd (3 MINOR fixes aad07cc567, 77b7747dd2, 746546e2fd; PR_CONTROL_D29_MINOR_FIX.md).
+  Other MINORs (entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary) stay recorded, not fixed.
+- IN FLIGHT S287: RETEST_PLAN section 1 pre-test (first SITL flight of the mode, speed 1 only; not decided by Q40,
+  a failure stops the plan) -> results/pr_control_pretest_s287/README.md. Resume: re-launch with the same brief.
 - MODE_DESIGN rows C (touchdown) and D (resetIntegral) corrected S287. D26 F7, F8 deferred (notes). McIndiControl
   shell not unit tested, NuttX build not run (G7 check later).
 - P4.f DONE: design/pr_review/RETEST_PLAN.md, asked as Q40 (open; recommend B). Q40 blocks the sim prune and so

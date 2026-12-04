@@ -12,7 +12,7 @@ P4.d1.1	Sim commits built, one concern per commit	DONE	commit:172e838d99@pr/indi
 P4.d1.2	esc_status esc_rpm published in rpm	DONE	commit:fc6d274386@pr/indi-sim	echo mode rad/s -> rpm on main's gz bridge
 P4.d1.3	Second key on the sim diff	DONE	file:design/pr_review/PR_SIM_KEY2.md; commit:172e838d99@pr/indi-sim	S279: 0 BLOCKER, 5 MAJOR; rows 0-3 fixed and re-checked CLOSED, row 4 deferred to the sim prune
 P4.d1.4	Smoke flight on pr/indi-sim	DONE	file:results/pr_sim_smoke_s279/README.md	S279: 4040 stock PID 5 m hover, esc_rpm 9536 rpm (999 rad/s = sqrt(0.137) x 2700), x500 flies; build fix in fixup 516a88d515
-P4.d2	Branch pr/indi-control (INDI mode)	ACTIVE	branch:pr/indi-control	from pr/indi-sim; commit order = leaf order; two keys on control-law and allocator commits
+P4.d2	Branch pr/indi-control (INDI mode)	DONE	commit:746546e2fd@pr/indi-control; file:design/pr_review/PR_CONTROL_D29_KEY2_A.md; file:design/pr_review/PR_CONTROL_D29_KEY2_B.md; file:design/pr_review/PR_CONTROL_D29_MINOR_FIX.md	from pr/indi-sim; commit order = leaf order; two keys on control-law and allocator commits
 P4.d2.1	INDI libraries indi_rate_control and indi_accel_control	DONE	commit:491f7924cf@pr/indi-control; file:results/pr_control_d21_s279/README.md	140 unit tests pass; MODE_DESIGN F: reused unchanged, F-10 clean
 P4.d2.2	Message IndiControlStatus	DONE	commit:fbb353541c@pr/indi-control; file:results/pr_control_d22/README.md	MODE_DESIGN F last row
 P4.d2.3	MeasuredRotor and IndiAllocator with tests (two keys)	DONE	commit:7a319199bb@pr/indi-control; file:design/pr_review/PR_CONTROL_D23_KEY2.md	MODE_DESIGN B; priority roll/pitch > yaw > thrust; quad X; final clip, never NaN/negative
