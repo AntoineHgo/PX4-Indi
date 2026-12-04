@@ -55,9 +55,10 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S312 P6.G5.5: pre-test 4 flights committed (d1644eae43); agent scores them -> results/p6_g5_5_s311/README.md and, if
-  valid, starts batch_g55.sh detached (48 runs o1-o7 + offb_vel_step x seeds 1-3 x INDI/PID, serial; output
-  scores.jsonl, SCORES.md, batch.log in that folder; re-running batch_g55.sh skips runs with a run.json).
+- S312 P6.G5.5: pre-test valid, INDI 2/2 PASS both keys (README.md). batch_g55.sh RUNNING detached (started 00:20,
+  44 runs serial, ends ~02:30): results/p6_g5_5_s311/ (run folders, batch.log) stays dirty until it ends. Then commit
+  run.json + scores.jsonl + SCORES.md, check INVALID lines, mark P6.G5.5 DONE/FAILED. Resume: see README.md
+  (re-running batch_g55.sh skips runs with a run.json).
 - S312 P6.G2.RATE (i)+(ii) tooling agent (sonnet high, no flights): torque multisine in bench/disturbance.py, key-1
   scorer bench/g2_rate_cell.py + self-test; notes results/p6_g2_rate_tool_s312/README.md. Key 2 next, then pre-test.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
