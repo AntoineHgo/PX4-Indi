@@ -296,6 +296,24 @@ j = indi_topics(stock_cut=inside); j["actuator_motors"] = with_gap(1250, 50000, 
 check("S289o loop topic hole inside the window is not excluded: FAIL", not verdict(j)[0])
 check("S289p only a too-short window and no status anywhere: FAIL", not verdict(indi_topics(stock_cut=[], indi_cut=[(T0, END + 1)]), [(lo, lo + 20_000)])[0])
 
+# A-64: after an RTL landing commander returns nav_state to the external mode at disarm; disarmed time is no INDI window
+sts = [T0, T0 + 20_000_000, T0 + 30_000_000, T0 + 35_000_000, T0 + 36_000_000]
+nav = [4, 23, 5, 23, 23]          # entry, RC-loss RTL, nav_state back to 23 at disarm
+arm = [2, 2, 2, 1, 1]
+a64 = hr.indi_windows(sts, nav, 23, END, arm)
+check("A64a window = armed nav 23 only (disarmed tail dropped)", a64 == [(T0 + 20_000_000, T0 + 30_000_000)])
+check("A64a' no arming input keeps the old behaviour", hr.indi_windows(sts, nav, 23, END) == [(T0 + 20_000_000, T0 + 30_000_000), (T0 + 35_000_000, END)])
+wa = a64
+cut_a = [(wa[0][0] + 100_000, wa[0][1] - 100_000)]
+tail = (wa[0][1] + 5_000_000, END + 1)   # module idle after the window, incl. the disarmed tail in mode 23
+check("A64b disarmed tail in mode 23, no status samples there: PASS",
+      verdict(indi_topics(stock_cut=cut_a, indi_cut=[tail]), wa)[0])
+wb = hr.indi_windows(sts, nav, 23, END)   # without the arming gate the tail is a window with no samples
+check("A64c same logs scored with the disarmed tail as a window: FAIL (the A-64 artefact)",
+      not verdict(indi_topics(stock_cut=cut_a + [(wb[1][0], wb[1][1])], indi_cut=[tail]), wb)[0])
+check("A64d armed gap (100 ms) inside the armed window still FAILs",
+      not verdict(indi_topics(stock_cut=cut_a, indi_cut=[tail, (wa[0][0] + 4_000_000, wa[0][0] + 4_100_000)]), wa)[0])
+
 # A-63: quantised 1.25 ms grid, median step above the mean (seed-2 case): span/median over-predicts the period count
 def grid_topic(seed=2, n=5300):
     rng = np.random.default_rng(seed)

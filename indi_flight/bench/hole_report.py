@@ -122,10 +122,17 @@ def _stats(gaps, med, n, span_us, cls, raw):
             "rate_hz": 1e6 / med, "missing_frac": frac, "max_hole_ms": mx, "max_excess_ms": max(exc, 0.0), "pass": bool(ok)}
 
 
-def indi_windows(status_ts, nav_state, target, t_end):
-    """[(lo, hi)] intervals where vehicle_status.nav_state == target (a state holds until the next status sample)."""
+ARMING_STATE_ARMED = 2   # vehicle_status.arming_state ARMING_STATE_ARMED
+
+
+def indi_windows(status_ts, nav_state, target, t_end, arming_state=None):
+    """[(lo, hi)] intervals where vehicle_status.nav_state == target AND the vehicle is armed (a state holds until the next
+    status sample). A-64: after an RTL landing commander sets nav_state back to the external mode at disarm; the module is idle
+    there, so disarmed time is no INDI window. arming_state None = no arming gate (old behaviour)."""
     ts = np.asarray(status_ts, dtype=np.int64)
     ns = np.asarray(nav_state)
+    if arming_state is not None:
+        ns = np.where(np.asarray(arming_state) == ARMING_STATE_ARMED, ns, -1)
     o = np.argsort(ts, kind="stable")
     ts, ns = ts[o], ns[o]
     out, lo = [], None
@@ -286,7 +293,7 @@ def load_ulog_ex(path, nav_state=INDI_NAV_STATE):
         if d.multi_id == 0 and d.name in SIM_TOPICS + CTRL_TOPICS + ([INDI_TOPIC] if nav_state is not None else []):
             topics[d.name] = np.asarray(d.data["timestamp"], dtype=np.int64)
         if d.multi_id == 0 and d.name == "vehicle_status" and nav_state is not None:
-            win = indi_windows(d.data["timestamp"], d.data["nav_state"], nav_state, int(u.last_timestamp))
+            win = indi_windows(d.data["timestamp"], d.data["nav_state"], nav_state, int(u.last_timestamp), d.data["arming_state"])
     t_end = max((int(v[-1]) for k, v in topics.items() if len(v) and k != INDI_TOPIC), default=int(u.last_timestamp))
     drops = [(int(d.timestamp), float(d.duration)) for d in getattr(u, "dropouts", [])]
     return topics, int(u.start_timestamp), t_end, drops, win
