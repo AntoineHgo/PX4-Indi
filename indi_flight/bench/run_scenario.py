@@ -87,6 +87,7 @@ LOG_TOPICS = [
     "vehicle_attitude_groundtruth", "vehicle_angular_velocity_groundtruth",  # A-12 s18: were 100 Hz (profile rate)
     "sim_ground_truth",  # A-15 s21: sim-only truth, uORB queue 16, one sample per sim step
     "indi_rate_status", "actuator_torque_measured",  # D-G2-INJ s39: c, d, u per cycle and the measured rotor torque
+    "indi_control_status",  # S293 P6.S3: mc_indi_control status incl. acceleration_setpoint; debug profile is 20 Hz
     "takeoff_status",  # S131 AUTO smoke: rampup -> flight edge of the navigator take-off
     "sim_schedule_applied",  # D-SCHED s24: row applied by sim_scenario_player (queue 8), only published with --sched
 ]
