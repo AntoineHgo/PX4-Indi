@@ -38,7 +38,7 @@ def truth_time(gt):
     return np.asarray(gt["timestamp"], dtype=np.int64)
 
 
-def run(run_dir):
+def run(run_dir, nav_hold=NAV_HOLD):
     run_json = json.load(open(os.path.join(run_dir, "run.json")))
     t0 = int(run_json["disturbance"]["onset_us"])
     data = load(os.path.join(run_dir, "flight.ulg"))
@@ -68,9 +68,9 @@ def run(run_dir):
     state_at_start = int(nav[before]) if before >= 0 else None
     in_win = (vt >= t0) & (vt <= end)
     states = ([state_at_start] if state_at_start is not None else []) + list(nav[in_win])
-    valid = bool(states) and all(s == NAV_HOLD for s in states)
+    valid = bool(states) and all(s == nav_hold for s in states)
     # diagnostic: when nav_state first became 4 relative to onset
-    is4 = np.where(nav == NAV_HOLD)[0]
+    is4 = np.where(nav == nav_hold)[0]
     first4 = (vt[is4[0]] - t0) / 1e6 if len(is4) else float("nan")
     last_change = None
     for i in range(1, len(nav)):
@@ -92,9 +92,12 @@ def run(run_dir):
 
 def main():
     dirs = sys.argv[1:]
+    nav_hold = NAV_HOLD  # S299: optional leading --nav-state N (default 4 = old behaviour)
+    if dirs[:1] == ["--nav-state"]:
+        nav_hold, dirs = int(dirs[1]), dirs[2:]
     if not dirs:
         raise SystemExit(__doc__)
-    lines = [run(d) for d in dirs]
+    lines = [run(d, nav_hold) for d in dirs]
     out = os.path.join(os.path.dirname(os.path.abspath(dirs[0])), "key2_g53_hold.txt")
     with open(out, "w") as f:
         f.write("\n".join(lines) + "\n")

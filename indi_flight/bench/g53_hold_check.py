@@ -14,7 +14,7 @@ import numpy as np
 RMS_LIM, WIN_S, REF_S = 0.3, 28.0, 1.0
 
 
-def evaluate(t0, nav, pos):
+def evaluate(t0, nav, pos, nav_state=4):
     """nav: t, v; pos: t, p (N x 3). Returns result dict."""
     t, p = pos["t"], pos["p"]
     mr = (t >= t0 - REF_S) & (t < t0)
@@ -33,9 +33,9 @@ def evaluate(t0, nav, pos):
     inw = (nav["t"] > t0) & (nav["t"] <= t0 + WIN_S)
     states = sorted(set([int(nav["v"][k0])] + [int(x) for x in nav["v"][inw]]))
     res["nav_states_in_window"] = states
-    res["nav_ok"] = states == [4]
+    res["nav_ok"] = states == [nav_state]
     res["valid"] = bool(res["nav_ok"])
-    res["invalid_reason"] = None if res["valid"] else f"nav_state in window {states}, need only 4"
+    res["invalid_reason"] = None if res["valid"] else f"nav_state in window {states}, need only {nav_state}"
     res["passed"] = bool(res["valid"] and res["hold_rms_m"] <= RMS_LIM)
     return res
 
@@ -44,7 +44,7 @@ def _t(dd):
     return (dd["timestamp_sample"] * 1e-6) if ("timestamp_sample" in dd and np.all(dd["timestamp_sample"] > 0)) else dd["timestamp"] * 1e-6
 
 
-def check(d):
+def check(d, nav_state=4):
     from pyulog import ULog
     meta = json.load(open(os.path.join(d, "run.json")))
     u = ULog(os.path.join(d, "flight.ulg"))
@@ -53,8 +53,8 @@ def check(d):
     pos = {"t": _t(g), "p": np.stack([g["x"], g["y"], g["z"]], axis=1)}
     nav = {"t": v["timestamp"] * 1e-6, "v": v["nav_state"]}
     t0 = meta["disturbance"]["onset_us"] * 1e-6
-    res = evaluate(t0, nav, pos)
-    ch = [nav["t"][i] for i in range(1, len(nav["v"])) if nav["v"][i] == 4 and nav["v"][i - 1] != 4 and nav["t"][i] < t0 + 1]
+    res = evaluate(t0, nav, pos, nav_state)
+    ch = [nav["t"][i] for i in range(1, len(nav["v"])) if nav["v"][i] == nav_state and nav["v"][i - 1] != nav_state and nav["t"][i] < t0 + 1]
     res["hold_edge_s"] = float(ch[-1]) if ch else None
     res["wind_start_after_edge_s"] = float(t0 - ch[-1]) if ch else None
     res["run"] = os.path.basename(d.rstrip("/"))
@@ -73,5 +73,9 @@ def line(r):
 
 
 if __name__ == "__main__":
-    for d in sys.argv[1:]:
-        print(line(check(d)))
+    args = sys.argv[1:]
+    ns = 4  # S299: optional --nav-state N (accepted nav_state over the window, default 4 = old behaviour)
+    if args[:1] == ["--nav-state"]:
+        ns, args = int(args[1]), args[2:]
+    for d in args:
+        print(line(check(d, ns)))
