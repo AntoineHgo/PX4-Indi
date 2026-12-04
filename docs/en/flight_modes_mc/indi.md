@@ -225,6 +225,8 @@ The inputs `trajectory_setpoint`, `esc_status`, `actuator_motors`, `vehicle_angu
 - Rotor-speed telemetry from every motor is mandatory.
 - The mode is entered in flight only.
   It does not take off or land by itself, and it does not use the stock take-off and landing logic.
+- The mode has no touchdown detection: the land detector disables its thrust based ground contact detection for modes that command the actuators directly, and the vehicle is not disarmed on touchdown.
+  Switch to a stock mode to land.
 - The mode needs an external source of `trajectory_setpoint`, otherwise it only holds position.
 - Default controller gains and the G1 and G2 defaults are for a 5-inch quadrotor; identify them for other vehicles.
 - The mode does not run the PID autotune, and its parameters are separate from the stock PID parameters.
