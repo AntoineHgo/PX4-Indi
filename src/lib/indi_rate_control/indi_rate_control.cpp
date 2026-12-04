@@ -85,7 +85,7 @@ void IndiRateControl::designSyncFilters(float sample_freq, bool reset_states)
 		_lpf[i].set_cutoff_frequency(sample_freq, _gyro_cutoff_hz);
 
 		if (!_alpha[i].setCutoffFreq(sample_freq, _dgyro_cutoff_hz)) {
-			_alpha[i].setAlpha(1.f); // pass-through, the default alpha of 0 would freeze the output
+			_alpha[i].setAlpha(1.f); // pass-through, the default alpha of 0 would hold the output
 		}
 
 		// a cutoff change settles the filters at the current modelled torque; on a sample rate change the

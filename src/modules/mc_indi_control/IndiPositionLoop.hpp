@@ -95,7 +95,7 @@ public:
 		bool specific_force_valid{true};                                    ///< false: the force the thrust model predicts is used instead
 		float mean_u{NAN};                                                  ///< measured mean rotor thrust, normalised
 		bool mean_u_valid{false};
-		bool allocator_saturated{false};                                    ///< freezes the collective blend
+		bool allocator_saturated{false};                                    ///< holds the collective blend
 		Setpoint setpoint;
 		float dt_s{0.f};                                                    ///< time since the previous update()
 	};

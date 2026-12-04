@@ -85,7 +85,7 @@ public:
 	/// Bound of the collective blend state b (normalised thrust units). With available thrust down to 2x hover
 	/// the hover command is 0.5 on any airframe, so the gap is at most 0.5.
 	static constexpr float kMaxBlend = 0.5f;
-	/// Measured mean u at or above this (physical limit 1) freezes the blend (anti-windup)
+	/// Measured mean u at or above this (physical limit 1) holds the blend (anti-windup)
 	static constexpr float kMeanUSatLimit = 0.98f;
 
 	struct Input {
@@ -175,7 +175,7 @@ public:
 	float blendTimeConstant() const { return _blend_time_constant_s; }
 	float blend() const { return _blend_offset; }
 
-	/// Freeze b (landed, bypass, edges). Takes effect on the next update(); b is held, never reset.
+	/// Hold b (landed, bypass, edges). Takes effect on the next update(); b is held, never reset.
 	void setBlendHold(bool hold) { _blend_hold = hold; }
 
 	/// Clear b (arm/disarm edge: a blend learned in the previous flight must not seed the next one).

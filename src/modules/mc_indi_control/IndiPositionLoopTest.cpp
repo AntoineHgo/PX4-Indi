@@ -746,7 +746,7 @@ TEST(IndiPositionLoopTest, CollectiveBlendFollowsTheCommandedThrustWithItsTimeCo
 	EXPECT_NEAR(output.thrust, kHoverThrust, 2e-3f);
 }
 
-TEST(IndiPositionLoopTest, AllocatorSaturationFreezesTheBlend)
+TEST(IndiPositionLoopTest, AllocatorSaturationHoldsTheBlend)
 {
 	IndiPositionLoop::Config config = plainConfig();
 	config.blend_time_constant_s = 0.2f;
