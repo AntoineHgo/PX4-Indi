@@ -1,0 +1,51 @@
+{
+ "scenario": "offb_vel_step",
+ "seed": 1,
+ "controller": "indi",
+ "events": [
+  {
+   "name": "settle",
+   "t_us": 65660000,
+   "dur_s": 3.0,
+   "mode": "velocity",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "vstep",
+   "t_us": 68660000,
+   "dur_s": 5.0,
+   "mode": "velocity",
+   "axis": null,
+   "value": 2.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "vhold",
+   "t_us": 73670000,
+   "dur_s": 4.0,
+   "mode": "velocity",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  }
+ ],
+ "exit_status": "ok",
+ "error": null,
+ "physics_step_s": 0.00125,
+ "driver": "p6_g5_5_s311/drive.py",
+ "nav_state_expected": 23,
+ "hold_pos_ned": [
+  0.0036352176684886217,
+  -0.07649334520101547,
+  -4.926177978515625
+ ],
+ "hold_yaw_rad": 1.5844626426696777,
+ "t_entry_us": 62648000,
+ "t_window_start_us": 65660000,
+ "t_end_us": 77671000
+}
