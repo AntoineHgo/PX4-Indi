@@ -39,8 +39,10 @@ fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 lin
 4. Then G5.10 (g510_check.py), G5.5, G5.7, G4.
 4b. P6.G2.RATE: no reusable data (results/p6_g2_rate_att_reuse_s310/README.md). Needs (i) torque multisine profile in
    bench/disturbance.py (sim hook, two keys; L = -u/v with v = u + d at plant input), (ii) ULog rate-cell scorer key 1
-   + key 2 from g2_accel_cell.py / g2_key2_outer_s164.py, c from indi_control_status, (iii) check status log rate vs
-   band and 400 Hz support, then pre-test 1 cell, then 3 axes x {800, 400} x 2 seeds + 267 Hz reported.
+   + key 2 from g2_accel_cell.py / g2_key2_outer_s164.py, c from indi_control_status, then pre-test 1 cell, then
+   3 axes x {800, 400} x 2 seeds + 267 Hz reported. (iii) done S310 (RATE_PREREQ.md in that folder): status 100 Hz,
+   band ~40 Hz vs crossover ~1.6 Hz; rate via --rate-hz / IMU_GYRO_RATEMAX, no firmware change; d in N m world frame
+   -> rotate to body, d/(I G1) to normalised torque.
    P6.G2.ATT has no cell (amendment row 2): follows P6.G2.ACCEL xy (not flown).
 5. Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
    NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
