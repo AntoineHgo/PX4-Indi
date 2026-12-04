@@ -352,6 +352,9 @@ Options:
   both fail -> A. Cost ~0.5 session (~25 min CPU).
 - C: as B, plus x step at 3 m/s over 5.25 m so the peak speed of the old step is kept.
 Meanwhile: 9K/9R re-fly after merging the kill fix, G2.ACCEL_INV, G5.8, other rows. Not blocked overall.
+OWNER ANSWER Q46 (2026-12-04): B. Acceleration feed-forward = derivative of the same shaped profile, nothing tuned,
+identical setpoint file for both stacks, x step stays 3 m (peak 2.08 m/s), limits unchanged. If both stacks still
+fail -> A (FAILED as written, stack-independent test-shape limit, INDI <= PID reported).
 
 ## Q47 (S304, 2026-12-04): G5.8 link-loss timeout reference is defeated by the 1 Hz log of telemetry_status (BLOCKING for the P6.G5.8 link row only)
 Context: G5.8 pre-test, hover, seed 1 (results/p6_g5_8_s303/: README.md, PID_REF_S304.md, KEY2_S304.md). Reference per
@@ -371,3 +374,6 @@ Options (limit 1 s unchanged in all):
   (lesson 2), check on one log that the last hb sample + 3 s = flag rise, then 3 seeds. Cost ~0.4 session.
 Meanwhile: key 1 fixes (excursion horizontal per row text, tilt window bounded, LOC alt 1 m) and the rc row 3 seeds;
 G2.ACCEL_INV; other rows. Not blocked overall.
+OWNER ANSWER Q47 (2026-12-04): C. Log telemetry_status at full rate in the G5.8 driver (driver only, no PR change),
+check on one log that last hb sample + 3 s = flag rise, then 3 seeds, limit 1 s unchanged. Also report exit - flag
+(B's metric, free from the same runs) and the 5.27 s last-hb-sent -> flag figure as stock behaviour (docs page, v2).
