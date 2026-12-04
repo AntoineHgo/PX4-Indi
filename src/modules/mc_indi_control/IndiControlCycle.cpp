@@ -61,6 +61,18 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 	       && (config.blend_time_constant_s >= 0.f);
 }
 
+bool entryEstimatesUsable(const EntryEstimates &estimates)
+{
+	constexpr uint64_t kMaxAge_us = 100000;
+	const auto recent = [&](uint64_t timestamp_us) {
+		return (timestamp_us != 0) && (estimates.now_us >= timestamp_us) && (estimates.now_us - timestamp_us < kMaxAge_us);
+	};
+
+	return recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
+	       && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
+	       && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid;
+}
+
 bool IndiControlCycle::setPositionConfig(const IndiPositionLoop::Config &config)
 {
 	if (!isValidPositionConfig(config)) {

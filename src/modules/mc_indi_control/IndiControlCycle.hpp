@@ -56,6 +56,22 @@
 /// Whether the limits and gains of a position loop configuration can be used
 bool isValidPositionConfig(const IndiPositionLoop::Config &config);
 
+/// Estimates the mode needs at the entry, with the time they were published
+struct EntryEstimates {
+	uint64_t now_us{0};
+	uint64_t acceleration_timestamp_us{0};
+	matrix::Vector3f specific_force_body_m_s2;
+	uint64_t attitude_timestamp_us{0};
+	matrix::Quatf q;
+	bool xy_valid{false};
+	bool z_valid{false};
+	bool v_xy_valid{false};
+	bool v_z_valid{false};
+};
+
+/// Whether the estimates are recent and finite enough to start every state of the mode from them
+bool entryEstimatesUsable(const EntryEstimates &estimates);
+
 class IndiControlCycle
 {
 public:

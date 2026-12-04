@@ -198,6 +198,47 @@ public:
 
 } // namespace
 
+TEST(EntryEstimatesTest, OnlyRecentFiniteEstimatesAreUsable)
+{
+	EntryEstimates good;
+	good.now_us = 5000000;
+	good.acceleration_timestamp_us = 4990000;
+	good.specific_force_body_m_s2 = Vector3f(0.f, 0.f, -9.8f);
+	good.attitude_timestamp_us = 4995000;
+	good.xy_valid = good.z_valid = good.v_xy_valid = good.v_z_valid = true;
+	ASSERT_TRUE(entryEstimatesUsable(good));
+
+	EntryEstimates bad = good;
+	bad.acceleration_timestamp_us = 0; // never published: a zero force would seed the filters at free fall
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	bad = good;
+	bad.acceleration_timestamp_us = 4800000; // 200 ms old
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	bad = good;
+	bad.attitude_timestamp_us = 4800000;
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	bad = good;
+	bad.attitude_timestamp_us = 0;
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	bad = good;
+	bad.specific_force_body_m_s2(2) = NAN; // only the first component was checked before
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	bad = good;
+	bad.q = Quatf(0.f, 0.f, 0.f, 0.f);
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	for (int field = 0; field < 4; field++) {
+		bad = good;
+		(field == 0 ? bad.xy_valid : field == 1 ? bad.z_valid : field == 2 ? bad.v_xy_valid : bad.v_z_valid) = false;
+		EXPECT_FALSE(entryEstimatesUsable(bad)) << field;
+	}
+}
+
 TEST_F(IndiControlCycleTest, SetpointPublishedBeforeEntryIsNotFollowed)
 {
 	const Quatf q;

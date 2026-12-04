@@ -296,8 +296,18 @@ void McIndiControl::updateRotorState(hrt_abstime now)
 
 bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 {
-	if (!_rotor.valid || !_geometry_valid || _attitude.timestamp == 0 || !_local_position.xy_valid
-	    || !_local_position.z_valid || !PX4_ISFINITE(_acceleration.xyz[0])) {
+	EntryEstimates estimates;
+	estimates.now_us = now;
+	estimates.acceleration_timestamp_us = _acceleration.timestamp;
+	estimates.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
+	estimates.attitude_timestamp_us = _attitude.timestamp;
+	estimates.q = Quatf(_attitude.q);
+	estimates.xy_valid = _local_position.xy_valid;
+	estimates.z_valid = _local_position.z_valid;
+	estimates.v_xy_valid = _local_position.v_xy_valid;
+	estimates.v_z_valid = _local_position.v_z_valid;
+
+	if (!_rotor.valid || !_geometry_valid || !entryEstimatesUsable(estimates)) {
 		return false;
 	}
 
