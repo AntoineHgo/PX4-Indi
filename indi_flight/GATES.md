@@ -1001,3 +1001,13 @@ the stock stack; `logged_topics.cpp` debug-profile line kept. Owner amendments:
 - G5.8 RC / data-link loss: if commander does not leave INDI on the loss, the row records the stock behaviour, not an
   INDI defect.
 Verdicts of G1-G8 above stand as history for the old architecture; new verdicts come from the P6 retest.
+
+## Owner amendment Q41-Q45 (S302, 2026-12-04): N2, G2 accel z, G5.2/G5.3M shaping, G5.9 (DECISIONS D-OWNER-Q41..Q45)
+- N2 frozen case = rpm frozen while the motor commands vary. Stated limit: in a calm hover (command range < 0.02 in
+  MC_INDI_FRZ_T) a frozen rpm is not observable; the mode is entered and left 1.4 s later by failsafe, no LOC. Outlook:
+  a detector on repeated raw rpm values (real ESC rpm jitters, the sim may not). N2 passes on its 9 runs.
+- G2 row 14 acceleration-input z: NOT PASSED as written (validity flags fail at every amplitude). Amp-0.5 margins
+  are information only. An artefact check of the 8 Hz c->a peak follows (D-OWNER-Q42).
+- G5.2 and G5.3M: setpoints shaped with the stock jerk/acceleration limits (D-OWNER-Q43); limits unchanged; INDI and
+  PID fly the same setpoint file.
+- G5.9: kill/disarm handling added to the module before 9K/9R are re-flown (D-OWNER-Q45); limits unchanged.

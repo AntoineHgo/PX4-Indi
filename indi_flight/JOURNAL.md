@@ -2401,3 +2401,121 @@ S291: answer received at session end; acted on from S292 (STATE next actions 1-2
 - S298 (2026-12-04): G2 accel z cause search (existing logs, CAUSE_S298.md): estimator structure holds; INVALID from real c->a dynamics (|A/D| 2.4 at 8 Hz, ~4 dB) and amplitude nonlinearity at 0.2-1 Hz, unverified parts flagged; D-G2ACC-EST re-opened, probe defined. Q41 still open. Gate progress: none (cause search, no row scored).
 - S299 (2026-12-04): G2 accel z amplitude probe: INVALID at every amplitude (8 Hz |T| 1.55-4.73), amp 0.5 PM 61/GM 14.5/DM 258 ms -> Q42; G5.2 scorers take setpoint edges (d7c38228aa), D-G52-SP, INDI z os 0.42-0.50 (INDI-only), xy os fails both stacks -> Q43; G5.3 hold in wind 3/3 RMS <= 0.056 m, scorer key2 clean (407b682a03) -> P6.G5.3H DONE. Gate progress: P6.G5.3H DONE; P6.G2.ACCEL and P6.G5.2 scored and sent to owner (Q42, Q43).
 - S301 (2026-12-04): G5.3 mission scored both keys (S300 runs + PID ref): waypoints pass, speed 1.1 x cruise fails both stacks (INDI 7.26, PID 6.28 m/s) -> Q44; N5 stock regression 6/6 PASS (EN 1 never entered + EN 0) -> P6.G5.N5 DONE; G5.9 kill/re-arm flown 4 runs: outputs 0 at kill, module runs 1.1 s until commander exits, N1 re-entry 4/4, states-zeroed not observable -> Q45; A-65. Gate progress: P6.G5.N5 DONE; P6.G5.3M, 9K, 9R flown and scored, waiting Q44/Q45
+
+- S302 (2026-12-04): Q41-Q45 closed, full text below.
+
+## Q41 (S297, 2026-12-04): N2 frozen-rpm refusal in a calm hover (BLOCKING for P6.G5.N2 only)
+Context: N2 flown 9/9 PASS (results/p6_g5_n2_s297/README.md): rpm frozen (F), rpm lost (L), landed armed (G), seeds 1-3;
+nav_state unchanged, 0 module motor samples, refusal event 3-11 ms after the request, prior-mode step <= 0.05 % / 0.58 deg.
+But the F rows pass only because the driver moves the sticks for 2.4 s with the fault on (then centres 4 s before the
+request). In a calm hover (motor command range 0.003-0.009 < 0.02 in 0.5 s, MC_INDI_FRZ_T) the frozen detector cannot see
+the fault, by design: a held value equals a true steady rpm when the command does not move. Then INDI is entered with one
+motor's rpm frozen and leaves 1.4 s later through not-ready -> failsafe RTL (no LOC, landed; runs F_s1_calm, F_s1_wig500,
+scored FAIL and kept). Lost rpm (L) is refused in a calm hover too. Not tested with PID (no INDI-mode equivalent).
+Options:
+- A (recommended): N2 frozen case = "frozen while the motor commands vary"; the calm case is a stated limit (observability,
+  outcome: entry then exit in 1.4 s, no LOC) in GATES, the docs page and v2. N2 -> DONE on the 9 runs. Cost: none.
+- B: require calm-hover refusal: firmware change (e.g. entry only after the detector has seen enough command variation,
+  or a short excitation at entry), two keys, N2 F re-flown. Cost about 1-2 sessions; changes the entry behaviour.
+- C: N2 frozen case FAILED as written; no change.
+Meanwhile: other P6 rows (G2 accel cause search, G5 rows). Not blocked overall; N2 rows wait for the answer.
+OWNER ANSWER Q41 (2026-12-04): A. In the limit text, also note a possible later detector that needs no command
+variation (the same raw rpm value repeated for N samples; real ESC rpm always jitters, the sim may not).
+
+## Q42 (S299, 2026-12-04): G2 acceleration-input cell z stays INVALID at every amplitude (BLOCKING for P6.G2.ACCEL only)
+Context: row 14 (MODE_GATE_AMENDMENTS G2) breaks the loop at the acceleration setpoint c (D-G2ACC-EST, L = F T).
+Probe results/p6_g2_accel_amp_s299/README.md (z, seed 1, amp 0.25 / 0.5 / 1.0 m/s^2):
+- amp 0.5 (best coherence): PM 61 deg, GM 14.5 dB, DM 258 ms, crossover 0.66 Hz; c->a response T ~0.9-1.0 at 0.2-0.5 Hz.
+  amp 1.0: PM 52, crossover 0.32 Hz, T ~0.5 at low f -> a large-signal nonlinearity (saturation not logged).
+- Every amplitude fails the scorer's validity flags: |T| > 1.25 at the 8 Hz top bin (1.55 / 3.51 / 4.73, growing
+  as the amplitude falls, coherence 0.99-1.0) and coherence 0.87-0.90 < 0.9 near crossover.
+- The 8 Hz value means the inner c->a loop (measured specific force feedback) peaks above the band: |a/d| 2.4 at amp
+  1.0, confirmed by ground truth (S298). L = F T hides it because F attenuates ~10x there. Not shown: whether part of
+  it is an artefact of T = (a-d)/(c-d) when c << d. The band cannot go above 8 Hz (c logged ~100 Hz, scorer needs 8x).
+No PID equivalent (PID has no c->a loop). One session of cause search done (S298); this probe is the follow-up.
+Options:
+- A: score row 14 at amp 0.5 with the |T| flag limited to a decade around crossover; report the 8 Hz inner peaking
+  separately as a measured limit (docs page, v2). Changes the test text. Cost: 3 seeds z + 3 xy, ~1 session.
+- B (recommended): row 14 z NOT PASSED as written (the evidence cannot certify the margin, and an inner c->a peak of
+  this size is a real margin concern); report amp-0.5 margins as information; then one investigation session of the
+  inner c->a loop (filter on the measured specific force, motor lag) and a firmware fix only if a probe removes the
+  peak (freeze rule: rows it touches re-flown).
+- C: B without the investigation: NOT PASSED, limit written, move on.
+Meanwhile: G5 rows (G5.2 in flight), G2.RATE / ATT, G4. Not blocked overall; P6.G2.ACCEL waits.
+OWNER ANSWER Q42 (2026-12-04): B, amended. Row 14 z NOT PASSED as written; amp-0.5 margins reported as information.
+The investigation session first settles whether the 8 Hz c->a peak is real or an artefact of T = (a-d)/(c-d):
+e.g. a direct small sine/chirp on the acceleration setpoint with d = 0, a vs c measured directly and against
+ground truth. If mostly artefact, bring the evidence back (option A may then be reconsidered). If real, continue
+B as written (specific-force filter, motor lag; firmware fix only if a probe removes the peak, freeze rule applies).
+
+## Q43 (S299, 2026-12-04): G5.2 step shape decides the verdict (BLOCKING for P6.G5.2 only)
+Context: amendment says "same steps as velocity setpoints". Velocity-only setpoints leave no hold (z drifts 0.03 m/s),
+so I chose D-G52-SP: velocity plus its position ramp, then hold at the ramp end; overshoot vs that end point. That
+makes the setpoint velocity drop to 0 in one step at the end, where the v1 posctl stick step braked through the stock
+smoothing. Results (results/p6_g5_2_s299/README.md, both keys agree; scorer key 2 review running):
+| | z os m (<= 0.3) | xy os m (<= 0.5) | z / xy settle s (<= 4) |
+| INDI s1-s3 | 0.44 / 0.50 / 0.42 | 0.72 / 0.73 / 0.76 | 2.0-2.4 / 2.5-5.8 |
+| PID ref (offboard, same setpoints) | 0.23 / 0.20 / 0.23 | 0.58 / 0.68 / 0.59 | ~1.0 / 3.7-6.0 |
+xy fails in both stacks (owner rule: possibly a test defect). z fails for INDI only (about 2x PID).
+Options:
+- A: keep the step as flown: G5.2 FAILED (z INDI-specific, xy both); then one session of cause search on z.
+- B (recommended): give the setpoint a jerk-limited end (as posctl braking, e.g. the stock jerk/accel limits
+  MPC_JERK_AUTO / MPC_ACC_HOR applied by the player), re-fly INDI and PID 3 seeds each, limits unchanged; if z still
+  fails INDI-only, cause search as in A. Cost ~1 session.
+- C: velocity-only steps scored against the measured final value (no hold; drift enters the metric).
+Meanwhile: other G5 / G2 rows. Not blocked overall.
+OWNER ANSWER Q43 (2026-12-04): B with guardrails. (1) Fix the end-of-step shape before flying: stock parameter values
+as they are (e.g. MPC_JERK_AUTO, MPC_ACC_HOR / vertical equivalents), written into D-G52-SP before the first flight,
+position = integral of the smoothed velocity; no tuning after seeing results. (2) INDI and PID fly the identical
+setpoint file; both reported. If INDI z overshoot is still ~2x PID, that is a real finding and goes to the cause
+search regardless of the absolute numbers. Limits unchanged.
+
+## Q44 (S301, 2026-12-04): G5.3 mission speed limit fails in both stacks (BLOCKING for P6.G5.3M only)
+Context: amendment G5.3 mission = waypoints flown as a `trajectory_setpoint` sequence by the player, acceptance 1.0 m,
+max truth horizontal speed <= 1.1 x cruise. Flown 20 m square, cruise 5 m/s, each leg a 4 s position ramp with velocity
+feed-forward stepping 0 -> 5 m/s at leg start and 5 -> 0 at leg end, 3 s hold (results/p6_g5_3m_s300/README.md; two
+independent keys, identical verdicts and vmax):
+| | worst waypoint m (<= 1.0) | vmax m/s (<= 5.5) | where |
+| INDI s1-s3 | 0.02-0.08 | 7.24 / 7.28 / 7.26 | leg 1, 1.47 s after start |
+| PID ref (offboard, same setpoints) | 0.11-0.15 | 6.27 / 6.30 / 6.27 | legs 2-3, 1.9 s |
+Speed fails in both stacks (owner rule: possibly a test defect). The v1 row flew the stock AUTO mission, whose setpoint
+is jerk- and acceleration-limited; the player's step start is not. INDI overshoots more (+45 % vs +25 %), the same
+pattern as G5.2 z in Q43, so both likely share the setpoint-shape answer.
+Options:
+- A: keep the legs as flown: G5.3M FAILED (both stacks), stated as a test-shape limit.
+- B (recommended, same as Q43 B): the player shapes each leg with the stock limits (MPC_ACC_HOR, MPC_JERK_AUTO, cruise
+  5 m/s), limits unchanged; re-fly INDI and PID 3 seeds each (~15 min CPU, both scorers reused). If INDI still fails
+  and PID passes, one session of cause search (shared with Q43 z).
+- C: score speed against 1.1 x the peak setpoint speed of the leg instead of cruise (changes the test text).
+Meanwhile: other P6 rows (G5.5, G5.7-G5.11, N5, G2.RATE/ATT, G4). Not blocked overall; P6.G5.3M waits.
+OWNER ANSWER Q44 (2026-12-04): B with the Q43 guardrails. One shared jerk/accel-limited leg shaping in the player for
+G5.2 and G5.3M, stock values (MPC_ACC_HOR, MPC_JERK_AUTO, cruise 5 m/s) recorded in the decision before the first
+flight, position = integral of the shaped velocity, no tuning after results. INDI and PID fly the identical setpoint
+file, both reported. If INDI still overshoots clearly more than PID, that is a real finding and joins the Q43 z
+cause search (one shared search). Limits unchanged.
+
+## Q45 (S301, 2026-12-04): G5.9 "module must stop publishing" after a kill (BLOCKING for P6.G5.9K and P6.G5.9R)
+Context: amendment G5.9 kill = "kill from INDI; motors 0 within one command period; module must stop publishing" (no time
+limit); re-arm = "states zeroed at exit/disarm (log), re-arm, stock take-off, entry passes N1". Flown pre-test + 3 seeds
+(results/p6_g5_9_s301/README.md), RC kill switch (v1 method) in nav_state 23 at hover:
+- Outputs 0 at the kill sample (0.00 ms, limit 1.25 ms): PASS 4/4.
+- mc_indi_control has no kill handling: it keeps running and publishing until commander leaves the mode (failsafe), last
+  status 1.04-1.12 s after the kill. Whether its actuator_motors keep flowing cannot be told apart from the allocator's
+  in the log (status topic used as proxy). Stock controllers also keep running under kill (not checked on a log).
+- Re-arm: refused while mode 23 stays selected (mode reports landed); the driver selects POSCTL first. Re-entry N1 4/4
+  PASS (thrust step <= 0.40 %, tilt <= 0.05 deg). "States zeroed" is not observable: status is published only while
+  the mode is active; the first sample at re-entry is in g59.json.
+Risk not measured: a kill released within ~1 s would resume from states updated against zero rotor speed.
+Options:
+- A: 9K PASS on the motor criterion; "stops publishing" = stops when commander leaves the mode (1.1 s, stated limit);
+  9R PASS with the first-entry status sample as the states evidence. Cost: none.
+- B (recommended): firmware: on lockdown/kill and on disarm the module stops publishing and resets its loop states (one
+  status sample logged at the reset); unit test break-checked, two keys; re-fly 9K/9R 3 seeds, limits unchanged. ~1-2 sessions.
+- C: 9K FAILED as written (no kill handling), 9R states row NOT VERIFIABLE; no change.
+Meanwhile: other P6 rows. Not blocked overall; 9K and 9R wait.
+OWNER ANSWER Q45 (2026-12-04): B, amended. On kill/lockdown and on disarm the module stops publishing and resets its
+loop states (one status sample logged at the reset). Added: if the kill is released while mode 23 is still selected,
+the module restarts exactly as at a normal entry (states initialised from the current measured rotor speed, no stale
+increments). Added: one information-only run per seed with the kill released after ~0.5 s in INDI, transient
+reported as measured (no new limit, not a gate). Unit test break-checked, two keys, 9K/9R re-flown 3 seeds, limits
+unchanged.

@@ -1681,3 +1681,37 @@ or a failsafe fires on sender stop.
 - Alternatives: velocity-only with a later position lock at zero speed (closer to posctl braking, more harness);
   velocity-only (no defined final value).
 - Overturn if: the owner reads "velocity setpoints" as velocity-only.
+
+## D-OWNER-Q41 (S302, 2026-12-04): N2 frozen case = frozen while the motor commands vary
+- Owner answer A: N2 DONE on the 9 runs of results/p6_g5_n2_s297. Calm-hover frozen rpm is a stated limit
+  (not observable by the command-variation detector; outcome: entry, exit by failsafe after 1.4 s, no LOC), in GATES
+  "Owner amendment Q41-Q45", the docs page and v2, with the outlook the owner added: a later detector that needs no
+  command variation (same raw rpm value repeated for N samples; real ESC rpm jitters, the sim may not).
+
+## D-OWNER-Q42 (S302, 2026-12-04): G2 acceleration cell z NOT PASSED as written; artefact check first
+- Owner answer B amended: row 14 z NOT PASSED as written (P6.G2.ACCEL FAILED); amp-0.5 margins (PM 61, GM 14.5 dB,
+  DM 258 ms) are information. One investigation (leaf P6.G2.ACCEL_INV) first settles whether the 8 Hz c->a peak is
+  real or an artefact of T = (a-d)/(c-d): direct small sine/chirp on the acceleration setpoint with d = 0, a vs c,
+  measured and ground truth. Mostly artefact -> evidence to the owner (A may be reconsidered). Real -> B as written
+  (specific-force filter, motor lag; firmware only if a probe removes the peak; freeze rule). xy cell not flown.
+
+## D-OWNER-Q43 (S302, 2026-12-04) and D-OWNER-Q44: one shaped setpoint for G5.2 and G5.3M
+- Owner answers B with guardrails (both). Shaping fixed here before any flight (D-G52-SP amended), no tuning after
+  results, limits unchanged. Each step/leg is a jerk- and acceleration-limited velocity profile 0 -> V -> 0 (S-curve,
+  constant-jerk segments) with the same displacement as before; position = integral of the shaped velocity, then hold
+  at the end point. Stock values (main defaults; 4040_gz_quad5in sets none of them):
+  horizontal a_max = MPC_ACC_HOR 3.0 m/s^2, jerk = MPC_JERK_AUTO 4.0 m/s^3; vertical a_max = MPC_ACC_UP_MAX 4.0 up /
+  MPC_ACC_DOWN_MAX 3.0 down, jerk = MPC_JERK_AUTO 4.0. V: G5.2 z 1 m/s over 2 m, x 3 m/s over 3 m (as flown S299);
+  G5.3M legs V = MPC_XY_CRUISE 5 m/s over 20 m. Setpoint fields as flown before (position + velocity, no new field).
+- INDI and PID fly the identical setpoint file, both reported. If INDI still overshoots clearly more than PID (G5.2 z
+  ~2x, or G5.3M speed), that is a real finding: one shared cause search for both rows.
+## D-OWNER-Q44 (S302, 2026-12-04): see D-OWNER-Q43 (shared shaping)
+
+## D-OWNER-Q45 (S302, 2026-12-04): kill and disarm handling in mc_indi_control
+- Owner answer B amended: on kill/lockdown and on disarm the module stops publishing and resets its loop states (one
+  status sample logged at the reset). If the kill is released while the INDI mode is still selected, the module
+  restarts exactly as at a normal entry (states from the current measured rotor speed, no stale increments). Unit
+  test break-checked, two keys; 9K/9R re-flown 3 seeds, limits unchanged; plus one information-only run per seed with
+  the kill released after ~0.5 s in INDI (transient reported, no limit, not a gate).
+- Rows invalidated: 9K, 9R (re-flown). The change must leave the normal entry/exit path unchanged (key 2 checks the
+  diff is confined to kill/disarm); otherwise N1, N4 are re-flown too. Rows without kill or disarm in INDI stay valid.

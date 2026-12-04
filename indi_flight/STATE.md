@@ -24,18 +24,16 @@ draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before 
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.G2.ACCEL: WAITS on Q42 (blocking this leaf only). Amplitude probe S299 (results/p6_g2_accel_amp_s299):
-   INVALID at every amplitude (8 Hz |T| 1.55/3.51/4.73, coh < 0.9); amp 0.5 small-signal PM 61 / GM 14.5 / DM 258 ms.
-   Do not re-fly or re-score row 14 until Q42 is answered. xy waits.
-1a. P6.G5.2 WAITS on Q43 (step shape; INDI z os 0.42-0.50 INDI-only, xy os fails both stacks). Scorer key2 clean
-   (SCORER_KEY2_S299.md; MINOR: missing "x" in steps.json read as z-only). Next free rows: G5.3M, G5.5, G5.7-G5.11,
-   N5, G2.RATE/ATT, G4 (reuse the --steps / --nav-state pattern; raw G2 amp logs kept for Q42).
-1a'. P6.G5.3M WAITS on Q44 (speed 1.1 x cruise fails both stacks, INDI 7.26 / PID 6.28 m/s; waypoints pass;
-   results/p6_g5_3m_s300, both keys agree). Likely same answer as Q43.
-1a''. P6.G5.9K/9R WAIT on Q45 (module runs 1.1 s after kill, no kill handling; states-zeroed not observable;
-   results/p6_g5_9_s301). Next free rows: G5.8 (12 flights: pre-test first), G5.11, G5.5, G5.7, G5.10,
-   G2.RATE/ATT, G4. Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
-1b. P6.G5.N2 flown 9/9 PASS (results/p6_g5_n2_s297) but frozen case needs stick motion: Q41 open, BLOCKING N2 only.
+Q41-Q45 answered and recorded S302 (DECISIONS D-OWNER-Q41..Q45, GATES "Owner amendment Q41-Q45"); N2 DONE,
+G2.ACCEL FAILED (z as written).
+1. P6.G5.2 + P6.G5.3M: shaped re-fly per D-OWNER-Q43 (agent A, S302, results/p6_g5_shaped_s302/). If INDI still
+   overshoots clearly more than PID: one shared cause search (G5.2 z + G5.3M speed).
+2. P6.FW.KILL (Q45 B): agent B, S302, worktree /tmp/indi_pr_kill branch pr/indi-control-kill, notes in
+   results/p6_fw_kill_s302/README.md. Then key 2 (diff confined to kill/disarm? else N1/N4 re-fly), ff-merge into
+   pr/indi-control, rebuild SITL, re-fly 9K/9R 3 seeds + one info run per seed with kill released after ~0.5 s.
+3. P6.G2.ACCEL_INV (Q42 B): d = 0 sine/chirp on the accel setpoint, a vs c measured and truth; artefact -> owner.
+4. Next free rows: G5.8 (12 flights: pre-test first), G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
+   Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
 3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
@@ -45,10 +43,12 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
 4. PR #2 (pr/indi-sim), #3 (pr/indi-control, tip 9d52af48d5) open: triage owner comments per TRIAGE.tsv when they come.
 5. A-60 only if v2 cites a v1 rate-based number.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4);
-GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
+GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only; calm-hover frozen
+rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value detector); G2 accel z NOT PASSED.
 
 ## Tasks in flight
-- None.
+- S302 agent A: G5.2/G5.3M shaped re-fly -> results/p6_g5_shaped_s302/README.md (uses /tmp/indi_pr_control binary).
+- S302 agent B: Q45 firmware -> /tmp/indi_pr_kill (pr/indi-control-kill), results/p6_fw_kill_s302/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
