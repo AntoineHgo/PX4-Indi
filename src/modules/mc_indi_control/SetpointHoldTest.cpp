@@ -312,7 +312,7 @@ TEST(SetpointHoldTest, AxesWithoutEstimateAtTheEdgeAreNotCapturedAndTheOthersAre
 	hold.select(kSecond_us, trajectoryAt(kSecond_us), Vector3f(), 0.f);
 
 	const IndiPositionLoop::Setpoint edge = hold.select(kSecond_us + 110000, unusableTrajectoryAt(kSecond_us + 100000),
-			Vector3f(NAN, NAN, -6.f), 0.4f);
+						Vector3f(NAN, NAN, -6.f), 0.4f);
 	EXPECT_TRUE(hold.holding());
 	EXPECT_TRUE(std::isnan(edge.position_m(0)));
 	EXPECT_TRUE(std::isnan(edge.position_m(1)));
@@ -370,7 +370,7 @@ TEST(SetpointHoldTest, ResetKeepsAMissingAxisMissing)
 	hold.rebase(reset);
 
 	const IndiPositionLoop::Setpoint held = hold.select(kSecond_us + 120000, unusableTrajectoryAt(kSecond_us + 100000),
-			Vector3f(NAN, NAN, NAN), NAN);
+						Vector3f(NAN, NAN, NAN), NAN);
 	EXPECT_TRUE(std::isnan(held.position_m(0)));
 	EXPECT_FLOAT_EQ(held.position_m(2), -4.f);
 	EXPECT_TRUE(std::isnan(held.yaw_rad));
