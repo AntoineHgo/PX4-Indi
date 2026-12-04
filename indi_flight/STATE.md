@@ -44,9 +44,10 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- S293 in flight: P6.S3 (c) force_multisine profile in bench/disturbance.py + self-test (key 1, uncommitted),
-  notes results/p6s3_force_multisine_s293/README.md. If the session was cut: check that file and the diff of
-  disturbance.py, commit if tests pass, then key 2 (sonnet medium) before first gate use. Unit-test build dir outside the sim build: /tmp/indi_pr_control_build_s293
+- S293: P6.S3 (c) force_multisine key 1 34c84d5322 (8/8, end-to-end via score_cell, not yet run in gz; default
+  0.08 m/s^2 rms = v1, ~0.5 deg tilt: P6.PRE picks the 2 G2 amplitudes by coherence). Key 2 in flight ->
+  results/p6s3_force_multisine_s293/FORCE_MULTISINE_KEY2.md; if absent next session, re-launch it. Then key 2 of
+  the scorer g2_accel_cell.py (c-source status now exists, 9d52af48d5) -> P6.S3 DONE. Unit-test build dir outside the sim build: /tmp/indi_pr_control_build_s293
   (px4_sitl_test). The SITL build used by flights may predate 9d52af48d5: rebuild px4_sitl_indi before P6.PRE.
 - pr/indi-control tip 9d52af48d5 (pushed S293).
 - S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
