@@ -28,9 +28,7 @@ leaves P6.G5.2/G5.3M was a key-2 defect (g51_g52_key2.py z settle band plain 2 %
 fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 link, G5.11 are the next leaves.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.G5.2 + P6.G5.3M (D-OWNER-Q46): accel feed-forward = derivative of the same shaped profile in the setpoint
-   files of results/p6_g5_shaped_s302, re-fly INDI + PID 3 seeds each, serial (A-66), both keys, limits unchanged.
-   Both stacks fail -> FAILED as written (stack-independent, INDI <= PID). Output results/p6_g5_shaped_ff_s309/.
+1. (P6.G5.2, P6.G5.3M DONE S310: PASS 3/3 both keys, results/p6_g5_shaped_ff_s309/README.md.)
 2. P6.G5.8 link row (D-OWNER-Q47): driver logs telemetry_status at full rate (driver only), one check log
    (last hb sample + 3 s = flag rise), then 3 seeds both keys; also exit - flag and the 5.27 s stock figure.
    rc row PASS 3/3 both keys (S306). Key 2 needs `--variant rc`. Arm blocked unless failsafe params are set after
@@ -52,8 +50,7 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S310: key-2 band fix + re-score -> results/p6_g5_shaped_ff_s309/README.md (flown S309, committed 923970b567);
-  G5.8 link row (Q47 C) -> results/p6_g5_8_s303/README.md "Link row" section. Resume: read those; if absent, relaunch.
+- S310: G5.8 link row (Q47 C) -> results/p6_g5_8_s303/README.md "Link row" section. Resume: read those; if absent, relaunch.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
