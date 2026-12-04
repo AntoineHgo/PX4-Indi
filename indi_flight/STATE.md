@@ -26,7 +26,7 @@ commit; (f) P4.f retest plan drafted while d2.9 runs; A-60 and carry-over limits
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.6.. on pr/indi-control (worktree /tmp/indi_pr_control, tip cb301ca5e2), one leaf = one commit, order = PLAN
+2. P4.d2.6 key 2, then d2.7.. on pr/indi-control (worktree /tmp/indi_pr_control, tip ff3a6ebb3e), one leaf = one commit, order = PLAN
    leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
    Two-key leaves need a KEY2 note citing the 10-char sha. d2.7 adds CONFIG_MODULES_MC_INDI_CONTROL=y to
    boards/px4/sitl/test.px4board; d2.9 closes PR_CONTROL_D23_KEY2 MINORs 3, 5-7.
@@ -38,15 +38,15 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S284: P4.d2.6 shell coder (sonnet high) on /tmp/indi_pr_control (tip cb301ca5e2), notes
-  design/pr_review/PR_CONTROL_D26_NOTES.md; if cut off, uncommitted code stays in the worktree: resume from the notes.
-  Key 2 on entry/exit/hold + bumpless init only (RC99 c).
+- None. NEXT (first action): key 2 of P4.d2.6 commit ff3a6ebb3e (worktree tip; notes PR_CONTROL_D26_NOTES.md,
+  12 new tests, 17 break-checks) on entry/exit/hold + bumpless init + attitude-reset adaptation only (RC99 c), one
+  sonnet high agent, file design/pr_review/PR_CONTROL_D26_KEY2.md citing ff3a6ebb3e; BLOCKER/MAJOR fixed, then
+  P4.d2.6 DONE. Also ask it: local-position/heading reset does not move the hold capture (coder's unverified item;
+  stock re-bases setpoints on xy/z/heading reset) — MAJOR or d2.9? Shell itself never run: first SITL run in P4.f.
+  Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
 - d2.9 carries PR_CONTROL_D25_KEY2 MINORs F1-F7 (F1 q norm check in update, F2 setConfig validation, F4 jerk test at
   non-level attitude/yaw); d2.5 key 2 had 0 BLOCKER/0 MAJOR.
-- For d2.6: call IndiRateLoop::adaptAttitudeSetpoint(delta_q) on a quat_reset_counter change when the attitude
-  setpoint is older than the estimate (stock mc_att_control_main.cpp:356-363), with a test. The old module read IMU_GYRO_CUTOFF / IMU_DGYRO_CUTOFF for its torque filter (MODE_DESIGN E says "not
-  read": wrong, fix the note); attitude-gain param names undecided; shell supplies torque_allocated_prev = B u_prev.
-  d2.7: test.px4board needs CONFIG_MODULES_MC_INDI_CONTROL=y for the module tests to build.
+- test.px4board already has CONFIG_MODULES_MC_INDI_CONTROL=y (in cb301ca5e2); d2.7 does px4_sitl_indi, rc.mc_apps, logging.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
