@@ -104,14 +104,15 @@ public:
 	struct MeasuredState {
 		matrix::Quatf q;
 		matrix::Vector3f specific_force_body_m_s2;
-		float collective_thrust{0.f};                                       ///< measured collective thrust, normalised
-		float mean_u{NAN};                                                  ///< measured mean rotor thrust, NaN if not available
+		float collective_thrust{0.f};                                       ///< collective thrust the reset output reports, normalised
+		float mean_u{NAN};                                                  ///< measured mean rotor thrust that seeds the delayed measurement, NaN if not available
 	};
 
 	struct Output {
 		matrix::Quatf q_d;                                                  ///< attitude setpoint
 		float yawspeed_rad_s{0.f};                                          ///< yaw rate of the setpoint about the world z axis
-		float thrust{0.f};                                                  ///< collective thrust, normalised, [thrust_min, thrust_max]
+		float thrust{0.f};                                                  ///< collective thrust, normalised, within [thrust_min, thrust_max] after an accepted update;
+		                                                                    ///< the reset and held outputs can lie outside it (0 before any reset)
 		matrix::Vector3f rate_feedforward_rad_s;                            ///< body rate feedforward from the jerk, z = 0
 		matrix::Vector3f acceleration_setpoint_m_s2;                        ///< from the position and velocity loop
 		matrix::Vector3f acceleration_measured_m_s2;                        ///< filtered
@@ -125,9 +126,10 @@ public:
 	void setConfig(const Config &config);
 
 	/**
-	 * Start every state from the measured state, so that the first outputs are the measured attitude and
-	 * collective thrust: the attitude setpoint is q, the thrust the measured collective thrust, the
-	 * measurement filters start at the measured values, the blend and the jerk history are cleared.
+	 * Start every state from the measured state: the attitude setpoint of the returned output is q and its
+	 * thrust is collective_thrust, the measurement filters and the delay line start at the measured force and
+	 * mean_u, the blend and the jerk history are cleared. The first accepted update() already thrusts from the
+	 * delayed measurement (mean_u), so its thrust can differ from the returned one.
 	 * @return the output that is held until the first accepted update()
 	 */
 	Output reset(const MeasuredState &state);
