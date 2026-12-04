@@ -21,3 +21,13 @@ Stock take-off 3 m, POSCTL 15 s, DO_SET_MODE INDI (nav 23), hold 10 s, fault, lo
     indi_flight/bench/run_wt_control.sh -n g58rc1 -t 600 -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi -- python3 indi_flight/results/p6_g5_8_s303/drive.py 4 rc1 1 rc     (link: ... link1 1 link)
     python3 indi_flight/results/p6_g5_8_s303/score_g58.py indi_flight/results/p6_g5_8_s303/rc1
 Raw flight.ulg, rootfs, px4.log, gz.log, sends.csv are git-ignored.
+
+## Key 1 fixed S305
+- score_g58.py changed on the three KEY2_S304.md points only: excursion is horizontal (x,y), tilt comes from sim_ground_truth
+  quaternion over [fault, exit + 3 s] (was vehicle_attitude estimate to end of log), LOC altitude-loss threshold 1 m (was 2 m).
+- Self-test passes (`score_g58.py --selftest`), with new cases per fix that fail on the old code (z-only excursion, 3-4-5 horizontal,
+  1.5 m sink LOC, tilt inside / after the window / before the fault).
+- rc1 re-scored (rc1/g58.json regenerated). Key 1: lag 0.010 s (flag), excursion 0.0332 m, alt loss 0.0206 m, max tilt 0.368 deg, LOC no, PASS.
+  Key 2 (score_g58_key2.py): lag 0.010 s (flag), excursion 0.0332 m, alt loss 0.0207 m, max tilt 0.368 deg, LOC no, PASS. Agree: yes
+  (alt loss differs 0.1 mm: key 1 uses the first sample at/after the fault, key 2 an interpolated fault point).
+- link1 NOT re-scored and its g58.json untouched: blocked by open owner question Q47 (reference definition).
