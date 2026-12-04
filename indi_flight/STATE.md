@@ -26,7 +26,7 @@ commit; (f) P4.f retest plan drafted while d2.9 runs; A-60 and carry-over limits
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.4.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 7a319199bb), one leaf = one commit, order = PLAN
+2. P4.d2.5.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 4643d76d7e), one leaf = one commit, order = PLAN
    leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
    Two-key leaves need a KEY2 note citing the 10-char sha. d2.7 adds CONFIG_MODULES_MC_INDI_CONTROL=y to
    boards/px4/sitl/test.px4board; d2.9 closes PR_CONTROL_D23_KEY2 MINORs 3, 5-7.
@@ -38,18 +38,10 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S283: route check -> design/route_check_99.md (sonnet); fix 2 (K2-1/5/6/7) -> new fixup on /tmp/indi_pr_control,
-  notes appended to design/pr_review/PR_CONTROL_D24_FIX.md (sonnet high). Then targeted MAJOR re-check, autosquash.
-- S281 P4.d2.4 IndiRateLoop committed 745fe2368a (notes PR_CONTROL_D24_NOTES.md, 10 tests, 13 break-checks).
-  Key 2 done (PR_CONTROL_D24_KEY2.md): 0 BLOCKER, 2 MAJOR (K2-1 no adaptAttitudeSetpoint after EKF heading
-  reset; K2-2 config/pass-through mapping untested), 11 MINOR. NEXT: one fix pass (sonnet high, ~$1.8 budget) on
-  K2-1, K2-2 + MINOR K2-6 (S282 split for budget: K2-2 DONE as fixup f0afd3715a on the worktree, tests only,
-  21/21 pass, 21/21 break-checks killed, notes design/pr_review/PR_CONTROL_D24_FIX.md; helper scripts
-  bench/k22_run.sh, k22_break.sh reusable. NEXT: K2-1/5/6/7 as a second fixup, append to the same FIX note, then
-  one autosquash) (NaN tau cast UB), K2-5 (settle on stale torque when invalid), K2-7; fixup commit +
-  autosquash, break-check new tests; targeted re-check of the MAJOR fixes only; then PLAN DONE with the new sha and
-  `file:design/pr_review/PR_CONTROL_D24_KEY2.md`. K2-10 (allocator gives B u_meas, not B u_cmd) goes to d2.6.
-- For d2.6: the old module read IMU_GYRO_CUTOFF / IMU_DGYRO_CUTOFF for its torque filter (MODE_DESIGN E says "not
+- S283: P4.d2.5 IndiPositionLoop coder (sonnet high) on /tmp/indi_pr_control, notes
+  design/pr_review/PR_CONTROL_D25_NOTES.md; key 2 next session (one pass, BLOCKER/MAJOR fixed first).
+- For d2.6: call IndiRateLoop::adaptAttitudeSetpoint(delta_q) on a quat_reset_counter change when the attitude
+  setpoint is older than the estimate (stock mc_att_control_main.cpp:356-363), with a test. The old module read IMU_GYRO_CUTOFF / IMU_DGYRO_CUTOFF for its torque filter (MODE_DESIGN E says "not
   read": wrong, fix the note); attitude-gain param names undecided; shell supplies torque_allocated_prev = B u_prev.
   d2.7: test.px4board needs CONFIG_MODULES_MC_INDI_CONTROL=y for the module tests to build.
 

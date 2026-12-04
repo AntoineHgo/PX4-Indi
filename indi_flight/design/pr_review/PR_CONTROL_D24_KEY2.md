@@ -26,3 +26,12 @@ Paths: H = `src/modules/mc_indi_control/IndiRateLoop.hpp`, C = `.../IndiRateLoop
 Answers to the explicit questions of check 3: (a) bumpless: yes for the logged torque in the tested case (T:217-256: increment 0 within 1e-4, command within 2e-3 of the measured torque, `measurement_in_use` true on the first update; validity needs 26 settle cycles = 20 valid + 4 delay + 2, C:49); the increment is bumpless by construction (it does not use `t_f`). (b) cost: bounded by 500 + 26 library updates, unmeasured on target (K2-3). (c) invalid/NaN: no NaN or crash, the library gates the measurement on 20 valid cycles (L:327-328); the invalid-but-finite value is used as a target (K2-5) and the caps leave a residual (K2-4). (d) simpler way: not with the current API; a library seed method is (K2-3).
 
 Verdict: 2 MAJOR (no quaternion-reset adaptation of the attitude reference, setConfig/pass-through not tested), 11 MINOR; the signs, units, inputs and dt/NaN handling match the design and the old module, fix K2-1 and K2-2 before the module is built on it.
+
+## Closure (S283)
+Keyed commit after autosquash: 4643d76d7e (feat(mc_indi_control): add INDI rate loop, was 745fe2368a + fixups
+f0afd3715a, 874e5f7598; tree identical to 874e5f7598). MAJOR K2-2 closed by tests + break-checks (21/21 killed,
+S282). MAJOR K2-1 re-checked by the orchestrator (not the author): `adaptAttitudeSetpoint()` forwards to the stock
+`AttitudeControl::adaptAttitudeSetpoint` (unchanged on `main`, zero diff in mc_att_control); break-checked test.
+The caller condition (reset counter changed and setpoint older than the estimate, as stock
+mc_att_control_main.cpp:356-363) belongs to the shell, leaf P4.d2.6. MINOR K2-5/6/7 fixed (PR_CONTROL_D24_FIX.md
+Fix 2); other MINORs to d2.9, K2-10 to d2.6.
