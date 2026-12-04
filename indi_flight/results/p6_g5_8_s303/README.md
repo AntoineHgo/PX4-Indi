@@ -31,3 +31,14 @@ Raw flight.ulg, rootfs, px4.log, gz.log, sends.csv are git-ignored.
   Key 2 (score_g58_key2.py): lag 0.010 s (flag), excursion 0.0332 m, alt loss 0.0207 m, max tilt 0.368 deg, LOC no, PASS. Agree: yes
   (alt loss differs 0.1 mm: key 1 uses the first sample at/after the fault, key 2 an interpolated fault point).
 - link1 NOT re-scored and its g58.json untouched: blocked by open owner question Q47 (reference definition).
+
+## rc row seeds 2-3 (S306)
+Same command as rc1 (`run_wt_control.sh -n g58rcN -t 600 -e PX4_INDI_BUILD=... -- python3 .../drive.py 4 rcN N rc`), flown serially, hover only. Outputs rc2/, rc3/, run_rc2.out, run_rc3.out. Key 2 scored with `score_g58_key2.py RUN --variant rc --json RUN/key2.json`. Neither script edited.
+
+| seed | key1 verdict | key1 exit - timeout (s) | key1 excursion (m) | key2 verdict | key2 exit - timeout (s) | key2 excursion (m) |
+|---|---|---|---|---|---|---|
+| 1 (rc1) | PASS | +0.010 | 0.0332 | PASS | +0.010 | 0.0332 |
+| 2 (rc2) | PASS | +0.010 | 0.0177 | PASS | +0.010 | 0.0177 |
+| 3 (rc3) | PASS | +0.010 | 0.0394 | PASS | +0.010 | 0.0393 |
+
+Keys agree on all three seeds (verdict, exit lag, excursion within 0.05 mm). Not verified: link row not flown; RTL/land and the 3 m/s case not flown.
