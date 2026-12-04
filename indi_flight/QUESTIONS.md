@@ -366,3 +366,20 @@ Options:
   peak (freeze rule: rows it touches re-flown).
 - C: B without the investigation: NOT PASSED, limit written, move on.
 Meanwhile: G5 rows (G5.2 in flight), G2.RATE / ATT, G4. Not blocked overall; P6.G2.ACCEL waits.
+
+## Q43 (S299, 2026-12-04): G5.2 step shape decides the verdict (BLOCKING for P6.G5.2 only)
+Context: amendment says "same steps as velocity setpoints". Velocity-only setpoints leave no hold (z drifts 0.03 m/s),
+so I chose D-G52-SP: velocity plus its position ramp, then hold at the ramp end; overshoot vs that end point. That
+makes the setpoint velocity drop to 0 in one step at the end, where the v1 posctl stick step braked through the stock
+smoothing. Results (results/p6_g5_2_s299/README.md, both keys agree; scorer key 2 review running):
+| | z os m (<= 0.3) | xy os m (<= 0.5) | z / xy settle s (<= 4) |
+| INDI s1-s3 | 0.44 / 0.50 / 0.42 | 0.72 / 0.73 / 0.76 | 2.0-2.4 / 2.5-5.8 |
+| PID ref (offboard, same setpoints) | 0.23 / 0.20 / 0.23 | 0.58 / 0.68 / 0.59 | ~1.0 / 3.7-6.0 |
+xy fails in both stacks (owner rule: possibly a test defect). z fails for INDI only (about 2x PID).
+Options:
+- A: keep the step as flown: G5.2 FAILED (z INDI-specific, xy both); then one session of cause search on z.
+- B (recommended): give the setpoint a jerk-limited end (as posctl braking, e.g. the stock jerk/accel limits
+  MPC_JERK_AUTO / MPC_ACC_HOR applied by the player), re-fly INDI and PID 3 seeds each, limits unchanged; if z still
+  fails INDI-only, cause search as in A. Cost ~1 session.
+- C: velocity-only steps scored against the measured final value (no hold; drift enters the metric).
+Meanwhile: other G5 / G2 rows. Not blocked overall.
