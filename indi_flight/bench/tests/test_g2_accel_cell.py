@@ -296,6 +296,29 @@ def test_accel_pipeline_rotation_and_filter():
     assert np.all(G.filter_response(np.array([1.0]), None) == 1.0)
 
 
+def _run_dir(meta=None, log="mass 1.5 kg\n"):
+    import json
+    d = tempfile.mkdtemp()
+    if meta is not None:
+        json.dump(meta, open(os.path.join(d, "run.json"), "w"))
+    if log is not None:
+        open(os.path.join(d, "disturbance.log"), "w").write(log)
+    return d
+
+
+def test_flown_mass_guard():
+    """Key-2 F1: a mass variant, a mass mismatch > 1 % or missing metadata make the cell INVALID; nominal is unchanged."""
+    assert G.flown_mass_check(_run_dir({"model_variant": None}), 1.5) is None            # nominal, no variant
+    assert G.flown_mass_check(_run_dir({}), 1.5) is None
+    assert G.flown_mass_check(_run_dir({"model_variant": {"scale": {"tau": 2.0}}}), 1.5) is None   # other variant key
+    assert "INVALID" in G.flown_mass_check(_run_dir({"model_variant": {"scale": {"mass": 1.3}}}), 1.5)
+    assert "INVALID" in G.flown_mass_check(_run_dir({"model_variant": {"scale": {"mass": 1.3}}}), 1.95)  # never rescaled by the user either
+    assert "INVALID" in G.flown_mass_check(_run_dir({}), 1.7)                            # --mass override off by > 1 %
+    assert "INVALID" in G.flown_mass_check(_run_dir(None), 1.5)                          # run.json missing
+    assert "INVALID" in G.flown_mass_check(_run_dir({}, log=None), 1.5)                  # disturbance.log missing
+    assert "INVALID" in G.flown_mass_check(_run_dir({}, log="no mass here"), 1.5)
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     only = sys.argv[1:]

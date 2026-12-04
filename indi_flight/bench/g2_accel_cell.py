@@ -77,6 +77,32 @@ def find_mass(run_dir, override=None):
     raise SystemExit("vehicle mass not found: pass --mass (disturbance.log has no 'mass X kg' line)")
 
 
+MASS_TOL = 0.01
+
+
+def flown_mass_check(run_dir, used_mass):
+    """Key-2 F1: disturbance.log holds the BASE-SDF mass (disturbance.py is started without the variant SDF), so with
+    `--model-variant mass=k` d = F/m is k times too large. Returns a reason string if the flown mass is not the used mass
+    (mass variant in run.json, masses differ by > 1 %, or flown mass undeterminable), else None. Never rescales."""
+    pj = os.path.join(run_dir, "run.json")
+    try:
+        meta = json.load(open(pj))
+        mv = meta.get("model_variant")
+        scale = 1.0
+        if mv:
+            scale = float((mv.get("scale") or {}).get("mass", 1.0))
+        lp = os.path.join(run_dir, "disturbance.log")
+        m = re.search(r"mass\s+([0-9.]+)\s*kg", open(lp).read())
+        base = float(m.group(1))
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return "flown mass undeterminable (run.json or disturbance.log mass missing/unreadable): INVALID"
+    if abs(scale - 1.0) > MASS_TOL:
+        return f"run flew a mass variant (mass x{scale:g}) but disturbance.log mass {base} kg is the base SDF: d is wrong, INVALID"
+    if abs(used_mass - base * scale) > MASS_TOL * base * scale:
+        return f"mass used {used_mass} kg differs from flown mass {base * scale:g} kg by > 1 %: INVALID"
+    return None
+
+
 # ------------------------------------------------------------------ commanded acceleration c
 def recon_accel(t_lp, p, v, psp, vsp, asp, kp, kv):
     """Stock PositionControl (I = D = 0): a_c = kv*(kp*(psp-p) + vsp - v) + asp, all [N,3] NED, kp/kv length-3."""
@@ -434,6 +460,12 @@ def main(argv=None):
         gains = None if any(g is None for g in gk) else ((gk[0], gk[2]) if ax in "xy" else (gk[1], gk[3]))
         out["axes"][ax] = score_cell(t_c, c_ned[:, i], t_d, d_ned[:, i], t_a, a_ned[:, i], a.Tp, a.np, a.rate_hz, a.latency_ms,
                                      a.fmin, a.fmax, gains, a_filter, run_validity(dd, t0, t0 + a.np * a.Tp))
+    why = flown_mass_check(run_dir, mass)
+    if why:
+        out["mass_invalid"] = why
+        for r in out["axes"].values():
+            r["valid"], r["pass"] = False, False
+            r.setdefault("flags", []).append(why)
     md = markdown(os.path.basename(a.ulg), out)
     if a.out_json:
         json.dump(out, open(a.out_json, "w"), indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))

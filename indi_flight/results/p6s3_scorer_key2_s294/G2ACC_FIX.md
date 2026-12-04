@@ -44,3 +44,13 @@ Note: `key2_refusals.py` overwrites its own `key2_refusals_output.txt` on every 
 - m3: no check of csv `t_a` against trigger onset / time base; a 50 ms shift of c is only partly covered by the 10 deg cross-check phase tolerance.
 - m4: Q13 A plateau rule inherited unchanged from `g2_key2_outer_s164.margins`.
 - Measurement filter assumed 2nd-order Butterworth at IMU_ACCEL_CUTOFF in `main`; unit tests use a first-order filter, order-2 only via the response check.
+
+## F1 fix (mass variant)
+- Change: `flown_mass_check()` in `bench/g2_accel_cell.py`, called in `main()`. It reads `run.json` `model_variant.scale.mass`
+  (written by run_scenario.py) and the base mass of `disturbance.log`. A mass scale off 1 by more than 1 %, a used mass
+  (`--mass` or log) off the flown mass by more than 1 %, or a missing or unreadable run.json or log mass makes every axis
+  `valid=False, pass=False` with the reason in flags and `out["mass_invalid"]`. Nothing is rescaled. Nominal runs are unchanged.
+- Tests: new `test_flown_mass_guard` (nominal, no variant, other variant key -> None; mass=1.3, mass=1.3 with 1.95 kg,
+  `--mass` off by 17 %, run.json missing, log missing, log without mass -> INVALID).
+- Break-check: guard conditions disabled on a scratchpad copy -> `test_flown_mass_guard` FAILS (as required).
+- Results: test file 14/14 passed (13 before + 1); `break_check.py` prints "break-check: OK", unchanged.
