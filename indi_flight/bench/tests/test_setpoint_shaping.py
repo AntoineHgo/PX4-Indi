@@ -21,6 +21,10 @@ def _check(d, V, a_max, jerk):
     assert abs(x[-1] - d) < 1e-3, "displacement"
     assert abs(v[-1]) < 1e-9 and abs(p.at(p.duration + 1)[1]) == 0.0, "end velocity"
     assert np.max(v) <= V + 1e-9 and np.min(v) >= -1e-9, "speed"
+    # S309 D-OWNER-Q46: acceleration (feed-forward) = derivative of velocity, |a| <= a_max
+    dv = np.diff(v) / np.diff(t)
+    assert np.max(np.abs(dv - 0.5 * (a[1:] + a[:-1]))) < 5e-3, "accel != dv/dt"
+    assert np.max(np.abs(a)) <= a_max + 1e-9
     h = t[1] - t[0]
     simpson = np.concatenate([[0], np.cumsum((h / 3) * (v[0:-2:2] + 4 * v[1:-1:2] + v[2::2]))])  # at even indices
     assert np.max(np.abs(simpson - x[::2])) < 1e-3, "position != integral of velocity"
@@ -41,7 +45,12 @@ def test_expected_shapes():
 def test_rows():
     r, m = s.g52_rows()
     assert r[0].split()[1] == "pva" and len(r[0].split()) == 11
+    for row in r:  # G5.2 rows: acceleration columns present, |a| within limits, FF zero outside the profiles
+        ax, az = float(row.split()[8]), float(row.split()[10])
+        assert abs(ax) <= s.A_HOR + 1e-3 and -s.A_UP - 1e-3 <= az <= s.A_DOWN + 1e-3  # NED
+    assert any(abs(float(x.split()[8])) > 1.0 for x in r)
     r2, m2 = s.g53m_rows()
+    assert max(abs(float(x.split()[9])) for x in r2) <= s.A_HOR + 1e-3 and max(abs(float(x.split()[8])) for x in r2) > 1.0
     assert len(m2["legs"]) == 4 and abs(float(r2[-1].split()[2])) < 1e-3
 
 

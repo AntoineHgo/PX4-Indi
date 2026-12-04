@@ -15,6 +15,7 @@ import sys
 
 # stock values, D-OWNER-Q43
 A_HOR, J_AUTO, A_UP, A_DOWN = 3.0, 4.0, 4.0, 3.0
+FF = True  # S309: write the acceleration columns (ax ay az); set False to regenerate the S302 file
 
 
 def _ramp_segments(vp, a_max, jerk):
@@ -80,9 +81,11 @@ def g52_rows(dt=0.1, t_stop=25.0):
     tz0, tx0 = 6.0, 16.0
     rows, t = [], 1.0
     while t < t_stop - 0.9:
-        _, vz, z = pz.at(t - tz0) if t >= tz0 else (0, 0, 0)
-        _, vx, x = px.at(t - tx0) if t >= tx0 else (0, 0, 0)
-        rows.append(f"{int(round(t * 1e6))} pva {x:.4f} 0 {-z:.4f} {vx:.4f} 0 {-vz:.4f} 0 0 0")
+        az, vz, z = pz.at(t - tz0) if t >= tz0 else (0, 0, 0)
+        ax, vx, x = px.at(t - tx0) if t >= tx0 else (0, 0, 0)
+        # S309 D-OWNER-Q46: acceleration feed-forward = analytic derivative of the shaped velocity (FF=False: zeros, S302 file)
+        ax, az = (ax, az) if FF else (0.0, 0.0)
+        rows.append(f"{int(round(t * 1e6))} pva {x:.4f} 0 {-z:.4f} {vx:.4f} 0 {-vz:.4f} {ax:.4f} 0 {-az:.4f}")
         t = round(t + dt, 3)
     meta = {"z": {"t_on": tz0, "t_release": tz0 + pz.duration, "d_cmd": 2.0, "dir": [0, 0, -1], "peak": pz.vp},
             "x": {"t_on": tx0, "t_release": tx0 + px.duration, "d_cmd": 3.0, "dir": [1, 0, 0], "peak": px.vp}, "t_stop": t_stop}
@@ -102,13 +105,14 @@ def g53m_rows(dt=0.1, v=5.0, hold=3.0, t_first=1.0, wps=((20.0, 0.0), (20.0, 20.
     t_stop = round(tt, 1)
     rows, t = [], t_first
     while t < t_stop - 0.1:
-        p, vv = [0.0, 0.0], [0.0, 0.0]
+        p, vv, aa = [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]
         for L in legs:
             if t >= L["t0"]:
-                _, s, x = L["prof"].at(t - L["t0"])
+                a_l, s, x = L["prof"].at(t - L["t0"])
+                aa = [L["dir"][i] * a_l if FF else 0.0 for i in range(2)]
                 p = [L["frm"][i] + L["dir"][i] * x for i in range(2)]
                 vv = [L["dir"][i] * s for i in range(2)]
-        rows.append(f"{int(round(t * 1e6))} pva {p[0]:.4f} {p[1]:.4f} 0 {vv[0]:.4f} {vv[1]:.4f} 0 0 0 0")
+        rows.append(f"{int(round(t * 1e6))} pva {p[0]:.4f} {p[1]:.4f} 0 {vv[0]:.4f} {vv[1]:.4f} 0 {aa[0]:.4f} {aa[1]:.4f} 0")
         t = round(t + dt, 3)
     meta = {"legs": [{k: L[k] for k in ("wp", "t0", "t1", "dist")} for L in legs], "t_stop": t_stop, "cruise_mps": v, "hold_s": hold}
     return rows, meta
@@ -119,7 +123,7 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     for name, fn in (("g52", g52_rows), ("g53m", g53m_rows)):
         rows, meta = fn()
-        txt = f"# S302 shaped setpoints {name} (D-OWNER-Q43), entry-relative times; {meta}\n" + "\n".join(rows) + "\n"
+        txt = f"# S309 shaped setpoints with acceleration feed-forward {name} (D-OWNER-Q43/Q46), entry-relative times; {meta}\n" + "\n".join(rows) + "\n"
         path = os.path.join(out, f"setpoints_{name}_shaped.txt")
         open(path, "w").write(txt)
         print(path, hashlib.sha256(txt.encode()).hexdigest(), meta)
