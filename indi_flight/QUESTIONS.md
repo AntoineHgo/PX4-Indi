@@ -439,3 +439,9 @@ Options:
   status sample logged at the reset); unit test break-checked, two keys; re-fly 9K/9R 3 seeds, limits unchanged. ~1-2 sessions.
 - C: 9K FAILED as written (no kill handling), 9R states row NOT VERIFIABLE; no change.
 Meanwhile: other P6 rows. Not blocked overall; 9K and 9R wait.
+OWNER ANSWER Q45 (2026-12-04): B, amended. On kill/lockdown and on disarm the module stops publishing and resets its
+loop states (one status sample logged at the reset). Added: if the kill is released while mode 23 is still selected,
+the module restarts exactly as at a normal entry (states initialised from the current measured rotor speed, no stale
+increments). Added: one information-only run per seed with the kill released after ~0.5 s in INDI, transient
+reported as measured (no new limit, not a gate). Unit test break-checked, two keys, 9K/9R re-flown 3 seeds, limits
+unchanged.
