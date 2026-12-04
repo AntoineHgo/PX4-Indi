@@ -376,6 +376,15 @@ yet, an agent writes one with a self-test, so the next session reuses it.
 - **Simulation.** Everything builds and runs inside Docker (`indi_project/docker/run.sh`), never on the host. Run
   output goes under `indi_flight/results/`. Every simulation has a wall-clock timeout; stop stray containers before
   a batch. The host has 16 cores and 30 GB of RAM. Raw logs stay untracked; metrics and run metadata are committed.
+- **Few folders (VS Code file watchers).** VS Code spends one inotify watch per folder, from a limit (65536) shared
+  by all the owner's windows; the per-run trees under `indi_project/results/` (~19k folders) and
+  `indi_flight/results/` (~5k) already starve other windows. So: no folder per run. Name one file per run after its
+  parameters (`rate_step_roll__c23__seed2.json`) or put a sweep in one CSV/JSONL file, a few dozen folders per sweep
+  at most. Bulky regenerable output (`.ulg`, traces) goes under `build/` or a root listed in `files.watcherExclude`
+  of `.vscode/settings.json`; add every new output root there. Delete the raw output of a finished or abandoned
+  sweep once its summary is committed. Around a large sweep, compare
+  `find . -path ./build -prune -o -type d -print | wc -l` before and after; over ~1000 more folders, restructure the
+  output. Raising the kernel limit is the owner's job, never yours and never the fix.
 - **Commits.** You are on `feat/indi-flight`. Use the `commit` skill, follow `AGENTS.md` and the matching
   `.github/instructions/*.instructions.md`. One logical change per commit; firmware, simulator, tooling, results and
   report in separate commits. Push once, at the end of the session (and before anything long), with
