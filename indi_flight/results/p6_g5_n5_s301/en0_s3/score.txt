@@ -1,0 +1,24 @@
+scenario n5_takeoff3_rtl20 exit ok error None
+phases (sim s): armed=31.0, takeoff_cmd=31.0, takeoff_done=38.8, hold_end=48.8, mission_uploaded=48.8, mission_start=50.8, mission_end=57.4, rtl_cmd=60.4, disarmed=88.0
+
+== tracking vs trajectory_setpoint (ground truth; rows with finite position setpoint only)
+takeoff  [31.0,38.8] n=391 xy rms 0.026 max 0.038 m | z rms 0.040 max 0.077 m
+hold     [38.8,48.8] n=500 xy rms 0.049 max 0.076 m | z rms 0.034 max 0.057 m
+mission  [50.8,57.4] n=329 xy rms 0.231 max 0.334 m | z rms 0.040 max 0.073 m
+rtl      [60.4,88.0] n=1380 xy rms 0.211 max 0.338 m | z rms 0.071 max 0.494 m
+
+== take-off handover (takeoff_status rampup(4) -> flight(5))
+missing takeoff_status / indi_pos_status / vehicle_local_position
+
+== landing
+ground_contact 84.85 s, landed 85.56 s, disarm 87.57 s -> contact->disarm 2.72 s (landed->disarm 2.01 s)
+mean vz (down+) between 1 and 4 m height: 0.674 m/s over 398 samples; MPC_LAND_SPEED 0.699999988079071
+
+== G5.4 other limits (truth = vehicle_local_position_groundtruth)
+touchdown (truth z_up <= ground+0.05 m) at 84.42 s (ground_contact 84.85 s): max vz 0.711 m/s -> PASS (<= 0.8); tilt max 0.34 deg (vehicle_attitude_groundtruth) -> PASS (<= 10); re-lift 0.050 m -> PASS (<= 0.15); landed stays true -> PASS
+land: mean vz 0.674 vs MPC_LAND_SPEED 0.700 (+-20 %) -> PASS; contact->disarm 2.72 s vs COM_DISARM_LAND 2.0 + 1 s -> PASS
+rtl height error over [60.4, 72.9] s (descent start = setpoint z_up 0.3 m below its max since rtl_cmd): 0.086 m -> PASS (<= 1)
+
+== stage_mode / nav_state transitions
+vehicle_status nav_state: [(31.04, 'loiter', 'takeoff'), (36.78, 'takeoff', 'loiter'), (50.87, 'loiter', 'mission'), (57.43, 'mission', 'loiter'), (60.46, 'loiter', 'rtl'), (87.57, 'rtl', 'loiter')]
+heartbeat mode_log [t, main, sub, armed]: [[32.016, 4, 2, True], [37.017, 4, 3, True], [51.016, 4, 4, True], [58.017, 4, 3, True], [61.017, 4, 5, True], [88.017, 4, 3, False]]

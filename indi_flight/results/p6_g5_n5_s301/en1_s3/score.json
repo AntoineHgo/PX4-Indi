@@ -1,0 +1,114 @@
+{
+ "scenario": "n5_takeoff3_rtl20",
+ "exit_status": "ok",
+ "error": null,
+ "phases_s": {
+  "armed": 31.697,
+  "takeoff_cmd": 31.697,
+  "takeoff_done": 39.448,
+  "hold_end": 49.457,
+  "mission_uploaded": 49.457,
+  "mission_start": 51.467,
+  "mission_end": 58.007,
+  "rtl_cmd": 61.007,
+  "disarmed": 88.697
+ },
+ "tracking": {
+  "takeoff": {
+   "n": 388,
+   "xy_rms": 0.04654725940057018,
+   "xy_max": 0.07096633329445652,
+   "z_rms": 0.04347531622670783,
+   "z_max": 0.0839684009552002
+  },
+  "hold": {
+   "n": 500,
+   "xy_rms": 0.03235409251745646,
+   "xy_max": 0.04944983218842878,
+   "z_rms": 0.04069537689728021,
+   "z_max": 0.07615900039672852
+  },
+  "mission": {
+   "n": 326,
+   "xy_rms": 0.23718538284947102,
+   "xy_max": 0.3608958713907817,
+   "z_rms": 0.04381123282089379,
+   "z_max": 0.07280468940734863
+  },
+  "rtl": {
+   "n": 1384,
+   "xy_rms": 0.21878935316107206,
+   "xy_max": 0.355149199454651,
+   "z_rms": 0.07691351285099529,
+   "z_max": 0.48683239333331585
+  }
+ },
+ "handover": null,
+ "land": {
+  "t_ground_contact_s": 85.5075,
+  "t_landed_s": 86.205,
+  "t_disarm_s": 88.20625,
+  "contact_to_disarm_s": 2.698750000000004,
+  "landed_to_disarm_s": 2.001249999999999,
+  "mean_vz_1_4m": 0.691375195980072,
+  "n": 385,
+  "MPC_LAND_SPEED": 0.699999988079071
+ },
+ "g54_other": {
+  "touchdown": {
+   "t_td_s": 85.07,
+   "vz_contact": 0.7103797197341919,
+   "tilt_max_deg": 0.2676107585430145,
+   "relift_m": 0.04980564769357443,
+   "landed_dropped": false,
+   "vz_ok": true,
+   "tilt_ok": true,
+   "relift_ok": true,
+   "landed_ok": true,
+   "tilt_source": "vehicle_attitude_groundtruth"
+  },
+  "land": {
+   "vz_ok": true,
+   "disarm_ok": true,
+   "COM_DISARM_LAND": 2.0
+  },
+  "rtl": {
+   "max_err_m": 0.11333084106445312,
+   "ok": true,
+   "t_rtl_cmd_s": 61.007,
+   "t_descent_start_s": 73.545
+  }
+ },
+ "nav_transitions": [
+  [
+   31.71,
+   "loiter",
+   "takeoff"
+  ],
+  [
+   37.45,
+   "takeoff",
+   "loiter"
+  ],
+  [
+   51.49,
+   "loiter",
+   "mission"
+  ],
+  [
+   58.0,
+   "mission",
+   "loiter"
+  ],
+  [
+   61.03,
+   "loiter",
+   "rtl"
+  ],
+  [
+   88.21,
+   "rtl",
+   "loiter"
+  ]
+ ]
+}
