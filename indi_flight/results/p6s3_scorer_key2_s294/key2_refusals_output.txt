@@ -1,0 +1,14 @@
+R0 baseline (Tp=10, correct): valid=True pass=True PM=53.741209254760406 flags=[]
+R1 wrong Tp = 9.5 (user error): valid=False pass=False PM=55.58742661289409 flags=['d not periodic with Tp=9.500 s (residual 1.453): wrong Tp or NP', 'coherence < 0.9 within one decade of crossover 1.03 Hz: re-fly, not a failure']
+R2 wrong Tp = 10.4: valid=False pass=False PM=59.554850268226204 flags=['d not periodic with Tp=10.400 s (residual 1.441): wrong Tp or NP', 'coherence < 0.9 within one decade of crossover 0.95 Hz: re-fly, not a failure']
+R3 injection truncated at 32 s (3.2 periods), Tp default: valid=False pass=False PM=55.43159554641909 flags=['d not periodic with Tp=6.400 s (residual 1.347): wrong Tp or NP', 'coherence < 0.9 within one decade of crossover 0.96 Hz: re-fly, not a failure']
+R4 injection truncated at 32 s, Tp=10 given: valid=False pass=False PM=nan flags=['d not periodic with Tp=10.000 s (residual 0.553): wrong Tp or NP', 'no coherent bins']
+R5 np_=1: CRASH ValueError: zero-size array to reduction operation minimum which has no identity
+R6 np_=2 (one scored period): valid=True pass=True PM=53.93581275666887 flags=[]
+R7 NaN c for 2 s inside the window: valid=False pass=False PM=nan flags=['no coherent bins']
+R8 c sign flipped (positive feedback): valid=True pass=False PM=-56.291260529444344 flags=[]
+R9 400 ms gap in c (40 samples dropped): valid=False pass=False PM=51.70707512517188 flags=['gap 400.0 ms > 3 periods in c', 'coherence < 0.9 within one decade of crossover 1.01 Hz: re-fly, not a failure']
+R10 c time shifted +50 ms (clock offset error): valid=True pass=True PM=55.4448109467574 flags=[]
+R11 c time shifted +200 ms: valid=True pass=False PM=-71.25334860405249 flags=[]
+R12 d uses mass x2 (wrong mass): scales d only: valid=True pass=True PM=nan flags=[]
+Q13 case: |L|=9.5 dB at -176 deg below crossover: gm=nan dB, plateau gm=-9.54 dB (Q13 A wants gain-reduction margin +9.5 dB -> pass; script value is negative -> fails)

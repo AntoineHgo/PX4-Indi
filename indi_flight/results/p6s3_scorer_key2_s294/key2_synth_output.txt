@@ -1,0 +1,56 @@
+TEST 1  L = K e^{-sT}/s, K = 2 pi, T = 0.1 s, structure A (d at command input)
+  analytic: PM 54.00  GM 7.96  DM 150.0 ms; dense grid: PM 54.00 GM 7.96 DM 150.0 ms
+  scorer  : PM   54.14  GM   8.00  plGM   8.01  DM   150.6 ms  fc [0.9986115851385006]  valid True pass True
+  error   : PM +0.14 deg, GM +0.04 dB, DM +0.6 ms
+
+TEST 2 (z: Kp 1.0, Kv 4.0)  F = Kv (Kp + s)/s^2, T = e^{-s tau}/(1 + s/(2 pi fT)), tau = 20 ms
+  struct fT[Hz] | true PM/GM/DM(ms)          | scorer PM/GM/plGM/DM(ms)           | dPM    dGM    valid pass
+   A     2.0   |   53.8  21.51   238.6  |   54.0  21.91  20.14   239.1 |   +0.1  +0.41  True True
+   B     2.0   |   53.8  21.51   238.6  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C     2.0   |   53.8  21.51   238.6  |   63.2    nan    nan   197.0 |   +9.3   +nan  True True
+   A     5.0   |   64.2  22.38   274.2  |   64.4  22.31  20.71   275.2 |   +0.2  -0.06  True True
+   B     5.0   |   64.2  22.38   274.2  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C     5.0   |   64.2  22.38   274.2  |   73.0    nan    nan   253.6 |   +8.9   +nan  True True
+   A    10.0   |   67.9  23.05   288.4  |   68.1  22.82  22.28   289.6 |   +0.3  -0.23  True True
+   B    10.0   |   67.9  23.05   288.4  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C    10.0   |   67.9  23.05   288.4  |   75.1    nan    nan   277.0 |   +7.2   +nan  True True
+   A    20.0   |   69.7  23.80   295.9  |   70.0    nan  22.44   297.3 |   +0.3   +nan  True True
+   B    20.0   |   69.7  23.80   295.9  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C    20.0   |   69.7  23.80   295.9  |   75.8    nan    nan   288.9 |   +6.1   +nan  True True
+
+TEST 2 (xy: Kp 1.2, Kv 2.4)  F = Kv (Kp + s)/s^2, T = e^{-s tau}/(1 + s/(2 pi fT)), tau = 20 ms
+  struct fT[Hz] | true PM/GM/DM(ms)          | scorer PM/GM/plGM/DM(ms)           | dPM    dGM    valid pass
+   A     2.0   |   50.5  25.78   340.4  |   50.4  26.62  24.73   339.6 |   -0.1  +0.84  False False
+   B     2.0   |   50.5  25.78   340.4  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C     2.0   |   50.5  25.78   340.4  |   59.2    nan    nan   325.7 |   +8.7   +nan  True True
+   A     5.0   |   57.7  26.74   382.9  |   57.6  26.60  25.39   382.0 |   -0.1  -0.14  True True
+   B     5.0   |   57.7  26.74   382.9  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C     5.0   |   57.7  26.74   382.9  |   63.7    nan    nan   378.3 |   +6.0   +nan  True True
+   A    10.0   |   60.1  27.45   398.1  |   60.0  27.10  26.54   397.3 |   -0.1  -0.35  True True
+   B    10.0   |   60.1  27.45   398.1  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C    10.0   |   60.1  27.45   398.1  |   64.5    nan    nan   395.6 |   +4.4   +nan  True True
+   A    20.0   |   61.3  28.21   405.8  |   61.2    nan  26.78   405.2 |   -0.1   +nan  True True
+   B    20.0   |   61.3  28.21   405.8  |    nan    nan    nan     nan |   +nan   +nan  True True
+   C    20.0   |   61.3  28.21   405.8  |   64.8    nan    nan   404.2 |   +3.5   +nan  True True
+
+TEST 3  time base on TEST 1 loop (true PM 54.0): c value is older than its timestamp
+  c delay 0 ms                      : PM   54.14  GM   8.00  plGM   8.01  DM   150.6 ms  fc [0.9986115851385006]  valid True pass True
+  c delay 5 ms                      : PM   54.25  GM   7.72  plGM   6.88  DM   154.6 ms  fc [0.9746997910839761]  valid True pass True
+  c delay 10 ms                     : PM   54.38  GM   7.49  plGM   6.91  DM   158.7 ms  fc [0.9516232903999263]  valid True pass True
+  c ZOH 50 Hz (mean 10 ms stale)    : PM   54.48  GM   7.49  plGM   6.94  DM   159.1 ms  fc [0.9509041430050209]  valid True pass True
+  c ZOH 100 Hz                      : PM   54.34  GM   7.71  plGM   6.88  DM   155.4 ms  fc [0.9711686080754522]  valid True pass True
+
+TEST 4a c at 20 Hz (logger debug profile): valid=False flags=['c rate 20.0 Hz < 8 x fmax: decimated topic, not scored']
+
+TEST 5  structure B, z loop Kp 1 Kv 4, fT 5 Hz: |L| of the scorer formula vs the true loop (analytic, per excited bin)
+  f[Hz]   |L_true| dB  arg  | |L_scorer| dB  arg  | |L_rec| dB arg (recovery with true a)
+    0.20      12.2  -132.2 |    -22.3    83.2 |     12.2  -132.2
+    0.50       2.5  -117.0 |    -14.2    55.6 |      2.5  -117.0
+    0.80      -1.9  -116.1 |    -11.5    33.4 |     -1.9  -116.1
+    1.20      -5.7  -119.7 |    -10.4    11.2 |     -5.7  -119.7
+    1.70      -9.0  -126.4 |    -10.3    -8.5 |     -9.0  -126.4
+    2.50     -12.8  -138.2 |    -11.3   -29.5 |    -12.8  -138.2
+    3.70     -17.2  -155.6 |    -13.2   -48.4 |    -17.2  -155.6
+    5.50     -22.2  -179.0 |    -15.9   -64.5 |    -22.2  -179.0
+    8.00     -27.5   153.3 |    -19.0   -77.1 |    -27.5   153.3
+  recovery L = -c (a - d)/(a (c - d)) equals F T exactly (max err 5.0e-16)

@@ -45,7 +45,11 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 
 ## Tasks in flight
 - S294: key 2 of bench/g2_accel_cell.py (d76411c132) -> results/p6s3_scorer_key2_s294/G2ACC_KEY2.md (P6.S3).
-  P6.PRE flight 1 (speed 1, RETEST_PLAN s1, entry via DO_SET_MODE) -> results/p6_pretest_s294/README.md.
+  P6.PRE flight 1 speed 1 PASS (results/p6_pretest_s294/README.md: rebuilt px4_sitl_indi at 9d52af48d5, entry by
+  DO_SET_MODE, exit POSCTL works with a MANUAL_CONTROL stream; status 100 Hz, n1n4 truth PASS, holes PASS, osc 0).
+  Speed 4 re-fly in flight -> same README, section "Speed 4". Harness facts for P6 briefs: DO_SET_MODE makes no
+  action_request (N2 needs a refused-entry flight with its own marker; N3 needs a trajectory_setpoint stream that
+  stops); first status sample 0.16 s after the entry edge (unexplained, n1n4 PASS; bound: N3 INVALID only > 2.2 s).
 - S293: P6.S3 (c) force_multisine key 1 34c84d5322 (8/8, end-to-end via score_cell, not yet run in gz; default
   0.08 m/s^2 rms = v1, ~0.5 deg tilt: P6.PRE picks the 2 G2 amplitudes by coherence). Key 2 PASS
   (FORCE_MULTISINE_KEY2.md; MINORs: pass --Tp explicitly when scoring; check the time origin on the first gz run,

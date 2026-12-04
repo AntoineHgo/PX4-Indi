@@ -1643,3 +1643,18 @@ or a failsafe fires on sender stop.
 - Same limit (5 deg), no threshold lowered. NaN (empty window) -> NOT-COMPUTED, investigated, never a pass.
 - Overturn if: a real exit edge shows a tilt fault the step misses (for example a slow tilt drift over 0.3-1 s after
   exit that the stock setpoint error would catch), or the owner asks for G5.7 at exit.
+
+## D-G2ACC-EST (S294, 2026-12-04): G2 acceleration cell estimates L with the measured acceleration
+- Problem (key 2 REJECT, results/p6s3_scorer_key2_s294/G2ACC_KEY2.md B1): the INDI acceleration law cancels a plant
+  force d (a = T c + (1 - T) d), so key 1's `L = -c/(c + d)` (valid only when d adds to c) gives no crossover and a
+  false pass. The fault is in the estimator, not in amendment row 14, whose text (sim force d at the plant, c =
+  commanded acceleration, same thresholds) stands unchanged.
+- Decision: option (b). Same injection, same break point c, add the vehicle acceleration a per excited bin:
+  `L = -c (a - d) / (a (c - d))` (= F T under the firmware structure). Cross-check per bin: `-c/a` against the
+  analytic P-PI law F from the logged MC_INDI gains (G2 asks for a linear-model cross-check). No crossover, < 3
+  periods, or a failed G2 run-validity condition -> INVALID, never a pass.
+- Alternatives: (a) test-only injection at a_c: rejected, the owner chose no injection in the PR (MODE_DESIGN
+  item 8); (c) plant-output break `-(a - d)/a`: a different loop than row 14 names.
+- Before first use: synthetic structure-B plant (with the measurement filter) within 0.5 deg / 1 dB, key 2 re-check.
+- Overturn if: the synthetic or flight cross-check shows -c/a departs from F (structure B does not hold), or the
+  owner reads row 14 differently.
