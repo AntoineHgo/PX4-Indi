@@ -18,7 +18,11 @@
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 
 ## Route check
-RC101 (S307, design/route_check_101.md) current. Nothing verified since S302: G5.8 rc row is held by Q47, G2 accel
+RC102 (S308, design/route_check_102.md, short form on RC101): G5.11 is NOT blocked: the reset is MAVLink
+620 (yaw +5 deg, T0+3 s) and 43003 (xy 1 m, T0+12 s) from bench/g5_events.py:96-107 via run_scenario.py:380; the
+worktree handles both (results/p6_g5_11_s308/INJECTOR_CHECK.md). A session only picks a leaf that can reach
+DONE/FAILED without an owner answer.
+RC101 (S307, design/route_check_101.md). Nothing verified since S302: G5.8 rc row is held by Q47, G2 accel
 search serves an already FAILED leaf. Cuts adopted: (1) G2 accel z cause search DEFERRED until free rows are scored
 (leaf stays FAILED on the S304 evidence); (2) rc 3 m/s case not flown unless a moving INDI setpoint stream already
 exists (note it); (3) no re-fly of G5.2/G5.3M/link row. Next leaf: P6.G5.11 (no open question), then G5.10, G5.5,
@@ -41,10 +45,12 @@ G2.ACCEL FAILED (z as written).
    Next: rc 3 m/s case (GATES row says 3 m/s; AMEND text silent: fly it if a moving INDI setpoint stream exists,
    else note it). Fly serially. Key 2 needs `--variant rc`. Leaf P6.G5.8 stays TODO until the link row (Q47).
    Arm blocked unless failsafe params are set after the GCS link is up (driver does it).
-5. NEXT (RC101): P6.G5.11 EKF reset in hold, 3 seeds serial on bench/run_wt_control.sh + g5_events.py, scored by
-   bench/g511_check.py (v1 ref results/g511_fix_s161), key 2 re-score; S307 grep: no EKF-reset injector under
-   src/modules/simulation in /tmp/indi_pr_control (e544a526e2); check how g511_fix_s161 forced the reset (shell/MAVLink?)
-   before flying, else take G5.10 (g510_check.py). Then G5.5, G5.7, G2.RATE/ATT, G4. Item 3 deferred (RC101).
+5. NEXT (RC102): P6.G5.11 EKF reset while in the INDI mode (hold): one sonnet medium agent; send 620/43003 as
+   g5_events.py does, but after INDI mode entry in hover (reuse the G5.8 driver's entry steps); pre-test 1 flight,
+   then 3 seeds serial on bench/run_wt_control.sh, score bench/g511_check.py (v1 ref results/g511_fix_s161, key 2
+   results/g511_fix_s161/key2_g511.py); PID ref same seeds. Output results/p6_g5_11_s308/. Unverified: 620 path in
+   mavlink_receiver at e544a526e2 (check on the pre-test log: reset counter moves). Then G5.10 (g510_check.py),
+   G5.5, G5.7, G2.RATE/ATT, G4. Item 3 deferred (RC101).
    Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
