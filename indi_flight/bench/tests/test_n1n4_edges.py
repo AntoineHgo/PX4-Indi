@@ -184,17 +184,20 @@ def test_armed_skipped_entry_is_not_pass():                   # M1: module never
     assert len(r["skipped"]) == 1 and r["verdict"] == "FAIL" and any("skipped while armed" in x for x in r["reasons"]), r
 
 
-def test_tilt_is_g57_error_against_setpoint():               # M2: braking entry whose setpoint follows is not a jump; a later offset is gated
-    d = make(tilt_in=8.0)
-    d["asp"] = {"t": d["asp"]["t"], "q": _quat_x(np.where(d["asp"]["t"] >= T_IN, 8.0, 0.0))}      # setpoint tilts with the vehicle
-    assert _by(n.score(d), "entry")["verdict"] == "PASS"
-    d = make()
-    d["att"] = {"t": d["att"]["t"], "q": _quat_x(np.where(d["att"]["t"] >= T_IN + 0.5, 7.0, 0.0))}   # excursion after 0.3 s
-    assert _failed(_by(n.score(d), "entry")) == ["tilt"]
-
-
-def test_missing_setpoint_is_not_computed():
-    e = _by(n.score(make(no_asp=True)), "entry")
+def test_tilt_jump_is_truth_window_step_q40b():             # Q40b a: 6 deg step FAIL ~6, 2 deg PASS, empty window NOT-COMPUTED (invalid)
+    d = make(no_asp=True)                                    # no attitude setpoint needed any more
+    d["att"] = {"t": d["att"]["t"], "q": _quat_x(np.where(d["att"]["t"] >= T_IN, 6.0, 0.0))}
+    bad = _by(n.score(d), "entry")
+    assert _failed(bad) == ["tilt"] and abs(bad["tilt_jump_deg"] - 6.0) < 1e-6, bad
+    d["att"] = {"t": d["att"]["t"], "q": _quat_x(np.where(d["att"]["t"] >= T_IN, 2.0, 0.0))}
+    ok = _by(n.score(d), "entry")
+    assert "tilt" not in _failed(ok) and abs(ok["tilt_jump_deg"] - 2.0) < 1e-6, ok
+    d["att"] = {"t": d["att"]["t"], "q": _quat_x(np.where(d["att"]["t"] >= T_IN, 0.0, 6.0))}   # tilt drops 6 deg at the edge: abs needed
+    dn = _by(n.score(d), "entry")
+    assert _failed(dn) == ["tilt"] and abs(dn["tilt_jump_deg"] - 6.0) < 1e-6, dn
+    m = d["att"]["t"] < T_IN                                 # no truth sample after the edge
+    d["att"] = {"t": d["att"]["t"][m], "q": d["att"]["q"][m]}
+    e = _by(n.score(d), "entry")
     assert e["verdict"] == "NOT-COMPUTED" and "tilt" in e["not_computed"], e
 
 

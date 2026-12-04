@@ -22,7 +22,7 @@ N4 silence: (a) indi_control_status samples with outputs_published true and time
   is the sample rate over [e+0.05, e+1.05]: a second publisher raises it above the nominal rate (median of 1/dt over the whole log) by
   more than RATE_TOL, or shows dt < 0.5 nominal. Both must hold.
 Output: one JSON line per edge, then one summary line. Exit code 0 PASS, 1 FAIL, 2 NOT-COMPUTED, 3 a log lacks a required topic.
-Tilt = G5.7 tilt error (truth z vs vehicle_attitude_setpoint z, [e+0.3, e+1.0]); no setpoint samples -> NOT-COMPUTED."""
+Tilt jump = |mean truth tilt over [e, e+0.1] - mean over [e-0.1, e)| (owner Q40b a); an empty window -> NOT-COMPUTED."""
 import argparse
 import json
 import os
@@ -103,13 +103,13 @@ def find_edges(status, mode_id, indi):
     return edges, skipped
 
 
-def _tilt_metrics(att, asp, te):
-    """Tilt error exactly as g57_check.tilt_metrics (same signal, windows): truth z vs attitude setpoint z, gated value = max over
-    [te+0.3, te+1.0], reported = peak over [te, te+0.3). NaN when no setpoint samples (the stock setpoint topic must be logged)."""
-    if asp is None or len(asp["t"]) < 2 or att["t"][-1] < te + DIP_WIN - TRUNC_TOL or asp["t"][-1] < te + DIP_WIN - TRUNC_TOL:
-        return float("nan"), float("nan")
-    later, peak, _ = g57_check.tilt_metrics(att, asp, te)
-    return later, peak
+def _tilt_jump(att, te):
+    """Tilt jump (owner Q40b a): |mean truth tilt over [te, te+THR_WIN) - mean truth tilt over [te-THR_WIN, te)|, tilt = angle of the truth
+    body z axis from vertical, same windows as the thrust step. NaN (-> NOT-COMPUTED, never PASS) if either window has no truth sample."""
+    tilt = np.degrees(np.arccos(np.clip(zaxis(att["q"])[:, 2], -1, 1)))
+    a, na = mean_in(att["t"], tilt, te, te + THR_WIN)
+    b, nb = mean_in(att["t"], tilt, te - THR_WIN, te)
+    return abs(a - b) if (na >= 1 and nb >= 1) else float("nan")
 
 
 def _speed(pos, te):
@@ -210,10 +210,10 @@ def score(d, mode_id=None, hover=None, grace=0.0):
         r = {"t_s": te, "from": a, "to": b, "kind": kind, "check": "N1" if kind == "entry" else "N4",
              "source": "truth" if d.get("truth", True) else "estimate", "speed_mps": _speed(pos, te)}
         step, pct, na, nb = _thrust(mot, te, hover)
-        tj, tl = _tilt_metrics(att, asp, te)
-        r.update(thrust_step=step, thrust_step_pct_hover=pct, n_thr_after=na, n_thr_before=nb, tilt_jump_deg=tj, tilt_rise_peak_deg=tl)
+        tj = _tilt_jump(att, te)
+        r.update(thrust_step=step, thrust_step_pct_hover=pct, n_thr_after=na, n_thr_before=nb, tilt_jump_deg=tj)
         lim_thr = THR_ENTRY_LIM if kind == "entry" else THR_EXIT_LIM
-        crit = {"thrust": (pct, 100 * lim_thr, pct <= 100 * lim_thr), "tilt": (tj, TILT_LIM, tj <= TILT_LIM)}     # tilt: same signal and windows as G5.7 (g57_check.tilt_metrics), the N1 row cites G5.7
+        crit = {"thrust": (pct, 100 * lim_thr, pct <= 100 * lim_thr), "tilt": (tj, TILT_LIM, tj <= TILT_LIM)}     # tilt: truth tilt step over the thrust-step windows (Q40b a)
         if kind == "entry":
             dip = _dip(pos, te)
             loc, tmax, hmin = _loc(pos, att, te, t_stop)
