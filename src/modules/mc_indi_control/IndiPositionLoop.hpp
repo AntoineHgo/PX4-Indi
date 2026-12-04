@@ -111,8 +111,7 @@ public:
 	struct Output {
 		matrix::Quatf q_d;                                                  ///< attitude setpoint
 		float yawspeed_rad_s{0.f};                                          ///< yaw rate of the setpoint about the world z axis
-		float thrust{0.f};                                                  ///< collective thrust, normalised, within [thrust_min, thrust_max] after an accepted update;
-		///< the reset and held outputs can lie outside it (0 before any reset)
+		float thrust{0.f};                                                  ///< collective thrust, normalised; reset and held outputs can lie outside the limits
 		matrix::Vector3f rate_feedforward_rad_s;                            ///< body rate feedforward from the jerk, z = 0
 		matrix::Vector3f acceleration_setpoint_m_s2;                        ///< from the position and velocity loop
 		matrix::Vector3f acceleration_measured_m_s2;                        ///< filtered
