@@ -1,0 +1,10 @@
+Re-check of fix commit 6c35162b80 against N3_KEY2 F-1..F-4 (targeted; scorer not edited). Test run: `python3 indi_flight/bench/tests/test_n3_stale_hold.py` -> Ran 17 tests, OK.
+
+| finding | verdict | evidence |
+|---|---|---|
+| F-1 BLOCKER re-entry scored as stale event | CLOSED | n3_stale_hold.py:113-130 `status_events`: edge rejected if previous status sample > STATUS_GAP_S (0.5 s) earlier (:124) or no trajectory_setpoint in FRESH_WINDOW_S before it (:125); rejected edges listed in notes (:128). Test `test_reentry_after_gap_is_not_an_event` (test file :161). |
+| F-2 MAJOR RMS window from t+5 s | CLOSED | :201 `hold_rms_3d_m` over the full window [t_stale, end] is the pass check; the t+5 s RMS is reported only (:218 `finish`, checks use `hold_rms`). |
+| F-3 MAJOR added excursion 1 m / yaw 5 deg | CLOSED | :226 excursion and yaw moved to `advisory_exceeded`, reported only, not in `chk`; docstring states it. |
+| F-4 MAJOR truth-rate INVALID | PARTLY / policy close | Limit unchanged: `TRUTH_GAP_MAX_S = 0.05` (:65, used :138), strict `>`; the 20 Hz exact-spacing float case and 10 Hz attitude still give INVALID (:165) and the INVALID text still does not name logging rate. The fix chose a documented requirement (docstring LOG REQUIREMENT: truth >= 50 Hz, P6 harness) plus INVALID fail-safe, not the separate limits/tolerance proposed. Not a PASS risk; acceptable only if the retest profile logs truth at full rate. Mark CLOSED-by-documentation, NOT CLOSED as code. |
+
+F-1 side effect: an edge with no setpoint in the preceding 2.2 s is dropped, so a very late engagement yields no event -> `res["verdict"] = "INVALID"` with note "no stale event found" (:303-305), not FAIL. INVALID cannot be counted as a pass in the output: log verdict is FAIL > INVALID > PASS (:303-312), PASS is reachable only when events exist and every event is PASS; per-event `finish` returns FAIL before INVALID, INVALID before PASS. Test `test_no_event_is_invalid` (:188) covers it. Residual: a genuine very late engagement is reported INVALID (needs a human read of the notes) instead of FAIL; the rejection note is the only trace.

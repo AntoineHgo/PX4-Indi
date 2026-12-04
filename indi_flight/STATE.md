@@ -41,10 +41,9 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- S291 (Q40/Q40b still open): P6.S3 G2 accel-input scorer key 1 -> results/scorers_s291/G2ACC_KEY1.md (then key 2);
-  P6.S4 N3 scorer key 1 8777261ae3 (13/13, S289 probe PASS); key 2 running -> results/scorers_s291/N3_KEY2.md.
-  If lost: re-launch key 2 (scorer vs MODE_GATE_AMENDMENTS row N3; key 1 adds 1 m excursion + 5 deg yaw limits the
-  row does not name -> reported-only unless the row supports them). A-61, A-62 CLOSED S291 (e47841140c).
+- No agent in flight. S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
+  brief must say: truth topics logged at >= 50 Hz (else N3 INVALID); an INVALID N3 row is investigated, never
+  dropped (a late engagement > 2.2 s shows as INVALID, not FAIL). P6.S3 waits on next action 3 (a)-(c).
 - S290 scorers, results/scorers_s290/: P6.S2 (G5 stack validity, N2) DONE 8b1d06d4ad. P6 harness must request the
   INDI switch via action_request / DO_SET_MODE (not `commander mode ext1`) or N2 has no refusal marker.
   P6.S1 N1/N4 (bench/n1n4_edges.py, fix 7a0395e6aa): thrust/dip/LOC/silence CLOSED (N1N4_RECHECK.md). Tilt jump
