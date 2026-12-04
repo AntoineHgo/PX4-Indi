@@ -8,8 +8,9 @@ Otherwise it is added at runtime (world service /world/<w>/entity/system/add; --
 message, so the profile does not depend on the speed factor. The profile starts at an onset that the runner writes to
 a trigger file (JSON {"onset_px4_s": float}); onset is expressed in PX4/ULog time and converted with CLOCK_OFFSET_S.
 
-  disturbance.py --profile gust_x|payload_add|gust_diag|com_shift|torque_steps --out DIR [--world default] [--model x500_0]
-                 [--airframe x500|quad5in] [--sdf PATH] [--stop-after S]
+  disturbance.py --profile gust_x|payload_add|gust_diag|com_shift|torque_steps|force_multisine --out DIR [--world default]
+                 [--model x500_0] [--airframe x500|quad5in] [--sdf PATH] [--stop-after S]
+                 [force_multisine only: --axis x|y|z --Tp S --np N --accel-amp M_S2]
 
 Sizing (N1 C2): every profile is sized from the FLOWN airframe (mass = sum of link masses of its base SDF, base_link
 inertia, frame drag CdA), not from x500 constants. --airframe defaults from --model (x500_0 -> x500, quad5in_0 -> quad5in);
@@ -216,8 +217,56 @@ def torque_steps(t, af):
     return (0.0,) * 6
 
 
+# force_multisine (S293, G2 acceleration-loop margin, bench/g2_accel_cell.py): a Schroeder-phase multisine FORCE along one NED
+# axis, force = mass * a(t). Same convention as g2_key2_outer_s164.schroeder / the v1 outer-loop G2 (pure python copy so the
+# injector needs no numpy; tests/test_disturbance_multisine.py checks it equals the v1 function): bins m/Tp, m = unique(round(
+# geomspace(0.2 Tp, 8 Tp, 30))) i.e. 0.2..8 Hz, phases -pi k(k-1)/n (k = 1..n), per-sine amplitude amp/sqrt(n/2) so that
+# `amp` is the RMS of the acceleration [m/s^2]. NP periods of Tp (the scorer discards the first as settling and scores
+# periods 2..NP), duration NP*Tp. Tp defaults as in v1: 10 s on the vertical axis, 20 s on x and y.
+MS_FMIN, MS_FMAX, MS_NBINS = 0.2, 8.0, 30
+MS_AMP = 0.08           # RMS acceleration [m/s^2] (the v1 outer-loop default)
+MS_NP = 5
+MS_TP = {"x": 20.0, "y": 20.0, "z": 10.0}
+# NED axis -> index of the gz world (ENU: x East, y North, z Up) force component and its sign: N = +y, E = +x, D = -z
+MS_ENU = {"x": (1, 1.0), "y": (0, 1.0), "z": (2, -1.0)}
+
+
+def multisine_bins(Tp, fmin=MS_FMIN, fmax=MS_FMAX, nbins=MS_NBINS):
+    """(integer bins m, frequencies m/Tp, Schroeder phases, per-sine amplitude per unit rms) as g2_key2_outer_s164.schroeder."""
+    lo, hi = math.log(fmin * Tp), math.log(fmax * Tp)
+    m = sorted({int(round(math.exp(lo + (hi - lo) * i / (nbins - 1)))) for i in range(nbins)})
+    n = len(m)
+    ph = [-math.pi * (k + 1) * k / n for k in range(n)]
+    return m, [mi / Tp for mi in m], ph, 1.0 / math.sqrt(n / 2.0)
+
+
+def make_force_multisine(axis="z", Tp=None, np_=MS_NP, amp=MS_AMP):
+    """-> (fn(t, af), duration [s], info dict). fn: wrench in the gz world frame; force = af.mass * amp * multisine(t) on `axis`."""
+    if axis not in MS_ENU:
+        raise ValueError(f"--axis must be x, y or z, got {axis!r}")
+    Tp = MS_TP[axis] if Tp is None else float(Tp)
+    if not (Tp > 0 and math.isfinite(Tp)):
+        raise ValueError(f"--Tp must be > 0, got {Tp}")
+    if np_ < 2:
+        raise ValueError(f"--np must be >= 2 (the scorer discards the first period), got {np_}")
+    if not (amp > 0 and math.isfinite(amp)):
+        raise ValueError(f"--accel-amp must be > 0, got {amp}")
+    m, fk, ph, a1 = multisine_bins(Tp)
+    idx, sgn = MS_ENU[axis]
+    w = [2 * math.pi * f for f in fk]
+
+    def fn(t, af):
+        a = amp * a1 * sum(math.cos(wi * t + pi) for wi, pi in zip(w, ph))   # NED acceleration along `axis` [m/s^2]
+        f = [0.0, 0.0, 0.0]
+        f[idx] = sgn * af.mass * a
+        return (f[0], f[1], f[2], 0.0, 0.0, 0.0)
+
+    return fn, np_ * Tp, {"axis": axis, "Tp": Tp, "np": np_, "amp_rms": amp, "bins": m, "duration": np_ * Tp}
+
+
 PROFILES = {"torque_steps": (torque_steps, TQ_DURATION), "gust_x": (gust_x, GUST_DURATION), "payload_add": (payload_add, PAYLOAD_DURATION),
-            "gust_diag": (gust_diag, DIAG_DURATION), "com_shift": (com_shift, PAYLOAD_DURATION)}
+            "gust_diag": (gust_diag, DIAG_DURATION), "com_shift": (com_shift, PAYLOAD_DURATION),
+            "force_multisine": make_force_multisine()[:2]}   # defaults (z, Tp 10, np 5); main() rebuilds it from --axis/--Tp/--np/--accel-amp
 
 
 def main():
@@ -238,7 +287,28 @@ def main():
     ap.add_argument("--wind-peak", type=float, default=None, help="gust_x only: peak TOTAL wind m/s in the gust (default 9)")
     ap.add_argument("--wind-dir", type=float, default=None,
                     help="gust_x only: deg from world +x towards +y, where the air moves to (default 0)")
+    ap.add_argument("--axis", choices=sorted(MS_ENU), default=None,
+                    help="force_multisine only: NED axis of the force (x North, y East, z Down), default z")
+    ap.add_argument("--Tp", type=float, default=None, help="force_multisine only: period [s] (default 10 for z, 20 for x and y)")
+    ap.add_argument("--np", type=int, default=None, help=f"force_multisine only: number of periods (default {MS_NP}; the first is settling)")
+    ap.add_argument("--accel-amp", type=float, default=None,
+                    help=f"force_multisine only: RMS acceleration [m/s^2], force = amp x vehicle mass (default {MS_AMP})")
     a = ap.parse_args()
+    ms_given = any(x is not None for x in (a.axis, a.Tp, a.np, a.accel_amp))
+    ms_info = None
+    if ms_given and a.profile != "force_multisine":
+        print("--axis/--Tp/--np/--accel-amp only for --profile force_multisine", file=sys.stderr)
+        return 2
+    if a.profile == "force_multisine":
+        if a.duration is not None:
+            print("--duration not for force_multisine: the duration is --np x --Tp", file=sys.stderr)
+            return 2
+        try:
+            ms_fn, ms_dur, ms_info = make_force_multisine(a.axis or "z", a.Tp, MS_NP if a.np is None else a.np,
+                                                          MS_AMP if a.accel_amp is None else a.accel_amp)
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 2
     os.makedirs(a.out, exist_ok=True)
     trigger = os.path.join(a.out, "disturbance_trigger.json")
 
@@ -269,6 +339,8 @@ def main():
     fn, dur = PROFILES[a.profile]
     if a.duration is not None:  # S214 G3 scenarios: steady wind held to the scenario end (no clear at the profile's own end)
         dur = a.duration
+    if ms_info is not None:
+        fn, dur = ms_fn, ms_dur
     wind_given = any(x is not None for x in (a.wind_steady, a.wind_peak, a.wind_dir))
     if wind_given and a.profile != "gust_x":
         print("--wind-* only for --profile gust_x", file=sys.stderr)
@@ -389,6 +461,9 @@ def main():
         say("subscribe to clock failed")
         return 3
     say(f"airframe {af.name}: mass {af.mass:.4f} kg, inertia {af.inertia}, CdA {af.cda}, cop_z {af.cop_z}, source {af.source}")
+    if ms_info is not None:
+        say(f"force_multisine: axis {ms_info['axis']} (NED) Tp {ms_info['Tp']} s np {ms_info['np']} rms {ms_info['amp_rms']} m/s^2 "
+            f"= force rms {ms_info['amp_rms'] * af.mass:.5f} N; bins {ms_info['bins']}")
     say(f"profile {a.profile}, duration {dur} s; waiting for trigger {trigger}")
     signal.signal(signal.SIGTERM, lambda *_: state.update(stop=True))
     signal.signal(signal.SIGINT, lambda *_: state.update(stop=True))
