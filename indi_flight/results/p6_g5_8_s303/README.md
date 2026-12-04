@@ -1,0 +1,23 @@
+# P6.G5.8 pre-test: RC loss and data-link loss while in the INDI mode (S303)
+Pre-test, 1 seed per row (seed 1), not the 3-seed verdict. Binary /tmp/indi_pr_control/build/px4_sitl_indi (pr/indi-control e544a526e2), quad5in, speed 4, Docker via bench/run_wt_control.sh.
+Row (MODE_GATE_AMENDMENTS line 70): fault injected in INDI (nav_state 23); commander failsafe leaves INDI <= 1 s after its timeout; excursion <= 1 m from fault until exit + 3 s; no LOC. GATES.md has no further G5.8 amendment text for Q39/Q41-Q45 (only the Q8 add.3 / S144 definitions: timeout reference = firmware time; line 1001: if commander does not leave INDI the row records stock behaviour).
+## Flown (`drive.py`, from p6_g5_9_s301/drive.py)
+Stock take-off 3 m, POSCTL 15 s, DO_SET_MODE INDI (nav 23), hold 10 s, fault, log 15 s, then RC/heartbeat resumed, land.
+- rc: stop `rc_channels_override` (50 Hz), GCS heartbeat keeps going. link: stop GCS heartbeat only; the RC override keeps going (isolated link-loss; in the sim both ride the same MAVLink connection, but a combined fault would raise RC loss 0.5 s first and mask the DL row).
+- Failsafe params set after the GCS link is up (else preflight "No connection to the GCS" blocks arming): NAV_RCL_ACT 1 (hold), NAV_DLL_ACT 1 (hold), COM_RC_LOSS_T 0.5, COM_DL_LOSS_T 3, COM_DLL_EXCEPT 0, COM_RCL_EXCEPT 0, COM_OBL_RC_ACT 5. COM_RC_OVERRIDE absent in this build (skipped, as before).
+- Scorer `score_g58.py RUN_DIR` (new; synthetic `--selftest` passes; existing g5_rows_check.g58 not reused because it measures excursion to entry+5 s from the event, not exit+3 s). Timeout reference as GATES S144: rc = flag rise - COM_RC_LOSS_T; link = last telemetry_status gcs heartbeat before the exit + COM_DL_LOSS_T. Excursion = 3D ground-truth distance from the position at the fault.
+## Results (g58.json per run)
+| run | fault (sim s) | failsafe flag | exit nav 23 -> | exit - (fault + timeout) | max excursion | LOC | verdict |
+|---|---|---|---|---|---|---|---|
+| rc1 (timeout 0.5) | 69.947 (last override 69.928) | manual_control_signal_lost 70.415 | 70.425, nav 4 (hold) | +0.010 s PASS | 0.036 m PASS | no (tilt 0.4 deg, alt loss 0.02 m) | PASS |
+| link1 (timeout 3) | 69.143 (last heartbeat sent 68.633) | gcs_connection_lost 73.906 | 73.916, nav 4 (hold) | +1.0175 s FAIL by 17.5 ms (S144 reference); +0.010 s after the flag | 0.068 m PASS | no (tilt 0.4 deg, alt loss 0.0004 m) | FAIL (marginal, reference artefact) |
+## Does the scenario do what it claims
+- rc: yes. INDI is left 10 ms after the flag, to hold, flag 0.487 s after the last override.
+- link: the injection works (commander leaves INDI to hold on the data-link loss, so the mode does not stay in INDI on link loss). The 17.5 ms miss comes from the reference: the last heartbeat_type_gcs stamp in telemetry_status is 69.899 s (instance 1), 1.27 s after the last heartbeat the driver sent (68.633 s; the firmware receive path stamps late/re-stamps, the S144 note says up to ~2.5 s). The commander's own flag rose at 73.906, i.e. 5.27 s after the last sent heartbeat, and it exits 10 ms later. Whether the row should use the telemetry_status stamp (FAIL by 17.5 ms) or the flag (PASS) is a definition choice for the 3-seed set; the data show the commander timing itself is not the failure (S144 line 538 (ii) says reference the firmware's own flag).
+## Unverified
+- One seed each; seed = Gazebo noise only. Hover case only (3 m/s not flown here). Actions only hold tested (RTL/land not). Behaviour after the exit (hold quality, G5.3/G5.4 limits) not scored; the log continues 15 s with nav 4. No separate check that the INDI module stopped publishing at the exit.
+- Wall-clock vs sim: sim.t timestamps equal ulg timestamps (assumed as in g5_events).
+## Reproduce
+    indi_flight/bench/run_wt_control.sh -n g58rc1 -t 600 -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi -- python3 indi_flight/results/p6_g5_8_s303/drive.py 4 rc1 1 rc     (link: ... link1 1 link)
+    python3 indi_flight/results/p6_g5_8_s303/score_g58.py indi_flight/results/p6_g5_8_s303/rc1
+Raw flight.ulg, rootfs, px4.log, gz.log, sends.csv are git-ignored.

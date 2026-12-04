@@ -32,7 +32,13 @@ G2.ACCEL FAILED (z as written).
    silent). pr/indi-control pushed S303 (PR #3). Left: delete branch pr/indi-control-kill + worktree
    /tmp/indi_pr_kill; optional info run (kill released after ~0.5 s) not flown.
 3. P6.G2.ACCEL_INV (Q42 B): d = 0 sine/chirp on the accel setpoint, a vs c measured and truth; artefact -> owner.
-4. Next free rows: G5.8 (12 flights: pre-test first), G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
+4. P6.G5.8: pre-test done S303 (results/p6_g5_8_s303: scenario OK; rc1 PASS exit +0.010 s, 0.036 m; link1 exit
+   +1.0175 s after the last telemetry_status GCS heartbeat (GATES S144 reference) = FAIL by 17.5 ms, but +0.010 s after
+   the commander's gcs_connection_lost flag; excursion 0.068 m). Next: (a) key 2 of new score_g58.py (sonnet high,
+   before gate use); (b) PID reference of link1 (stay in POSCTL, same driver) to see if the ~1 s detection lag is
+   stock; (c) if PID shows it too -> owner question on the reference (blocking G5.8 link only), else 3 seeds each.
+   Arm blocked unless failsafe params are set after the GCS link is up (driver does it).
+5. Next free rows: G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
    Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
@@ -47,7 +53,8 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value detector); G2 accel z NOT PASSED.
 
 ## Tasks in flight
-- None. Worktree /tmp/indi_pr_control at e544a526e2, SITL binary rebuilt S303 from it (sha256 b4c90f94f5b9...). Kill-fix MINORs open: Run() wiring untested (flight check), readiness while killed (m5), docs (m4).
+- None. Merged kill worktree /tmp/indi_pr_kill (clean) + branch pr/indi-control-kill still to delete: `git worktree
+  remove` refuses (submodules), needs --force. Worktree /tmp/indi_pr_control at e544a526e2, SITL binary rebuilt S303 from it (sha256 b4c90f94f5b9...). Kill-fix MINORs open: Run() wiring untested (flight check), readiness while killed (m5), docs (m4).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at e544a526e2; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
