@@ -44,7 +44,6 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S297 agent C: P6.G5.N3 pre-test + cases A/B x 3 seeds -> results/p6_g5_n3_s297/README.md.
 - S297 agent D: G2 accel z re-fly (run.json driver, seeds 1-2, c update rate) -> results/p6_g2_accel_s297/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
