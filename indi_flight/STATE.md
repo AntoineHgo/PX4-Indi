@@ -28,8 +28,10 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    option B drops no injector; quad5in airframe 4040 on pr/indi-sim (172e838d99), gz model external
    (PX4_GZ_MODELS); baro fix on pr/indi-sim (design/pr_review/P4E_S292.md). Owner review comments on #2/#3 are
    triaged as in the P4 rule (TRIAGE.tsv) when they arrive. Deferred PR_SIM_KEY2 MINORs stay recorded there.
-2. P6.S1: finish per "Tasks in flight" S292 (i)-(iii). Add P6 leaves per D-OWNER-Q40 (one per row,
-   P6.G<n>.<row>); amend RETEST_PLAN G3 wind/gust and fly the PID wind corner once (O-13) before the G3 set.
+2. P6.G3.WIND_PID: read results/g3_wind_corner_pid_s293/README.md (S293 agent); if PID cannot fly 10 m/s + 15 m/s
+   gust, owner question before the G3 set (D-OWNER-Q40). P6 leaves added S293 (PLAN.tsv P6.PRE, P6.G2-G5, N1-N5).
+   P6 harness brief must include: n1n4_edges `source` == truth (silent estimator fallback, N1_TILT_RECHECK MINOR);
+   NOT-COMPUTED / INVALID rows investigated, never dropped or passed.
 3. P6.S3 (G2 accel rows): scorer key 1 d76411c132 (bench/g2_accel_cell.py, 7/7). Before key 2 and any G2 accel
    flight: (a) firmware commit on pr/indi-control publishing a_c (IndiPositionLoop.cpp:157) as
    indi_control_status.acceleration_setpoint[3] NED (status-only, two keys, gtest); (b) bench LOG_TOPICS logs
@@ -41,12 +43,9 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- S292: P6.S1 Q40b (a) committed 3c8d4328d4 (results/scorers_s290/N1_TILT_Q40B.md, 24/0 self-tests, break-check
-  ok, no real ulog scored). Open before P6.S1 DONE: (i) the change also redefines the N4 exit tilt (shared
-  function); decide in DECISIONS (keep: same step definition both edges, or restore G5.7 at exit where the stock
-  setpoint exists) and record; (ii) empty truth window gives NOT-COMPUTED (script has no INVALID) - harness brief
-  must treat it as investigate, never pass; (iii) one targeted re-check agent (sonnet medium, tilt change only,
-  incl. one real S287 pre-test ulog), then P6.S1 DONE with evidence the re-check file.
+- S293 in flight: (1) PID wind corner flight -> results/g3_wind_corner_pid_s293/ (not committed by the agent);
+  (2) P6.S3 (a) firmware a_c in indi_control_status, one commit in /tmp/indi_pr_control (not pushed), notes
+  results/p6s3_status_ac_s293/README.md; needs key 2 (sonnet, diff vs spec, cite the sha in a *KEY2* file).
 - S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
   brief must say: truth topics logged at >= 50 Hz (else N3 INVALID); an INVALID N3 row is investigated, never
   dropped (a late engagement > 2.2 s shows as INVALID, not FAIL). P6.S3 waits on next action 3 (a)-(c).
