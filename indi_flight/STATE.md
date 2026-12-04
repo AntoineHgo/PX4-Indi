@@ -28,15 +28,13 @@ Q41-Q45 answered and recorded S302 (DECISIONS D-OWNER-Q41..Q45, GATES "Owner ame
 G2.ACCEL FAILED (z as written).
 1. P6.G5.2 + P6.G5.3M WAIT on Q46 (shaped re-fly: z passes, xy os and G5.3M speed fail BOTH stacks, INDI <= PID;
    results/p6_g5_shaped_s302). Do not re-fly or re-score them until answered. Fly serially only (A-66).
-2. P6.G5.9K/9R DONE S303 (results/p6_g5_9k_s303: 3/3 both; one NaN stop sample = PX4 disarmed encoding, then
-   silent). pr/indi-control pushed S303 (PR #3). Left: delete branch pr/indi-control-kill + worktree
-   /tmp/indi_pr_kill; optional info run (kill released after ~0.5 s) not flown.
+2. P6.G5.9K/9R DONE. Optional info run (kill released after ~0.5 s) not flown.
 3. P6.G2.ACCEL_INV (Q42 B): d = 0 sine/chirp on the accel setpoint, a vs c measured and truth; artefact -> owner.
-4. P6.G5.8: pre-test done S303 (results/p6_g5_8_s303: scenario OK; rc1 PASS exit +0.010 s, 0.036 m; link1 exit
-   +1.0175 s after the last telemetry_status GCS heartbeat (GATES S144 reference) = FAIL by 17.5 ms, but +0.010 s after
-   the commander's gcs_connection_lost flag; excursion 0.068 m). Next: (a) key 2 of new score_g58.py (sonnet high,
-   before gate use); (b) PID reference of link1 (stay in POSCTL, same driver) to see if the ~1 s detection lag is
-   stock; (c) if PID shows it too -> owner question on the reference (blocking G5.8 link only), else 3 seeds each.
+4. P6.G5.8 (results/p6_g5_8_s303): link row WAITS on Q47 (1 Hz-logged telemetry_status reference; PID identical,
+   PID_REF_S304.md); no re-fly/re-score of link until answered. rc row: key 2 done (KEY2_S304.md, agrees on rc1 PASS).
+   Next: (a) fix key 1 score_g58.py per KEY2_S304.md (excursion horizontal per row text, tilt from truth over
+   [fault, exit+3 s], LOC alt 1 m), re-check rc1 both keys agree; (b) rc row 3 seeds, hover (GATES row also says
+   3 m/s; AMEND text silent: fly 3 m/s too if a moving INDI setpoint stream exists, else note it). Fly serially.
    Arm blocked unless failsafe params are set after the GCS link is up (driver does it).
 5. Next free rows: G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
    Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
@@ -53,8 +51,8 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value detector); G2 accel z NOT PASSED.
 
 ## Tasks in flight
-- None. Merged kill worktree /tmp/indi_pr_kill (clean) + branch pr/indi-control-kill still to delete: `git worktree
-  remove` refuses (submodules), needs --force. Worktree /tmp/indi_pr_control at e544a526e2, SITL binary rebuilt S303 from it (sha256 b4c90f94f5b9...). Kill-fix MINORs open: Run() wiring untested (flight check), readiness while killed (m5), docs (m4).
+- S304: G5.8 key 2 -> results/p6_g5_8_s303/KEY2_S304.md; G2.ACCEL_INV probe -> results/p6_g2_accel_inv_s304/README.md.
+  PID link1 reference DONE (95c22d20c5, PID_REF_S304.md: same lag in stock, +1.015 s). Kill worktree and branch deleted S304. Worktree /tmp/indi_pr_control at e544a526e2, SITL binary rebuilt S303 from it (sha256 b4c90f94f5b9...). Kill-fix MINORs open: Run() wiring untested (flight check), readiness while killed (m5), docs (m4).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at e544a526e2; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
