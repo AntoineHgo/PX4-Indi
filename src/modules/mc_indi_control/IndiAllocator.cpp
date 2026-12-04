@@ -46,43 +46,12 @@
 namespace
 {
 
-constexpr float kMinNormalisedDeterminant = 1e-4f;
 constexpr float kMaxMagnitudeRatio = 2.f; ///< largest/smallest effectiveness of a column across the motors
 constexpr float kNonZeroMix = 1e-3f;      ///< as the stock normalisation
 
 int sign(float x)
 {
 	return (x > 0.f) ? 1 : ((x < 0.f) ? -1 : 0);
-}
-
-float determinant3(const float m[3][3])
-{
-	return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
-	       - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
-	       + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-}
-
-float determinant4(const IndiAllocator::Matrix4f &a)
-{
-	float det = 0.f;
-
-	for (int col = 0; col < 4; col++) {
-		float minor[3][3];
-
-		for (int i = 1; i < 4; i++) {
-			int mc = 0;
-
-			for (int j = 0; j < 4; j++) {
-				if (j != col) {
-					minor[i - 1][mc++] = a(i, j);
-				}
-			}
-		}
-
-		det += ((col % 2) ? -1.f : 1.f) * a(0, col) * determinant3(minor);
-	}
-
-	return det;
 }
 
 } // namespace
@@ -216,7 +185,7 @@ bool IndiAllocator::setEffectiveness(const ActuatorEffectiveness::EffectivenessM
 
 	Matrix4f b_inv;
 
-	if (!(fabsf(determinant4(b)) > kMinNormalisedDeterminant) || !matrix::inv(b, b_inv) || !b_inv.isAllFinite()) {
+	if (!matrix::inv(b, b_inv) || !b_inv.isAllFinite()) {
 		return false;
 	}
 
