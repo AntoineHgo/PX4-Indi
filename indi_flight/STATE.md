@@ -38,8 +38,9 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S286: P4.d2.8 docs agent (sonnet medium) -> one commit on pr/indi-control, notes
-  design/pr_review/PR_CONTROL_D28_NOTES.md; if cut, check the worktree log and resume from the notes. Then d2.9.
+- P4.d2.8 DONE f741b3f9b1 (docs page). S286: P4.d2.9 agent (sonnet high) on /tmp/indi_pr_control -> notes
+  design/pr_review/PR_CONTROL_D29_NOTES.md (MINORs D23/D25/D26, zero diff, format, tests); if cut, resume from the
+  notes and the worktree log. Control-law-touching d2.9 commits need a key 2 before P4.e.
 - S286: P4.f draft agent (sonnet medium) -> design/pr_review/RETEST_PLAN.md (pre-test, row table, options A/B/C,
   injector list for the sim prune). Owner question Q40 after d2.9.
 - px4_sitl_indi builds (d2.7); boot start from rc.mc_apps unverified until the first SITL run (retest pre-test).
