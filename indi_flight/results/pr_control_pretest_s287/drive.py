@@ -3,15 +3,19 @@ import os, sys, time, json, argparse
 sys.path.insert(0, "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/bench")
 import run_scenario as rs
 
-OUT = os.path.dirname(os.path.abspath(__file__)) + "/flight"
+OUT = os.path.dirname(os.path.abspath(__file__)) + "/" + (sys.argv[2] if len(sys.argv)>2 else "flight2")
 os.makedirs(OUT, exist_ok=True)
-a = argparse.Namespace(out=OUT, instance=0, model="quad5in", speed=1.0, seed=1, paused_start=False, scenario="hover",
+a = argparse.Namespace(out=OUT, instance=0, model="quad5in", speed=float((sys.argv[1] if len(sys.argv)>1 else "1")), seed=1, paused_start=False, scenario="hover",
                        sched=False, sched_anchor=False, stick_mode=None, unpause_after="", watchdog=False)
 rs.LOG_TOPICS.append("indi_control_status")
 sim = rs.Sim(a)
 log = []
 def note(s):
     log.append(f"sim_t={sim.t:.2f} wall={time.time()-t0:.0f} {s}"); print(log[-1], flush=True)
+_run = sim.run
+def run2(d, sp=None, **k):
+    return _run(d, sp=(lambda: sim.mav.mav.manual_control_send(sim.sysid, 0, 0, 500, 0, 0)), **k)
+sim.run = run2
 t0 = time.time()
 sim.wall0 = t0
 try:
@@ -21,7 +25,7 @@ try:
                  "IMU_GYRO_RATEMAX": 800, "IMU_GYRO_CUTOFF": rs.IMU_GYRO_CUTOFF_HZ, "IMU_DGYRO_CUTOFF": rs.IMU_DGYRO_CUTOFF_HZ}.items():
         e[f"PX4_PARAM_{k}"] = str(v)
     sim.start_gz(); sim.start_px4()
-    for k, v in {**rs.BASE_PARAMS, "MIS_TAKEOFF_ALT": 3.0, "NAV_DLL_ACT": 0}.items():
+    for k, v in {**rs.BASE_PARAMS, "COM_RC_IN_MODE": 1, "COM_RCL_EXCEPT": 7, "MIS_TAKEOFF_ALT": 3.0, "NAV_DLL_ACT": 0}.items():
         sim.set_param(k, v)
     sim.cli("px4-logger", "stop"); time.sleep(1)
     sim.cli("px4-logger", "start", "-b", "200", "-t", "-p", "actuator_motors", "-f")
@@ -41,8 +45,7 @@ try:
     hold = sim.pos; yaw = sim.yaw
     note("commander mode ext1 -> " + sim.cli("px4-commander", "mode", "ext1").strip()[-200:])
     t_in = sim.t
-    sp = lambda: sim.send_pos(hold, yaw)
-    sim.run(25.0, sp=sp, what="indi_hold"); note(f"indi hold end main={sim.main_mode} sub={sim.sub_mode} z={sim.pos}")
+    sim.run(25.0, what="indi_hold"); note(f"indi hold end main={sim.main_mode} sub={sim.sub_mode} z={sim.pos}")
     r = sim.cmd(176, 1, 3, 0); note(f"back posctl ack {r}")
     sim.run(10.0, what="pos_hover2"); note(f"pos hover2 end main={sim.main_mode} z={sim.pos}")
     sim.cmd(21, 0, 0, 0, float("nan"), float("nan"), float("nan"), 0)

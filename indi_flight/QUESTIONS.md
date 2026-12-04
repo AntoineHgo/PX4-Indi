@@ -347,3 +347,7 @@ S287 update (information, Q40 still open): the INDI mode flew once in SITL (pre-
 0.27 deg, 0.011 m. Part 2 (Position edges, constant setpoint, speed 4) needs harness fixes only. Note for the option:
 MAVLink setpoints do not reach an external mode (only offboard), so trajectory rows are driven by an onboard
 publisher (sim_scenario_player); a user of the mode gets position hold unless an onboard component publishes setpoints.
+S287 update 2: pre-test part 2 flew Position -> INDI -> Position at speed 1 and 4 (edges within limits, no
+oscillation). Found: no setpoint reaches the mode today (stock publishers only feed trajectory_setpoint in offboard),
+so it is hold-only; I fix this in the module next session (one firmware commit, two keys). It does not change the
+options' costs, only makes the trajectory rows flyable.
