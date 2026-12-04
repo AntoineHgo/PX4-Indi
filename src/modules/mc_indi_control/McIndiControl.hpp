@@ -72,6 +72,7 @@
 
 #include <ActuatorEffectivenessMultirotor.hpp>
 
+#include "EstimatorResets.hpp"
 #include "IndiControlCycle.hpp"
 #include "MeasuredRotor.hpp"
 
@@ -134,6 +135,8 @@ private:
 	bool enterMode(hrt_abstime now, float dt_s);
 	void runPosition(hrt_abstime now);
 	void applyLocalPositionReset();
+	EstimatorResets::Attitude attitudeResetState() const;
+	EstimatorResets::LocalPosition localPositionResetState() const;
 	void runRate(hrt_abstime now, float dt_s);
 	void publishMotors(const IndiControlCycle::RateOutput &output);
 	void publishStatus(const IndiControlCycle::RateOutput &output);
@@ -180,10 +183,7 @@ private:
 	bool _mode_active{false};          ///< nav_state is the mode of this module
 	bool _cycle_running{false};        ///< the cycle was entered from the measured state
 	bool _position_updated{false};
-	uint8_t _quat_reset_counter{0};
-	uint8_t _xy_reset_counter{0};
-	uint8_t _z_reset_counter{0};
-	uint8_t _heading_reset_counter{0};
+	EstimatorResets _resets;
 
 	// configuration
 	bool _rate_config_valid{false};

@@ -317,10 +317,7 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 	}
 
 	_cycle.enter(state);
-	_quat_reset_counter = _attitude.quat_reset_counter;
-	_xy_reset_counter = _local_position.xy_reset_counter;
-	_z_reset_counter = _local_position.z_reset_counter;
-	_heading_reset_counter = _local_position.heading_reset_counter;
+	_resets.sync(attitudeResetState(), localPositionResetState());
 	return true;
 }
 
@@ -357,21 +354,35 @@ void McIndiControl::runPosition(hrt_abstime now)
 	_cycle.updatePosition(input);
 }
 
+EstimatorResets::Attitude McIndiControl::attitudeResetState() const
+{
+	EstimatorResets::Attitude attitude;
+	attitude.reset_counter = _attitude.quat_reset_counter;
+	attitude.delta_q = Quatf(_attitude.delta_q_reset);
+	return attitude;
+}
+
+EstimatorResets::LocalPosition McIndiControl::localPositionResetState() const
+{
+	EstimatorResets::LocalPosition position;
+	position.xy_reset_counter = _local_position.xy_reset_counter;
+	position.z_reset_counter = _local_position.z_reset_counter;
+	position.heading_reset_counter = _local_position.heading_reset_counter;
+	position.delta_xy_m = Vector2f(_local_position.delta_xy);
+	position.delta_z_m = _local_position.delta_z;
+	position.delta_heading_rad = _local_position.delta_heading;
+	position.timestamp_us = _local_position.timestamp;
+	return position;
+}
+
 void McIndiControl::applyLocalPositionReset()
 {
 	SetpointHold::Reset reset;
-	reset.xy_changed = _local_position.xy_reset_counter != _xy_reset_counter;
-	reset.z_changed = _local_position.z_reset_counter != _z_reset_counter;
-	reset.heading_changed = _local_position.heading_reset_counter != _heading_reset_counter;
 
-	if (!reset.xy_changed && !reset.z_changed && !reset.heading_changed) {
+	if (!_resets.localPositionReset(localPositionResetState(), reset)) {
 		return;
 	}
 
-	reset.delta_xy_m = Vector2f(_local_position.delta_xy);
-	reset.delta_z_m = _local_position.delta_z;
-	reset.delta_heading_rad = _local_position.delta_heading;
-	reset.local_position_timestamp_us = _local_position.timestamp;
 	_cycle.onLocalPositionReset(reset);
 
 	// a followed setpoint older than the estimate moves with it
@@ -382,17 +393,14 @@ void McIndiControl::applyLocalPositionReset()
 	SetpointHold::rebase(reset, trajectory);
 	trajectory.position_m.copyTo(_trajectory_setpoint.position);
 	_trajectory_setpoint.yaw = trajectory.yaw_rad;
-
-	_xy_reset_counter = _local_position.xy_reset_counter;
-	_z_reset_counter = _local_position.z_reset_counter;
-	_heading_reset_counter = _local_position.heading_reset_counter;
 }
 
 void McIndiControl::runRate(hrt_abstime now, float dt_s)
 {
-	if (_attitude.quat_reset_counter != _quat_reset_counter) {
-		_cycle.onAttitudeReset(Quatf(_attitude.delta_q_reset), _attitude.timestamp);
-		_quat_reset_counter = _attitude.quat_reset_counter;
+	Quatf delta_q;
+
+	if (_resets.attitudeReset(attitudeResetState(), delta_q)) {
+		_cycle.onAttitudeReset(delta_q, _attitude.timestamp);
 	}
 
 	IndiControlCycle::RateInput input;

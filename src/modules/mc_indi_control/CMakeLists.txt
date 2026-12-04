@@ -32,6 +32,7 @@
 ############################################################################
 
 px4_add_library(IndiControlLogic
+	EstimatorResets.hpp
 	IndiAllocator.cpp
 	IndiAllocator.hpp
 	IndiControlCycle.cpp
@@ -78,5 +79,6 @@ px4_add_unit_gtest(SRC IndiAllocatorTest.cpp LINKLIBS IndiControlLogic ControlAl
 px4_add_unit_gtest(SRC IndiPositionLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiRateLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_functional_gtest(SRC IndiAllocatorEffectivenessTest.cpp LINKLIBS IndiControlLogic ControlAllocation VehicleActuatorEffectiveness)
+px4_add_unit_gtest(SRC EstimatorResetsTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC SetpointHoldTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiControlCycleTest.cpp LINKLIBS IndiControlLogic)
