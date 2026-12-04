@@ -345,6 +345,8 @@ Options:
   or a short excitation at entry), two keys, N2 F re-flown. Cost about 1-2 sessions; changes the entry behaviour.
 - C: N2 frozen case FAILED as written; no change.
 Meanwhile: other P6 rows (G2 accel cause search, G5 rows). Not blocked overall; N2 rows wait for the answer.
+OWNER ANSWER Q41 (2026-12-04): A. In the limit text, also note a possible later detector that needs no command
+variation (the same raw rpm value repeated for N samples; real ESC rpm always jitters, the sim may not).
 
 ## Q42 (S299, 2026-12-04): G2 acceleration-input cell z stays INVALID at every amplitude (BLOCKING for P6.G2.ACCEL only)
 Context: row 14 (MODE_GATE_AMENDMENTS G2) breaks the loop at the acceleration setpoint c (D-G2ACC-EST, L = F T).
@@ -366,6 +368,11 @@ Options:
   peak (freeze rule: rows it touches re-flown).
 - C: B without the investigation: NOT PASSED, limit written, move on.
 Meanwhile: G5 rows (G5.2 in flight), G2.RATE / ATT, G4. Not blocked overall; P6.G2.ACCEL waits.
+OWNER ANSWER Q42 (2026-12-04): B, amended. Row 14 z NOT PASSED as written; amp-0.5 margins reported as information.
+The investigation session first settles whether the 8 Hz c->a peak is real or an artefact of T = (a-d)/(c-d):
+e.g. a direct small sine/chirp on the acceleration setpoint with d = 0, a vs c measured directly and against
+ground truth. If mostly artefact, bring the evidence back (option A may then be reconsidered). If real, continue
+B as written (specific-force filter, motor lag; firmware fix only if a probe removes the peak, freeze rule applies).
 
 ## Q43 (S299, 2026-12-04): G5.2 step shape decides the verdict (BLOCKING for P6.G5.2 only)
 Context: amendment says "same steps as velocity setpoints". Velocity-only setpoints leave no hold (z drifts 0.03 m/s),
@@ -383,6 +390,11 @@ Options:
   fails INDI-only, cause search as in A. Cost ~1 session.
 - C: velocity-only steps scored against the measured final value (no hold; drift enters the metric).
 Meanwhile: other G5 / G2 rows. Not blocked overall.
+OWNER ANSWER Q43 (2026-12-04): B with guardrails. (1) Fix the end-of-step shape before flying: stock parameter values
+as they are (e.g. MPC_JERK_AUTO, MPC_ACC_HOR / vertical equivalents), written into D-G52-SP before the first flight,
+position = integral of the smoothed velocity; no tuning after seeing results. (2) INDI and PID fly the identical
+setpoint file; both reported. If INDI z overshoot is still ~2x PID, that is a real finding and goes to the cause
+search regardless of the absolute numbers. Limits unchanged.
 
 ## Q44 (S301, 2026-12-04): G5.3 mission speed limit fails in both stacks (BLOCKING for P6.G5.3M only)
 Context: amendment G5.3 mission = waypoints flown as a `trajectory_setpoint` sequence by the player, acceptance 1.0 m,
@@ -402,3 +414,8 @@ Options:
   and PID passes, one session of cause search (shared with Q43 z).
 - C: score speed against 1.1 x the peak setpoint speed of the leg instead of cruise (changes the test text).
 Meanwhile: other P6 rows (G5.5, G5.7-G5.11, N5, G2.RATE/ATT, G4). Not blocked overall; P6.G5.3M waits.
+OWNER ANSWER Q44 (2026-12-04): B with the Q43 guardrails. One shared jerk/accel-limited leg shaping in the player for
+G5.2 and G5.3M, stock values (MPC_ACC_HOR, MPC_JERK_AUTO, cruise 5 m/s) recorded in the decision before the first
+flight, position = integral of the shaped velocity, no tuning after results. INDI and PID fly the identical setpoint
+file, both reported. If INDI still overshoots clearly more than PID, that is a real finding and joins the Q43 z
+cause search (one shared search). Limits unchanged.
