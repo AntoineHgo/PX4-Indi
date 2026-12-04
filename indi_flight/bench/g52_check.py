@@ -7,6 +7,9 @@ Per step: start = truth at the stick edge; final = mean truth over the last 1.0 
 cut at the next step edge); d = |final - start| (z: vertical, x: horizontal norm); valid needs d >= 1.0 m (z), >= 2.0 m (x).
 Overshoot = max excursion beyond final along the step direction after release; settle = release to last exit of |s - d| <= band,
 band = max(2 % d, 0.10 m) for z (S175 Q10 B), 2 % d for x; settle_s_2pct keeps the old 2 % z band.
+Optional steps.json (D-G52-SP, INDI setpoint steps; --steps FILE): {"mode", "nav_state", "z": {"t_on","t_release","d_cmd","dir"}, "x": {...}} (edges in ULog sim time,
+dir = NED unit vector). It replaces sticks.csv / run.json: d and the step direction are the commanded ones (final value = start + d_cmd * dir), the measured
+d only feeds validity (d >= dmin); nav_state must equal the file's value. Without it nothing changes.
 Off-axis (y and z during the x step; horizontal during the z step) = max |truth - start| in the off components over edge..window end, reported."""
 import json
 import os
@@ -34,8 +37,8 @@ def at(tp, p, t):
     return np.array([np.interp(t, tp, p[:, i]) for i in range(3)])
 
 
-def step_metrics(kind, pos, t_on, t_rel, t_end):
-    """pos: dict t, p (N x 3 NED). Returns dict of metrics for one step."""
+def step_metrics(kind, pos, t_on, t_rel, t_end, cmd=None):
+    """pos: dict t, p (N x 3 NED). cmd = (d_cmd, unit NED vector) from steps.json or None. Returns dict of metrics for one step."""
     tp, p = pos["t"], pos["p"]
     start = at(tp, p, t_on)
     mf = (tp >= t_end - FINAL_S) & (tp <= t_end)
@@ -44,15 +47,23 @@ def step_metrics(kind, pos, t_on, t_rel, t_end):
     off = [i for i in range(3) if i not in comp]
     dv = (final - start)[comp]
     d = float(np.linalg.norm(dv))
+    d_meas = d
+    if cmd is not None:
+        d = float(cmd[0])
     r = {"kind": kind, "t_on_s": float(t_on), "t_release_s": float(t_rel), "t_window_end_s": float(t_end),
          "hold_s": float(t_rel - t_on), "d_m": d, "start": start.tolist(), "final": final.tolist()}
     r["travel_at_release_m"] = float(np.linalg.norm((at(tp, p, t_rel) - start)[comp]))   # truth travel at the release edge
     lim = LIM[kind]
-    r["valid"] = bool(d >= lim["dmin"])
+    r["valid"] = bool(d_meas >= lim["dmin"])
+    if cmd is not None:
+        r["d_measured_m"] = d_meas
     if d <= 0:
         r.update(overshoot_m=float("nan"), settle_s=float("nan"), off_axis_max_m=float("nan"), pass_=False)
         return r
     u = dv / d
+    if cmd is not None:
+        u = np.asarray(cmd[1], float)[comp]
+        u = u / np.linalg.norm(u)
     ma = (tp >= t_rel) & (tp <= t_end)
     s = (p[ma][:, comp] - start[comp]) @ u
     r["overshoot_m"] = float(max(0.0, s.max() - d))
@@ -73,31 +84,43 @@ def step_metrics(kind, pos, t_on, t_rel, t_end):
     return r
 
 
-def evaluate(mode, st, pos, nav, att=None):
-    """st: t, x, z (applied raw sticks, s); pos: t, p; nav: t, v; att: t, tilt_deg (optional LOC check)."""
+def evaluate(mode, st, pos, nav, att=None, steps=None):
+    """st: t, x, z (applied raw sticks, s); pos: t, p; nav: t, v; att: t, tilt_deg (optional LOC check); steps: parsed steps.json (replaces st)."""
     res = {"mode": mode, "steps": {}, "valid": True, "invalid_reason": []}
-    ez = edges(st["t"], st["z"], 500)
+    cmd = {}
+    if steps is not None:
+        ez = (steps["z"]["t_on"], steps["z"]["t_release"])
+        cmd["z"] = (steps["z"]["d_cmd"], steps["z"]["dir"])
+        ex = None
+        if "x" in steps:
+            ex = (steps["x"]["t_on"], steps["x"]["t_release"])
+            cmd["x"] = (steps["x"]["d_cmd"], steps["x"]["dir"])
+        nav_ok = int(steps["nav_state"])
+    else:
+        nav_ok = NAV[mode]
+        ez = edges(st["t"], st["z"], 500)
     if ez is None:
         res.update(valid=False, passed=False)
         res["invalid_reason"].append("z stick edges not found")
         return res
-    ex = edges(st["t"], st["x"], 0) if mode == "posctl" else None
-    if mode == "posctl" and ex is None:
+    if steps is None:
+        ex = edges(st["t"], st["x"], 0) if mode == "posctl" else None
+    if steps is None and mode == "posctl" and ex is None:
         res.update(valid=False, passed=False)
         res["invalid_reason"].append("x stick edges not found")
         return res
     z_end = ez[1] + REL_WIN_S if ex is None else min(ez[1] + REL_WIN_S, ex[0])
-    res["steps"]["z"] = step_metrics("z", pos, ez[0], ez[1], z_end)
+    res["steps"]["z"] = step_metrics("z", pos, ez[0], ez[1], z_end, cmd.get("z"))
     t_last = z_end
     if ex is not None:
-        res["steps"]["x"] = step_metrics("x", pos, ex[0], ex[1], ex[1] + REL_WIN_S)
+        res["steps"]["x"] = step_metrics("x", pos, ex[0], ex[1], ex[1] + REL_WIN_S, cmd.get("x"))
         t_last = ex[1] + REL_WIN_S
     nm = (nav["t"] >= ez[0]) & (nav["t"] <= t_last)
     states = sorted({int(v) for v in nav["v"][nm]})
     res["nav_states_in_steps"] = states
-    if states != [NAV[mode]]:
+    if states != [nav_ok]:
         res["valid"] = False
-        res["invalid_reason"].append(f"nav_state {states} != [{NAV[mode]}] ({mode})")
+        res["invalid_reason"].append(f"nav_state {states} != [{nav_ok}] ({mode})")
     for k, r in res["steps"].items():
         if not r["valid"]:
             res["valid"] = False
@@ -116,14 +139,21 @@ def evaluate(mode, st, pos, nav, att=None):
     return res
 
 
-def check(d, out_dir=None):
+def check(d, out_dir=None, steps_file=None):
     from pyulog import ULog
-    meta = json.load(open(os.path.join(d, "run.json")))
-    mode = meta["stick"]["mode"]
+    steps = json.load(open(steps_file)) if steps_file else None
+    if steps is None:
+        meta = json.load(open(os.path.join(d, "run.json")))
+        mode = meta["stick"]["mode"]
+    else:
+        meta, mode = {}, steps.get("mode", "indi")
     u = ULog(os.path.join(d, "flight.ulg"))
     ds = {x.name: x.data for x in u.data_list}
-    sk = np.genfromtxt(os.path.join(d, "sticks.csv"), delimiter=",", names=True)
-    st = {"t": sk["t_sim_us"] * 1e-6, "x": sk["x"], "z": sk["z"]}
+    if steps is None:
+        sk = np.genfromtxt(os.path.join(d, "sticks.csv"), delimiter=",", names=True)
+        st = {"t": sk["t_sim_us"] * 1e-6, "x": sk["x"], "z": sk["z"]}
+    else:
+        st = None
     g = ds["vehicle_local_position_groundtruth"]
     pos = {"t": g["timestamp"] * 1e-6, "p": np.stack([g["x"], g["y"], g["z"]], axis=1)}
     v = ds["vehicle_status"]
@@ -131,7 +161,7 @@ def check(d, out_dir=None):
     a = ds["vehicle_attitude_groundtruth"]
     q = np.stack([a[f"q[{k}]"] for k in range(4)], axis=1)
     att = {"t": a["timestamp"] * 1e-6, "tilt_deg": np.degrees(np.arccos(np.clip(1 - 2 * (q[:, 1] ** 2 + q[:, 2] ** 2), -1, 1)))}
-    res = evaluate(mode, st, pos, nav, att)
+    res = evaluate(mode, st, pos, nav, att, steps)
     res["run"] = os.path.basename(d.rstrip("/"))
     res["truth_pos_hz"] = round(1 / float(np.median(np.diff(pos["t"]))), 1)
     res["pos_steps_meta"] = meta.get("pos_steps")
@@ -157,5 +187,10 @@ if __name__ == "__main__":
         i = a.index("--out")
         od = a[i + 1]
         a = a[:i] + a[i + 2:]
+    sf = None
+    if "--steps" in a:    # D-G52-SP: step edges + accepted nav_state from a steps.json instead of sticks.csv / run.json
+        i = a.index("--steps")
+        sf = a[i + 1]
+        a = a[:i] + a[i + 2:]
     for d in a:
-        print(line(check(d, od)))
+        print(line(check(d, od, sf)))

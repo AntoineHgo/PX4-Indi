@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Independent second key for gate rows G5.1 and G5.2 (GATES.md S136 / S138 exact tests).
 
-usage: g51_g52_key2.py <g51|g52> <flight_dir>...
+usage: g51_g52_key2.py <g51|g52> <flight_dir>... [--steps steps.json]   (--steps: g52 only)
+
+--steps (D-G52-SP, INDI setpoint steps): JSON {"mode","nav_state","window":[t0,t1],"z":{"t_on","t_release","d_cmd","dir"},"x":{...}} in ULog sim
+seconds, dir = NED unit vector. It replaces run.json / sticks.csv: edge = t_on, release = t_release, step size and direction are the commanded ones,
+the vehicle_status nav_state over the steps must be only nav_state. Without --steps nothing changes.
 
 Written from the GATES text only. Reading choices where the text is ambiguous:
  R1 acro RMS pools the samples of the three plateaus into one RMS; the 0 plateau is
@@ -87,9 +91,9 @@ def loc_check(t, tilt_deg, height, xy, t0, t1, tilt_hard=None):
 
 
 # ---------------------------------------------------------------- data loading
-def load_flight(d):
+def load_flight(d, steps=None):
     from pyulog import ULog
-    run = json.load(open(os.path.join(d, 'run.json')))
+    run = {'stick': {'mode': steps.get('mode', 'indi')}} if steps else json.load(open(os.path.join(d, 'run.json')))
     top = ['vehicle_local_position_groundtruth', 'vehicle_attitude_groundtruth',
            'vehicle_angular_velocity_groundtruth']
     u = ULog(os.path.join(d, 'flight.ulg'), message_name_filter_list=top)
@@ -106,6 +110,10 @@ def load_flight(d):
     tilt = np.interp(T, ta, tilt_a)
     rates = np.degrees(np.stack([np.interp(T, tv, av['xyz[%d]' % i]) for i in range(3)], 1))
     pos = np.stack([lp['x'], lp['y'], lp['z']], 1)
+    if steps:
+        vs = ULog(os.path.join(d, 'flight.ulg'), message_name_filter_list=['vehicle_status']).get_dataset('vehicle_status').data
+        return dict(run=run, t=T, tilt=tilt, rates=rates, pos=pos, ts=None, ch=None, w0=steps['window'][0], w1=steps['window'][1],
+                    nav_t=vs['timestamp'] * 1e-6, nav_v=vs['nav_state'])
     sticks = list(csv.DictReader(open(os.path.join(d, run['sticks_csv']))))
     ts = np.array([int(r['t_sim_us']) for r in sticks]) * 1e-6
     ch = {k: np.array([float(r[k]) for r in sticks]) for k in 'xyzr'}
@@ -216,8 +224,8 @@ def row_g51(d):
     return F, res, info
 
 
-def row_g52(d):
-    F = load_flight(d)
+def row_g52(d, steps=None):
+    F = load_flight(d, steps)
     t = F['t']; pos = F['pos']; res = []; info = []; invalid = []
     up = -pos[:, 2]
 
@@ -225,8 +233,11 @@ def row_g52(d):
         return np.array([np.interp(tq, t, arr[:, i]) for i in range(arr.shape[1])]) if arr.ndim > 1 else float(np.interp(tq, t, arr))
 
     # z step (throttle stick away from its rest value, first sample)
-    zrest = F['ch']['z'][0]
-    zs = active_segments(F['ts'], F['ch']['z'], zrest)
+    if steps:
+        zs = [(steps['z']['t_on'], steps['z']['t_release'], None)]
+    else:
+        zrest = F['ch']['z'][0]
+        zs = active_segments(F['ts'], F['ch']['z'], zrest)
     if not zs:
         res.append(('z step found', 0, '1', False))
     else:
@@ -235,17 +246,20 @@ def row_g52(d):
         fm = (t >= r_ + 5.0) & (t <= r_ + 6.0)
         final = float(up[fm].mean())
         dd = abs(final - start); sg = 1.0 if final >= start else -1.0
+        dmeas = dd
+        if steps:   # commanded size and direction (up = -dir_z)
+            dd = float(steps['z']['d_cmd']); sg = -float(steps['z']['dir'][2])
         s = (up - start) * sg
         os_, st = step_metrics(t, s, r_, dd)
-        res.append(('z step size d [m] (valid >= %g)' % LIM['z_dmin'], dd, '>= %g' % LIM['z_dmin'], dd >= LIM['z_dmin']))
-        if dd < LIM['z_dmin']:
+        res.append(('z step size d [m] (valid >= %g)' % LIM['z_dmin'], dmeas, '>= %g' % LIM['z_dmin'], dmeas >= LIM['z_dmin']))
+        if dmeas < LIM['z_dmin']:
             invalid.append('z d')
         res.append(('z overshoot [m]', os_, '<= %g' % LIM['z_os'], os_ <= LIM['z_os']))
         res.append(('z settle [s]', st, '<= %g' % LIM['settle'], st <= LIM['settle']))
         m = (t >= e) & (t <= r_ + 6.0)
         info.append('z-step off-axis xy max %.2f m' % np.hypot(pos[m, 0] - pos[m, 0][0], pos[m, 1] - pos[m, 1][0]).max())
     # x step (only if present)
-    xs = active_segments(F['ts'], F['ch']['x'], 0.0)
+    xs = [(steps['x']['t_on'], steps['x']['t_release'], None)] if steps and 'x' in steps else ([] if steps else active_segments(F['ts'], F['ch']['x'], 0.0))
     mode = F['run']['stick']['mode']
     if xs:
         e, r_, _ = xs[0]
@@ -253,10 +267,13 @@ def row_g52(d):
         fm = (t >= r_ + 5.0) & (t <= r_ + 6.0)
         final = pos[fm, :2].mean(0)
         v = final - start; dd = float(np.hypot(*v)); u = v / dd
+        dmeas = dd
+        if steps:   # commanded size and direction
+            u = np.array(steps['x']['dir'][:2], float); u = u / np.hypot(*u); dd = float(steps['x']['d_cmd'])
         s = (pos[:, :2] - start) @ u
         os_, st = step_metrics(t, s, r_, dd)
-        res.append(('x step size d [m] (valid >= %g)' % LIM['x_dmin'], dd, '>= %g' % LIM['x_dmin'], dd >= LIM['x_dmin']))
-        if dd < LIM['x_dmin']:
+        res.append(('x step size d [m] (valid >= %g)' % LIM['x_dmin'], dmeas, '>= %g' % LIM['x_dmin'], dmeas >= LIM['x_dmin']))
+        if dmeas < LIM['x_dmin']:
             invalid.append('x d')
         res.append(('x overshoot [m]', os_, '<= %g' % LIM['x_os'], os_ <= LIM['x_os']))
         res.append(('x settle [s]', st, '<= %g' % LIM['settle'], st <= LIM['settle']))
@@ -265,17 +282,24 @@ def row_g52(d):
         info.append('x-step y off-axis max %.2f m, z excursion max %.2f m' % (np.abs(lat).max(), np.abs(up[m] - up[m][0]).max()))
     elif mode == 'posctl':
         res.append(('x step found', 0, '1', False))
+    if steps:   # accepted flight mode over the steps (nav_state of vehicle_status)
+        t_a = steps['z']['t_on']; t_b = (steps['x']['t_release'] if 'x' in steps else steps['z']['t_release']) + 6.0
+        sel = (F['nav_t'] >= t_a) & (F['nav_t'] <= t_b)
+        seen = sorted(set(int(v) for v in F['nav_v'][sel]))
+        res.append(('nav_state over steps (only %d)' % steps['nav_state'], float(seen[0]) if seen else -1.0, '== [%d]' % steps['nav_state'], seen == [int(steps['nav_state'])]))
+        if seen != [int(steps['nav_state'])]:
+            invalid.append('nav_state %s' % seen)
     why, extra = run_loc(F, LIM['tilt_loc'])
     info.append('shared-LOC extras (not gated here): %s' % (extra or 'none'))
     res.append(('LOC (none)', len(why), '== 0' + (' [' + '; '.join(why) + ']' if why else ''), not why))
     return F, res, info, invalid
 
 
-def report(row, d):
+def report(row, d, steps=None):
     if row == 'g51':
         F, res, info = row_g51(d); invalid = []
     else:
-        F, res, info, invalid = row_g52(d)
+        F, res, info, invalid = row_g52(d, steps)
     name = os.path.basename(os.path.normpath(d))
     print('== %s (%s, mode %s)' % (name, row.upper(), F['run']['stick']['mode']))
     for n, v, lim, ok in res:
@@ -293,5 +317,8 @@ def report(row, d):
 if __name__ == '__main__':
     if len(sys.argv) < 3 or sys.argv[1] not in ('g51', 'g52'):
         sys.exit(__doc__)
-    for d in sys.argv[2:]:
-        report(sys.argv[1], d)
+    args = sys.argv[2:]; stp = None
+    if '--steps' in args:
+        i = args.index('--steps'); stp = json.load(open(args[i + 1])); args = args[:i] + args[i + 2:]
+    for d in args:
+        report(sys.argv[1], d, stp)

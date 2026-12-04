@@ -59,6 +59,29 @@ def test_pass_known_values():
     assert r["valid"] and r["passed"] and not r["loc"]
 
 
+def _steps(zd=2.0, xd=3.0):
+    return {"mode": "indi", "nav_state": 23, "z": {"t_on": 3.0, "t_release": 5.0, "d_cmd": zd, "dir": [0, 0, -1]},
+            "x": {"t_on": 11.0, "t_release": 13.5, "d_cmd": xd, "dir": [1, 0, 0]}}
+
+
+def test_steps_json_indi():
+    """D-G52-SP: edges + nav_state 23 from steps.json, commanded d (2 m z, 3 m x); known overshoot 0.2 / 0.4 m, settle 0.83 s z (0.10 m band), 3.0 s x."""
+    _, pos, nav = _run("posctl", zd=2.0, xd=3.0, zov=0.2, xov=0.4, zsettle=2.0, xsettle=3.0)
+    nav["v"][:] = 23
+    r = g.evaluate("indi", None, pos, nav, None, _steps())
+    z, x = r["steps"]["z"], r["steps"]["x"]
+    assert abs(z["d_m"] - 2.0) < 1e-9 and abs(x["d_m"] - 3.0) < 1e-9
+    assert abs(z["overshoot_m"] - 0.2) < 0.02 and abs(x["overshoot_m"] - 0.4) < 0.02, (z["overshoot_m"], x["overshoot_m"])
+    assert abs(z["settle_s"] - 0.83) < 0.05 and abs(x["settle_s"] - 3.0) < 0.05, (z["settle_s"], x["settle_s"])
+    assert r["valid"] and r["passed"], r["invalid_reason"]
+    nav["v"][:] = 2                       # posctl state is not the accepted INDI one -> INVALID
+    assert not g.evaluate("indi", None, pos, nav, None, _steps())["valid"]
+    _, pos, nav = _run("posctl", zd=2.0, xd=3.0, zov=0.2, xov=0.4)
+    nav["v"][:] = 23                      # commanded 2.4 m but the vehicle stops at 2.0 m: the 0.4 m error never settles -> FAIL (not hidden by measuring d)
+    r = g.evaluate("indi", None, pos, nav, None, _steps(zd=2.4))
+    assert r["valid"] and not r["passed"] and r["steps"]["z"]["settle_s"] > 4.0, r["steps"]["z"]
+
+
 def test_fail_overshoot_and_settle():
     st, pos, nav = _run("posctl", zov=0.2, xov=0.7, zsettle=2.0, xsettle=5.0)
     r = g.evaluate("posctl", st, pos, nav)

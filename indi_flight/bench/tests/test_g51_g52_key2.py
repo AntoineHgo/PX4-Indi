@@ -76,6 +76,31 @@ def test_segments():
     assert len(s) == 2 and abs(s[0][0] - 1.02) < 0.04 and abs(s[1][1] - 2.01) < 0.04
 
 
+def test_steps_json_row_g52():
+    """D-G52-SP: row_g52 with steps.json on a synthetic flight (load_flight patched): z 2 m up (ramp 3-5 s, overshoot 0.2 m peak at 5.5 s, then exact),
+    x 3 m (ramp 11-12 s, overshoot 0.4 m); nav_state 23. Expected: z os 0.2, x os 0.4, both PASS; settle after the bump known."""
+    t = np.arange(0, 22, 1 / 400.)
+    def seg(t_on, t_rel, d, ov):
+        s = d * np.clip((t - t_on) / (t_rel - t_on), 0, 1)
+        u = t - t_rel
+        return s + np.where((u >= 0) & (u <= 1.0), ov * np.sin(np.pi * u), 0.0)
+    pos = np.stack([seg(11, 12, 3.0, 0.4), np.zeros_like(t), -10 - seg(3, 5, 2.0, 0.2)], 1)
+    F = dict(run={'stick': {'mode': 'indi'}}, t=t, tilt=np.zeros_like(t), rates=np.zeros((len(t), 3)), pos=pos, ts=None, ch=None,
+             w0=0.0, w1=22.0, nav_t=t, nav_v=np.full(len(t), 23))
+    steps = {'mode': 'indi', 'nav_state': 23, 'window': [0.0, 22.0],
+             'z': {'t_on': 3.0, 't_release': 5.0, 'd_cmd': 2.0, 'dir': [0, 0, -1]}, 'x': {'t_on': 11.0, 't_release': 12.0, 'd_cmd': 3.0, 'dir': [1, 0, 0]}}
+    old = K.load_flight; K.load_flight = lambda d, st=None: F
+    try:
+        _, res, info, invalid = K.row_g52('x', steps)
+        r = {n.split(' [')[0]: v for n, v, lim, ok in res}
+        assert abs(r['z overshoot'] - 0.2) < 2e-3 and abs(r['x overshoot'] - 0.4) < 2e-3, r
+        assert abs(r['z step size d'] - 2.0) < 1e-3 and not invalid
+        ok = {n.split(' [')[0]: o for n, v, lim, o in res}
+        assert ok['z overshoot'] and ok['z settle'] and ok['x settle'] and ok['x overshoot'] and all(ok.values()), ok   # x os 0.4 <= 0.5, z os 0.2 <= 0.3: all PASS
+    finally:
+        K.load_flight = old
+
+
 if __name__ == '__main__':
     for n, f in list(globals().items()):
         if n.startswith('test_'):
