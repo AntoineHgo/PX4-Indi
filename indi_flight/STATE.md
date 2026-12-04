@@ -24,9 +24,10 @@ draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before 
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.S3 scorer bench/g2_accel_cell.py fixed 2e41bc2c81 (G2ACC_FIX.md: 13/13, break-check 22/22; open: d-scale x2
-   undetected, cross-check INVALID at kv 20-40, m3 time base) -> key 2 re-check -> P6.S3 DONE -> P6.G2.ACCEL flights.
-   Pass --Tp explicitly; check the force_multisine time origin on the first gz run; recon c-source never gate evidence.
+1. P6.S3 scorer bench/g2_accel_cell.py: fix 2e41bc2c81; key 2 re-check REJECT on MAJOR F1 only (G2ACC_KEY2_RECHECK.md:
+   d uses the base-SDF mass; wrong on mass variants). F1 guard (INVALID on mass variant/mismatch) in flight -> G2ACC_FIX.md
+   "F1 fix"; then a targeted key 2 of F1 only -> P6.S3 DONE -> P6.G2.ACCEL flights (nominal mass). MINORs recorded there
+   (noise -> false INVALID, real-ULog path untested: the first flight is its pre-test). Pass --Tp explicitly.
 2. P6.G5.N1/N4: hover entry + user exit 3/3 PASS (results/p6_g5_n1n4_hover_s295, 6b77ef1a25; drive.py takes the gz
    seed); A-63 closed; then 3 m/s entry and failsafe exit (driver extension).
 3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
@@ -40,6 +41,7 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 
 ## Tasks in flight
 - S295: key 2 re-check (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_KEY2_RECHECK.md (+ key2_*_v2.py).
+- S295: F1 mass guard (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_FIX.md "F1 fix".
 - S295: N1 from 3 m/s + N4 failsafe exit, 3 seeds (sonnet) -> results/p6_g5_n1n4_move_fs_s295/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
