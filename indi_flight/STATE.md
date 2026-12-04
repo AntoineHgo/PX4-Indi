@@ -38,21 +38,15 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- None. P4.d2.8 DONE f741b3f9b1, P4.d2.9 DONE ef34c85c69 (16 commits, 271 gtests pass, 58 files all allowed, format
-  clean; notes design/pr_review/PR_CONTROL_D29_NOTES.md). pr/indi-control not pushed yet (P4.e pushes).
-- S287 key 2 on the d2.9 behaviour commits done: PR_CONTROL_D29_KEY2_A.md (4 MINOR), _B.md (3 MINOR), 0 BLOCKER/MAJOR.
-- P4.d2 DONE S287 at 746546e2fd (3 MINOR fixes aad07cc567, 77b7747dd2, 746546e2fd; PR_CONTROL_D29_MINOR_FIX.md).
-  Other MINORs (entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary) stay recorded, not fixed.
-- Pre-test S287 part 1 flown (results/pr_control_pretest_s287/README.md, 4040_gz_quad5in, 746546e2fd): ext1 entry from
-  loiter, 35 s hold (std z 0.007 m), exit to land; entry step 0.3 %, tilt 0.27 deg, dip 0.011 m; no allocator refusal.
-  Part 2 S287 (same README): Position->INDI->Position at speed 1 and 4 PASS (thrust step <= 1.3 %, exit excursion
-  18.7 % in +-1 s vs 20 %, tilt <= 0.28 deg, dip <= 0.017 m, osc SUSTAINED False); hole_report FAIL only on the
-  stock setpoint topics silent in the mode (needs a mode-aware hole_report before gate use).
+- pr/indi-control tip 746546e2fd (P4.d2 DONE), not pushed yet (P4.e pushes). Pre-test parts 1-2 PASS
+  (results/pr_control_pretest_s287/README.md); hole_report needs a mode-aware version before gate use.
+  Recorded, not fixed: MINORs entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary.
 - OPEN DESIGN GAP (first, before P6 trajectory rows): no trajectory_setpoint ever reaches the mode: MAVLink
   (mavlink_receiver.cpp:1340,1464) and sim_scenario_player publish it only when accepts_offboard_setpoints, which
   mc_indi_control does not request, so the mode is hold-only. Study done S288 (design/pr_review/SETPOINT_SOURCE.md,
   D-MODE-SETPOINTS): fix = `request.request_offboard_setpoints = true;` in McIndiControl::registerMode()
-  (McIndiControl.cpp:143-150), as mc_raptor.cpp:263. NEXT: sonnet medium makes the commit on pr/indi-control
+  (McIndiControl.cpp:143-150), as mc_raptor.cpp:263. S289 IN FLIGHT: commit agent -> notes
+  design/pr_review/PR_CONTROL_SETPOINT_NOTES.md; route check RC100 -> design/route_check_100.md. Then: the commit on pr/indi-control
   (F-10, format, gtests, SITL build; also check NaN fields of a position-only setpoint are handled), key 2 (sonnet
   medium, one interface: commit vs D-MODE-SETPOINTS), fix probe = constant LOCAL_NED / scenario-player setpoint leg
   in INDI then sender stop -> hold, no failsafe (probe in SETPOINT_SOURCE.md). Docs page: GLOBAL_INT stays
@@ -61,13 +55,7 @@ the new allocator keeps those cases.
   shell not unit tested, NuttX build not run (G7 check later).
 - P4.f DONE: design/pr_review/RETEST_PLAN.md, asked as Q40 (open; recommend B). Q40 blocks the sim prune and so
   P4.e (unless the owner answers "prune after P6"); d2.9 + its key 2 continue meanwhile. No WAIT_OWNER while d2.9 runs.
-- px4_sitl_indi builds (d2.7); boot start from rc.mc_apps unverified until the first SITL run (retest pre-test).
-- d2.9 also carries PR_CONTROL_D26_KEY2 MINORs F3-F8, F10, untested McIndiControl reset wiring, and the NaN yaw
-  reference check (PR_CONTROL_D26_RECHECK_KEY2.md last section). Shell never run: first SITL run in P4.f.
-  Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
-- d2.9 carries PR_CONTROL_D25_KEY2 MINORs F1-F7 (F1 q norm check in update, F2 setConfig validation, F4 jerk test at
-  non-level attitude/yaw); d2.5 key 2 had 0 BLOCKER/0 MAJOR.
-- test.px4board already has CONFIG_MODULES_MC_INDI_CONTROL=y (in cb301ca5e2); d2.7 does px4_sitl_indi, rc.mc_apps, logging.
+- Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
 
 ## Notes
 - Gate binary = 903eae63 (D-BINARY-GZFIX): do NOT rebuild build/px4_sitl_default from HEAD for old-gate re-scores.
