@@ -40,11 +40,12 @@ the new allocator keeps those cases.
 ## Tasks in flight
 - None. P4.d2.8 DONE f741b3f9b1, P4.d2.9 DONE ef34c85c69 (16 commits, 271 gtests pass, 58 files all allowed, format
   clean; notes design/pr_review/PR_CONTROL_D29_NOTES.md). pr/indi-control not pushed yet (P4.e pushes).
-- NEXT 1: key 2 (sonnet high, one interface: commit to its review finding + test) on the behaviour commits 611f99ea1a
-  (entry estimates), 3f2c5e196a (stale setpoint), f7314d7984 (tiny quaternion), 3b7865e3e4 (EstimatorResets),
-  df1e5e8ea3 (determinant), cb97a08e98 (one u definition), 640e79fde2 (unused stock thrust path) -> PR_CONTROL_D29_KEY2.md.
-- NEXT 2: correct MODE_DESIGN.md rows C (touchdown: none in INDI mode) and D (resetIntegral) per D29 notes; D26 F7, F8
-  deferred (notes). McIndiControl shell not unit tested, NuttX build not run (G7 check later).
+- IN FLIGHT S287: key 2 (sonnet high, commit to its review finding + test) on the d2.9 behaviour commits, two agents:
+  A = 611f99ea1a, 3f2c5e196a, f7314d7984, 3b7865e3e4 -> design/pr_review/PR_CONTROL_D29_KEY2_A.md;
+  B = df1e5e8ea3, cb97a08e98, 640e79fde2 -> design/pr_review/PR_CONTROL_D29_KEY2_B.md. Resume: re-launch the
+  missing half with the same brief. Then fix pass on BLOCKER/MAJOR only (RC99 a), then P4.d2 DONE.
+- MODE_DESIGN rows C (touchdown) and D (resetIntegral) corrected S287. D26 F7, F8 deferred (notes). McIndiControl
+  shell not unit tested, NuttX build not run (G7 check later).
 - P4.f DONE: design/pr_review/RETEST_PLAN.md, asked as Q40 (open; recommend B). Q40 blocks the sim prune and so
   P4.e (unless the owner answers "prune after P6"); d2.9 + its key 2 continue meanwhile. No WAIT_OWNER while d2.9 runs.
 - px4_sitl_indi builds (d2.7); boot start from rc.mc_apps unverified until the first SITL run (retest pre-test).
