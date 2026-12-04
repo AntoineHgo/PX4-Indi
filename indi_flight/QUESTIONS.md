@@ -383,3 +383,22 @@ Options:
   fails INDI-only, cause search as in A. Cost ~1 session.
 - C: velocity-only steps scored against the measured final value (no hold; drift enters the metric).
 Meanwhile: other G5 / G2 rows. Not blocked overall.
+
+## Q44 (S301, 2026-12-04): G5.3 mission speed limit fails in both stacks (BLOCKING for P6.G5.3M only)
+Context: amendment G5.3 mission = waypoints flown as a `trajectory_setpoint` sequence by the player, acceptance 1.0 m,
+max truth horizontal speed <= 1.1 x cruise. Flown 20 m square, cruise 5 m/s, each leg a 4 s position ramp with velocity
+feed-forward stepping 0 -> 5 m/s at leg start and 5 -> 0 at leg end, 3 s hold (results/p6_g5_3m_s300/README.md; two
+independent keys, identical verdicts and vmax):
+| | worst waypoint m (<= 1.0) | vmax m/s (<= 5.5) | where |
+| INDI s1-s3 | 0.02-0.08 | 7.24 / 7.28 / 7.26 | leg 1, 1.47 s after start |
+| PID ref (offboard, same setpoints) | 0.11-0.15 | 6.27 / 6.30 / 6.27 | legs 2-3, 1.9 s |
+Speed fails in both stacks (owner rule: possibly a test defect). The v1 row flew the stock AUTO mission, whose setpoint
+is jerk- and acceleration-limited; the player's step start is not. INDI overshoots more (+45 % vs +25 %), the same
+pattern as G5.2 z in Q43, so both likely share the setpoint-shape answer.
+Options:
+- A: keep the legs as flown: G5.3M FAILED (both stacks), stated as a test-shape limit.
+- B (recommended, same as Q43 B): the player shapes each leg with the stock limits (MPC_ACC_HOR, MPC_JERK_AUTO, cruise
+  5 m/s), limits unchanged; re-fly INDI and PID 3 seeds each (~15 min CPU, both scorers reused). If INDI still fails
+  and PID passes, one session of cause search (shared with Q43 z).
+- C: score speed against 1.1 x the peak setpoint speed of the leg instead of cruise (changes the test text).
+Meanwhile: other P6 rows (G5.5, G5.7-G5.11, N5, G2.RATE/ATT, G4). Not blocked overall; P6.G5.3M waits.
