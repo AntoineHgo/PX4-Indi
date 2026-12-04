@@ -419,3 +419,23 @@ G5.2 and G5.3M, stock values (MPC_ACC_HOR, MPC_JERK_AUTO, cruise 5 m/s) recorded
 flight, position = integral of the shaped velocity, no tuning after results. INDI and PID fly the identical setpoint
 file, both reported. If INDI still overshoots clearly more than PID, that is a real finding and joins the Q43 z
 cause search (one shared search). Limits unchanged.
+
+## Q45 (S301, 2026-12-04): G5.9 "module must stop publishing" after a kill (BLOCKING for P6.G5.9K and P6.G5.9R)
+Context: amendment G5.9 kill = "kill from INDI; motors 0 within one command period; module must stop publishing" (no time
+limit); re-arm = "states zeroed at exit/disarm (log), re-arm, stock take-off, entry passes N1". Flown pre-test + 3 seeds
+(results/p6_g5_9_s301/README.md), RC kill switch (v1 method) in nav_state 23 at hover:
+- Outputs 0 at the kill sample (0.00 ms, limit 1.25 ms): PASS 4/4.
+- mc_indi_control has no kill handling: it keeps running and publishing until commander leaves the mode (failsafe), last
+  status 1.04-1.12 s after the kill. Whether its actuator_motors keep flowing cannot be told apart from the allocator's
+  in the log (status topic used as proxy). Stock controllers also keep running under kill (not checked on a log).
+- Re-arm: refused while mode 23 stays selected (mode reports landed); the driver selects POSCTL first. Re-entry N1 4/4
+  PASS (thrust step <= 0.40 %, tilt <= 0.05 deg). "States zeroed" is not observable: status is published only while
+  the mode is active; the first sample at re-entry is in g59.json.
+Risk not measured: a kill released within ~1 s would resume from states updated against zero rotor speed.
+Options:
+- A: 9K PASS on the motor criterion; "stops publishing" = stops when commander leaves the mode (1.1 s, stated limit);
+  9R PASS with the first-entry status sample as the states evidence. Cost: none.
+- B (recommended): firmware: on lockdown/kill and on disarm the module stops publishing and resets its loop states (one
+  status sample logged at the reset); unit test break-checked, two keys; re-fly 9K/9R 3 seeds, limits unchanged. ~1-2 sessions.
+- C: 9K FAILED as written (no kill handling), 9R states row NOT VERIFIABLE; no change.
+Meanwhile: other P6 rows. Not blocked overall; 9K and 9R wait.

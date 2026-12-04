@@ -32,6 +32,9 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    N5, G2.RATE/ATT, G4 (reuse the --steps / --nav-state pattern; raw G2 amp logs kept for Q42).
 1a'. P6.G5.3M WAITS on Q44 (speed 1.1 x cruise fails both stacks, INDI 7.26 / PID 6.28 m/s; waypoints pass;
    results/p6_g5_3m_s300, both keys agree). Likely same answer as Q43.
+1a''. P6.G5.9K/9R WAIT on Q45 (module runs 1.1 s after kill, no kill handling; states-zeroed not observable;
+   results/p6_g5_9_s301). Next free rows: G5.8 (12 flights: pre-test first), G5.11, G5.5, G5.7, G5.10,
+   G2.RATE/ATT, G4. Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
 1b. P6.G5.N2 flown 9/9 PASS (results/p6_g5_n2_s297) but frozen case needs stick motion: Q41 open, BLOCKING N2 only.
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
@@ -45,9 +48,7 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S301 P6.G5.N5: agent flies MC_INDI_EN 1 (never entered) + MC_INDI_EN 0, 3 seeds each, G5.4 scorer, into
-  results/p6_g5_n5_s301/ (README.md). P6.G5.9K/9R: agent flies kill-from-INDI and re-arm, 3 seeds, into
-  results/p6_g5_9_s301/ (README.md). If cut: check README/run dirs, re-launch only what is missing.
+- None.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
