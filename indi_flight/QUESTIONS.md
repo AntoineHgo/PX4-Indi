@@ -326,3 +326,18 @@ and replace vague claims with the specific fact behind them.
 
 Q39 closed S278 (owner answer A, N3 hold at the stale point, G5.8 stock behaviour recorded; GATES "Owner amendment
 Q39", DECISIONS D-OWNER-Q39; full text in JOURNAL.md S278).
+
+## Q40 (2026-12-04, S286): retest plan for the INDI flight mode (P5) - which option?
+Context: pr/indi-control has every planned commit (d2.1-d2.8; d2.9 clean-up running now). The mode has never flown.
+Plan: `indi_flight/design/pr_review/RETEST_PLAN.md` (pre-test, one row per KEEP/AMEND/new row of
+MODE_GATE_AMENDMENTS.md, options with costs, injector list). Costs are projections from v1 campaigns, not measured.
+Options (G6 excluded from all; it is added only if G3 passes, about +590 flights, +4 sessions):
+- (A) pre-test + G2, G4, G5, N1-N5 rows only: ~205 flights, ~4 h wall, 5-7 sessions. No G3 verdict.
+- (B) A + a new milder G3 of 150 runs (wind 0-3 m/s, gust <= 6 m/s, no saturation corner, no weak motor stacked
+  with sag; rest of the factor table unchanged; PID on 60 same seeds): ~415 flights, ~7 h wall, 9-11 sessions.
+  0 failures in 150 bounds the rate < 2 % (95 %); 300 runs for < 1 % costs +2 h wall, +1 session.
+- (C) A + the full 300-run v1 G3 table: ~585 flights, ~10 h wall, 10-14 sessions.
+Recommendation: B (a robustness verdict for a never-flown mode, at ~70 % of C, on the normal envelope; C can follow).
+New scorers needed in every option (small, two keys): G2 acceleration-input cell, G5 stack validity, N1-N4.
+Meanwhile: d2.9 and its key 2 continue. Blocked: the pr/indi-sim prune and so P4.e (PRs) wait for the option,
+because the option fixes which injectors stay in the PR. If you prefer, answer "prune after P6" and I open the PRs now.
