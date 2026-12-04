@@ -27,6 +27,16 @@ def yaw_of(q):
     return np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
 
 
+def indi_cmd_zb(ts, acc):
+    """S308 (mode-based logs): the INDI flight mode publishes no vehicle_attitude_setpoint, so the commanded tilt is the body z axis
+    (NED, down) implied by the position-loop acceleration setpoint (indi_control_status.acceleration_setpoint, NED, NaN until the loop
+    ran): zb = (g_vec - a) / |g_vec - a|, g_vec = (0, 0, +9.80665). Rows with a non-finite acceleration are dropped. Returns (t, zb)."""
+    ts, acc = np.asarray(ts, float), np.asarray(acc, float)
+    ok = np.isfinite(acc).all(1)
+    v = np.array([0.0, 0.0, 9.80665]) - acc[ok]
+    return ts[ok], v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
 def wrap(a):
     return (np.asarray(a) + np.pi) % (2 * np.pi) - np.pi
 
@@ -93,6 +103,8 @@ def yaw_change_deg(t, yaw, ta):
 
 def sp_yaw_step_deg(t, yaw_sp, ta):
     t = np.asarray(t, float)
+    if not np.isfinite(yaw_sp).any():
+        return float("nan")
     m = (t >= ta) & (t <= ta + 1)
     i = np.where(m)[0]
     i = np.r_[i[0] - 1, i] if i[0] > 0 else i
@@ -145,7 +157,7 @@ def load(run):
     d = {}
     for x in ul.data_list:
         if x.multi_id == 0 and x.name in ("sim_ground_truth", "vehicle_attitude", "vehicle_local_position",
-                                           "vehicle_attitude_setpoint", "vehicle_status"):
+                                           "vehicle_attitude_setpoint", "vehicle_status", "indi_control_status"):
             d[x.name] = x.data
     return d
 
@@ -163,6 +175,8 @@ def check_run(run, out_dir=None):
     tsp = sp["timestamp"] / 1e6
     qd = np.stack([sp[f"q_d[{i}]"] for i in range(4)], 1)
     zb, yawsp = body_z(qd), yaw_of(qd)
+    tsp_stock, zb_stock, yawsp_stock = tsp, zb, yawsp
+    ic = d.get("indi_control_status")
     vs = d["vehicle_status"]
     out = []
     for name, topic, field in EVENTS:
@@ -175,6 +189,11 @@ def check_run(run, out_dir=None):
             r.update(verdict="INVALID", why=["no counter increment"])
             out.append(r); continue
         ta = float(tt[i[0] + 1])
+        tsp, zb, yawsp = tsp_stock, zb_stock, yawsp_stock
+        if ic is not None and len(ic["timestamp"]):   # S308: INDI mode active around the event -> commanded tilt from the acceleration setpoint
+            ti, zi = indi_cmd_zb(ic["timestamp"] / 1e6, np.stack([ic[f"acceleration_setpoint[{k}]"] for k in range(3)], 1))
+            if ((ti >= ta - 1) & (ti < ta)).any() and ((ti >= ta) & (ti <= ta + 1)).any():
+                tsp, zb, yawsp = ti, zi, np.full(len(ti), np.nan)   # no yaw setpoint in this source: sp yaw step reported as nan
         ok, why, navv = validity(ta, tt, cnt, vs["timestamp"] / 1e6, vs["nav_state"], evs, name)
         tilt = tilt_jump_deg(tsp, zb, ta)
         exc = excursion_m(t, pos, ta)
@@ -208,7 +227,24 @@ def line(r):
             f"osc sustained {r['osc_sustained']}, truth yaw change {r['truth_yaw_change_deg']:.2f} deg, sp yaw step {r['sp_yaw_step_deg']:.2f} deg")
 
 
+def selftest():
+    """S308: indi_cmd_zb on synthetic acceleration setpoints (hover -> level; 1 deg of tilt -> 1 deg; NaN rows dropped)."""
+    g = 9.80665
+    t = np.linspace(0, 4, 401)
+    acc = np.zeros((401, 3))
+    acc[t >= 2, 0] = g * np.tan(np.radians(1.0))   # +x (north) acceleration: thrust tilts north, body z tilts 1 deg
+    acc[:5] = np.nan
+    ti, zi = indi_cmd_zb(t, acc)
+    assert len(ti) == 396 and abs(zi[0, 2] - 1) < 1e-12
+    assert abs(tilt_jump_deg(ti, zi, 2.0) - 1.0) < 1e-6, tilt_jump_deg(ti, zi, 2.0)
+    assert abs(tilt_jump_deg(ti, zi, 0.9)) < 1e-6
+    assert zi[-1, 0] < 0 and abs(zi[-1, 0] + np.sin(np.radians(1.0))) < 1e-6   # north acceleration -> body z (down) tilts to -x
+    print("self-test ok")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--selftest"]:
+        selftest(); sys.exit(0)
     a = sys.argv[1:]
     od = None
     if "--out" in a:
