@@ -26,11 +26,13 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 Q41-Q45 answered and recorded S302 (DECISIONS D-OWNER-Q41..Q45, GATES "Owner amendment Q41-Q45"); N2 DONE,
 G2.ACCEL FAILED (z as written).
-1. P6.G5.2 + P6.G5.3M: shaped re-fly per D-OWNER-Q43 (agent A, S302, results/p6_g5_shaped_s302/). If INDI still
-   overshoots clearly more than PID: one shared cause search (G5.2 z + G5.3M speed).
-2. P6.FW.KILL (Q45 B): agent B, S302, worktree /tmp/indi_pr_kill branch pr/indi-control-kill, notes in
-   results/p6_fw_kill_s302/README.md. Then key 2 (diff confined to kill/disarm? else N1/N4 re-fly), ff-merge into
-   pr/indi-control, rebuild SITL, re-fly 9K/9R 3 seeds + one info run per seed with kill released after ~0.5 s.
+1. P6.G5.2 + P6.G5.3M WAIT on Q46 (shaped re-fly: z passes, xy os and G5.3M speed fail BOTH stacks, INDI <= PID;
+   results/p6_g5_shaped_s302). Do not re-fly or re-score them until answered. Fly serially only (A-66).
+2. P6.G5.9K/9R: kill fix DONE (e544a526e2, key 2 APPROVE, diff confined: N1/N4 stay valid) and ff-merged into
+   pr/indi-control S302 (not pushed). Next: rebuild /tmp/indi_pr_control/build/px4_sitl_indi (binary is still
+   9d52af48d5), re-fly 9K/9R 3 seeds per results/p6_g5_9_s301 + one info run per seed with the kill released after
+   ~0.5 s in INDI (driver change); check the NAN sample and reset status sample on the log (KEY2 m3/m5). Then push
+   pr/indi-control (PR #3) and delete branch pr/indi-control-kill + worktree /tmp/indi_pr_kill.
 3. P6.G2.ACCEL_INV (Q42 B): d = 0 sine/chirp on the accel setpoint, a vs c measured and truth; artefact -> owner.
 4. Next free rows: G5.8 (12 flights: pre-test first), G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
    Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
@@ -47,12 +49,8 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value detector); G2 accel z NOT PASSED.
 
 ## Tasks in flight
-- S302 agent A: G5.2/G5.3M shaped re-fly -> results/p6_g5_shaped_s302/README.md (uses /tmp/indi_pr_control binary).
-- S302 Q45 firmware on pr/indi-control-kill (/tmp/indi_pr_kill, not pushed): b4d7e0a981 (key 2 REJECT on M1 stale
-  latched motor sample at kill release) + fix e544a526e2 (all-NAN sample + cycle reset at kill/disarm edge); M1
-  re-check -> results/p6_fw_kill_s302/KEY2.md. Then ff-merge into pr/indi-control (only when no campaign uses
-  /tmp/indi_pr_control), rebuild px4_sitl_indi, re-fly 9K/9R. Open MINORs: Run() wiring untested (flight check),
-  readiness while killed (m5), docs (m4).
+- None. Worktree /tmp/indi_pr_control now at e544a526e2 (source), SITL binary still 9d52af48d5: rebuild before
+  any flight. Kill-fix MINORs open: Run() wiring untested (flight check), readiness while killed (m5), docs (m4).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;

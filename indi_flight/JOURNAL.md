@@ -2519,3 +2519,9 @@ the module restarts exactly as at a normal entry (states initialised from the cu
 increments). Added: one information-only run per seed with the kill released after ~0.5 s in INDI, transient
 reported as measured (no new limit, not a gate). Unit test break-checked, two keys, 9K/9R re-flown 3 seeds, limits
 unchanged.
+- S302 (2026-12-04): Q41-Q45 acted on (N2 DONE, G2.ACCEL FAILED z as written, shaping fixed in D-OWNER-Q43 before
+  flight); Q45 kill/disarm firmware b4d7e0a981 + fix e544a526e2 (key 2 REJECT M1 latched motor sample, then APPROVE),
+  ff-merged into pr/indi-control (not pushed, binary not rebuilt) -> P6.FW.KILL DONE; G5.2/G5.3M shaped re-fly 12
+  serial flights both keys: z os passes (INDI/PID 1.03), xy os and G5.3M speed fail both stacks, INDI <= PID -> Q46;
+  A-66 (LOC under parallel load), A-67 (z settle keys). Gate progress: P6.G5.N2 DONE, P6.G2.ACCEL FAILED,
+  P6.FW.KILL DONE; G5.2/G5.3M re-flown, wait Q46.
