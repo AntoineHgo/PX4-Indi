@@ -36,8 +36,8 @@ G2.ACCEL FAILED (z as written).
    Bound to one session, then re-open the outer-loop decision it depends on.
 4. P6.G5.8 (results/p6_g5_8_s303): link row WAITS on Q47 (1 Hz-logged telemetry_status reference; PID identical,
    PID_REF_S304.md); no re-fly/re-score of link until answered. rc row: key 2 done (KEY2_S304.md, agrees on rc1 PASS).
-   Next: (a) fix key 1 score_g58.py per KEY2_S304.md (excursion horizontal per row text, tilt from truth over
-   [fault, exit+3 s], LOC alt 1 m), re-check rc1 both keys agree; (b) rc row 3 seeds, hover (GATES row also says
+   Key 1 fixed S305 (6b14f10ea3): rc1 both keys PASS, agree within 0.1 mm.
+   Next: (b) rc row 3 seeds, hover (GATES row also says
    3 m/s; AMEND text silent: fly 3 m/s too if a moving INDI setpoint stream exists, else note it). Fly serially.
    Arm blocked unless failsafe params are set after the GCS link is up (driver does it).
 5. Next free rows: G5.11, G5.5, G5.7, G5.10, G2.RATE/ATT, G4.
