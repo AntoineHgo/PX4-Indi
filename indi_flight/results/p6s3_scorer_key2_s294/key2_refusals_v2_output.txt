@@ -1,0 +1,26 @@
+R0 baseline (Tp=10, correct, structure B): valid=True pass=True PM=67.33 flags=[]
+R1 wrong Tp = 9.5 (user error): valid=False pass=False PM=68.52 flags=['d not periodic with Tp=9.500 s (residual 1.453): wrong Tp or NP', 'coherence < 0.9 within one decade of crossover 0.62 Hz: re-fly, not a ', 'cross-check -c/a vs F breached: worst 1.59 dB / 13.7 deg (tolerance 1.']
+R2 wrong Tp = 10.4: valid=False pass=False PM=66.98 flags=['d not periodic with Tp=10.400 s (residual 1.441): wrong Tp or NP', 'coherence < 0.9 within one decade of crossover 0.65 Hz: re-fly, not a ', 'cross-check -c/a vs F breached: worst 1.83 dB / 8.3 deg (tolerance 1.5']
+R3 injection truncated at 32 s, Tp default (None): clean refusal (SystemExit): Tp (multisine period, s) is required: the default window/NP is short by one csv tick (key 2 m6)
+R4 injection truncated at 32 s, Tp=10 given: valid=False pass=False PM=nan flags=['d not periodic with Tp=10.000 s (residual 0.553): wrong Tp or NP', 'no coherent bins', 'estimated c->a response peaks at |T| = nan > 1.25: d scale or mass wro', 'cross-check -c/a vs F breached: worst nan dB / nan deg (tolerance 1.5 ', 'no gain crossover inside the excited band: INVALID (wrong mass/force s']
+R5 np_=1: clean refusal (SystemExit): NP = 1 < 3: with one scored period the cross-period coherence is identically 1
+R6 np_=2 (one scored period): clean refusal (SystemExit): NP = 2 < 3: with one scored period the cross-period coherence is identically 1
+R7 NaN c for 2 s inside the window: valid=False pass=False PM=67.98 flags=['c is NaN inside the window', 'gap 2000.0 ms > 3 periods in c', 'coherence < 0.9 within one decade of crossover 0.56 Hz: re-fly, not a ', 'cross-check -c/a vs F breached: worst 2.10 dB / 10.5 deg (tolerance 1.']
+R8 c sign flipped (positive feedback): valid=False pass=False PM=-103.95 flags=['estimated c->a response peaks at |T| = 1.36 > 1.25: d scale or mass wr', 'cross-check -c/a vs F breached: worst 0.54 dB / 180.0 deg (tolerance 1', 'no phase crossover inside the band: GM reported as > 15.0 dB (PM and D']
+R9 400 ms gap in c: valid=False pass=False PM=67.55 flags=['gap 400.0 ms > 3 periods in c']
+R10 c time shifted +50 ms: valid=False pass=False PM=56.82 flags=['cross-check -c/a vs F breached: worst 0.55 dB / 51.3 deg (tolerance 1.']
+R11 c time shifted +200 ms: valid=False pass=False PM=26.05 flags=['estimated c->a response peaks at |T| = 1.33 > 1.25: d scale or mass wr', 'cross-check -c/a vs F breached: worst 0.55 dB / 179.4 deg (tolerance 1']
+R12a d x2 (mass assumed half the flown one): valid=True pass=True PM=71.36 flags=['no phase crossover inside the band: GM reported as > 18.0 dB (PM and D']
+R12b d x0.5 (mass assumed double): valid=False pass=False PM=60.39 flags=['estimated c->a response peaks at |T| = 1.85 > 1.25: d scale or mass wr']
+R12c d x1.3 (flown mass +30 %, SDF base mass used: the G6 corner case): valid=True pass=True PM=69.14 flags=['no phase crossover inside the band: GM reported as > 17.8 dB (PM and D']
+R12d d sign flipped: valid=False pass=False PM=86.46 flags=['estimated c->a response peaks at |T| = 2.45 > 1.25: d scale or mass wr', 'no phase crossover inside the band: GM reported as > 10.9 dB (PM and D']
+R13 gains not given: valid=False pass=False PM=67.33 flags=['cross-check -c/a vs F impossible: MC_INDI position/velocity gains not ']
+R14 gains 1.5x wrong (kv law mismatch): valid=False pass=False PM=67.33 flags=['cross-check -c/a vs F breached: worst 3.85 dB / 1.0 deg (tolerance 1.5']
+R15 c at 20 Hz (debug logger profile): valid=False pass=False PM=68.91 flags=['c rate 20.0 Hz < 8 x fmax: decimated topic, not scored']
+R16 a at 20 Hz: valid=False pass=None PM=None flags=['a rate 20.0 Hz < 8 x fmax: not scored']
+R17 a all NaN? (a = 0 : accelerometer dead): valid=False pass=False PM=nan flags=['no coherent bins', 'estimated c->a response peaks at |T| = nan > 1.25: d scale or mass wro', 'cross-check -c/a vs F breached: worst nan dB / nan deg (tolerance 1.5 ', 'no gain crossover inside the excited band: INVALID (wrong mass/force s']
+R18 run_flags (allocator saturated): valid=False pass=False PM=67.33 flags=['run validity: allocator saturated share 0.2']
+R19 c NaN everywhere: valid=False pass=None PM=None flags=['c timestamps empty or not strictly increasing in the window']
+R20 a time shifted +50 ms vs c: valid=False pass=False PM=77.83 flags=['estimated c->a response peaks at |T| = 1.86 > 1.25: d scale or mass wr', 'cross-check -c/a vs F breached: worst 0.53 dB / 53.1 deg (tolerance 1.', 'no phase crossover inside the band: GM reported as > 16.8 dB (PM and D']
+R21 no force on axis: clean refusal (SystemExit): no force disturbance on this axis
+Q13 case: |L|=9.5 dB at -176 deg below crossover: gm=nan dB, plateau gm=-9.54 dB (Q13 A wants +9.5 dB -> pass; value negative -> fails; K.margins unchanged, old m4 still open)
