@@ -587,6 +587,34 @@ TEST_F(IndiAllocatorTest, ReversibleMotorIsRejected)
 	EXPECT_TRUE(configure(QuadGeometry{}, 1u << 7)); // not a motor of this vehicle
 }
 
+TEST_F(IndiAllocatorTest, NearlySingularEffectivenessIsRejected)
+{
+	ASSERT_TRUE(configure(QuadGeometry{}));
+
+	QuadGeometry no_yaw; // the yaw torque of every rotor is negligible: the effectiveness is nearly singular
+	no_yaw.km[0] = no_yaw.km[1] = 1e-10f;
+	no_yaw.km[2] = no_yaw.km[3] = -1e-10f;
+	EXPECT_FALSE(configure(no_yaw));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::Singular);
+
+	QuadGeometry no_thrust;
+
+	for (float &ct : no_thrust.ct) {
+		ct = 1e-10f;
+	}
+
+	EXPECT_FALSE(configure(no_thrust));
+	EXPECT_EQ(_allocator.geometryStatus(), IndiAllocator::GeometryStatus::Singular);
+
+	// the rejected geometry produces no command, all zero
+	const IndiAllocator::Output out = _allocator.allocate(request(uniform(0.5f), 0.01f, 0.f, 0.f, 0.f));
+	EXPECT_FALSE(out.valid);
+
+	for (int i = 0; i < 4; i++) {
+		EXPECT_EQ(out.u_cmd(i), 0.f);
+	}
+}
+
 TEST(IndiAllocatorGeometryTest, NotConfiguredGivesNoCommand)
 {
 	IndiAllocator allocator;
