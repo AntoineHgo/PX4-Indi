@@ -18,7 +18,11 @@
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 
 ## Route check
-RC262/RC267 current. S270: verdicts frozen until P6; no route-check agent bought while P4 has a defined plan.
+RC99 (S283, design/route_check_99.md) current. Cuts adopted: (a) first fix pass = BLOCKER/MAJOR only, MINORs to
+d2.9 (S283 fix 2 already carries K2-5/6/7, kept as it was in flight); (b) test-only fixes re-checked by tests +
+break-checks, no agent; (c) d2.7 no key 2; d2.6 key 2 only on entry/exit/hold (bumpless init is control law, so not
+cut); (d) d2.8 docs page drafted alongside d2.6/d2.7; (e) P4.e.1 opens once d2.9 is green, sim prune as follow-up
+commit; (f) P4.f retest plan drafted while d2.9 runs; A-60 and carry-over limits go to the docs page text only.
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
@@ -34,6 +38,8 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
+- S283: route check -> design/route_check_99.md (sonnet); fix 2 (K2-1/5/6/7) -> new fixup on /tmp/indi_pr_control,
+  notes appended to design/pr_review/PR_CONTROL_D24_FIX.md (sonnet high). Then targeted MAJOR re-check, autosquash.
 - S281 P4.d2.4 IndiRateLoop committed 745fe2368a (notes PR_CONTROL_D24_NOTES.md, 10 tests, 13 break-checks).
   Key 2 done (PR_CONTROL_D24_KEY2.md): 0 BLOCKER, 2 MAJOR (K2-1 no adaptAttitudeSetpoint after EKF heading
   reset; K2-2 config/pass-through mapping untested), 11 MINOR. NEXT: one fix pass (sonnet high, ~$1.8 budget) on
