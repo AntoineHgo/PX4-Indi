@@ -26,3 +26,15 @@ Method: read `git diff ff3a6ebb3e edb65aa4b3` (7 files) and main's `apply_reset_
 
 ## Verdict
 F1, F2, F9 CLOSED. One new MAJOR (N1, per-axis capture) introduced by the fix; recommend one more small fix with a test (xy NaN, z finite, unusable trajectory: z held at the estimate, xy not pulled to a stale point). Not clean for the PR until N1 is fixed.
+
+## Orchestrator check of 22d74d160c (amends edb65aa4b3; per-axis capture fix of the new MAJOR above)
+- Diff edb65aa4b3..22d74d160c read (SetpointHold.cpp/.hpp, SetpointHoldTest.cpp): at the stale/unusable edge `_holding`
+  is set and every axis and the yaw start NAN; each is captured on its first finite cycle and never moves after (reset
+  re-basing kept, NAN stays NAN). Matches the requested behaviour. New MAJOR: CLOSED.
+- Tests (fixer's run, Docker): SetpointHold 13/13, other 7 suites pass; 3 break-checks fail the new tests as expected
+  (PR_CONTROL_D26_FIX.md, "Re-check fix").
+- Not a finding here, carried to d2.9: confirm that a NaN yaw reference (offboard trajectory_setpoint with yaw NaN is
+  "usable") is handled in the position loop / accel law (no NaN attitude setpoint). Hold yaw NaN needs a non-finite
+  heading estimate, unreachable while the mode requires attitude.
+- Open MINORs of the key 2 (F3-F8, F10) and the untested McIndiControl reset wiring: d2.9 / P4.f SITL.
+Verdict: P4.d2.6 accepted at 22d74d160c.

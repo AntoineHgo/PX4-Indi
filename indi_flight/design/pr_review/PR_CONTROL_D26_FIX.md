@@ -34,3 +34,10 @@ unit-SetpointHold 10/10, unit-IndiControlCycle 11/11, unit-IndiPositionLoop 34/3
 - `applyLocalPositionReset` (shell wiring, counters) compiles but has no unit test or flight/SITL run; the module has no shell test harness.
 - Functional test IndiAllocatorEffectivenessTest not rebuilt or run (unrelated to the changes).
 - Reset of the attitude and of the local position are handled in two places (gyro cycle and position cycle); a single position cycle between the two could see new q with the old hold yaw. Not tested.
+
+## Re-check fix (per-axis capture)
+New commit: 22d74d160c (was edb65aa4b3), amended, not pushed; message and trailer unchanged.
+- `SetpointHold::select`: at the stale/unusable edge `_holding` is always set true and the hold point starts as NAN on all axes and yaw. Every cycle in the hold, each NAN position axis (and the yaw) is captured from the estimate if that value is finite; captured axes never move. Replaces the all-finite guard that left `_holding` false and the old point in place. `setpoint_hold` is true whenever the hold is engaged. Re-basing a NAN axis leaves it NAN (NaN + delta). Header comment updated.
+- Tests (SetpointHoldTest, 13 total): old CaptureWaitsForAFiniteEstimate replaced by AxesWithoutEstimateAtTheEdgeAreNotCapturedAndTheOthersAre (a), MissingAxisIsCapturedOnceWhenTheEstimateReturns (b), MissingYawIsCapturedOnceWhenTheEstimateReturns (c), ResetKeepsAMissingAxisMissing.
+- Runs (Docker, run_wt_control.sh): unit-SetpointHold 13/13, IndiControlCycle 11/11, IndiPositionLoop 34/34, IndiRateLoop 27/27, IndiAllocator 15/15, MeasuredRotor 15/15, IndiAccelControl 63/63, indi_rate_control_test 77/77; modules__mc_indi_control compiles. astyle check clean on the 3 files.
+- Break-checks: (1) select reverted to the committed version: all 4 new tests FAIL; (2) later per-axis capture loop removed: (a),(b),(c), reset test and 3 older capture tests FAIL; (3) later yaw capture removed: (a),(b),(c) and 2 older tests FAIL. Fix restored after each.

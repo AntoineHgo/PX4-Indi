@@ -26,7 +26,7 @@ commit; (f) P4.f retest plan drafted while d2.9 runs; A-60 and carry-over limits
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
-2. P4.d2.6 key 2, then d2.7.. on pr/indi-control (worktree /tmp/indi_pr_control, tip ff3a6ebb3e), one leaf = one commit, order = PLAN
+2. P4.d2.7.. on pr/indi-control (worktree /tmp/indi_pr_control, tip 22d74d160c), one leaf = one commit, order = PLAN
    leaf order; brief every coder with F-10 and MODE_DESIGN.md; worktree runner = bench/run_wt_control.sh.
    Two-key leaves need a KEY2 note citing the 10-char sha. d2.7 adds CONFIG_MODULES_MC_INDI_CONTROL=y to
    boards/px4/sitl/test.px4board; d2.9 closes PR_CONTROL_D23_KEY2 MINORs 3, 5-7.
@@ -38,16 +38,11 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S285: key 2 done (PR_CONTROL_D26_KEY2.md, 90484d8821): MAJOR F1 (reset re-base of hold) + F2 (fresh-but-invalid
-  setpoint); MINOR F3-F8, F10 -> d2.9. Fix agent in flight: amends ff3a6ebb3e, notes design/pr_review/PR_CONTROL_D26_FIX.md.
-  If cut: check worktree `git -C /tmp/indi_pr_control log -1` / status, relaunch the fix. After the fix: one short
-  targeted re-check of F1/F2 only (RC99 a), file PR_CONTROL_D26_RECHECK_KEY2.md citing the new sha, then P4.d2.6 DONE.
-  Docs draft done (DOCS_PAGE_DRAFT.md, 7df335aec3): TODOs wait for d2.7.
-- (history) Key 2 of P4.d2.6 commit ff3a6ebb3e (worktree tip; notes PR_CONTROL_D26_NOTES.md,
-  12 new tests, 17 break-checks) on entry/exit/hold + bumpless init + attitude-reset adaptation only (RC99 c), one
-  sonnet high agent, file design/pr_review/PR_CONTROL_D26_KEY2.md citing ff3a6ebb3e; BLOCKER/MAJOR fixed, then
-  P4.d2.6 DONE. Also ask it: local-position/heading reset does not move the hold capture (coder's unverified item;
-  stock re-bases setpoints on xy/z/heading reset) — MAJOR or d2.9? Shell itself never run: first SITL run in P4.f.
+- None. P4.d2.6 DONE at 22d74d160c (worktree tip, unpushed). NEXT: P4.d2.7 packaging (px4_sitl_indi module line,
+  rc.mc_apps MC_INDI_EN line, debug logging profile for indi_control_status), one sonnet medium coder, no key 2 (RC99 c);
+  then d2.8 = copy design/pr_review/DOCS_PAGE_DRAFT.md into docs/en, resolve its TODOs against d2.7.
+- d2.9 also carries PR_CONTROL_D26_KEY2 MINORs F3-F8, F10, untested McIndiControl reset wiring, and the NaN yaw
+  reference check (PR_CONTROL_D26_RECHECK_KEY2.md last section). Shell never run: first SITL run in P4.f.
   Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
 - d2.9 carries PR_CONTROL_D25_KEY2 MINORs F1-F7 (F1 q norm check in update, F2 setConfig validation, F4 jerk test at
   non-level attitude/yaw); d2.5 key 2 had 0 BLOCKER/0 MAJOR.
