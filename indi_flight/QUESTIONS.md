@@ -339,3 +339,21 @@ at full rate in the G5.8 driver; DECISIONS D-OWNER-Q46, D-OWNER-Q47; full text i
 
 Q48 closed S310 (owner answer A: G5.8 link reference = gcs_connection_lost rise, PASS 3/3; GATES "Owner amendment
 Q48", DECISIONS D-OWNER-Q48; full text in JOURNAL.md S310).
+
+## Q49 (S311, 2026-12-05): G5.11 xy reset row, the injection is not a persistent reset (BLOCKING for P6.G5.11 xy only)
+Context. INDI hold xy reset: truth moves 1.05-1.12 m (limit 0.5), 3/3 both keys; yaw half PASS 3/3 both keys (tilt
+source key-2 reviewed, results/p6_g5_11_s308/TILT_SOURCE_KEY2.md). Cause on the logs (CAUSE_S311.md, bench/reset_trace.py):
+the 43003 command (param3 = 0 -> EKF2 uses 50 m accuracy) jumps the estimate by delta_xy (0.6, 0.8) m, then GNSS fusion
+pulls it back to truth in ~1 s (tau 0.35-0.4 s) with NO second xy_reset_counter increment. Truth never moved. The INDI
+hold shifts its held point by delta_xy once (correct for a real, persistent reset), then follows the estimate back:
+truth ends 1 m off. Stock POSCTL does the same (0.84-0.93 m, also delta-shift). Stock Hold passes (0.13-0.23 m) only
+because the navigator's global lat/lon loiter point pulls the setpoint back. No INDI sign/frame/order defect found.
+Options:
+A (recommended). Re-fly with a persistent reset: driver sends param3 small (e.g. 0.05 m) so GNSS cannot quietly pull the
+  estimate back (EKF either keeps it or resets back with a counted reset, which the hold also handles). Pre-test 1 INDI +
+  1 stock Hold flight; if the estimate still returns without a counted reset, fall back to B. Scoring unchanged; validity
+  "counter increments once" extended to "each increment is one event". About 1 session.
+B. Close the row FAILED as written, test defect (injection is a transient estimate glitch, not a reset); report INDI and
+  stock numbers and the log trace; docs page notes that INDI hold, like POSCTL, follows an uncounted estimate correction.
+C. Anchor the INDI hold globally (lat/lon, like navigator Hold): firmware design change, two keys, G5 rows re-flown.
+Meanwhile: G5.10, G5.5, G5.7, G4, G2.RATE (not decided by this question). Not blocked overall.
