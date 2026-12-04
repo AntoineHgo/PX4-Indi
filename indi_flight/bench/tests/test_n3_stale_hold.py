@@ -103,6 +103,7 @@ class N3Test(unittest.TestCase):
         self.assertAlmostEqual(e["speed_stale_m_s"], 1.0, delta=0.01)
         self.assertAlmostEqual(e["max_horiz_dev_m"], v0 / (w * np.e), delta=0.004)
         self.assertAlmostEqual(e["t_max_dev_s"], 1 / w, delta=0.02)
+        self.assertAlmostEqual(e["hold_rms_3d_m"], 0.0456, delta=0.004)     # sqrt(v0^2 / (4 w)^... = integral tau^2 e^-4tau / 15 s)
         self.assertLess(e["settled_rms_3d_m"], 1e-3)
         self.assertTrue(0.3 < e["t_speed_below_s"] < 0.5, e["t_speed_below_s"])  # (1-2t) e^-2t = 0.1 near t = 0.39
         self.assertLess(e["settled_speed_max_m_s"], 1e-3)
@@ -111,26 +112,25 @@ class N3Test(unittest.TestCase):
         r = score(build(lambda t: hover(t, lambda tt: np.where(tt > T_STALE, 0.12 * (tt - T_STALE), 0.0)[:, None] * np.array([1.0, 0, 0]))))
         e = r["events"][0]
         self.assertEqual(r["verdict"], "FAIL")
-        self.assertFalse(e["checks"]["excursion"]["ok"])     # 0.12 m/s * 15 s = 1.8 m > 1 m
-        self.assertFalse(e["checks"]["settled_rms"]["ok"])
-        self.assertTrue(e["checks"]["yaw"]["ok"] and e["checks"]["tilt"]["ok"])
+        self.assertIn("excursion_1m", e["advisory_exceeded"])     # 0.12 m/s * 15 s = 1.8 m, reported only
+        self.assertFalse(e["checks"]["hold_rms"]["ok"])
+        self.assertTrue(e["checks"]["tilt"]["ok"])
 
-    def test_slow_creep_fails_only_settled_rms(self):
-        # 0.05 m/s: max 0.75 m (< 1 m), settled RMS over 5..15 s is about 0.5 m (> 0.3 m)
+    def test_slow_creep_fails_on_hold_rms(self):
+        # 0.05 m/s: max 0.75 m (< 1 m, no advisory), full-window RMS 0.43 m (> 0.3 m)
         r = score(build(lambda t: hover(t, lambda tt: np.where(tt > T_STALE, 0.05 * (tt - T_STALE), 0.0)[:, None] * np.array([0, 1.0, 0]))))
         e = r["events"][0]
         self.assertEqual(r["verdict"], "FAIL")
-        self.assertTrue(e["checks"]["excursion"]["ok"])
-        self.assertFalse(e["checks"]["settled_rms"]["ok"])
+        self.assertEqual(e["advisory_exceeded"], [])
+        self.assertFalse(e["checks"]["hold_rms"]["ok"])
 
-    def test_yaw_fail(self):
+    def test_yaw_drift_is_reported_only(self):
         # yaw walks 0.8 deg/s after the stale instant: 12 deg at the end of the window, position perfect
         r = score(build(hover, yaw_fun=lambda t: 0.5 + np.radians(0.8) * np.clip(t - T_STALE, 0, None)))
         e = r["events"][0]
-        self.assertEqual(r["verdict"], "FAIL")
-        self.assertFalse(e["checks"]["yaw"]["ok"])
+        self.assertEqual(r["verdict"], "PASS")
+        self.assertIn("yaw_5deg", e["advisory_exceeded"])
         self.assertAlmostEqual(e["max_yaw_dev_deg"], 0.8 * 15.0, delta=0.2)
-        self.assertTrue(e["checks"]["excursion"]["ok"] and e["checks"]["settled_rms"]["ok"])
 
     def test_tilt_fail(self):
         r = score(build(hover, tilt_fun=lambda t: np.where(t > T_STALE + 1.0, 52.0, 0.0)))     # MPC_TILTMAX_AIR 45 + 5 = 50
@@ -157,6 +157,33 @@ class N3Test(unittest.TestCase):
         r = score(build(hover, t_end=T_STALE + 4.0))      # only 4 s after the stale instant, settle needs 5 s + 2 s
         self.assertEqual(r["verdict"], "INVALID")
         self.assertEqual(r["events"][0]["end_why"], "end of truth log")
+
+    def test_reentry_after_gap_is_not_an_event(self):
+        # two mode entries in one log: the second starts at 25 s (flag 1 = entry capture) long after the last setpoint (10 s)
+        T = build(hover, t_end=40.0)
+        st = T["indi_control_status"]
+        ts = st["timestamp"] * 1e-6
+        keep = ~((ts >= 15.0) & (ts < 25.0))
+        hold = st["setpoint_hold"].copy()
+        hold[(ts >= 14.9) & (ts < 15.0)] = 0
+        T["indi_control_status"] = {k: (hold if k == "setpoint_hold" else v)[keep] for k, v in st.items()}
+        r = score(T)
+        self.assertEqual([round(e["t_stale"], 1) for e in r["events"]], [T_STALE], r["notes"])
+        self.assertTrue(any("entry capture" in n for n in r["notes"]), r["notes"])
+
+    def test_early_marker_is_invalid(self):
+        r = score(build(hover, flag_delay=-0.2))
+        self.assertEqual(r["verdict"], "INVALID")
+
+    def test_nan_truth_is_invalid(self):
+        T = build(hover)
+        T["vehicle_local_position_groundtruth"]["x"][int(12.0 / 0.004)] = np.nan
+        self.assertEqual(score(T)["verdict"], "INVALID")
+
+    def test_fail_not_hidden_by_invalid(self):
+        r = N.analyse(build(hover, flag_delay=1.5), {}, [])      # no MPC_TILTMAX_AIR -> INVALID reason, late engagement -> FAIL
+        self.assertTrue(r["events"][0]["invalid"])
+        self.assertEqual(r["verdict"], "FAIL")
 
     def test_no_event_is_invalid(self):
         self.assertEqual(score(build(hover, entry_only=True))["verdict"], "INVALID")

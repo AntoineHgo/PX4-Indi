@@ -22,15 +22,24 @@ timestamp_sample, else timestamp, as g53_hold_check) and vehicle_attitude_ground
 
 Limits (imported from the G5 scorers, not re-defined):
   engaged   stale marker - (last setpoint + 200 ms) <= ENTRY_LIMIT_S = 1.0 s            (g58_moving_check, G5.8; N3 "200 ms + 1 s")
-  excursion max horizontal truth distance to the captured point over the window <= EXC_LIMIT_M = 1.0 m       (g58_moving_check)
-  settled   3-D RMS of the truth distance to the captured point over [t_stale + SETTLE_S, end] <= RMS_LIM = 0.3 m  (g53_hold_check)
+  hold RMS  3-D RMS of the truth distance to the captured point over the FULL window [t_stale, end] <= RMS_LIM = 0.3 m
+            (g53_hold_check, as the row states; the RMS from t_stale + SETTLE_S is reported next to it, reported-only)
   tilt      max truth tilt over the window <= MPC_TILTMAX_AIR + TILT_MARGIN_DEG (5 deg)                      (g510_check)
-  yaw       max |truth yaw - captured yaw| over the window <= YAW_LIM_DEG = 5 deg: ANALOGY to G5.11 "yaw 5 deg in hold"; N3 itself
-            names no yaw limit (unverified, flagged in the report).
-Reported only: speed at the stale instant, time for the horizontal speed to fall below 10 % of it (and below 0.1 m/s),
+Reported only (NOT pass conditions, the row names none): max horizontal excursion (advisory 1 m, g58_moving_check EXC_LIMIT_M),
+max |yaw - captured yaw| (advisory 5 deg, analogy to G5.11), RMS from t_stale + 5 s, speed at the stale instant, time for the horizontal speed to fall below 10 % of it (and below 0.1 m/s),
 settled horizontal speed, settled max deviation, vertical deviation.
-Verdict per event: PASS, FAIL, or INVALID (any input needed for a check is missing: no truth, truth does not bracket the
-stale instant, window shorter than MIN_SETTLED_S after SETTLE_S, no MPC_TILTMAX_AIR).  INVALID is never a pass.
+Verdict per event: FAIL if any check failed, else INVALID if any input needed is missing (no truth, truth not bracketing the
+stale instant, non-finite truth in the window, window shorter than MIN_WIN_S, marker before the staleness limit, no
+MPC_TILTMAX_AIR), else PASS.  INVALID is never a pass.  Log verdict: FAIL > INVALID > PASS.
+
+Edge filter (N3_KEY2 F-1): a 0 -> 1 edge is NOT a stale event if it follows a gap in the indi_control_status stream longer than
+STATUS_GAP_S (mode re-entry: SetpointHold::reset sets holding = true at entry), or if no trajectory_setpoint lies in the
+FRESH_WINDOW_S before it (200 ms + ENTRY_LIMIT_S + 1 s margin).  Rejected edges are listed in the notes.
+
+LOG REQUIREMENT (P6 harness, F-4): vehicle_local_position_groundtruth and vehicle_attitude_groundtruth must be logged at full
+rate (>= 50 Hz, as in the S289 probe profile); at the stock 20 Hz / 10 Hz the truth does not bracket the stale instant and the
+scorer returns INVALID.  The status marker time is the status publish time, up to about one position period + 10 ms after the
+capture (reference-time uncertainty ~20-30 ms, 3 cm at 1 m/s).
 """
 import argparse
 import json
@@ -47,9 +56,12 @@ from g510_check import TILT_MARGIN_DEG, tilt_limit_from_params  # noqa: E402
 
 STALE_AGE_S = 0.2          # SetpointHold::kSetpointMaxAge_us
 WIN_MAX_S = 15.0           # as g58_moving_check.WIN_MAX_S
-SETTLE_S = 5.0             # as g510_check LIM back_s: back at the reference within 5 s
+SETTLE_S = 5.0             # reported-only settled RMS starts here (as g510_check LIM back_s)
 MIN_SETTLED_S = 2.0        # shortest settled window that still gives a meaningful RMS
-YAW_LIM_DEG = 5.0          # by analogy to G5.11 (unverified)
+MIN_WIN_S = SETTLE_S + MIN_SETTLED_S   # shortest window accepted as evidence
+YAW_LIM_DEG = 5.0          # advisory only, by analogy to G5.11 (not a pass condition)
+STATUS_GAP_S = 0.5         # status stream gap that marks a session boundary (mode re-entry)
+FRESH_WINDOW_S = STALE_AGE_S + ENTRY_LIMIT_S + 1.0   # a real stale edge has a setpoint this recently
 TRUTH_GAP_MAX_S = 0.05     # truth must bracket the stale instant with samples closer than this
 SPEED_DECAY_FRAC = 0.1
 SPEED_REST_M_S = 0.1
@@ -98,12 +110,25 @@ def sp_gap_events(sp_t, t_end):
     return out
 
 
-def status_events(st):
-    """rising edges of setpoint_hold with mode_active = 1 -> [(t_edge, index)]; the flag must have been 0 on the previous sample."""
+def status_events(st, sp_t=None, rejected=None):
+    """rising edges of setpoint_hold with mode_active = 1 -> [(t_edge, index)]; the flag must have been 0 on the previous sample,
+    the previous status sample must be < STATUS_GAP_S earlier and a trajectory_setpoint must lie within FRESH_WINDOW_S before the
+    edge (else entry capture after a re-entry, not a stale event; appended to `rejected`)."""
     t = _a(st, "timestamp") * 1e-6
     h = np.asarray(st["setpoint_hold"]).astype(int)
     act = np.asarray(st["mode_active"]).astype(int) if "mode_active" in st else np.ones_like(h)
-    return [(float(t[i]), i) for i in range(1, len(h)) if h[i] == 1 and h[i - 1] == 0 and act[i] == 1]
+    out = []
+    for i in range(1, len(h)):
+        if not (h[i] == 1 and h[i - 1] == 0 and act[i] == 1):
+            continue
+        gap_ok = t[i] - t[i - 1] <= STATUS_GAP_S
+        fresh_ok = sp_t is None or bool(np.any((sp_t > t[i] - FRESH_WINDOW_S) & (sp_t <= t[i])))
+        if not (gap_ok and fresh_ok):
+            if rejected is not None:
+                rejected.append(f"edge at {t[i]:.3f} s ignored (entry capture): " + ("status gap before it" if not gap_ok else "no fresh setpoint before it"))
+            continue
+        out.append((float(t[i]), i))
+    return out
 
 
 # ------------------------------------------------------------------ scoring
@@ -127,6 +152,8 @@ def score_event(ev, truth, att, params, changed, nav, status):
     r["engage_delay_s"] = None if ev["t_last_sp"] is None else float(ev["t_stale"] - (ev["t_last_sp"] + STALE_AGE_S))
     if r["engage_delay_s"] is None:
         r["invalid"].append("no trajectory_setpoint before the stale instant")
+    elif r["engage_delay_s"] < -0.02:
+        r["invalid"].append("marker before the staleness limit (hold flag with a still-fresh setpoint)")
     if r["invalid"]:
         return finish(r)
     tt, p, v = truth
@@ -146,6 +173,9 @@ def score_event(ev, truth, att, params, changed, nav, status):
     r["n_truth"] = int(m.sum())
     if m.sum() < 5 or ma.sum() < 5:
         r["invalid"].append("fewer than 5 truth samples in the window")
+        return finish(r)
+    if not (np.all(np.isfinite(p[m])) and np.all(np.isfinite(v[m])) and np.all(np.isfinite(yaw[ma])) and np.all(np.isfinite(tilt[ma]))):
+        r["invalid"].append("non-finite truth in the window")
         return finish(r)
     dvec = p[m] - pref
     dh = np.linalg.norm(dvec[:, :2], axis=1)
@@ -168,11 +198,12 @@ def score_event(ev, truth, att, params, changed, nav, status):
     r["t_speed_below_s"] = float(tm[k[0]]) if len(k) else None
     r["speed_threshold_m_s"] = float(thr)
     # settled part
+    r["hold_rms_3d_m"] = float(np.sqrt(np.mean(d3 ** 2)))            # pass condition: full window, as the row states
     s = tm >= SETTLE_S
     r["settled_s"] = float(tm[-1] - SETTLE_S) if s.any() else 0.0
-    if r["settled_s"] < MIN_SETTLED_S:
-        r["invalid"].append(f"window after {SETTLE_S:g} s settle is {max(r['settled_s'], 0):.2f} s, need >= {MIN_SETTLED_S:g} s")
-    else:
+    if r["win_s"] < MIN_WIN_S:
+        r["invalid"].append(f"window {r['win_s']:.2f} s (end: {ev['end_why']}), need >= {MIN_WIN_S:g} s")
+    if r["settled_s"] >= MIN_SETTLED_S:
         r["settled_rms_3d_m"] = float(np.sqrt(np.mean(d3[s] ** 2)))
         r["settled_max_dev_m"] = float(d3[s].max())
         r["settled_speed_max_m_s"] = float(vh[s].max())
@@ -189,18 +220,18 @@ def finish(r):
     chk = {}
     if r.get("engage_delay_s") is not None:
         chk["engaged"] = (r["engage_delay_s"] <= ENTRY_LIMIT_S, r["engage_delay_s"], ENTRY_LIMIT_S)
-    if "max_horiz_dev_m" in r:
-        chk["excursion"] = (r["max_horiz_dev_m"] <= EXC_LIMIT_M, r["max_horiz_dev_m"], EXC_LIMIT_M)
-        chk["yaw"] = (r["max_yaw_dev_deg"] <= YAW_LIM_DEG, r["max_yaw_dev_deg"], YAW_LIM_DEG)
-    if "settled_rms_3d_m" in r:
-        chk["settled_rms"] = (r["settled_rms_3d_m"] <= RMS_LIM, r["settled_rms_3d_m"], RMS_LIM)
+    if "hold_rms_3d_m" in r:
+        chk["hold_rms"] = (r["hold_rms_3d_m"] <= RMS_LIM, r["hold_rms_3d_m"], RMS_LIM)
+    if "max_horiz_dev_m" in r:       # reported-only, never in the verdict
+        r["advisory_exceeded"] = [k for k, ok in (("excursion_1m", r["max_horiz_dev_m"] <= EXC_LIMIT_M),
+                                                  ("yaw_5deg", r["max_yaw_dev_deg"] <= YAW_LIM_DEG)) if not ok]
     if "tilt_limit_deg" in r:
         chk["tilt"] = (r["tilt_max_deg"] <= r["tilt_limit_deg"], r["tilt_max_deg"], r["tilt_limit_deg"])
     r["checks"] = {k: {"ok": bool(v[0]), "value": v[1], "limit": v[2]} for k, v in chk.items()}
-    if r["invalid"]:
-        r["verdict"] = "INVALID"
+    if any(not v[0] for v in chk.values()):      # a failed check with a valid value is never hidden by an INVALID reason
+        r["verdict"] = "FAIL"
     else:
-        r["verdict"] = "PASS" if all(v[0] for v in chk.values()) else "FAIL"
+        r["verdict"] = "INVALID" if r["invalid"] else "PASS"
     return r
 
 
@@ -228,7 +259,7 @@ def analyse(T, params, changed, ref_at="stale"):
     use_status = st is not None and "setpoint_hold" in st
     raw = []                       # (t_stale, marker, status index)
     if use_status:
-        raw = [(t, "status", i) for t, i in status_events(st)]
+        raw = [(t, "status", i) for t, i in status_events(st, sp_t, notes)]
     else:
         notes.append("no indi_control_status.setpoint_hold in the log: marker = last trajectory_setpoint + 200 ms")
         raw = [(t, "sp_gap", None) for t, _ in sp_gap_events(sp_t, t_end_log)]
@@ -273,10 +304,12 @@ def analyse(T, params, changed, ref_at="stale"):
     if not events:
         res["verdict"] = "INVALID"
         notes.append("no stale event found")
+    elif any(e["verdict"] == "FAIL" for e in events):
+        res["verdict"] = "FAIL"
     elif any(e["verdict"] == "INVALID" for e in events):
         res["verdict"] = "INVALID"
     else:
-        res["verdict"] = "PASS" if all(e["verdict"] == "PASS" for e in events) else "FAIL"
+        res["verdict"] = "PASS"
     return res
 
 
@@ -284,15 +317,17 @@ def analyse(T, params, changed, ref_at="stale"):
 def markdown(name, res):
     L = [f"# N3 stale-setpoint hold: {name}", "", f"Verdict: **{res['verdict']}**  (marker: {res['marker']})", ""]
     L += [f"- {n}" for n in res["notes"]]
-    L += ["", "| event | t_stale s | marker-expected ms | speed m/s | max horiz m (<=%g) | settled RMS m (<=%g) | yaw deg (<=%g) | tilt deg (limit) | t speed<thr s | verdict |"
-          % (EXC_LIMIT_M, RMS_LIM, YAW_LIM_DEG), "|---|---|---|---|---|---|---|---|---|---|"]
+    L += ["- Truth topics must be logged at full rate (>= 50 Hz, P6 harness requirement), else the event is INVALID.",
+          "- Pass conditions: engaged, hold RMS (full window), tilt.  Max horizontal, yaw and RMS from t+%g s are reported only." % SETTLE_S]
+    L += ["", "| event | t_stale s | marker-expected ms | speed m/s | hold RMS m (<=%g) | RMS from t+%gs m | max horiz m (rep.) | yaw deg (rep.) | tilt deg (limit) | t speed<thr s | verdict |"
+          % (RMS_LIM, SETTLE_S), "|---|---|---|---|---|---|---|---|---|---|---|"]
 
     def f(x, p=3, s=1.0):
         return "n/a" if x is None else f"{x * s:.{p}f}"
     for i, e in enumerate(res["events"]):
         c = e["checks"]
         L.append(f"| {i} | {e['t_stale']:.3f} | {f(e.get('marker_minus_expected_s'), 1, 1e3)} | {f(e.get('speed_stale_m_s'), 2)} | "
-                 f"{f(e.get('max_horiz_dev_m'))} | {f(e.get('settled_rms_3d_m'))} | {f(e.get('max_yaw_dev_deg'), 2)} | "
+                 f"{f(e.get('hold_rms_3d_m'))} | {f(e.get('settled_rms_3d_m'))} | {f(e.get('max_horiz_dev_m'))} | {f(e.get('max_yaw_dev_deg'), 2)} | "
                  f"{f(e.get('tilt_max_deg'), 1)} ({f(e.get('tilt_limit_deg'), 1)}) | {f(e.get('t_speed_below_s'), 2)} | {e['verdict']} |")
     for i, e in enumerate(res["events"]):
         L += ["", f"Event {i}: window {e.get('win_s', float('nan')):.2f} s (end: {e['end_why']}), nav_state {e.get('nav_state')}, "
