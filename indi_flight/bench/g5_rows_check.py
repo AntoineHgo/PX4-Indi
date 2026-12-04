@@ -378,34 +378,65 @@ def load(d):
 INDI_NAV_STATE = 23   # NAVIGATION_STATE_EXTERNAL1: the INDI mode is the first (only) external mode (as hole_report.py, S287 ana2.py)
 
 
-def mode_stack_valid(params, nav_t, nav_v, st_t, st_active, nav_state=INDI_NAV_STATE):
+def mode_stack_valid(params, nav_t, nav_v, st_t, st_active, nav_state=INDI_NAV_STATE, t0=None, t1=None, st_pub=None, changes=None):
     """S290 stack validity for the mode-based INDI build (mc_indi_control; the old mc_indi_rate/pos_control rule is unchanged).
-    Valid = MC_INDI_EN == 1 AND vehicle_status.nav_state == nav_state at some sample AND indi_control_status exists with
-    mode_active true at some status sample inside a nav_state window (a state holds until the next vehicle_status sample).
+    Valid over the metric window [t0, t1] (log seconds; MODE_GATE_AMENDMENTS G5 stack validity):
+      MC_INDI_EN == 1 at every instant of the window (initial value and every entry of `changes` [(t_us, name, value)]);
+      vehicle_status.nav_state == nav_state for every hold interval overlapping the window (a state holds until the next sample);
+      indi_control_status: samples present, no gap > 0.1 s (period 10 ms) incl. the window edges, mode_active AND outputs_published
+      true on >= 95 % of the samples in the window.
+    t0/t1 None: window defaults to the contiguous INDI span (first INDI sample to the end of its last hold); rows must pass the real window.
     Returns (ok, reasons list, n_active_samples_in_window)."""
     nav_t, nav_v = np.asarray(nav_t, float), np.asarray(nav_v)
     why = []
-    if params.get("MC_INDI_EN") != 1:
-        why.append(f"MC_INDI_EN {params.get('MC_INDI_EN')} != 1")
     inm = nav_v == nav_state
     if not inm.any():
         why.append(f"nav_state never {nav_state}")
+        return False, why + ([] if params.get("MC_INDI_EN") == 1 else [f"MC_INDI_EN {params.get('MC_INDI_EN')} != 1"]), 0
+    has_st = st_t is not None and len(st_t) > 0
+    st_t = np.asarray(st_t, float) if has_st else np.array([])
+    if t0 is None or t1 is None:
+        i0, i1 = int(np.flatnonzero(inm)[0]), int(np.flatnonzero(inm)[-1])
+        if not inm[i0:i1 + 1].all():
+            why.append("nav_state leaves the INDI state between its first and last INDI sample (give the metric window)")
+        t0 = nav_t[i0]
+        t1 = nav_t[i1 + 1] if i1 + 1 < len(nav_t) else (st_t[-1] if has_st else nav_t[i1])
+    # parameter at every instant of the window
+    en = [(-np.inf, params.get("MC_INDI_EN"))] + sorted((c[0] * 1e-6, c[2]) for c in (changes or []) if c[1] == "MC_INDI_EN")
+    for k, (tc, v) in enumerate(en):
+        tn = en[k + 1][0] if k + 1 < len(en) else np.inf
+        if tc <= t1 and tn > t0 and v != 1:
+            why.append(f"MC_INDI_EN {v} != 1 during [{max(tc, t0):.2f}, {min(tn, t1):.2f}]")
+    # nav_state over the whole window
+    if nav_t[0] > t0:
+        why.append(f"no vehicle_status at or before the window start {t0:.2f}")
+    k0, k1 = max(int(np.searchsorted(nav_t, t0, "right")) - 1, 0), max(int(np.searchsorted(nav_t, t1, "left")) - 1, 0)  # window half-open at t1
+    if not (nav_v[k0:k1 + 1] == nav_state).all():
+        why.append(f"nav_state not {nav_state} over the whole window [{t0:.2f}, {t1:.2f}]: {sorted({int(x) for x in nav_v[k0:k1 + 1]})}")
     n_act = 0
-    if st_t is None or len(st_t) == 0:
+    if not has_st:
         why.append("no indi_control_status")
-    elif inm.any():
-        st_t, act = np.asarray(st_t, float), np.asarray(st_active).astype(bool)
-        end = np.append(nav_t[1:], np.inf)
-        inw = np.zeros(len(st_t), bool)
-        for lo, hi in zip(nav_t[inm], end[inm]):
-            inw |= (st_t >= lo) & (st_t < hi)
-        n_act = int((act & inw).sum())
-        if n_act == 0:
-            why.append("no indi_control_status with mode_active true while in the INDI nav_state")
+    elif st_pub is None:
+        why.append("outputs_published not given")
+    else:
+        act, pub = np.asarray(st_active).astype(bool), np.asarray(st_pub).astype(bool)
+        m = (st_t >= t0) & (st_t <= t1)
+        n = int(m.sum())
+        if n == 0:
+            why.append("no indi_control_status sample in the window")
+        else:
+            n_act = int((act & m).sum())
+            gap = float(np.max(np.diff(np.concatenate([[t0], st_t[m], [t1]]))))
+            if gap > 0.1 + 1e-6:
+                why.append(f"indi_control_status gap {gap:.3f} s > 0.1 s in the window")
+            if act[m].mean() < 0.95:
+                why.append(f"mode_active true on {100 * act[m].mean():.1f} % of status samples (< 95 %)")
+            if pub[m].mean() < 0.95:
+                why.append(f"outputs_published true on {100 * pub[m].mean():.1f} % of status samples (< 95 %)")
     return (not why), why, n_act
 
 
-def mode_stack_check(path, nav_state=INDI_NAV_STATE):
+def mode_stack_check(path, nav_state=INDI_NAV_STATE, t0=None, t1=None):
     from pyulog import ULog
     u = ULog(path)
     d = {x.name: x.data for x in u.data_list if x.multi_id == 0}
@@ -413,7 +444,8 @@ def mode_stack_check(path, nav_state=INDI_NAV_STATE):
     if vs is None:
         return False, ["no vehicle_status"], 0
     return mode_stack_valid(dict(u.initial_parameters), vs["timestamp"] * 1e-6, vs["nav_state"],
-                            None if st is None else st["timestamp"] * 1e-6, None if st is None else st["mode_active"], nav_state)
+                            None if st is None else st["timestamp"] * 1e-6, None if st is None else st["mode_active"], nav_state,
+                            t0, t1, None if st is None else st["outputs_published"], [(c[0], c[1], c[2]) for c in u.changed_parameters])
 
 
 def main(dirs, out_dir=None):
@@ -437,10 +469,15 @@ if __name__ == "__main__":
             i = a.index("--indi-nav-state")
             ns = int(a[i + 1])
             a = a[:i] + a[i + 2:]
+        t0 = t1 = None
+        if "--window" in a:    # --window T0 T1: the row's metric window in log seconds (default: contiguous INDI span, NOT row-grade)
+            i = a.index("--window")
+            t0, t1 = float(a[i + 1]), float(a[i + 2])
+            a = a[:i] + a[i + 3:]
         rc = 0
         for f in [x for x in a if x != "--mode-stack"]:
-            ok, why, n = mode_stack_check(f, ns)
-            print(f"{'STACK-VALID' if ok else 'STACK-INVALID'} {f}: active samples in INDI nav_state {n}" + ("" if ok else " | " + "; ".join(why)))
+            ok, why, n = mode_stack_check(f, ns, t0, t1)
+            print(f"{'STACK-VALID' if ok else 'STACK-INVALID'} {f}: active samples in window {n}" + ("" if t0 is not None else " (window defaulted to the INDI span, give --window for a gate row)") + ("" if ok else " | " + "; ".join(why)))
             rc |= (not ok)
         sys.exit(rc)
     od = None
