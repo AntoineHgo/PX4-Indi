@@ -1,0 +1,108 @@
+[
+ {
+  "mode_id": 23,
+  "hover": 0.13699999451637268,
+  "edges": [
+   {
+    "t_s": 61.6175,
+    "from": 2,
+    "to": 23,
+    "kind": "entry",
+    "check": "N1",
+    "source": "truth",
+    "speed_mps": 0.02008814364671707,
+    "thrust_step": 0.00020515918731689453,
+    "thrust_step_pct_hover": 0.14975123761218562,
+    "n_thr_after": 81,
+    "n_thr_before": 80,
+    "tilt_jump_deg": 0.019715148955583572,
+    "dip_m": 0.0,
+    "loc": false,
+    "tilt_max_deg": 0.3077413737773895,
+    "h_min_m": 2.9435935020446777,
+    "criteria": {
+     "thrust": {
+      "value": 0.14975123761218562,
+      "limit": 10.0,
+      "pass": true
+     },
+     "tilt": {
+      "value": 0.019715148955583572,
+      "limit": 5.0,
+      "pass": true
+     },
+     "dip": {
+      "value": 0.0,
+      "limit": 0.3,
+      "pass": true
+     },
+     "no_loc": {
+      "value": 0.0,
+      "limit": 0.0,
+      "pass": true
+     }
+    },
+    "verdict": "PASS",
+    "not_computed": []
+   },
+   {
+    "t_s": 76.6375,
+    "from": 23,
+    "to": 4,
+    "kind": "exit",
+    "check": "N4",
+    "source": "truth",
+    "speed_mps": 0.013047543354332447,
+    "thrust_step": 0.00499744713306427,
+    "thrust_step_pct_hover": 3.647771775981372,
+    "n_thr_after": 80,
+    "n_thr_before": 79,
+    "tilt_jump_deg": 0.02712823450565338,
+    "status_after": 0,
+    "status_any_after": 0,
+    "motor_n": 800,
+    "motor_rate_ratio": 0.9999999999990905,
+    "motor_short_dt": 0,
+    "dip_m": 0.003048419952392578,
+    "criteria": {
+     "thrust": {
+      "value": 3.647771775981372,
+      "limit": 20.0,
+      "pass": true
+     },
+     "tilt": {
+      "value": 0.02712823450565338,
+      "limit": 5.0,
+      "pass": true
+     },
+     "status_silent": {
+      "value": 0.0,
+      "limit": 0.0,
+      "pass": true
+     },
+     "motors_single_publisher": {
+      "value": 0.9999999999990905,
+      "limit": 1.1,
+      "pass": true
+     }
+    },
+    "verdict": "PASS",
+    "not_computed": []
+   }
+  ],
+  "skipped": [
+   {
+    "t_s": 89.52749999999999,
+    "from": 5,
+    "to": 23,
+    "kind": "entry",
+    "disarm_fallback": true,
+    "reason": "module not active around the edge, vehicle disarmed (disarm fallback)"
+   }
+  ],
+  "warnings": [],
+  "reasons": [],
+  "verdict": "PASS",
+  "log": "fs3/rootfs/fs/log/2026-12-04/12_46_51.ulg"
+ }
+]

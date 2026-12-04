@@ -1,0 +1,17 @@
+hole report: fs3/rootfs/fs/log/2026-12-04/12_46_51.ulg  (span 69.7 s after the first second)
+topic                                 class       rate Hz holes  miss   miss %  max ms  exc ms  verdict
+sim_ground_truth                      sim           800.0     4     4   0.0072    2.50    1.25  PASS
+vehicle_attitude_groundtruth          sim-info      800.0  7102  7106  12.7350    3.75    2.50  info
+vehicle_angular_velocity_groundtruth  sim-info      800.0  7138  7142  12.7995    3.75    2.50  info
+vehicle_local_position_groundtruth    sim-info      800.0  7111  7115  12.7511    3.75    2.50  info
+sensor_gyro                           sim           800.0     8     8   0.0143    2.50    1.25  PASS
+vehicle_angular_velocity              controller    800.0    13    13   0.0233    2.50    1.25  PASS
+vehicle_torque_setpoint               controller    800.0    10    10   0.0228    2.50    1.25  PASS
+actuator_motors                       controller    800.0    10    10   0.0179    2.50    1.25  PASS
+vehicle_local_position_setpoint       controller     88.9     0     0   0.0000    0.00    0.00  PASS
+indi_control_status                   controller    100.0     1   255  14.7314 2561.25 2551.25  FAIL
+CLASS sim        holes    8  missing 0.0072 % (limit 0.05 %)  max 2.50 ms, excess 1.25 ms (limit 10 excess)  PASS
+CLASS controller holes   13  missing 14.7314 % (limit 0.10 %)  max 2561.25 ms, excess 2551.25 ms (limit 10 excess)  FAIL
+CLASS logger     holes    0  missing 0.0000 % (limit 0.10 %)  max 0.00 ms, excess 0.00 ms (limit 10 excess)  PASS
+INDI mode: 2 window(s), 17.6 s; excluded from the scan: vehicle_torque_setpoint, vehicle_local_position_setpoint; checked inside the windows: indi_control_status
+OVERALL FAIL

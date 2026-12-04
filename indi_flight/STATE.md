@@ -27,8 +27,9 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
 1. P6.G2.ACCEL (P6.S3 DONE S295, f681ede503, F1_KEY2.md): pre-test 1 flight of a z cell with force_multisine
    (pick 2 amplitudes by coherence, check the time origin, pass --Tp), scored by bench/g2_accel_cell.py (first real-ULog
    use: check main() end to end), then cells z, xy x 3 seeds at nominal mass. MINORs in G2ACC_KEY2_RECHECK.md.
-2. P6.G5.N1/N4: hover entry + user exit 3/3 PASS (results/p6_g5_n1n4_hover_s295, 6b77ef1a25; drive.py takes the gz
-   seed); A-63 closed; then 3 m/s entry and failsafe exit (driver extension).
+2. P6.G5.N4: user exit 6/6 and failsafe (RC loss -> Hold -> RTL) 3/3 PASS (results/p6_g5_n1n4_move_fs_s295); DONE
+   after A-64 closes (hole_report window must be armed-only). P6.G5.N1 DONE S295 (moving entry thrust step 7.9-9.1 %
+   of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s: report it in v2).
 3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
    via action_request or component 190); N3 needs a trajectory_setpoint stream that then stops (truth >= 50 Hz, else
    INVALID); first status 0.16 s after the entry edge (bound: N3 INVALID only > 2.2 s); NOT-COMPUTED / INVALID rows
@@ -40,7 +41,6 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 
 ## Tasks in flight
 - S295: key 2 re-check (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_KEY2_RECHECK.md (+ key2_*_v2.py).
-- S295: N1 from 3 m/s + N4 failsafe exit, 3 seeds (sonnet) -> results/p6_g5_n1n4_move_fs_s295/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
