@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs every experiment of the feasibility test and writes figures/ + results/results.json.
-    .venv/bin/python run_experiments.py            (~5 min on 8 cores)"""
+    .venv/bin/python run_experiments.py            (~15 min on 8 cores)"""
 import json
 import os
 
@@ -21,7 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, 'figures')
 RES = os.path.join(HERE, 'results')
 DEG = np.degrees
-MAIN = 'ff_sched'           # the improved design; sweeps are run around it
+MAIN = 'tight'              # third iteration: realistic asymmetric motors + tightened bounds; sweeps around it
+APRI = 'tight_sym'          # same bounds, symmetric motors: the case where the a-priori tube B2 exists
 
 C = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948']
 INK, INK2, GRID, ENV = '#0b0b0b', '#52514e', '#e4e3df', '#c9c8c2'
@@ -34,7 +35,9 @@ plt.rcParams.update({
 
 VLABEL = {'v1': 'v1 (first report)', 'v1_ff': 'v1 + feedforward', 'base': 'realistic, baseline',
           'ff': 'realistic + feedforward', 'sched': 'realistic + eRPM sched.',
-          'ff_sched': 'realistic + ff + sched.'}
+          'ff_sched': 'realistic + ff + sched.', 'ff_sched_asym': '… + asymmetric motors (1.5)',
+          'tight_sym': 'tight bounds, symmetric motors', 'tight': 'tight bounds + asymmetric motors'}
+HZ = ['1ms', '10ms', '20ms', '50ms']
 
 
 def cfg_of(variant, **kw):
@@ -42,21 +45,23 @@ def cfg_of(variant, **kw):
 
 
 def _variant_job(name):
-    met, X = S.evaluate(cfg_of(name), n_mc=200, seed=1, keep=True)
+    met, X = S.evaluate(cfg_of(name), n_mc=200, seed=1, keep=True, online=True)
     p = X['p']
     w = met['B2_worst']['sine']
     adv = None
     if w is not None and np.isfinite(met['B']['B2_sine']['hw_ss_degs']):
         adv = S.adversarial(p, p['th_lo'], p['tb_hi'], w['dg'], w['dr'])
     keep = dict(ew=X['ew'], hw_sine=X['B2']['sine']['hw'][0], hw_box=X['B2']['box']['hw'][0])
-    if name in ('v1', MAIN):
+    if name in ('v1', MAIN, APRI):
         keep.update(rec={k: X['rec'][k] for k in ('W', 'WR')}, A=X['A'], Bu=X['Bu'], p=p)
+    if name == MAIN:
+        keep.update(ON={k: X['ON'][k] for k in ('ks', 'LO', 'HI')})
     return name, met, adv, keep
 
 
 def _sweep_job(args):
     name, val = args
-    return name, val, S.evaluate(cfg_of(MAIN, **{name: val}), n_mc=200, seed=11)
+    return name, val, S.evaluate(cfg_of(MAIN, **{name: val}), n_mc=100, seed=11, online=True)
 
 
 def jsonable(o):
@@ -142,8 +147,8 @@ def plots(V, sw, sat):
     fig.savefig(os.path.join(FIG, 'fig1_A_inclusion.png'))
     plt.close(fig)
 
-    # --- Fig 2: B2 tube of the improved design + variants ----------------------------------------
-    M = V[MAIN]
+    # --- Fig 2: B2 tube (tight bounds, symmetric motors) + variants -------------------------------
+    M = V[APRI]
     ew = M['ew']
     fig, ax = plt.subplots(2, 1, figsize=(8, 6.5), gridspec_kw=dict(height_ratios=[1.3, 1]))
     ax[0].fill_between(t, DEG(ew.min(0)), DEG(ew.max(0)), color=ENV, lw=0, label='MC envelope (200 runs)')
@@ -157,12 +162,12 @@ def plots(V, sw, sat):
     ax[0].plot(t, DEG(a['ew']), color=C[2], lw=1.2, label='adversarial admissible run (θ_lo, τ_hi)')
     ax[0].plot(t[-1], DEG(a['truth']), 'o', ms=6, color=C[2], mec='white', mew=1.5)
     ax[0].set(ylabel='e_ω = ω − ω_ref [deg/s]',
-              title='Improved design (feedforward + eRPM scheduling), realistic uncertainty: B2 vs MC')
+              title='A-priori tube B2 vs MC: ff + eRPM scheduling, tight bounds, symmetric motors')
     ax[0].legend(loc='lower left', fontsize=7.5, ncols=2)
     for ci, name in enumerate(S.VARIANTS):
         hw = DEG(V[name]['hw_sine'])
         if np.all(np.isfinite(hw)):
-            ax[1].plot(t, hw, color=C[ci], lw=1.4, label=VLABEL[name])
+            ax[1].plot(t, hw, color=C[ci % len(C)], lw=1.4, label=VLABEL[name])
     ax[1].set_yscale('log')
     ax[1].set(xlabel='t [s]', ylabel='B2 half-width [deg/s]', title='B2 half-width per variant (vib = sinusoid)')
     ax[1].legend(loc='lower right', fontsize=7.5, ncols=2)
@@ -197,8 +202,9 @@ def plots(V, sw, sat):
     fig.savefig(os.path.join(FIG, 'fig3_bounds_e_delta.png'))
     plt.close(fig)
 
-    # --- Fig 4/5: sweeps around the improved design ----------------------------------------------
-    labels = dict(eps_g='ε_θ (k_τ/J)', tau_unc='τ_m unc. (const)', tau_asym='τ up/down asym.',
+    # --- Fig 4: sweeps around the main case ------------------------------------------------------
+    labels = dict(eps_g='ε_θ (k_τ/J)', tau_unc='τ_b unc. (const)', tau_asym0='τ_down/τ_up',
+                  tau_ext_rate_max='|τ̇_ext| max [N m/s]', rpm_noise='eRPM noise [rad/s]',
                   coll_amp='collective amp.', coll_rate='collective rate [1/s]', tau_ff='τ_ff [ms]',
                   T='T [ms]', f_lpf='LPF cutoff [Hz]', d_gyro='d_gyro [samples]', d_rpm='d_rpm [samples]',
                   vib_amp='vibration [rad/s]', K='K [1/s]')
@@ -206,6 +212,8 @@ def plots(V, sw, sat):
     def xl(name, v):
         if name in ('T', 'tau_ff'):
             return f"{v * 1e3:g}"
+        if name == 'tau_asym0':
+            return f"{(1 - v) / (1 + v):.2g}"
         if isinstance(v, (tuple, list)):
             return str(v[0])
         return f"{v:g}"
@@ -213,70 +221,112 @@ def plots(V, sw, sat):
     def fin(x):
         return x if np.isfinite(x) else np.nan
 
-    for figname, ser, ylab, thr in (
-            ('fig4_sweep_tightness.png',
-             [('B2 sine', lambda m: m['B']['B2_sine']['width_over_envelope'], C[0], '-'),
-              ('B2 box', lambda m: m['B']['B2_box']['width_over_envelope'], C[1], '--'),
-              ('A★ closed-loop ē', lambda m: m['A'].get('A_star_cl', {}).get('tightness', np.nan), C[2], '-'),
-              ('A★ a-priori ē', lambda m: m['A']['A_star']['tightness'], C[3], '-')],
-             'tube width / MC envelope', True),
-            ('fig5_sweep_halfwidth.png',
-             [('B2 half-width (sine)', lambda m: m['B']['B2_sine']['hw_ss_degs'], C[0], '-'),
-              ('MC max |e_ω|', lambda m: m['emp']['maxabs_degs'], INK2, '-'),
-              ('MC RMS e_ω', lambda m: m['emp']['rms_degs'], INK2, ':')],
-             'deg/s', False)):
-        fig, axs = plt.subplots(3, 5, figsize=(13, 7.4))
-        for axx, name in zip(axs.flat, S.SWEEPS):
-            lst = sw[name]
-            xs = np.arange(len(lst))
-            for lab, fn, col, ls in ser:
-                ys = np.array([fin(fn(m)) for _, m in lst], dtype=float)
-                axx.plot(xs, ys, ls, color=col, marker='o', ms=4, label=lab)
-            axx.set_yscale('log')
-            axx.yaxis.set_major_formatter(matplotlib.ticker.FormatStrFormatter('%g'))
-            axx.yaxis.set_minor_formatter(matplotlib.ticker.FormatStrFormatter('%g'))
-            axx.tick_params(axis='y', which='minor', labelsize=6.5)
-            for j, (_, m) in enumerate(lst):
-                bad = [k for k in ('B2_sine', 'B2_box') if m['B'][k]['sound_pct'] < 100] + \
-                      [k for k in ('A_star', 'A_star_cl') if k in m['A'] and m['A'][k]['sound_true_pct'] < 100]
-                tag = None
-                if not np.isfinite(m['B']['B2_sine']['hw_ss_degs']):
-                    tag = 'no bound'
-                elif bad:
-                    tag = 'UNSOUND'
-                elif m['B2_aux']['sine'].get('sat_margin', -1) < 0:
-                    tag = 'sat?'
-                if tag:
-                    axx.annotate(tag, (j, 0.97), xycoords=('data', 'axes fraction'), color=C[7], fontsize=7,
-                                 ha='center', va='top')
-            axx.set_xticks(xs, [xl(name, v) for v, _ in lst])
-            axx.set_xlabel(labels[name])
-            if thr:
-                axx.axhline(5, color=C[7], lw=0.8, ls=':')
-        for axx in list(axs.flat)[len(S.SWEEPS):]:
-            axx.axis('off')
-        axs[0, 0].set_ylabel(ylab)
-        h_, l_ = axs.flat[0].get_legend_handles_labels()
-        axs.flat[-1].legend(h_, l_, loc='center', fontsize=8.5,
-                            title='dotted red = 5× threshold' if thr else None)
-        fig.suptitle('One-at-a-time sweeps around the improved design (200 MC runs each)' if thr
-                     else 'Usefulness: steady B2 half-width vs empirical error', x=0.01, ha='left',
-                     fontweight='bold', fontsize=10)
-        fig.tight_layout()
-        fig.savefig(os.path.join(FIG, figname))
-        plt.close(fig)
+    ser = [('online tube, 1 step ahead', lambda m: m['online']['1ms']['hw_mean_degs'] if '1ms' in m['online']
+            else min(o['hw_mean_degs'] for o in m['online'].values()), C[2], '-'),
+           ('online tube, 20 ms ahead', lambda m: m['online']['20ms']['hw_mean_degs'], C[0], '-'),
+           ('a-priori B2 (if it exists)', lambda m: m['B']['B2_sine']['hw_ss_degs'], C[1], '--'),
+           ('MC max |e_ω|', lambda m: m['emp']['maxabs_degs'], INK2, ':')]
+    fig, axs = plt.subplots(3, 5, figsize=(13, 7.4))
+    for axx, name in zip(axs.flat, S.SWEEPS):
+        lst = sw[name]
+        xs = np.arange(len(lst))
+        for lab, fn, col, ls in ser:
+            ys = np.array([fin(fn(m)) for _, m in lst], dtype=float)
+            axx.plot(xs, ys, ls, color=col, marker='o', ms=4, label=lab)
+        axx.set_yscale('log')
+        axx.yaxis.set_major_formatter(matplotlib.ticker.FormatStrFormatter('%g'))
+        axx.yaxis.set_minor_formatter(matplotlib.ticker.FormatStrFormatter('%g'))
+        axx.tick_params(axis='y', which='minor', labelsize=6.5)
+        for j, (_, m) in enumerate(lst):
+            bad = [k for k, o in m['online'].items() if o['sound_pct'] < 100] + \
+                  [k for k in ('A_star',) if m['A'][k]['sound_true_pct'] < 100] + \
+                  ([] if m['B']['B2_sine']['sound_pct'] >= 100 else ['B2'])
+            if bad:
+                axx.annotate('UNSOUND', (j, 0.97), xycoords=('data', 'axes fraction'), color=C[7], fontsize=7,
+                             ha='center', va='top')
+        axx.set_xticks(xs, [xl(name, v) for v, _ in lst])
+        axx.set_xlabel(labels[name])
+    for axx in list(axs.flat)[len(S.SWEEPS):]:
+        axx.axis('off')
+    axs[0, 0].set_ylabel('deg/s')
+    h_, l_ = axs.flat[0].get_legend_handles_labels()
+    axs.flat[-1].legend(h_, l_, loc='center', fontsize=8.5, title='mean half-width / max error')
+    fig.suptitle('One-at-a-time sweeps around the main case (tight bounds + asymmetric motors, 100 MC runs each)',
+                 x=0.01, ha='left', fontweight='bold', fontsize=10)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'fig4_sweeps.png'))
+    plt.close(fig)
+
+    # --- Fig 5: online tube ------------------------------------------------------------------------
+    Mn = V[MAIN]
+    ON, pM = Mn['ON'], Mn['p']
+    ewf = Mn['rec']['W'] - Mn['rec']['WR']
+    fig = plt.figure(figsize=(12, 7.2))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.15, 1])
+    a0 = fig.add_subplot(gs[0, :])
+    i, ks = 0, ON['ks']
+    tt = np.arange(pM['K_steps'] + 1) * pM['T']
+    for jj, col, lab in ((20, C[0], 'online tube, 20 ms ahead'), (1, C[2], 'online tube, 1 step ahead')):
+        v = ks + jj <= pM['K_steps']
+        tj = (ks[v] + jj) * pM['T']
+        a0.fill_between(tj, DEG(ON['LO'][jj][i, v]), DEG(ON['HI'][jj][i, v]), color=col, alpha=0.22, lw=0, label=lab)
+    a0.plot(tt, DEG(ewf[i]), color=INK, lw=1.0, label='truth e_ω')
+    a0.set(xlabel='t [s]', ylabel='e_ω [deg/s]', xlim=(0.4, 3.0),
+           title='Online tube, main case (tight bounds + asymmetric motors, no a-priori tube exists): run 0')
+    a0.legend(loc='lower left', ncols=3, fontsize=7.5)
+    a1 = fig.add_subplot(gs[1, 0])
+    hz_ms = [1, 10, 20, 50]
+    for ci, name in enumerate(S.VARIANTS):
+        on = V[name]['met']['online']
+        ys = [fin(on[h]['hw_mean_degs']) for h in HZ]
+        a1.plot(hz_ms, ys, marker='o', ms=4, color=C[ci % len(C)], label=VLABEL[name])
+        b2 = V[name]['met']['B']['B2_sine']['hw_ss_degs']
+        if np.isfinite(b2):
+            a1.plot([55], [b2], marker='<', ms=6, color=C[ci % len(C)])
+    a1.set_xscale('log')
+    a1.set_yscale('log')
+    a1.set_xticks(hz_ms, [str(h) for h in hz_ms])
+    a1.set(xlabel='horizon [ms]', ylabel='mean half-width [deg/s]',
+           title='Online half-width vs horizon (◀ = a-priori B2)')
+    a1.legend(fontsize=6.5, ncols=2, loc='upper left')
+    a2 = fig.add_subplot(gs[1, 1])
+    cats = [('dist', 'disturbance (a priori)', C[1]), ('noise', 'gyro + eRPM noise (a priori)', C[4]),
+            ('q_past', 'motor model, measured', C[0]), ('p_acc_past', 'effectiveness θ, measured', C[3]),
+            ('ref_future', 'future reference', C[2]), ('future_q_pacc', 'future motor/θ (horizon FP)', C[6])]
+    names = [n for n in S.VARIANTS if n not in ('v1', 'v1_ff')]
+    yy = np.arange(len(names))[::-1]
+    for hz, off, hgt in (('1ms', 0.2, 0.36), ('20ms', -0.2, 0.36)):
+        left = np.zeros(len(names))
+        for key, lab, col in cats:
+            vals = np.array([fin(V[n]['met']['online'][hz]['parts_mean_degs'].get(key, 0.0)) for n in names])
+            vals = np.nan_to_num(vals)
+            a2.barh(yy + off, vals, left=left, height=hgt, color=col, edgecolor='white', lw=1,
+                    label=lab if hz == '1ms' else None)
+            left += vals
+        for j, n in enumerate(names):
+            a2.text(left[j] + 0.5, yy[j] + off, f"{hz}: {V[n]['met']['online'][hz]['hw_mean_degs']:.0f}",
+                    va='center', fontsize=7, color=INK)
+    a2.set_yticks(yy, [VLABEL[n] for n in names], fontsize=7.5)
+    a2.set_xlim(0, None)
+    a2.set(xlabel='mean half-width contribution [deg/s] (worst cell per term)',
+           title='Online budget, 1 step (upper bar) and 20 ms (lower bar)')
+    a2.legend(fontsize=6.5, loc='upper center', bbox_to_anchor=(0.45, -0.16), ncols=3)
+    a2.grid(axis='y', visible=False)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'fig5_online_tube.png'))
+    plt.close(fig)
 
     # --- Fig 6: budget per variant -----------------------------------------------------------------
     cats = [('ref', 'reference (ω̇_ref, ω̈_ref)'), ('dist', 'disturbance τ_ext'),
             ('gyro_noise', 'gyro noise'), ('vib', 'vibration'), ('rpm_noise', 'eRPM noise'),
             ('g_coll', 'effectiveness θ + collective'), ('motor_model', 'motor model (τ, collective rate, sched. lag)')]
-    names = list(S.VARIANTS)
+    names = [n for n in S.VARIANTS if V[n]['met']['B2_contrib']['sine'] is not None]
     fig, ax = plt.subplots(1, 2, figsize=(12, 3.8), gridspec_kw=dict(width_ratios=[1.4, 1]))
     yy = np.arange(len(names))[::-1]
     left = np.zeros(len(names))
     for ci, (key, lab) in enumerate(cats):
         vals = np.array([DEG(V[n]['met']['B2_contrib']['sine'][key]) for n in names])
-        ax[0].barh(yy, vals, left=left, color=C[ci], edgecolor='white', lw=1.5, height=0.62, label=lab)
+        ax[0].barh(yy, vals, left=left, color=C[ci % len(C)], edgecolor='white', lw=1.5, height=0.62, label=lab)
         left += vals
     for j, n in enumerate(names):
         mg = V[n]['met']['B2_aux']['sine']['sat_margin']
@@ -313,8 +363,12 @@ def plots(V, sw, sat):
     ax[0].plot(ts, DEG(sat['ew_lin']), color=C[0], label='linear model, same inputs')
     ax[0].plot(ts, DEG(sat['ew']), color=C[7], label='truth (saturating)')
     ax[0].plot(ts, DEG(sat['ew'] - sat['ew_lin']), color=INK2, lw=1, ls='--', label='truth − linear model')
+    ONs = sat['ON']
+    ax[0].fill_between(ts[ONs['ks'][:-1]] + ps['T'], DEG(ONs['LO'][1][0, :-1]), DEG(ONs['HI'][1][0, :-1]),
+                       color=C[2], alpha=0.25, lw=0, label='online tube, 1 step ahead (sound)')
     ax[0].set(ylabel='e_ω [deg/s]',
-              title='Saturation case (improved design): 25 rad/s step in 150 ms (needs 333 rad/s², max ~209)')
+              title=f"Saturation case (main case): 25 rad/s step in 150 ms (needs "
+                    f"{sat['metrics']['r_max']:.0f} rad/s², motors give ~{sat['metrics']['g_Dmax']:.0f})")
     ax[0].legend(fontsize=7.5, loc='lower right')
     tt = np.arange(ps['K_steps'] + 1) * ps['T']
     ax[1].plot(tt, r['OL'][0], color=C[0], label='Ω_L')
@@ -342,20 +396,28 @@ def summary(out):
         for k, v in a.items():
             print(f"     A {k:16s} sound={v['sound_true_pct']:.3f}/{v['sound_meas_pct']:.3f} width={v['width_w_next_degs']:.2f} "
                   f"tight={v['tightness']:.2f} margin={-v['worst_violation_wdot']:.1f}")
-        print('     contrib', {k: round(np.degrees(x), 1) for k, x in m['B2_contrib']['sine'].items()})
+        for h, o in m.get('online', {}).items():
+            print(f"     online {h:5s} sound={o['sound_pct']:.3f} fin={o['finite_pct']:.1f} hw mean/p95/max="
+                  f"{o['hw_mean_degs']:.1f}/{o['hw_p95_degs']:.1f}/{o['hw_max_degs']:.1f} cert={o['certified_pct']} "
+                  f"parts={ {k: round(v, 1) for k, v in o['parts_mean_degs'].items()} }")
+        if m['B2_contrib']['sine']:
+            print('     contrib', {k: round(np.degrees(x), 1) for k, x in m['B2_contrib']['sine'].items()})
         print('     aux', {k: round(x, 3) for k, x in m['B2_aux']['sine'].items()},
               'e_cl_ss', round(m['e_bounds'].get('e_cl_ss', np.nan), 2), 'e_emp', round(m['e_emp_total'], 2),
               'e_id', f"{m['e_identity_err']:.1e}")
     print('wrapping', out['wrapping'])
     s = out['saturation']
-    print('saturation', {k: v for k, v in s.items() if k != 'A'},
-          {k: (round(v['sound_true_pct'], 2), round(v['sound_meas_pct'], 2)) for k, v in s['A'].items()})
+    print('saturation', {k: v for k, v in s.items() if k not in ('A', 'online')},
+          {k: (round(v['sound_true_pct'], 2), round(v['sound_meas_pct'], 2)) for k, v in s['A'].items()},
+          {h: (o['sound_pct'], o['finite_pct'], round(o['hw_mean_degs'], 1)) for h, o in s['online'].items()})
     print('\n=== sweeps ===')
     for name, lst in out['sweeps'].items():
         for m in lst:
             b = m['B']['B2_sine']
             ac = m['A'].get('A_star_cl', {})
-            print(f"{name:9s} {str(m['value']):8s} B2s sound={b['sound_pct']:.2f} hw={b['hw_ss_degs']:.1f} "
+            on = {h: (round(o['hw_mean_degs'], 1), round(o['sound_pct'], 2), round(o['finite_pct'], 1)) for h, o in m['online'].items()}
+            print(f"{name:9s} {str(m['value']):8s} online={on}")
+            print(f"{'':9s} {'':8s} B2s sound={b['sound_pct']:.2f} hw={b['hw_ss_degs']:.1f} "
                   f"w/env={b['width_over_envelope']:.2f} box w/env={m['B']['B2_box']['width_over_envelope']:.2f} "
                   f"rms={m['emp']['rms_degs']:.2f} max={m['emp']['maxabs_degs']:.1f} "
                   f"A* sound={m['A']['A_star']['sound_true_pct']:.2f} A*cl sound={ac.get('sound_true_pct', np.nan):.2f} "

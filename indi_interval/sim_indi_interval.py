@@ -42,7 +42,9 @@ CFG = dict(
     Om_max=1450.0,    # max rotor speed [rad/s]
     tau_m=0.030,      # NOMINAL motor time constant (used by the controller feedforward and A*) [s]
     tau_unc=0.10,     # constant unknown motor time constant tau_b in tau_m*[1-u, 1+u] (identification)
-    tau_asym=0.0,     # up/down asymmetry: tau_up = tau_b(1+a), tau_down = tau_b(1-a), |a| <= tau_asym
+    tau_asym0=0.0,    # identified nominal up/down asymmetry a0: tau_up = tau_b(1+a), tau_down = tau_b(1-a)
+    tau_asym=0.0,     # constant unknown deviation of the asymmetry: a in a0 +- tau_asym
+    asym_mode='structured',  # 'structured' (kappa_bar cells + kappa_a*min(|e_m|,|e_d|)) or 'unstructured'
     # --- collective (from the outer loops; varies the effectiveness) ---
     coll_amp=0.20,    # collective command Om_c = Om_h (1 + sigma), |sigma| <= coll_amp
     coll_rate=2.0,    # |d sigma/dt| <= coll_rate [1/s]
@@ -84,7 +86,17 @@ VARIANTS = {
     'ff':       dict(tau_ff=0.030, sched=False),
     'sched':    dict(tau_ff=0.0, sched=True),
     'ff_sched': dict(tau_ff=0.030, sched=True),
+    # third iteration: realistic asymmetric motors (tau_down/tau_up = 1.5, identified +-3 %), then the
+    # tightened but realistic input bounds (see TIGHT), both with feedforward + eRPM scheduling
+    'ff_sched_asym': dict(tau_ff=0.030, sched=True, tau_asym0=-0.2, tau_asym=0.03),
+    'tight_sym': dict(tau_ff=0.030, sched=True, tau_unc=0.05, coll_rate=1.0, tau_ext_rate_max=0.5),
+    'tight': dict(tau_ff=0.030, sched=True, tau_asym0=-0.2, tau_asym=0.03,
+                  tau_unc=0.05, coll_rate=1.0, tau_ext_rate_max=0.5),
 }
+# Third-iteration bound changes ('tight'), each with its source (see REPORT.md):
+#   tau_unc 0.10 -> 0.05       per-direction eRPM identification (indi_flight actc_grid_s209: +-3.7 %)
+#   coll_rate 2.0 -> 1.0 1/s   PX4 MPC_JERK_MAX = 8 m/s^3 gives |sigma_dot| ~ 0.4 1/s; x2.4 for feedback
+#   tau_ext_rate 2.0 -> 0.5    full 0.1 N m bound reached in >= 0.2 s (gust torque bandwidth ~1 Hz)
 
 
 def phi1(tau, T):
@@ -115,7 +127,16 @@ def derive(cfg):
     p['g_lo'], p['g_hi'] = p['g_hat'] * p['th_lo'], p['g_hat'] * p['th_hi']
     u, al = cfg['tau_unc'], cfg['tau_asym']
     p['tb_lo'], p['tb_hi'] = cfg['tau_m'] * (1 - u), cfg['tau_m'] * (1 + u)       # constant part
-    p['tau_lo'], p['tau_hi'] = p['tb_lo'] * (1 - al), p['tb_hi'] * (1 + al)       # any instantaneous tau
+    a_lo, a_hi = cfg['tau_asym0'] - al, cfg['tau_asym0'] + al
+    assert -1 < a_lo and a_hi < 1
+    p['a_lo'], p['a_hi'], p['a_max'] = a_lo, a_hi, max(abs(a_lo), abs(a_hi))
+    p['structured'] = cfg['asym_mode'] == 'structured'
+    p['tup_lo'], p['tup_hi'] = p['tb_lo'] * (1 + a_lo), p['tb_hi'] * (1 + a_hi)   # spinning up
+    p['tdn_lo'], p['tdn_hi'] = p['tb_lo'] * (1 - a_hi), p['tb_hi'] * (1 - a_lo)   # spinning down
+    p['tau_lo'], p['tau_hi'] = min(p['tup_lo'], p['tdn_lo']), max(p['tup_hi'], p['tdn_hi'])  # any tau
+    # mean rate kappa_bar = (1/tau_up + 1/tau_down)/2 = 1/(tau_b (1-a^2)) =: 1/tau_bar (constant)
+    a2_lo = 0.0 if a_lo <= 0 <= a_hi else min(a_lo ** 2, a_hi ** 2)
+    p['tbar_lo'], p['tbar_hi'] = p['tb_lo'] * (1 - p['a_max'] ** 2), p['tb_hi'] * (1 - a2_lo)
     c0 = tau_cell(p['tau_lo'], p['tau_hi'])
     p['tau_c'], p['beta'] = c0['tau_c'], c0['beta']
     p['a'] = np.exp(-T / cfg['tau_m'])
@@ -132,8 +153,11 @@ def derive(cfg):
     # a-priori collective tracking lag (with |Delta_c - Delta| <= 2 Dmax) and speed-ratio range
     a_c = np.exp(-T / p['tau_c'])
     W_ap = 2 * p['Dmax']
-    if al == 0:   # symmetric motors: mean speed is a first-order lag of the collective command
+    if p['a_max'] == 0:   # symmetric motors: mean speed is a first-order lag of the collective command
         p['L_ap'] = p['rho_c'] * T / (1 - np.exp(-T / p['tau_hi']))
+    elif p['structured']:  # mean-speed lag forced by kappa_a * max(|e_m|, |e_d|), |kappa_a| <= a kappa_bar
+        L0, r = p['rho_c'] * T / (1 - np.exp(-T / p['tbar_hi'])), p['a_max']
+        p['L_ap'] = L0 + r * max(W_ap, L0 / (1 - r))
     else:
         assert p['tau_c'] * p['beta'] < 1, "tau range too wide for the small-gain bound"
         p['L_ap'] = (p['rho_c'] * T / (1 - a_c) + p['tau_c'] * p['beta'] * W_ap) / (1 - p['tau_c'] * p['beta'])
@@ -143,7 +167,7 @@ def derive(cfg):
     n = cfg['rpm_noise']
     p['n_act'] = n * p['s_hi_ap'] + n ** 2 / (4 * p['Om_h']) if cfg['sched'] else n
     p['n_ut'] = n * p['s_hi_ap'] + n ** 2 / (4 * p['Om_h'])  # torque-space measurement noise (A*)
-    p['s_const'] = cfg['coll_amp'] == 0 and al == 0          # mean rotor speed stays at hover
+    p['s_const'] = cfg['coll_amp'] == 0 and p['a_max'] == 0  # mean rotor speed stays at hover
     p['user_formula_ok'] = p['s_const'] and u == 0 and not cfg['sched']
     return p
 
@@ -331,7 +355,7 @@ def gen_collective(p, n, rng):
 
 def _draw_tau(p, n, rng):
     tb = rng.uniform(p['tb_lo'], p['tb_hi'], n)
-    a = p['tau_asym'] * rng.uniform(-1, 1, n)
+    a = p['tau_asym0'] + p['tau_asym'] * rng.uniform(-1, 1, n)
     return dict(tau_up=tb * (1 + a), tau_down=tb * (1 - a))
 
 
@@ -512,10 +536,17 @@ def perturbation_fixed_point(p, B0, Lacc, Lq, th_c, r_th, tc):
                                p_acc = g0 (theta s - theta_c) Delta  (collective varies s)
       scheduled (x_a = ut):    q = Uc(s/s_m - 1)/tau_c + s_dot Delta + s q_Delta,
                                p_acc = g0 (theta - theta_c) z_true
+    Structured asymmetry (asym_mode='structured'): per motor Om_dot = kb e + ka |e| (e = c - Om,
+    kb = (1/tau_up + 1/tau_down)/2 constant and gridded, ka = (1/tau_up - 1/tau_down)/2 = -a kb), so
+      Delta_dot   = kb e_d + ka (|e_L|-|e_R|)/2,  |(|e_L|-|e_R|)/2| <= min(|e_m|, |e_d|)
+      Om_bar_dot  = kb e_m + ka (|e_L|+|e_R|)/2,   (|e_L|+|e_R|)/2  =  max(|e_m|, |e_d|)
+    with e_m = Om_c - Om_bar (collective lag) and e_d = Delta_c - Delta (differential lag).
     Returns the bounds and the derived quantities, or None if the iteration diverges."""
     T, Omh, n = p['T'], p['Om_h'], p['rpm_noise']
     tau_c, beta, sig = tc['tau_c'], tc['beta'], p['coll_amp']
-    asym = p['tau_asym'] > 0
+    asym = p['a_max'] > 0
+    structured = p['structured']
+    ka, r_a = tc.get('ka', 0.0), p['a_max']
     a_c = np.exp(-T / tau_c)
     c_c = tau_c / T * (1 - a_c)
     kq1, kq2 = tau_c * (1 - a_c), tau_c * (1 - c_c)
@@ -530,22 +561,31 @@ def perturbation_fixed_point(p, B0, Lacc, Lq, th_c, r_th, tc):
             W = (V + q * T + U * xi) / (1 - sig) if p['sched'] else V + q * T
             if p['s_const']:
                 L = 0.0
+            elif structured:
+                L0 = p['rho_c'] * T / (1 - np.exp(-T / tc['hi']))
+                L = L0 + r_a * max(W, L0 / (1 - r_a)) if asym else L0
             elif asym:      # asymmetric motors couple the differential into the mean speed
                 L = (p['rho_c'] * T / (1 - a_c) + tau_c * beta * W) / (1 - tau_c * beta)
             else:           # symmetric: mean speed = first-order lag (tau <= tc['hi']) of collective
                 L = p['rho_c'] * T / (1 - np.exp(-T / tc['hi']))
-            s_lo, s_hi = 1 - sig - L / Omh, 1 + sig + L / Omh
+            # rotor speeds never leave [Om_min, Om_max] (clipped commands): keeps F monotone everywhere
+            s_lo = max(1 - sig - L / Omh, p['Om_min'] / Omh)
+            s_hi = min(1 + sig + L / Omh, p['Om_max'] / Omh)
             if p['sched']:
                 W = (V + q * T + U * xi) / s_lo
-            Omdot = L / tau_c + beta * (L + W) if asym else L / tc['lo']
+            if structured:
+                Omdot = L / tc['lo'] + ka * max(L, W)
+            else:
+                Omdot = L / tau_c + beta * (L + W) if asym else L / tc['lo']
             xi = (n + Omdot * (drmax + 1) * T) / (Omh * s_lo - n) if p['sched'] else 0.0
+        qD = beta * W + ka * min(L, W) if structured else beta * ((L if asym else 0) + W)
         if p['sched']:
-            q_new = U * xi / tau_c + (Omdot / Omh) * mbar / s_lo + s_hi * beta * ((L if asym else 0) + W)
+            q_new = U * xi / tau_c + (Omdot / Omh) * mbar / s_lo + s_hi * qD
             p_acc = g0 * r_th * Z
             udot = (V + q * T) / tau_c + q
             dc_max = U * (1 + xi) / s_lo
         else:
-            q_new = beta * ((L if asym else 0) + W)
+            q_new = qD
             if p['s_const']:
                 p_acc = g0 * r_th * Z
             else:
@@ -559,29 +599,44 @@ def perturbation_fixed_point(p, B0, Lacc, Lq, th_c, r_th, tc):
                     W=W, kq1=kq1, kq2=kq2)
         return out, info
 
-    def iterate(v):
-        for _ in range(2000):
-            v2, info = F(v)
-            if not np.all(np.isfinite(v2)) or v2.max() > 1e8:
-                return None, None
-            if np.allclose(v2, v, rtol=1e-11, atol=1e-12):
-                return v2, info
-            v = v2
-        return None, None
-
     # Soundness: F is monotone and every perturbation channel is causal (q(k), p_acc(k) only use
     # outputs U, V, X at steps <= k, which depend on perturbations at steps < k). By induction over
-    # the horizon, if the sup-bounds up to step N-1 are <= b* then those up to N are <= F(b*) = b*,
-    # so the LEAST fixed point reached from below (start: zero perturbation) bounds the truth. F is
-    # mildly superlinear (rotor-speed ratio s depends on the collective lag), so a second, unstable
-    # fixed point exists above b*; it is irrelevant.
-    v_lo, info = iterate(np.array([B0[1], B0[2], B0[3], B0[4], 0.0]))
-    if v_lo is None:
-        return None
-    return v_lo, info
+    # the horizon, the sup-bounds b(N) up to step N satisfy b(N) <= F(b(N-1)); so ANY post-fixed point
+    # v (F(v) <= v, v >= F(0)) bounds the truth. We iterate the slightly inflated map
+    # (1+eps) F(v) + eps from the zero-perturbation point and accept the first iterate that is a
+    # post-fixed point of F itself (exact test, no convergence tolerance involved). F is mildly
+    # superlinear (rotor-speed ratio s depends on the collective lag), so it may have no fixed point.
+    eps = 1e-6
+    v = np.array([B0[1], B0[2], B0[3], B0[4], 0.0])
+    for _ in range(20000):
+        Fv, info = F(v)
+        if not np.all(np.isfinite(Fv)) or Fv.max() > 1e8:
+            return None
+        if np.all(Fv <= v):
+            return v, info
+        v = (1 + eps) * Fv + eps
+    return None
 
 
-def tube_B2(p, vib_models=('box', 'sine')):
+def tau_cells(p):
+    """Cells of the constant motor time constant. Structured: cells of tau_bar = 1/kappa_bar, each with
+    ka = a_max/tau_bar_lo (bound on |kappa_a|). Unstructured: cells of tau_b widened by the asymmetry
+    (any tau in the cell, arbitrarily time-varying)."""
+    n = p['n_tau_cells']
+    if p['structured']:
+        lo, hi = p['tbar_lo'], p['tbar_hi']
+        if hi - lo < 1e-12 * hi:
+            return [dict(tau_c=lo, beta=0.0, lo=lo, hi=lo, ka=p['a_max'] / lo)]
+        e = np.linspace(lo, hi, n + 1)
+        return [{**tau_cell(a, b), 'ka': p['a_max'] / a} for a, b in zip(e[:-1], e[1:])]
+    if p['tau_unc'] == 0 and p['a_max'] == 0:
+        return [dict(tau_c=p['tau_m'], beta=0.0, lo=p['tau_m'], hi=p['tau_m'], ka=0.0)]
+    e = np.linspace(p['tb_lo'], p['tb_hi'], (n if p['tau_unc'] > 0 else 1) + 1)
+    f_lo, f_hi = min(1 + p['a_lo'], 1 - p['a_hi']), max(1 + p['a_hi'], 1 - p['a_lo'])
+    return [{**tau_cell(a * f_lo, b * f_hi), 'ka': 0.0} for a, b in zip(e[:-1], e[1:])]
+
+
+def tube_B2(p, vib_models=('box', 'sine'), store=False):
     """A-priori tube on the sampled closed loop (actuator, filters, delays, ff state as states).
     theta and tau_b: constant, unknown -> split in cells, hull over cells (sound for constant
     parameters). Inside a cell, the residual tau range (cell width + up/down asymmetry), the
@@ -591,14 +646,11 @@ def tube_B2(p, vib_models=('box', 'sine')):
     nc = p['n_cells'] if p['eps_g'] > 0 else 1
     edges = np.linspace(p['th_lo'], p['th_hi'], nc + 1)
     centers, r_th = 0.5 * (edges[1:] + edges[:-1]), 0.5 * (edges[1] - edges[0])
-    ntc = p['n_tau_cells'] if p['tau_unc'] > 0 else 1
-    tedges = np.linspace(p['tb_lo'], p['tb_hi'], ntc + 1)
-    tcells = [tau_cell(lo * (1 - p['tau_asym']), hi * (1 + p['tau_asym'])) for lo, hi in zip(tedges[:-1], tedges[1:])]
-    if p['tau_unc'] == 0 and p['tau_asym'] == 0:
-        tcells = [dict(tau_c=p['tau_m'], beta=0.0, lo=p['tau_m'], hi=p['tau_m'])]
+    tcells = tau_cells(p)
     specs = input_specs(p)
     Bm = band_matrix(p, N)
-    res = {vm: dict(hw=np.zeros((5, N)), contrib=None, worst=None, best_final=-1.0, aux={}) for vm in vib_models}
+    res = {vm: dict(hw=np.zeros((5, N)), contrib=None, worst=None, best_final=-1.0, aux={}, cells=[])
+           for vm in vib_models}
     ok = True
     for dg in np.atleast_1d(p['d_gyro']):
         for dr in np.atleast_1d(p['d_rpm']):
@@ -620,6 +672,15 @@ def tube_B2(p, vib_models=('box', 'sine')):
                     fp = perturbation_fixed_point(p, B0.max(1), Lacc[:, -1], (Lq1[:, -1], Lq2[:, -1]),
                                                   th_c, r_th, tc)
                     R = res[vm]
+                    if store and vm == 'sine':   # per-cell data for the online tube
+                        a_c = np.exp(-p['T'] / tc['tau_c'])
+                        R['cells'].append(dict(th_c=float(th_c), r_th=float(r_th), tc=tc, dg=int(dg), dr=int(dr),
+                                               H=H.copy(), Bnd_e=Bnd[0].copy(), Bnd_sup=Bnd.max(-1),
+                                               ABCD=lti(p, th_c * p['g_hat'], tc['tau_c'], int(dg), int(dr)),
+                                               q_ap=float(fp[1]['q']) if fp else np.inf,
+                                               p_ap=float(fp[1]['p_acc']) if fp else np.inf,
+                                               kq1=tc['tau_c'] * (1 - a_c),
+                                               kq2=tc['tau_c'] * (1 - tc['tau_c'] / p['T'] * (1 - a_c))))
                     if fp is None:
                         ok = False
                         continue
@@ -732,6 +793,42 @@ def empirical_e_components(p, sc, rec):
 
 
 # =============================================================================
+# Online motor enclosures from delayed per-motor eRPM (direction-aware tau)
+# =============================================================================
+def _coef(p, O, c, f):
+    """Interval of f(tau) (increasing in tau) for a motor at speed O (Interval) with command c: tau_up
+    range if it surely spins up, tau_down range if it surely spins down, hull otherwise."""
+    up, dn = (f(p['tup_lo']), f(p['tup_hi'])), (f(p['tdn_lo']), f(p['tdn_hi']))
+    isup, isdn = c >= O.hi, c <= O.lo
+    lo = np.where(isup, up[0], np.where(isdn, dn[0], min(up[0], dn[0])))
+    hi = np.where(isup, up[1], np.where(isdn, dn[1], max(up[1], dn[1])))
+    return Interval(lo, hi)
+
+
+def motor_enclosures(p, rec):
+    """Per motor: rotor speed at the start and the end of every control step, from the delayed eRPM
+    (+-noise) propagated through the motor model with the applied (clipped) commands; and the exact
+    step mean of ut = (Om_L^2 - Om_R^2)/(4 Om_h)."""
+    T, n = p['T'], p['rpm_noise']
+    ea = lambda tau: np.exp(-T / tau)
+    out = {}
+    for side, cm in (('L', rec['cL']), ('R', rec['cR'])):
+        Om = None
+        for d in np.atleast_1d(p['d_rpm']):
+            O = Interval(rec[f'O{side}m'] - n, rec[f'O{side}m'] + n)
+            for j in range(d, 0, -1):            # propagate from k-d to k with commands c(k-j)
+                cpast = np.full_like(cm, p['Om_h'])
+                cpast[:, j:] = cm[:, :-j]
+                O = cpast + _coef(p, O, cpast, ea) * (O - cpast)
+            Om = O if Om is None else Om.hull(O)
+        x = Om - cm
+        sq = cm ** 2 + 2 * cm * x * _coef(p, Om, cm, lambda t: phi1(t, T)) + x.sqr() * _coef(p, Om, cm, lambda t: phi2(t, T))
+        out[side] = dict(start=Om, end=cm + _coef(p, Om, cm, ea) * x, sq=sq)
+    out['zt'] = (out['L']['sq'] - out['R']['sq']) / (4 * p['Om_h'])
+    return out
+
+
+# =============================================================================
 # A: online one-step-ahead inclusions of the TRUE w(k+1) = w(k) + T * mean w_dot
 # =============================================================================
 def a_inclusions(p, sc, rec, eb):
@@ -748,22 +845,7 @@ def a_inclusions(p, sc, rec, eb):
         base = rec['nu'] + (1 - Gr) * (rec['wdm'] - rec['nu']) - E
         out['A_user_naive'] = base + Interval.sym(eb['delta_naive'])
         out['A_user_honest'] = base + Interval.sym(eb['delta_honest'])
-    aI = Interval(np.exp(-T / p['tau_lo']), np.exp(-T / p['tau_hi']))
-    P1 = Interval(phi1(p['tau_lo'], T), phi1(p['tau_hi'], T))
-    P2 = Interval(phi2(p['tau_lo'], T), phi2(p['tau_hi'], T))
-    I = {}
-    for side, cm in (('L', rec['cL']), ('R', rec['cR'])):
-        Om = None
-        for d in np.atleast_1d(p['d_rpm']):
-            O = Interval(rec[f'O{side}m'] - n, rec[f'O{side}m'] + n)
-            for j in range(d, 0, -1):            # propagate from k-d to k with commands c(k-j)
-                cpast = np.full_like(cm, p['Om_h'])
-                cpast[:, j:] = cm[:, :-j]
-                O = cpast + aI * (O - cpast)
-            Om = O if Om is None else Om.hull(O)
-        x = Om - cm
-        I[side] = cm ** 2 + 2 * cm * x * P1 + x.sqr() * P2
-    zt = (I['L'] - I['R']) / (4 * Omh)
+    zt = motor_enclosures(p, rec)['zt']
     ut0 = sps.lfilter(p['b_lpf'], p['a_lpf'], rec['Utm'], axis=1)
     Gabs = Interval(p['g_lo'], p['g_hi'])
     out['A_star'] = rec['wdm'] - E + Gabs * (zt - ut0)
@@ -799,6 +881,268 @@ def a_metrics(p, rec, eb, A):
 
 
 # =============================================================================
+# Online short-horizon tube: e_w(k0+j) from the information available at step k0
+# =============================================================================
+ONLINE_MS = (10.0, 20.0, 50.0)  # horizons [ms] besides the one-step-ahead tube
+
+
+def online_J(p):
+    return tuple(sorted({1, *(max(1, int(round(ms * 1e-3 / p['T']))) for ms in ONLINE_MS)}))
+
+
+def _conv_from(K, X, j):
+    """sum_{i>=0} K[j+i] X[:, k0-i] for every k0 (the part of a convolution due to inputs <= k0)."""
+    N = X.shape[1]
+    return sps.fftconvolve(X, K[j:][None, :], axes=1)[:, :N]
+
+
+def _env(K, jh):
+    """E[l] = max_{1 <= i < jh} K[l+i]: envelope kernel for sup over a horizon of past-input sums."""
+    E = np.zeros_like(K)
+    for i in range(1, jh):
+        E[:len(K) - i] = np.maximum(E[:len(K) - i], K[i:])
+    return E
+
+
+def _horizon_fp(p, g, B0, jh, e0, Oc0, iters=400):
+    """Least fixed point (from below) of the B2 small-gain map restricted to the future window
+    (k0, k0+jh): unknown sup-bounds Z, U, V, X of z, Uc, Uc-x, x_a over the window and the actuator
+    perturbation bound q. B0[o] bounds output o over the window without future perturbations
+    (known past and held reference, measured past perturbations, a-priori noise/disturbance); the
+    future perturbations enter through the partial impulse sums g['Gq'][o], g['Ga'][o]. Collective
+    lag starts from its measured value e0 and grows by at most rho*T per step. Same causal-induction
+    soundness argument as the a-priori fixed point, with the converged point inflated and accepted only
+    if it is a post-fixed point; arrays over (run, k0); inf where it diverges, does not converge or the
+    per-motor commands could leave [Om_min, Om_max] (no-saturation precondition on the window)."""
+    T, Omh, n, sig, rho = p['T'], p['Om_h'], p['rpm_noise'], p['coll_amp'], p['rho_c']
+    tc, th_c, r_th, g0 = g['tc'], g['th_c'], g['r_th'], p['g_hat']
+    tau_c, beta, ka, r_a = tc['tau_c'], tc['beta'], tc['ka'], p['a_max']
+    asym, structured = p['a_max'] > 0, p['structured']
+    drmax = max(np.atleast_1d(p['d_rpm']))
+    L0 = rho * T / (1 - np.exp(-T / tc['hi'])) if rho > 0 else 0.0
+    shape = e0.shape
+    Lb_all = (e0 + min(L0, rho * (jh + 1) * T)).ravel()
+    lo_all = np.maximum((Oc0 - rho * jh * T) / Omh, 1 - sig).ravel()   # collective command range on window
+    hi_all = np.minimum((Oc0 + rho * jh * T) / Omh, 1 + sig).ravel()
+    Dl_all = np.minimum(p['Om_max'] - Omh * hi_all, Omh * lo_all - p['Om_min'])
+    B0_all = [b.ravel() for b in B0]
+    Gq, Ga = g['Gq'], g['Ga']
+
+    def F(v, a):
+        Z, U, V, X, q = v
+        Lb, sc_lo, sc_hi, B = Lb_all[a], lo_all[a], hi_all[a], [b[a] for b in B0_all]
+        mbar = np.maximum(X, U) + q * T
+        xi = 0.0
+        for _ in range(3):
+            W = (V + q * T + U * xi) / sc_lo if p['sched'] else V + q * T
+            if structured:
+                L = Lb + r_a * np.maximum(W, Lb / (1 - r_a)) if asym else Lb
+            else:
+                L = (Lb + tau_c * beta * W) / (1 - tau_c * beta) if asym else Lb
+            s_lo = np.maximum(sc_lo - L / Omh, p['Om_min'] / Omh)
+            s_hi = np.minimum(sc_hi + L / Omh, p['Om_max'] / Omh)
+            if p['sched']:
+                W = (V + q * T + U * xi) / s_lo
+            if structured:
+                Omdot = L / tc['lo'] + ka * np.maximum(L, W)
+            else:
+                Omdot = L / tau_c + beta * (L + W) if asym else L / tc['lo']
+            xi = (n + Omdot * (drmax + 1) * T) / (Omh * s_lo - n) if p['sched'] else 0.0
+        qD = beta * W + ka * np.minimum(L, W) if structured else beta * ((L if asym else 0) + W)
+        if p['sched']:
+            qn = U * xi / tau_c + (Omdot / Omh) * mbar / s_lo + s_hi * qD
+            pa = g0 * r_th * Z
+            dc = U * (1 + xi) / s_lo
+        else:
+            qn = qD
+            pa = g0 * np.maximum((th_c + r_th) * s_hi - th_c, th_c - (th_c - r_th) * s_lo) * mbar
+            dc = U
+        return np.array([B[o] + Ga[o] * pa + Gq[o] * qn for o in range(4)] + [qn]), pa, dc
+
+    M = Lb_all.size
+    q_out, p_out = np.full(M, np.inf), np.full(M, np.inf)
+    a = np.arange(M)
+    v = np.array([b.copy() for b in B0_all] + [np.zeros(M)])
+    eps = 1e-5
+    for _ in range(iters):           # iterate (1+eps)F + eps; accept the first post-fixed point of F
+        Fv, pa, dc = F(v, a)
+        post = np.all(Fv <= v, axis=0)
+        ok = post & (dc <= Dl_all[a])
+        q_out[a[ok]], p_out[a[ok]] = v[4, ok], pa[ok]
+        keep = ~post & np.all(np.isfinite(Fv), axis=0) & (Fv[4] < 1e8)
+        v, a = (1 + eps) * Fv[:, keep] + eps, a[keep]
+        if a.size == 0:
+            break
+    return q_out.reshape(shape), p_out.reshape(shape)
+
+
+def _ref_outputs(p, c, r, ks, J):
+    """Exact reference part of z, Uc, Uc-x, x at k0+i (past samples + r(k0) held), sup over 1 <= i < j,
+    plus the radius of the future reference increments; per horizon j > 1."""
+    T, N = p['T'], p['K_steps']
+    A, B, C, _ = c['ABCD']
+    jmax = max(J)
+    x = np.zeros((r.shape[0], A.shape[0]))
+    Xr = np.zeros((r.shape[0], len(ks), A.shape[0]))
+    pos = {k: i for i, k in enumerate(ks)}
+    for k in range(N):
+        x = x @ A.T + r[:, k:k + 1] * B[:, 0][None, :]
+        if k in pos:
+            Xr[:, pos[k]] = x                              # state after inputs <= k0
+    Hc = np.cumsum(c['H'][:jmax - 1, 1:5, 0], axis=0)      # held r(k0): sum_{l<i} H_l
+    Mi, run, out = C[1:5], np.zeros((r.shape[0], len(ks), 4)), {}
+    rk = r[:, ks][:, :, None]
+    for i in range(1, jmax):                               # y_o(k0+i) = C A^(i-1) x(k0+1) + held part
+        run = np.maximum(run, np.abs(Xr @ Mi.T + rk * Hc[i - 1][None, None]))
+        Mi = Mi @ A
+        if i + 1 in J:
+            out[i + 1] = run.copy()                       # (run, k0, 4)
+    # future r(m) - r(k0) = sum of increments |.| <= T*jerk: radius T*jerk*sum_{m<i} |s_m| (s = step resp.)
+    cs = np.cumsum(np.abs(Hc), axis=0)
+    return {j: out[j] + cs[j - 2][None, None, :] * T * p['ref_jerk_max'] for j in J if j > 1}
+
+
+def tube_online(p, sc, rec, cells, J=None, stride=5):
+    """Same superposition as B2 (per cell: e_w(k) = sum_l H_l u(k-l), zero initial state), but every
+    input or perturbation sample already in the past at k0 is bounded by what the controller knows at
+    k0 instead of by its a-priori class bound:
+      reference       past samples known exactly; future: r(k0) held + increments |.| <= jerk*T
+      q (actuator)    past: per-step bound from the eRPM motor enclosures, the commands and the measured
+                      scheduling ratio (no collective-rate, |Uc-x| or |Delta| sup-bounds);
+                      future: horizon fixed point (_horizon_fp), or the a-priori B2 bound if smaller
+      p_acc           past: g0 r_theta |zt| (+ collective term for the unscheduled controller) from the
+                      eRPM enclosure of the torque-space actuator; future: as q
+      eRPM noise      amplitude per step from the measured rotor speeds (sound under saturation)
+      dist, gyro      a-priori sup-bounds (not measurable; same as B2)
+    Inputs at step k0 belong to the past (commands and eRPM at k0 are known). e_w has no direct
+    feedthrough, so j=1 needs no future perturbation bound. Hull over the cells (theta, tau_bar and
+    delays constant). Evaluated for k0 on a grid of `stride` steps."""
+    T, N, Omh, g0, n_run = p['T'], p['K_steps'], p['Om_h'], p['g_hat'], rec['Uc'].shape[0]
+    J = online_J(p) if J is None else J
+    ks = np.arange(0, N, stride)
+    enc = motor_enclosures(p, rec)
+    OL = enc['L']['start'].hull(enc['L']['end'])          # speed range over the step
+    OR = enc['R']['start'].hull(enc['R']['end'])
+    eL, eR = rec['cL'] - OL, rec['cR'] - OR
+    m_em, m_ed = ((eL + eR) * 0.5).mag(), ((eL - eR) * 0.5).mag()
+    m_eL, m_eR = eL.mag(), eR.mag()
+    Dl = (OL - OR) * 0.5
+    sI = (OL + OR) * (0.5 / Omh)
+    s_m = (rec['OLm'] + rec['ORm']) / (2 * Omh)
+    xi = (sI / s_m - 1.0).mag()
+    clip = np.abs(0.5 * (rec['cL'] - rec['cR']) - rec['Dc'])
+    m_zt = enc['zt'].mag()
+    coll_acc = (Dl * (sI - 1.0)).mag()                   # |zt - z_Delta| (unscheduled controller)
+    # eRPM noise in the controller's actuator variable, per step from the measured speeds (sound under
+    # saturation, unlike the a-priori n_act); future samples: physical maximum speed
+    n = p['rpm_noise']
+    if p['sched']:
+        nu = n * s_m + 1.25 * n ** 2 / Omh
+        nu_f = n * p['Om_max'] / Omh + 1.25 * n ** 2 / Omh
+    else:
+        nu, nu_f = np.full_like(s_m, n), n
+    r = sc['r']
+    e0, Oc0 = m_em[:, ks], Omh * (1 + sc['coll'][:, ks])
+    groups = {}
+    for c in cells:
+        groups.setdefault((c['th_c'], c['tc']['tau_c']), []).append(c)
+    LO = {j: np.full((n_run, len(ks)), np.inf) for j in J}
+    HI = {j: np.full((n_run, len(ks)), -np.inf) for j in J}
+    parts = {j: {} for j in J}
+    absmax = lambda f: np.max([f(c) for c in cl], 0)
+    for (th_c, _), cl in groups.items():
+        tc, r_th = cl[0]['tc'], cl[0]['r_th']
+        kc, kb_hi, beta, ka = 1 / tc['tau_c'], 1 / tc['lo'], tc['beta'], tc['ka']
+        if p['structured']:
+            qD = beta * m_ed + ka * np.minimum(m_em, m_ed)
+            Omdot = kb_hi * m_em + ka * np.maximum(m_em, m_ed)
+        else:
+            qD = 0.5 * beta * (m_eL + m_eR)
+            Omdot = kc * m_em + 0.5 * beta * (m_eL + m_eR)
+        qD = qD + kc * clip
+        if p['sched']:
+            qbar = kc * np.abs(rec['Uc']) * xi + Omdot / Omh * Dl.mag() + sI.hi * qD
+            pbar = g0 * r_th * m_zt
+        else:
+            qbar = qD
+            pbar = g0 * (r_th * m_zt + th_c * coll_acc)
+        # |kernels| per output (0 e_w, 1 z, 2 Uc, 3 Uc-x, 4 x), max over the delay cells of the group
+        Kq = [absmax(lambda c: np.abs(c['H'][:, o, 5]) * c['kq1'] + np.abs(c['H'][:, o, 6]) * c['kq2']) for o in range(5)]
+        Kn = [absmax(lambda c: np.abs(c['H'][:, o, 4])) for o in range(5)]
+        Ka = [absmax(lambda c: np.abs(c['H'][:, o, 1])) for o in range(5)]
+        refo = {}
+        for c in cl:                                       # max over the delay cells of the group
+            ro = _ref_outputs(p, c, r, ks, J)
+            for j in ro:
+                kn = ro[j] + c['Bnd_sup'][1:5, 1:4].sum(1)[None, None, :]
+                refo[j] = kn if j not in refo else np.maximum(refo[j], kn)
+        for j in J:
+            Rq, Ra = _conv_from(Kq[0], qbar, j)[:, ks], _conv_from(Ka[0], pbar, j)[:, ks]
+            Rn = _conv_from(Kn[0], nu, j)[:, ks] + nu_f * Kn[0][1:j].sum()
+            fut_hz = 0.0
+            if j > 1:
+                B0, Gq, Ga = [], [], []
+                for o in range(1, 5):
+                    B0.append(refo[j][:, :, o - 1] + _conv_from(_env(Kn[o], j), nu, 0)[:, ks] + nu_f * Kn[o][:j - 1].sum()
+                              + _conv_from(_env(Kq[o], j), qbar, 0)[:, ks] + _conv_from(_env(Ka[o], j), pbar, 0)[:, ks])
+                    Gq.append(Kq[o][:j - 1].sum())
+                    Ga.append(Ka[o][:j - 1].sum())
+                qf, pf = _horizon_fp(p, dict(tc=tc, th_c=th_c, r_th=r_th, Gq=Gq, Ga=Ga), B0, j, e0, Oc0)
+                fut_hz = qf * Kq[0][1:j].sum() + pf * Ka[0][1:j].sum()
+            for c in cl:
+                H = c['H'][:, 0, :]
+                ctr = _conv_from(H[:, 0], r, j)[:, ks] + r[:, ks] * H[1:j, 0].sum()
+                ref_f = np.sum(np.abs(np.cumsum(H[:j - 1, 0]))) * T * p['ref_jerk_max']
+                fut_ap = (c['q_ap'] * np.sum(np.abs(H[1:j, 5]) * c['kq1'] + np.abs(H[1:j, 6]) * c['kq2'])
+                          + c['p_ap'] * np.sum(np.abs(H[1:j, 1]))) if j > 1 else 0.0
+                fut = np.minimum(fut_ap, fut_hz)
+                kk = np.minimum(ks + j, N - 1)
+                nd = c['Bnd_e'][1:4, kk].sum(0)                 # disturbance, gyro noise, vibration
+                rad = ref_f + fut + nd[None, :] + Rn + Rq + Ra
+                LO[j] = np.minimum(LO[j], ctr - rad)
+                HI[j] = np.maximum(HI[j], ctr + rad)
+                pr = dict(ref_future=ref_f, dist=c['Bnd_e'][1, -1], noise=c['Bnd_e'][2:4, -1].sum() + Rn,
+                          q_past=Rq, p_acc_past=Ra, future_q_pacc=fut)
+                for k, v in pr.items():
+                    parts[j][k] = np.maximum(parts[j].get(k, 0.0), v)
+    return dict(ks=ks, LO=LO, HI=HI, parts=parts)
+
+
+def _finite_mean(x):
+    x = np.asarray(x, dtype=float)
+    f = x[np.isfinite(x)]
+    return float(np.degrees(f.mean())) if f.size else float('inf')
+
+
+def online_metrics(p, ew, ON, spec_degs=(5.0, 10.0, 20.0)):
+    """Soundness on every (run, k0) of the grid; widths over k0 >= k_ss. 'certified' = the tube proves
+    |e_w(k0+j)| <= spec (inf tubes count as not certified)."""
+    N, kss, D = p['K_steps'], p['k_ss'], np.degrees
+    ks = ON['ks']
+    res = {}
+    for j in ON['LO']:
+        key = f"{j * p['T'] * 1e3:g}ms"
+        v = ks + j <= N
+        lo, hi = ON['LO'][j][:, v], ON['HI'][j][:, v]
+        tr = ew[:, ks[v] + j]
+        ss = ks[v] >= kss
+        hw = 0.5 * (hi - lo)[:, ss]
+        mag = np.maximum(np.abs(lo), np.abs(hi))[:, ss]
+        fin = np.isfinite(hw)
+        hwf = hw[fin] if fin.any() else np.array([np.inf])
+        res[key] = dict(
+            j=int(j), sound_pct=float(100 * ((lo <= tr) & (tr <= hi)).mean()),
+            finite_pct=float(100 * fin.mean()),
+            hw_mean_degs=float(D(hwf.mean())), hw_p95_degs=float(D(np.percentile(hwf, 95))),
+            hw_max_degs=float(D(hwf.max())),
+            truth_maxabs_degs=float(D(np.abs(tr[:, ss]).max())),
+            certified_pct={f'{s:g}': float(100 * (D(mag) <= s).mean()) for s in spec_degs},
+            parts_mean_degs={k: _finite_mean(v_[:, v][:, ss] if np.ndim(v_) else v_)
+                             for k, v_ in ON['parts'][j].items()})
+    return res
+
+
+# =============================================================================
 # B_user: scalar interval recursion of the user's error dynamics (v1 setting only)
 # =============================================================================
 def tube_B_user(p, eb, delta_bar):
@@ -823,13 +1167,13 @@ def tube_B_user(p, eb, delta_bar):
 # =============================================================================
 # Experiment runner
 # =============================================================================
-def evaluate(cfg, n_mc=200, seed=1, keep=False):
+def evaluate(cfg, n_mc=200, seed=1, keep=False, online=False):
     p = derive(cfg)
     rng = np.random.default_rng(seed)
     t0 = time.time()
     sc = draw_scenario(p, n_mc, rng)
     rec = simulate(p, sc)
-    B2 = tube_B2(p)
+    B2 = tube_B2(p, store=online)
     eb = e_bounds(p, udot_cl=B2['sine']['aux'].get('udot'))
     A = a_inclusions(p, sc, rec, eb)
     comp, e_emp = empirical_e_components(p, sc, rec)
@@ -863,6 +1207,15 @@ def evaluate(cfg, n_mc=200, seed=1, keep=False):
         e_emp_total=float(np.abs(e_emp).max()),
         e_identity_err=float(np.abs(sum(comp.values()) - e_emp).max()),
     )
+    ON = None
+    if online:
+        t1 = time.time()
+        if not (bool(B2['sine']['stable']) and B2['sine']['aux']['sat_margin'] >= 0):
+            for c in B2['sine']['cells']:          # a-priori future bound void without its certificate
+                c['q_ap'] = c['p_ap'] = np.inf
+        ON = tube_online(p, sc, rec, B2['sine']['cells'])
+        met['online'] = online_metrics(p, rec['W'] - rec['WR'], ON)
+        met['online_runtime_s'] = time.time() - t1
     if p['user_formula_ok']:
         delta_emp = rec['accu'] - rec['g'][:, None] * rec['Uc']
         e_user = rec['wdm'] - rec['g'][:, None] * rec['u0'] - rec['dbar']
@@ -873,7 +1226,7 @@ def evaluate(cfg, n_mc=200, seed=1, keep=False):
                    delta_closed_loop=float(p['g_hi'] * p['c'] * B2['sine']['hw'][3].max()),
                    Buser_budget={k: Bu[k][1] for k in Bu})
     if keep:
-        return met, dict(p=p, sc=sc, rec=rec, eb=eb, B2=B2, Bu=Bu, A=A, comp=comp, e_emp=e_emp, ew=ew)
+        return met, dict(p=p, sc=sc, rec=rec, eb=eb, B2=B2, Bu=Bu, A=A, comp=comp, e_emp=e_emp, ew=ew, ON=ON)
     return met
 
 
@@ -970,7 +1323,11 @@ def saturation_case(cfg):
     sc.update(r=r[None], theta=np.ones(1), tau_up=np.full(1, p['tau_m']), tau_down=np.full(1, p['tau_m']),
               coll=np.zeros((1, p['K_steps'])))
     rec = simulate(p, sc)
-    B2 = tube_B2(p, vib_models=('sine',))
+    B2 = tube_B2(p, vib_models=('sine',), store=True)
+    if not (bool(B2['sine']['stable']) and B2['sine']['aux']['sat_margin'] >= 0):
+        for c in B2['sine']['cells']:
+            c['q_ap'] = c['p_ap'] = np.inf
+    ON = tube_online(p, sc, rec, B2['sine']['cells'], stride=1)
     ew = rec['W'][0, :-1] - rec['WR'][0, :-1]
     dg, dr = int(sc['dg'][0]), int(sc['dr'][0])
     A_, B_, C_, D_ = lti(p, rec['g'][0], p['tau_m'], dg, dr)
@@ -988,7 +1345,8 @@ def saturation_case(cfg):
     eb = e_bounds(p)
     A = a_inclusions(p, sc, rec, eb)
     hw = B2['sine']['hw'][0]
-    return dict(p=p, rec=rec, ew=ew, ew_lin=ew_lin, hw=hw, t=t, metrics=dict(
+    return dict(p=p, rec=rec, ew=ew, ew_lin=ew_lin, hw=hw, t=t, ON=ON, metrics=dict(
+        online=online_metrics(p, rec['W'] - rec['WR'], ON),
         saturated_steps=int(rec['sat'].sum()), r_max=float(np.abs(r).max()),
         g_Dmax=float(p['g_hat'] * p['Dmax']), sat_margin=B2['sine']['aux']['sat_margin'],
         tube_sound_pct=float(100 * (np.abs(ew) <= hw).mean()),
@@ -999,7 +1357,9 @@ def saturation_case(cfg):
 SWEEPS = dict(
     eps_g=[0.05, 0.1, 0.2, 0.3],
     tau_unc=[0.0, 0.05, 0.1, 0.2, 0.3],
-    tau_asym=[0.0, 0.01, 0.02, 0.03],
+    tau_asym0=[0.0, -0.1, -0.2, -0.33, -0.5],          # tau_down/tau_up = 1, 1.22, 1.5, 2, 3
+    tau_ext_rate_max=[0.25, 0.5, 1.0, 2.0],
+    rpm_noise=[1.0, 1.5, 3.0, 5.0],
     coll_amp=[0.0, 0.1, 0.2, 0.3],
     coll_rate=[0.5, 1.0, 2.0, 4.0],
     tau_ff=[0.0, 0.015, 0.03, 0.045, 0.06],

@@ -2,154 +2,150 @@
 
 **Question.** Are interval tubes for INDI sound (they always contain the true trajectory) and tight enough to be useful?
 
-## Open points and next ideas (not implemented)
-1. **Online receding-horizon tube.** Start the propagation from the state measured at step k (A★-style intervals) and propagate over a short horizon. The current tube starts from rest and covers the whole history. Measured signals (collective rate, current |Δ_c − Δ|) would replace their worst-case bounds; that is exactly what dominates now (point 6). This is also what PX4 could actually monitor.
-2. **Known-reference tube or reference model.** Centre the tube on the nominal response to the actual reference, so only its parameter-dependent part stays uncertain. That certifies a manoeuvre rather than a reference class. With feedforward the reference term is already down to 8 deg/s, so this matters less than before.
-3. **Disturbance bound from logs.** τ_ext is now the largest LTI term (21 deg/s). It scales linearly with the bound on dτ/dt and is nearly exact, so only a measured, smaller rate bound or a band-limited disturbance model reduces it.
-4. **Exact LP worst case instead of my min-of-forms bounds.** This recovers the 11–21 % slack on the reference and disturbance terms (a few deg/s).
-5. **Placing ĝ below the middle of the effectiveness interval.** In the v1 setting, a tube-only computation (no Monte Carlo) gave −27 % at ĝ = 0.8·g₀. It needs a check of stability margins: g/ĝ moves toward INDI's limit of 2.
-6. **New: the motor-model term now dominates** (40 of 77 deg/s). It is mostly collective rate × differential speed, plus the eRPM scheduling lag. It falls to 57 / 49 deg/s for a collective rate of 1 / 0.5 s⁻¹ instead of 2 s⁻¹. Remedies:
-   - measure the real collective-rate bound from logs;
-   - feed the measured rate online (point 1);
-   - schedule on a predicted mean rotor speed (command passed through the motor model, corrected by eRPM) rather than the delayed eRPM alone.
-7. **New: up/down motor asymmetry needs a structured method.** Handled as an unstructured perturbation with small gain, ±1 % asymmetry costs +32 %, and ±3 % already breaks the no-saturation precondition. The project's SITL study tested asymmetry ratios up to 3. Candidates:
-   - treat the motor as a monotone (positive) system;
-   - piecewise-linear analysis with fixed (τ_up, τ_down) cells.
-8. **Real data.** The `indi_flight` logs are SITL only (see §6). Every bound above should be re-derived from real eRPM and gyro logs of the target vehicle.
+## Verdict (third iteration: online tube, motor asymmetry, tighter bounds)
+- **Sound: yes.** Every enclosure held at 100 % of the checked points. That covers 9 variants (200 Monte Carlo runs each) and 66 sweep configurations (100 runs each), including saturation. The truth matches the exact discrete model to 2e-14 rad/s.
+- **A short-horizon online tube is tight enough to be useful at a 20 deg/s level.**
+  - **Main case:** feedforward + eRPM-scheduled INDI, motors with τ_down/τ_up = 1.5, and the tightened bounds of §1.
+    - Mean half-width: **±14.8 deg/s** 1 step ahead, ±15.6 at 10 ms, ±19.1 at 20 ms.
+    - The true error stays below 4.5 deg/s (max), with RMS 0.65 deg/s, so the tube is about 3.3× the largest observed error.
+    - It proves |e_ω| ≤ 20 deg/s at 99.99 % / 99.7 % / 67 % of the evaluated time points, for horizons of 1 step / 10 ms / 20 ms.
+  - **Not tight enough for ≤10 deg/s:** it proves that at 0 % of the evaluated time points.
+  - **Beyond ~20 ms** the tube grows quickly (±57 deg/s at 50 ms, not available at 2.6 % of the evaluated time points).
+- **The a-priori tube (B2) cannot handle realistic motors.**
+  - **Structured asymmetry** handles small asymmetry: the a-priori tube exists for ±3 % and costs +18 % (40 vs 34 deg/s). The old unstructured method failed at ±3 %.
+  - **From τ_down/τ_up ≈ 1.2 with a moving collective,** no a-priori bound exists at all. The reason is physical: while the collective moves, the differential runs at τ_up or τ_down, a ±20 % time-varying lag, and no small-gain argument closes that over unlimited time.
+  - **The online tube does not need it,** because it measures both lags at every step.
+- **Tighter but realistic bounds** (§1) cut the a-priori tube of the symmetric design from 77 to **34 deg/s** (adversarial admissible run: 15 deg/s). The online tube of the same case is **±11.1 / 11.4 / 12.4 deg/s** at 1 step / 10 ms / 20 ms.
+- **What remains, main case, 1 step:** three nearly equal terms.
+  - disturbance 4.8 deg/s (a priori, from the τ̇_ext bound);
+  - gyro and eRPM noise 5.2 deg/s (worst-case sign pattern);
+  - asymmetric-motor perturbation 4.6 deg/s (measured).
 
-## Verdict
-- **Sound: yes.** All enclosures built on sound bounds held at 100 % of steps over 6 variants plus 54 sweep configurations (200 MC runs each). The truth matches the exact discrete model to 2e-14 rad/s. In the adversarial runs, truth equals prediction exactly.
-- **Your scalar formulation (first iteration) does not work as a certificate.** δ contains the motor lag:
-  - The bound δ̄ = τ̇̄T/J is violated by **170×**.
-  - A sound a-priori δ̄ gives ±3010 deg/s.
-  - The working tube **B2** propagates the exact sampled closed loop (motor, filters, delays as states). It gives ±78 deg/s, within 20 % of an adversarial admissible run (65 deg/s).
-- **Second iteration: feedforward, eRPM scheduling and a τ_m interval.**
-  - **Feedforward τ_ff·ω̈_ref** halves the actual error (RMS 4.2 → 2.0 deg/s, max 21 → 10 deg/s). It cuts the tube from 78 to 53 deg/s.
-  - **Collective variation (±20 %, 2 s⁻¹) without scheduling** makes the tube 216 deg/s, and the no-saturation precondition fails, so there is no certificate. **eRPM scheduling** restores it: the effectiveness/collective term drops from 147 to 2 deg/s.
-  - **A τ_m interval** (constant, ±10 %, gridded) costs +32 % (58 → 77 deg/s).
-  - **Net, realistic case:** feedforward + scheduling gives **±77 deg/s** with RMS 1.8 deg/s. That is the same tube as v1, but the true performance is 2.3× better. The new realism absorbed the gains, and the remaining gap to the adversarial run (77 vs 30 deg/s) lies in the small-gain channels.
-- **Useful?** As a worst-case certificate, still borderline. The tube is now dominated by a few physically identifiable terms: collective rate, τ uncertainty and the disturbance rate. All of them can be narrowed with real logs and with the online variant (open points 1, 6, 8).
+  At 20 ms the future motor term adds 5.5 deg/s. The disturbance and noise terms cannot be measured online, so better data, not better arithmetic, is what can reduce them further.
 
-## 1. Model and assumptions (`CFG` in `sim_indi_interval.py`)
-- **Airframe:** 1.5 kg X-quad, J = 0.015 kg m², arm 0.25 m (lever 0.177 m), k_T = 4.5e-6 N/(rad/s)², giving Ω_h = 904 rad/s. Ω ∈ [100, 1450] rad/s.
-- **Torque:** τ_u = k_τ(Ω_L² − Ω_R²) = J·θ·g₀·ũ exactly, with ũ = (Ω_L² − Ω_R²)/(4Ω_h) and g₀ = 0.384 (rad/s²)/(rad/s).
-- **Effectiveness θ = (k_τ/J)/nominal:** constant per flight, θ ∈ 1 ± ε_θ, with ε_θ = 0.1 (identified from logs; v1 lumped everything into 0.3).
-- **Collective command:** Ω_h(1 + σ), with |σ| ≤ 0.2 and |σ̇| ≤ 2 s⁻¹, from the outer loops (exogenous). In Δ-space the effectiveness is θg₀·Ω̄/Ω_h, i.e. ±20 % over time.
-- **Motors:** per motor, Ω̇ = (c − Ω)/τ with τ = τ_b(1 ± a): τ_up when spinning up, τ_down when spinning down.
-  - τ_b ∈ 30 ms ± 10 % is a constant unknown.
-  - Asymmetry |a| ≤ τ_asym, with τ_asym = 0 nominal and swept.
-- **Disturbance:** |τ_ext| ≤ 0.1 N m, |τ̇_ext| ≤ 2 N m/s.
-- **Gyro:** noise ≤ 0.01 rad/s, vibration 0.1 rad/s in 125–165 Hz.
+## Open points
+1. **Disturbance estimate with a guaranteed error.** The INDI estimate ω̇ − g·u₀ is too noisy to help, because the vibration error e₄ alone is about 11 rad/s². A separately filtered estimator with an a-priori lag/noise bound would turn the 4.8 deg/s a-priori term into a measured one.
+2. **Measure the input bounds on the target vehicle.** The tube scales with them almost linearly (§4). The three that matter are τ̇_ext, the eRPM noise and the collective rate.
+3. **Nominal asymmetry in the model.** Asymmetry is still handled as a perturbation around the mean rate κ̄. The structured quantity is min(|collective lag|, |differential lag|). Modelling the identified τ_up and τ_down as two LTI modes switched by the measured direction would remove most of the 4.6 deg/s.
+4. **On-board cost.** The online tube needs, per cell (θ, τ̄, delays: 160 here), ℓ1 sums over the past (about 300 to 500 taps), for about 10⁶ operations per control step. That is too much for a flight controller at 1 kHz. Before any PX4 work, fewer cells (one hull kernel per channel), a running maximum or a positive-system majorant are needed.
+5. **Real data.** The `indi_flight` logs are SITL only (§6).
+6. **Still open from before:**
+   - exact LP worst case instead of min-of-forms bounds (11–21 % on the reference and disturbance terms);
+   - ĝ placed below the middle of the effectiveness interval.
+
+## 1. Model and bounds (`CFG`, `VARIANTS` in `sim_indi_interval.py`)
+- **Airframe and actuators:**
+  - 1.5 kg X-quad: J = 0.015 kg m², Ω_h = 904 rad/s, Ω ∈ [100, 1450] rad/s.
+  - Torque τ_u = J·θ·g₀·ũ exactly, with ũ = (Ω_L² − Ω_R²)/(4Ω_h). θ is constant per flight, ±10 %.
+  - Collective Ω_h(1 + σ), |σ| ≤ 0.2.
+- **Motors:** per motor, Ω̇ = (c − Ω)/τ, with τ = τ_up when spinning up and τ_down when spinning down.
+  - τ_up = τ_b(1 + a) and τ_down = τ_b(1 − a). τ_b and a are constant unknowns.
+  - Main case: τ_m = 30 ms and a ∈ −0.2 ± 0.03, which gives 24 / 36 ms and a ratio of 1.5. This is close to the `indi_flight` sensitivity case of 25 / 40 ms; the papers it cites give no measured asymmetry.
+- **Gyro:** noise ≤ 0.01 rad/s, plus 0.1 rad/s vibration in 125–165 Hz.
 - **eRPM:** noise ≤ 3 rad/s per motor.
-- **Delays:** d_gyro, d_rpm ∈ {1, 2} samples.
-- **Controller:** T = 1 ms, Butterworth 50 Hz on both gyro and eRPM, K = 20 s⁻¹. ν = ω̇_ref + τ_ff·ω̈_ref + K(ω_ref − ω_meas), using the raw gyro.
-  - **Baseline:** INDI in Δ-space with constant ĝ.
-  - **eRPM-scheduled:** INDI in torque space. u₀ = LPF(ũ_eRPM), and the split is Δ_c = Ω_h·ũ_cmd / Ω̄_eRPM, which amounts to ĝ_k = ĝ·Ω̄_eRPM/Ω_h.
+- **Delays:** 1–2 samples for both gyro and eRPM.
 - **Reference class:** |ω̇_ref| ≤ 20 rad/s², |ω̈_ref| ≤ 200 rad/s³.
-- **Truth simulation:** 10 kHz. Rotor speeds integrated exactly, ∫Ω² analytically.
-- **Interval class:** no outward rounding (stated in the code).
+- **Controller:** T = 1 ms, Butterworth 50 Hz, K = 20 s⁻¹.
+  - ν = ω̇_ref + τ_ff·ω̈_ref + K(ω_ref − ω_meas), with τ_ff = 30 ms.
+  - eRPM scheduling: INDI in torque space, split Δ_c = Ω_h·ũ_cmd/Ω̄_eRPM.
 
-## 2. Your decomposition (first iteration, v1 setting)
-With **ω̇₀ := g·u₀ + d̄_k** the closed-loop identity is exact: mean ω̇_k = ν + (1 − g/ĝ)(ω̇₀ᵐ − ν) − e + δ, with **e = ω̇₀ᵐ − ω̇₀** and **δ = g(z_k − Δ_cmd)** (motor lag). It is checked to 2e-12, and Σe_i = e as well.
+**Tightened bounds ("tight") and their sources:**
 
-| Effect | Term | A-priori bound [rad/s²] | Empirical |
+| Bound | Before | Tight | Source / argument |
 |---|---|---|---|
-| Control-induced filter lag | cancels (same filter on u₀ and ω̇); timing mismatch remains → e1 | 29.8 (closed-loop: 3.4) | 0.50 |
-| τ_ext lag and change | e2 | 1.27 | 0.92 |
-| Gyro noise / vibration | e3 / e4 | 2.97 / 29.7 (sinusoid: 11.1) | 2.03 / 13.7 |
-| eRPM noise | e5 | 1.64 | 0.78 |
-| Motor lag | δ | user hint τ̇̄T/J = **0.13 (violated)** · physical 535 · closed-loop 61 | **22.6** |
+| τ_b uncertainty | ±10 % | ±5 % | The per-direction eRPM identification in `indi_flight` (`actc_grid_s209`) recovers τ_up and τ_down within ±3.7 % in SITL. |
+| Collective rate \|σ̇\| | 2 s⁻¹ | 1 s⁻¹ | PX4 `MPC_JERK_MAX` = 8 m/s³ gives \|σ̇\| ≈ 0.4 s⁻¹ from the setpoint; ×2.4 margin for velocity feedback. Valid in Position, Altitude and Auto modes. Stabilized mode would need a throttle slew limit. |
+| \|τ̇_ext\| | 2 N m/s | 0.5 N m/s | The full 0.1 N m bound is reached in ≥ 0.2 s (gust torque bandwidth about 1 Hz). This is an engineering judgement and the first value to measure. |
+| eRPM noise, θ, vibration, delays, reference | — | unchanged | BDShot period quantisation is about ±1 rad/s at hover, so 3 rad/s is not obviously loose; the sweep shows the effect. |
 
-The e bounds are 1.4–60× loose, because a-priori bounds need physical limits on internal signals. With τ_m = 30 ms ≫ T, almost none of the commanded increment has happened by the next sample, so δ cannot be small. The real loop is ω̇ ≈ A(z)ν + (1 − AH)d, not ω̇ ≈ ν.
+## 2. Computations
+- **A★, online one step, any controller (unchanged):** the mean of ω̇ over the next step, from the delayed per-motor eRPM propagated through the motor model. Its τ range now depends on the spin direction: only the τ_up range is used when a motor surely spins up.
+- **B2, a priori:** the exact sampled closed loop as an LTI system per constant cell, using ℓ1 impulse-response superposition (no wrapping).
+  - Everything time-varying is a perturbation closed by a monotone small-gain map.
+  - **Structured asymmetry:** with κ = 1/τ and e = c − Ω per motor, Ω̇ = κ̄e + κ_a|e| exactly, where κ̄ = (κ_up + κ_down)/2 is constant and gridded, and |κ_a| ≤ |a|·κ̄. The asymmetry therefore enters the differential only as κ_a·(|e_L| − |e_R|)/2, whose magnitude is at most min(|e_m|, |e_d|):
+    - e_m = collective lag;
+    - e_d = differential lag.
+  - It enters the mean speed as κ_a·max(|e_m|, |e_d|) (rectification).
+  - **Soundness of the fixed point:** any post-fixed point F(v) ≤ v bounds the truth, by causal induction. The code accepts the first iterate of (1 + ε)F + ε that passes the exact test F(v) ≤ v, so no convergence tolerance is involved.
+  - Rotor speeds are clamped to [Ω_min, Ω_max], so the map stays monotone. Without that clamp the iteration had accepted a meaningless fixed point, which is now caught.
+- **Online tube, new (`tube_online`):** the same per-cell superposition. The difference is that, at step k₀, every input already in the past is bounded by what the controller knows instead of by its a-priori class:
 
-## 3. Computations
-- **A★ (online, one step, any controller):** in torque space, mean ω̇ = ω̇₀ᵐ − e + θg₀·(z̃_k − ũ₀), exact.
-  - z̃_k, the mean of Ω_L² − Ω_R² over the step, is computed online. It uses delayed per-motor eRPM, propagated through the motor model with τ ∈ [τ_lo, τ_hi], and the applied (clipped) commands.
-  - "cl" means e is bounded using the closed-loop |ũ̇| bound from B2.
-  - A_user is your formula with fixed [g], [e], [δ]. It is only defined in the v1 setting.
-- **B_user:** your scalar recursion, propagated with intervals. It needs a-priori bounds on |ω̇₀ᵐ − ν|.
-- **B2:** the sampled closed loop as an LTI system per (θ, τ_b) cell, whose tube is the sum of ℓ1 impulse-response bounds per input (no wrapping).
-  - Rate-bounded inputs use step-response forms.
-  - θ and τ_b are **constant**, so a hull over cells is sound.
-  - Everything **time-varying** is a perturbation with a causal bound, closed by a monotone **small-gain fixed point** (least fixed point from below, sound by induction over the horizon):
-    - in-cell τ range and asymmetry;
-    - collective (s = Ω̄/Ω_h);
-    - eRPM scheduling error ξ = |s/s_m − 1| ≤ (n̄ + Ω̄̇_max(d_rpm + 1)T)/Ω̄, about 1.3 %. Scheduling on the commanded collective would give about 8 % (motor lag), so eRPM is the better source.
-  - B2 also bounds the per-motor command, which certifies **no saturation** (its own precondition).
+| Channel | Past (≤ k₀) | Future (k₀ + 1 … k₀ + j − 1) |
+|---|---|---|
+| reference | exact (known samples) | r(k₀) held + increments ≤ T·ω̈̄; step-response form, which cancels the feedforward differentiator |
+| motor model q (τ cell, asymmetry, scheduling ratio, collective rate, clipping) | per step, from the eRPM speed enclosures, the applied commands and the measured scheduling ratio | small-gain fixed point restricted to the window, starting from the measured collective lag; must also prove the commands stay unclipped on the window |
+| θ mismatch | g₀·r_θ·\|z̃\| from the eRPM enclosure | same fixed point |
+| eRPM noise | amplitude n·s_m + 1.25n²/Ω_h, from the measured speeds (sound under saturation) | physical maximum speed |
+| disturbance, gyro noise, vibration | a-priori bounds (not measurable) | a-priori bounds |
 
-## 4. Results, first iteration (v1: constant collective, known τ, ε = 0.3; Figs 1–3)
-| Enclosure | Sound | Width | Width / MC envelope |
+  - e_ω has no direct feedthrough, so the 1-step tube needs no future bound.
+  - The tube is the hull over 160 cells. It is evaluated every 5 ms of k₀, for horizons of 1 step, 10, 20 and 50 ms.
+
+## 3. Results (Figs 2, 5, 6)
+| Variant | B2 a priori [deg/s] | Online, 1 step / 10 / 20 / 50 ms [deg/s] | MC RMS / max [deg/s] |
 |---|---|---|---|
-| A_user, δ̄ = τ̇̄T/J | 100 % | ±3.9 deg/s | 5.0 (sound only because ē is loose) |
-| A_user, δ̄ = τ̇̄T/J, closed-loop ē | 100 % | ±1.3 deg/s | 1.7 (survives by 0.6 rad/s² out of 36 when vibration is 0; an earlier code version with marginally different ē **failed** on 0.005 % of steps) |
-| A_user, a-priori δ̄ | 100 % | ±34.5 deg/s | 45 |
-| A★, closed-loop ē | 100 % | **±1.26 deg/s** | **1.49** |
-| B_user, δ̄ = τ̇̄T/J / a-priori δ̄ | 100 % | ±819 / ±3010 deg/s | 40 / 145 |
-| **B2** (vibration as sinusoid / any bounded) | 100 % | **±78 / ±89 deg/s** | 3.8 / 4.3 |
+| v1 (first report) | 78 | 33 / 34 / 36 / 45 | 4.2 / 21 |
+| realistic, ff + sched. | 77 | 27 / 28 / 30 / 42 | 1.8 / 8.8 |
+| realistic, baseline (no a-priori certificate) | 216, saturation not excluded | 28 / 32 / 43 / 80 | 4.0 / 20 |
+| … + asymmetric motors (1.5) | **none** | 32 / 33 / 39 / 107 (17 % available) | 1.8 / 8.3 |
+| tight bounds, symmetric motors | **34** (box 50; adversarial 15) | **11.1 / 11.4 / 12.4 / 18** | 0.60 / 3.2 |
+| **tight bounds + asymmetric motors (main)** | **none** | **14.8 / 15.6 / 19.1 / 57** (97 % available) | 0.65 / 4.5 |
 
-- B2 half-width / RMS = 18.5.
-- Adversarial run: 65 deg/s.
-- Box propagation of the same augmented 1-axis state diverges: ρ(|A|) = 1.90, 3.5e136 rad/s after 0.5 s, against an exact 0.58 rad/s. **One axis does have a wrapping effect.**
+- **Online budget, main case, 1 step** (deg/s): disturbance 4.8 · gyro + eRPM noise 5.2 · motor model, measured 4.6 · θ 0.1. At 20 ms, the future motor term adds 5.5 and the future reference 0.3.
+- **The measured motor-model term** replaces the a-priori collective-rate × |Δ| and |u_c − x| sup-bounds. Old bounds, symmetric motors: it drops from 39.5 to 1.2 deg/s.
+- **The online tube also works where no a-priori certificate exists:**
+  - the unscheduled controller (28 deg/s);
+  - asymmetric motors;
+  - **saturation** (Fig 7): the 1-step tube stays sound while the truth reaches 373 deg/s. Longer horizons are refused, because the window cannot be proved free of clipping.
 
-## 5. Results, second iteration (Figs 2, 4–7)
-"Realistic" means ε_θ = 0.1, collective ±20 % at 2 s⁻¹, and τ_b ± 10 %.
-
-| Variant | B2 sine / box [deg/s] | Adversarial | MC RMS / max | Saturation margin [rad/s] |
-|---|---|---|---|---|
-| v1 | 78 / 89 | 65 | 4.2 / 21 | +328 |
-| v1 + feedforward (τ_ff = 30 ms) | **53** / 64 | 41 | 2.0 / 10 | +338 |
-| realistic, baseline | 216 / 283 | 52 | 4.0 / 20 | **−80 → no certificate** |
-| realistic + feedforward | 190 / 257 | 30 | 1.8 / 8 | **−68 → no certificate** |
-| realistic + eRPM scheduling | 100 / 126 | 52 | 3.9 / 20 | +68 |
-| **realistic + feedforward + scheduling** | **77** / 103 | 30 | **1.8 / 9** | +77 |
-
-**Budget, feedforward + scheduling, deg/s:**
-
-| reference | τ_ext | eRPM noise | gyro noise | θ + collective | motor model (τ interval, collective rate, scheduling lag) |
-|---|---|---|---|---|---|
-| 7.9 | 20.9 | 5.3 | 1.0 | 2.0 | **39.5** |
-
-A★-cl on this design: ±1.29 deg/s, sound, tightness 1.58.
-
-**Sweeps** (around feedforward + scheduling; B2 sine half-width in deg/s; *precondition fails = saturation not excluded*):
-
+## 4. Sweeps around the main case (Fig 4; online mean half-width, 1 step / 20 ms, deg/s)
 | Parameter | Values → half-width |
 |---|---|
-| τ_ff | 0 / 15 / **30** / 45 / 60 ms → 100 / 88 / **77** / 79 / 95. The optimum is τ_ff = τ̂_m, which is also the RMS optimum. |
-| τ_b uncertainty | 0 / 5 / 10 / 20 / 30 % → 58 / 67 / 77 / 99 / 128 |
-| Asymmetry | 0 / 1 / 2 / 3 % → 77 / 101 / 119 / 144 (precondition fails at 3 %) |
-| Collective amplitude | 0 / 0.1 / 0.2 / 0.3 → 39 / 69 / 77 / 87 (precondition fails at 0.3) |
-| Collective rate | 0.5 / 1 / 2 / 4 s⁻¹ → 49 / 57 / 77 / 141 (precondition fails at 4) |
-| ε_θ | 0.05 / 0.1 / 0.2 / 0.3 → 70 / 77 / 95 / 122 |
-| K | 5 / 10 / 20 / 40 / 80 s⁻¹ → 161 / 101 / 77 / 63 / 69 (margin 13 at K = 40; precondition fails at 80) |
+| τ_down/τ_up | 1 / 1.22 / 1.5 / 2 / 3 → 11.6 / 13.3 / **14.8** / 16.5 / 18.4 · 20 ms: 13 / 16 / 19 / 26 / (none) · a-priori bound only at 1 (40) |
+| \|τ̇_ext\| [N m/s] | 0.25 / 0.5 / 1 / 2 → 12.4 / **14.8** / 19.6 / 29.3 |
+| eRPM noise [rad/s] | 1 / 1.5 / 3 / 5 → 11.2 / 12.1 / **14.8** / 18.5 |
+| Collective rate [s⁻¹] | 0.5 / 1 / 2 / 4 → 13.7 / **14.8** / 15.9 / 16.1 · 20 ms: 17 / 19 / 22 / 27. Collective amplitude 0 also restores B2 (52 deg/s). |
+| K [s⁻¹] | 5 / 10 / 20 / 40 / 80 → 44 / 23 / **14.8** / 11.1 / 9.8. The 20 ms tube is best at K = 40. |
+| Vibration [rad/s] | 0 / 0.1 / 0.4 → 12.4 / **14.8** / 19.3 · 20 ms: 15 / 19 / 43 |
+| LPF cutoff [Hz] | 20–50 → 14–15; 120 → 20.8 |
+| ε_θ, τ_b uncertainty | 0.05 → 0.3: 14.2 → 17.9 and 14.1 → 18.2 |
 
-- **Smaller effect:** T and the delays change it by at most 17 %; vibration up to 0.2 by at most 13 %.
-- **LPF cutoff ≥ 80 Hz:** the precondition fails, because more noise and vibration reach the command.
+- **Small effects:** T and the delays change the tube by ≤ 5 %.
+- **τ_ff:** the tube is insensitive, because the past reference is known exactly. The true error has a sharp optimum at τ_ff = τ̂_m (max 3.8 vs 14–16 deg/s at 0 or 60 ms).
 
-**Saturation** (feedforward + scheduling, 25 rad/s step in 150 ms):
-- The precondition margin is −2713 rad/s, so the certificate is void.
-- Truth departs from the linear model by up to 390 deg/s.
-- A★ stays sound: it uses the applied commands and the measured rotor speeds.
+## 5. Earlier iterations (summary)
+- **Your scalar decomposition (v1):** mean ω̇ = ν + (1 − g/ĝ)(ω̇₀ᵐ − ν) − e + δ is exact (checked to 2e-12), but δ contains the motor lag.
+  - The hint δ̄ = τ̇̄T/J is violated by 170×.
+  - A sound a-priori δ̄ gives ±3010 deg/s.
+  - The e bounds are 1.4–60× loose.
+  - The motor lag has to be a state (B2) or be measured (A★, online tube).
+- **Second iteration:**
+  - feedforward halves the real error;
+  - eRPM scheduling is needed once the collective varies, otherwise saturation cannot be excluded;
+  - a τ_m interval costs +32 %.
+- **A★ one-step inclusion:** ±1.3 deg/s with tightness 1.5 for symmetric motors (closed-loop ē). It is sound in every case, including saturation.
+- **Box propagation of the same 1-axis state diverges** (ρ(|A|) = 1.90). Superposition avoids it.
 
-## 6. Data taken from the `indi_flight` project
-- All logs found are **SITL** (Gazebo `quad5in`, ~0.6 kg, J_xx ≈ 1e-3). The airframe values therefore do not transfer to the 1.5 kg target, and none were used.
-- **Used: the uncertainty structure.**
-  - The actuator-time-constant identification from eRPM (`results/actc_grid_s209`, 30 SITL cells) recovers τ_up and τ_down within **±3.7 %**, plus a constant ~1.75 ms delay offset. It also shows the firmware's single symmetric τ lands near the harmonic mean of τ_up and τ_down.
-  - This supports a constant τ_b interval of ±10 % (identification error plus speed dependence) and d_rpm of 1–2 samples (1.25 ms telemetry frames).
-  - It also shows asymmetry is a design case there (ratios up to 3), which motivated open point 7.
+## 6. Data taken from `indi_flight`
+- **SITL only** (Gazebo `quad5in`, ~0.6 kg), so its airframe values were not used.
+- **Used:**
+  - the identification accuracy for τ_up and τ_down (±3.7 %), used for the ±5 % τ_b uncertainty;
+  - its 25 / 40 ms asymmetry sensitivity case;
+  - the observation that its single firmware τ lands near the harmonic mean, which the κ̄ grid reflects.
 
-## 7. Where I challenge the setup (unchanged conclusions)
-1. **"δ bounded by construction" requires τ_m ≲ T.** For quad motors, the motor lag must be a state (B2) or be measured online (A★ with eRPM).
-2. **Your "filter lag × ω̈" term double-counts.** The synchronisation filter cancels the control-induced lag. Separately, e and δ are strongly correlated (vibration), so Monte-Carlo soundness of a composite inclusion does not validate its component bounds.
-3. **One axis does have wrapping** once the actuator, filters and delays are states (§4). Superposition avoids it.
-4. **Width / MC envelope mixes two things:** bound conservatism, measured against an adversarial admissible run, and worst case versus typical behaviour (random MC reaches only about 30 % of the attainable worst case). Judge usefulness against a tracking specification, not the 5× rule.
-   - In the second iteration the adversary does not exercise the time-varying channels (collective, asymmetry). So tube/adversary = 2.6 is an upper bound on the conservatism, not a measurement of it.
+## 7. Where I challenge the setup
+1. **"δ bounded by construction" needs τ_m ≲ T.** With quad motors the motor lag must be modelled or measured.
+2. **The "filter lag × ω̈" term double-counts.** The synchronisation filter cancels the control-induced lag. Separately, e and δ are correlated, so Monte-Carlo soundness of a sum of bounds does not validate each bound.
+3. **Width / MC envelope is the wrong usefulness test.** Random Monte Carlo reaches only about 20–30 % of the admissible worst case (3.2 vs 15 deg/s for tight, symmetric). Judge a tube against a tracking specification; here it can certify 20 deg/s for 10–20 ms horizons, not 10 deg/s.
+4. **A-priori certificates of the whole history are the wrong object once motors are asymmetric.** The online tube is the useful form: a ~15–20 deg/s guarantee for the next 10–20 ms, recomputed every step.
 
 ## 8. Limitations
-- **Truth inside the model class.** Except for saturation, the truth uses first-order motors, an exogenous collective, no aerodynamics and fixed-frequency vibration. Soundness validates the derivation and the code, not the model.
-- **One axis:** no ω×Jω coupling, so the result is necessary but not sufficient for 3 axes.
-- **B2 is a forced response from rest.**
-- **Numerics:** impulse responses truncated at 3 s (decayed below 1e-6); no outward rounding.
-- **Vibration as a sinusoid** assumes constant frequency within a run (+14–34 % for any bounded vibration).
+- **Truth inside the model class.** First-order motors with constant τ_up and τ_down, an exogenous collective, no aerodynamics, fixed-frequency vibration. Soundness validates the derivation and the code, not the model.
+- **One axis:** no ω×Jω coupling.
+- **Numerics:** the online tube is checked on a 5 ms grid of k₀; no outward rounding.
+- **"Tight" bounds are argued, not measured,** especially τ̇_ext.
+- **The future part needs the window free of clipping.** During saturation only the 1-step tube is available.
 
-**Files:** `sim_indi_interval.py` (model, controllers, intervals, A/B; `python sim_indi_interval.py` runs the self-test), `run_experiments.py` (all experiments → `figures/`, `results/results.json`; about 1 min on 8 cores, with `.venv/bin/python`).
+**Files:**
+- `sim_indi_interval.py`: model, controllers, intervals, A★, B2, online tube; `python sim_indi_interval.py` runs the self-test.
+- `run_experiments.py`: all experiments → `figures/`, `results/results.json`. About 15 min on 8 cores with `.venv/bin/python`.
