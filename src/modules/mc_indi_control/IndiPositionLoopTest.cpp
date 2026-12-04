@@ -588,6 +588,48 @@ TEST(IndiPositionLoopTest, JerkSetpointGivesABodyRateFeedforward)
 	EXPECT_NEAR(output.rate_feedforward_rad_s(1), -5.f / kG, 1e-3f);
 }
 
+TEST(IndiPositionLoopTest, JerkFeedforwardIsInTheBodyFrameAtAHeadingAwayFromNorth)
+{
+	// heading east: the body x axis points east and the body y axis south
+	IndiPositionLoop loop;
+	startAtHover(loop, plainConfig());
+	IndiPositionLoop::Input input = hoverInput();
+	input.q = Quatf(Eulerf(0.f, 0.f, math::radians(90.f)));
+	input.setpoint.yaw_rad = math::radians(90.f);
+	input.setpoint.yawspeed_rad_s = -0.4f;
+
+	// jerk to the north is along the negative body y axis: a negative roll rate
+	input.setpoint.jerk_m_s3 = Vector3f(5.f, 0.f, 0.f);
+	IndiPositionLoop::Output output = loop.update(input);
+	EXPECT_NEAR(output.rate_feedforward_rad_s(0), -5.f / kG, 1e-3f);
+	EXPECT_NEAR(output.rate_feedforward_rad_s(1), 0.f, 1e-3f);
+	EXPECT_FLOAT_EQ(output.yawspeed_rad_s, -0.4f);
+
+	// jerk to the east is along the body x axis: a negative pitch rate
+	input.setpoint.jerk_m_s3 = Vector3f(0.f, 5.f, 0.f);
+	output = loop.update(input);
+	EXPECT_NEAR(output.rate_feedforward_rad_s(0), 0.f, 1e-3f);
+	EXPECT_NEAR(output.rate_feedforward_rad_s(1), -5.f / kG, 1e-3f);
+}
+
+TEST(IndiPositionLoopTest, JerkFeedforwardUsesTheTiltOfTheAttitudeSetpoint)
+{
+	// an acceleration setpoint to the north tilts the setpoint attitude, the jerk maps through that attitude
+	IndiPositionLoop loop;
+	startAtHover(loop, plainConfig());
+	IndiPositionLoop::Input input = hoverInput();
+	const float a_north = 2.f;
+	input.setpoint.acceleration_m_s2 = Vector3f(a_north, 0.f, 0.f);
+	input.setpoint.jerk_m_s3 = Vector3f(5.f, 0.f, 0.f);
+	const IndiPositionLoop::Output output = loop.update(input);
+
+	// pitch rate = -(jerk . x_b) / c with x_b tilted by atan(a / g) and c = sqrt(g^2 + a^2)
+	const float c = sqrtf(kG * kG + a_north * a_north);
+	EXPECT_NEAR(output.rate_feedforward_rad_s(1), -5.f * (kG / c) / c, 1e-3f);
+	// not the level attitude result
+	EXPECT_GT(fabsf(output.rate_feedforward_rad_s(1) - (-5.f / kG)), 0.01f);
+}
+
 TEST(IndiPositionLoopTest, JerkFeedforwardCanBeSwitchedOff)
 {
 	IndiPositionLoop::Config config = plainConfig();
