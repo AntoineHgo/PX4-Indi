@@ -334,46 +334,5 @@ Q41-Q45 closed S302 (owner answers: Q41 A + detector outlook; Q42 B amended, art
 guardrails, one shared shaped setpoint; Q45 B amended, kill/disarm handling + restart as entry; DECISIONS
 D-OWNER-Q41..Q45, GATES "Owner amendment Q41-Q45"; full text in JOURNAL.md S302).
 
-## Q46 (S302, 2026-12-04): G5.2 xy and G5.3M speed still fail in BOTH stacks with the shaped setpoint (BLOCKING for P6.G5.2 and P6.G5.3M only)
-Context: shaped re-fly per D-OWNER-Q43 (stock jerk 4 / accel 3 m/s^2 S-curve, identical setpoint file for both stacks,
-12 serial flights, both keys agree on every verdict; results/p6_g5_shaped_s302/README.md):
-| | G5.2 z os m (<= 0.3) | G5.2 xy os m (<= 0.5) | G5.3M vmax m/s (<= 5.5), waypoints |
-| INDI s1-s3 | 0.227 / 0.278 / 0.262 | 0.523 / 0.538 / 0.618 | 5.93 (all seeds), <= 0.09 m |
-| PID s1-s3  | 0.255 / 0.252 / 0.239 | 0.630 / 0.647 / 0.651 | 6.01-6.03, <= 0.09 m |
-The Q43 z finding is gone (INDI/PID 1.03, was ~2): it came from the setpoint step. INDI is at or below PID everywhere.
-Deviation from the decision text: x 3 m/s over 3 m is infeasible at accel 3 / jerk 4 (needs 5.25 m); displacement kept,
-peak 2.08 m/s. z settle keys disagree on 3 runs (A-67), no verdict depends on it. My reading of the cause (not shown):
-the setpoint carries position + velocity only; the stock AUTO path also sends the profile's acceleration as feed-forward,
-without which both position loops lag and then overshoot the ramp.
-Options:
-- A: both rows FAILED as written, stated as stack-independent test-shape limits (INDI <= PID reported). Cost: none.
-- B (recommended): add the shaped profile's acceleration as feed-forward in the same setpoint file (as stock AUTO
-  does; derivative of the same profile, nothing tuned), re-fly INDI and PID 3 seeds each, limits unchanged; if still
-  both fail -> A. Cost ~0.5 session (~25 min CPU).
-- C: as B, plus x step at 3 m/s over 5.25 m so the peak speed of the old step is kept.
-Meanwhile: 9K/9R re-fly after merging the kill fix, G2.ACCEL_INV, G5.8, other rows. Not blocked overall.
-OWNER ANSWER Q46 (2026-12-04): B. Acceleration feed-forward = derivative of the same shaped profile, nothing tuned,
-identical setpoint file for both stacks, x step stays 3 m (peak 2.08 m/s), limits unchanged. If both stacks still
-fail -> A (FAILED as written, stack-independent test-shape limit, INDI <= PID reported).
-
-## Q47 (S304, 2026-12-04): G5.8 link-loss timeout reference is defeated by the 1 Hz log of telemetry_status (BLOCKING for the P6.G5.8 link row only)
-Context: G5.8 pre-test, hover, seed 1 (results/p6_g5_8_s303/: README.md, PID_REF_S304.md, KEY2_S304.md). Reference per
-GATES S144: last logged telemetry_status with heartbeat_type_gcs=1 + COM_DL_LOSS_T (3 s); limit: leave INDI <= 1 s after.
-| | last hb sent | last logged hb sample | gcs_connection_lost rise | mode exit | exit - (sample + 3 s) | exit - flag |
-| INDI link1 | 68.633 | 69.899 | 73.906 | 73.916 (23 -> hold) | +1.0175 s FAIL by 17.5 ms | +0.010 s |
-| PID pid_link1 | 68.503 | 69.769 | 73.774 | 73.784 (POSCTL -> hold) | +1.015 s FAIL | +0.010 s |
-Cause (key 2): telemetry_status is logged at 1 Hz (logger logged_topics.cpp:190), so the last logged sample is not the one
-the commander used; the flag rises 3.000 s after a publication (~70.906) that falls between two logged samples. Both
-stacks behave identically; excursion 0.040 m INDI / 0.091 m PID horizontal. The rc row passes on both keys (+0.010 s).
-Info: from the last heartbeat actually sent to the flag is 5.27 s in both stacks (stock MAVLink keeps hb_gcs=1 ~2.3 s).
-Options (limit 1 s unchanged in all):
-- A: link row FAILED as written (a logging artefact, PID identical, reported). Cost: none.
-- B: reference = rise of failsafe_flags.gcs_connection_lost (the firmware's own "timeout reached", as the rc row uses).
-  3 seeds flown and scored on both keys. Cost ~0.3 session.
-- C (recommended): keep the S144 definition and fix the instrument: log telemetry_status at full rate in the G5.8 driver
-  (lesson 2), check on one log that the last hb sample + 3 s = flag rise, then 3 seeds. Cost ~0.4 session.
-Meanwhile: key 1 fixes (excursion horizontal per row text, tilt window bounded, LOC alt 1 m) and the rc row 3 seeds;
-G2.ACCEL_INV; other rows. Not blocked overall.
-OWNER ANSWER Q47 (2026-12-04): C. Log telemetry_status at full rate in the G5.8 driver (driver only, no PR change),
-check on one log that last hb sample + 3 s = flag rise, then 3 seeds, limit 1 s unchanged. Also report exit - flag
-(B's metric, free from the same runs) and the 5.27 s last-hb-sent -> flag figure as stock behaviour (docs page, v2).
+Q46 and Q47 closed S309 (owner answers: Q46 B, acceleration feed-forward in the shaped setpoint; Q47 C, telemetry_status
+at full rate in the G5.8 driver; DECISIONS D-OWNER-Q46, D-OWNER-Q47; full text in JOURNAL.md S309).

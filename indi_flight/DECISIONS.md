@@ -1715,3 +1715,17 @@ or a failsafe fires on sender stop.
   the kill released after ~0.5 s in INDI (transient reported, no limit, not a gate).
 - Rows invalidated: 9K, 9R (re-flown). The change must leave the normal entry/exit path unchanged (key 2 checks the
   diff is confined to kill/disarm); otherwise N1, N4 are re-flown too. Rows without kill or disarm in INDI stay valid.
+
+## D-OWNER-Q46 (S309, 2026-12-04): G5.2 / G5.3M shaped setpoint gets acceleration feed-forward
+- Owner answer B: the shaped setpoint file carries the profile's acceleration as feed-forward (derivative of the same
+  shaped profile, nothing tuned), identical file for both stacks, x step stays 3 m (peak 2.08 m/s), limits unchanged.
+  Re-fly INDI and PID 3 seeds each (serial, A-66), both keys. If both stacks still fail: A, rows FAILED as written,
+  stated as a stack-independent test-shape limit with INDI <= PID reported.
+- Overturned by: nothing within P6 (owner answer).
+
+## D-OWNER-Q47 (S309, 2026-12-04): G5.8 link row reference instrument fixed, definition kept
+- Owner answer C: the G5.8 driver logs telemetry_status at full rate (driver only, no PR change). One log checks that
+  last logged hb_gcs sample + COM_DL_LOSS_T = gcs_connection_lost rise; then 3 seeds, limit 1 s unchanged, both keys.
+  Also reported: exit - flag rise (option B metric) and the 5.27 s last-hb-sent -> flag figure as stock behaviour
+  (docs page, v2).
+- Overturned by: the check log showing sample + 3 s != flag rise at full rate (then owner question).
