@@ -32,10 +32,11 @@ fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 lin
 2. (P6.G5.8 DONE S310: rc 3/3, link 3/3 vs flag rise, Q48 A.) Docs page/v2: 5.26-5.27 s last-hb -> flag, 1 Hz status. Key 2 needs `--variant rc`. Arm blocked unless failsafe params are set after
    the GCS link is up (driver does it). Output results/p6_g5_8_s303/ (new subfolders linkN).
 3. P6.G5.11 (flown S310, results/p6_g5_11_s308/README.md): yaw PASS 3/3 both keys; xy FAIL 3/3 (truth 1.05-1.12 m,
-   limit 0.5; truth ends at the reset offset = hold follows the estimate). PID POSCTL also fails (0.84-0.93 m), but
-   the row says "hold": S310 agent flies PID Hold (pidhold1-3) + reads mode reset handling ("S310 cause check" in
-   README). If PID Hold passes: INDI-specific, fix probe (shift held point by delta_xy on xy_reset_counter, two keys,
-   re-fly 3 seeds). If PID Hold fails too: owner question (both stacks). Second key still owed: the scorer tilt-source
+   limit 0.5; truth ends at the reset offset = hold follows the estimate). PID Hold passes (0.15-0.23 m, pidhold1-3)
+   -> INDI-specific, one session of cause search (S311): the mode reads the deltas (McIndiControl.cpp:379-405) and
+   SetpointHold.cpp:59-71 shifts the held point, IndiPositionLoop.cpp has no reset handling; find on the log why
+   truth still moves 1 m (delta sign/frame, order vs capture, re-capture, loop state), then a fix probe (1 flight),
+   two keys, re-fly 3 seeds; G5.11 rows re-flown. If not found in S311: re-open the hold design. Key 2 owed: tilt-source
    adaptation (126fe64f67) was made in both keys by one agent: independent review before the yaw pass counts.
 4. Then G5.10 (g510_check.py), G5.5, G5.7, G4.
 4b. P6.G2.RATE: no reusable data (results/p6_g2_rate_att_reuse_s310/README.md). Needs (i) torque multisine profile in
@@ -57,8 +58,7 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S310: G5.11 PID Hold reference + reset-handling read -> results/p6_g5_11_s308/ (pidhold1-3, README "S310 cause
-  check"). Resume: read that section; if absent, relaunch per next action 3.
+- None (S310 ended with all agents done and committed).
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
