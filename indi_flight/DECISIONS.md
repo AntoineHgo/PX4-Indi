@@ -1631,3 +1631,15 @@ or a failsafe fires on sender stop.
 - Consequence: the wind range is new for the 600 g 5-inch model. Before it enters the G3 set (O-13, lesson 7) the
   PID reference flies the corner (10 m/s + 15 m/s gust) once; if PID cannot fly it, ask the owner before the campaign.
 - Overturned by: the owner only.
+
+## D-N4-TILT (S293, 2026-12-04): N4 exit tilt uses the same truth-tilt step as N1
+- Decision: the N4 (exit) tilt criterion keeps the Q40b (a) definition that `bench/n1n4_edges.py` already applies
+  through the shared `_tilt_jump`: |mean truth tilt over [e, e+0.1 s) - mean over [e-0.1 s, e)| <= 5 deg. N4 has not
+  been tested yet, so this is the definition before its first test, not a change after it.
+- Alternative: restore the G5.7 error against `vehicle_attitude_setpoint` at exit, where the stock setpoint exists.
+  Rejected: right after the edge that setpoint is the stock controller's first output after its own mode entry, so the
+  error would score stock re-initialisation (a PX4 fact per the owner scope note of 2026-11-21) as an INDI hand-over
+  fault; a truth step measures the physical jump the hand-over causes on both edges, with one function and one test.
+- Same limit (5 deg), no threshold lowered. NaN (empty window) -> NOT-COMPUTED, investigated, never a pass.
+- Overturn if: a real exit edge shows a tilt fault the step misses (for example a slow tilt drift over 0.3-1 s after
+  exit that the stock setpoint error would catch), or the owner asks for G5.7 at exit.

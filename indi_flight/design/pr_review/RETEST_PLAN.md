@@ -66,6 +66,10 @@ wall, 4 sessions. It is added to B or C only if their G3 passes.
 | C | A + the full 300-run G3 table (corner-first, Q29 halt rule) + PID 60 + about 20 speed-1 re-flies | 205 + 300 + 60 + 20 = 585 | 9 + 10.4 + 2.1 + 0.7 = 22 | 4 + 4.2 + 0.8 + 0.7 = 10 | 10-14 | 50-70 |
 | + G6 (B or C only, if G3 passes) | as above | +590 | +14 | +10 | +4 | +20 |
 
+Owner answer Q40 (2026-12-04, D-OWNER-Q40): option B, with steady wind 0-10 m/s and gust peak <= 15 m/s in place of
+0-3 m/s and <= 6 m/s; all else in B unchanged. The PID reference flies the 10 m/s + 15 m/s corner once before the
+corner enters the G3 set (O-13): results/g3_wind_corner_pid_s293/. G6 stays out (B row: added only if G3 passes).
+
 Sizing notes. B: 0 failures in 150 draws bounds the failure rate in the normal envelope below 2 % at 95 % (rule of three);
 300 draws for the original 1 % claim cost +2 h wall, +1 session. B changes the G3 sampling box, so the owner must accept
 that its claim covers the normal envelope only; the old box stays recorded as "not re-flown". C repeats the box that
