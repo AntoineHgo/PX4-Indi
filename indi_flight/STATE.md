@@ -31,6 +31,7 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    (agent D's own L/(1+L) peaks at the lowest bin 0.2 Hz, unverified) and whether the outer position/velocity loop,
    closed around the break point, violates the structure-B assumption of D-G2ACC-EST at low frequency; also the
    amplitude-dependent |A/D| > 1 above 4 Hz. If unresolved after that session: re-open D-G2ACC-EST. xy waits.
+1b. P6.G5.N2 flown 9/9 PASS (results/p6_g5_n2_s297) but frozen case needs stick motion: Q41 open, BLOCKING N2 only.
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
 3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
@@ -43,7 +44,6 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S297 agent E: P6.G5.N2 cases rpm frozen / rpm lost / landed x 3 seeds -> results/p6_g5_n2_s297/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;

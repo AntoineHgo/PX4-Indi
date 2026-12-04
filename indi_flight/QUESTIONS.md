@@ -329,3 +329,19 @@ Q39", DECISIONS D-OWNER-Q39; full text in JOURNAL.md S278).
 
 Q40 closed S292 (owner answer B with wind 0-8 m/s, gust <= 12 m/s (first written 0-10 / 15, reduced by the owner the same day); Q40b (a); PRs #2, #3 open, PR #1 closed;
 DECISIONS D-OWNER-Q40; full text in JOURNAL.md S292).
+
+## Q41 (S297, 2026-12-04): N2 frozen-rpm refusal in a calm hover (BLOCKING for P6.G5.N2 only)
+Context: N2 flown 9/9 PASS (results/p6_g5_n2_s297/README.md): rpm frozen (F), rpm lost (L), landed armed (G), seeds 1-3;
+nav_state unchanged, 0 module motor samples, refusal event 3-11 ms after the request, prior-mode step <= 0.05 % / 0.58 deg.
+But the F rows pass only because the driver moves the sticks for 2.4 s with the fault on (then centres 4 s before the
+request). In a calm hover (motor command range 0.003-0.009 < 0.02 in 0.5 s, MC_INDI_FRZ_T) the frozen detector cannot see
+the fault, by design: a held value equals a true steady rpm when the command does not move. Then INDI is entered with one
+motor's rpm frozen and leaves 1.4 s later through not-ready -> failsafe RTL (no LOC, landed; runs F_s1_calm, F_s1_wig500,
+scored FAIL and kept). Lost rpm (L) is refused in a calm hover too. Not tested with PID (no INDI-mode equivalent).
+Options:
+- A (recommended): N2 frozen case = "frozen while the motor commands vary"; the calm case is a stated limit (observability,
+  outcome: entry then exit in 1.4 s, no LOC) in GATES, the docs page and v2. N2 -> DONE on the 9 runs. Cost: none.
+- B: require calm-hover refusal: firmware change (e.g. entry only after the detector has seen enough command variation,
+  or a short excitation at entry), two keys, N2 F re-flown. Cost about 1-2 sessions; changes the entry behaviour.
+- C: N2 frozen case FAILED as written; no change.
+Meanwhile: other P6 rows (G2 accel cause search, G5 rows). Not blocked overall; N2 rows wait for the answer.
