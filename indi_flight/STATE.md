@@ -24,14 +24,13 @@ draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before 
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.G2.ACCEL: S296 z pre-test (results/p6_g2_accel_pretest_s296/README.md) flew, scorer ran end to end, no field
-   defect; all 4 runs INVALID (coherence < 0.9 near crossover, |T| > 1.25; amp 0.5 vs 1.0 disagree; +-50 ms shift
-   of the disturbance time changes GM/|T|). (a) DONE S297: aligned within 1 ms (TIME_ORIGIN.md, 4 methods, both runs);
-   INVALID cause is not alignment. (b) status is throttled in firmware (McIndiControl kStatusInterval_us), not the
-   logger: 200 Hz needs a firmware change -> only if c changes faster than ~100 Hz (S297 agent D checks). (c)+(d)
-   S297 agent D: driver writes run.json, z amp 1.0 seeds 1-2 -> results/p6_g2_accel_s297/README.md; then xy (Tp 20).
-   Open lead: |A/D| > 1 above 4 Hz and amplitude-dependent (2.4 at 1.0, 4.8 at 0.5 m/s^2 at 8 Hz).
-   Probe bound: if (a)-(d) leave |T| > 1.25, one session of cause search, then re-open D-G2ACC-EST.
+1. P6.G2.ACCEL: set-up steps (a)-(d) done S296-S297, z still INVALID on |T| > 1.25 (1.45-1.51, 3 runs) and coh < 0.9
+   near crossover 0.33 Hz on 2/3 (results/p6_g2_accel_s297/README.md; alignment within 1 ms TIME_ORIGIN.md; c updates
+   at the 89 Hz position-loop rate, so 200 Hz status logging is moot, dropped). PM 53-60, GM 17.6-18.5 if flags
+   ignored. Next = the ONE session of cause search (probe bound): sonnet high investigation of where |T| peaks
+   (agent D's own L/(1+L) peaks at the lowest bin 0.2 Hz, unverified) and whether the outer position/velocity loop,
+   closed around the break point, violates the structure-B assumption of D-G2ACC-EST at low frequency; also the
+   amplitude-dependent |A/D| > 1 above 4 Hz. If unresolved after that session: re-open D-G2ACC-EST. xy waits.
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
 3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
@@ -44,7 +43,7 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S297 agent D: G2 accel z re-fly (run.json driver, seeds 1-2, c update rate) -> results/p6_g2_accel_s297/README.md.
+- S297 agent E: P6.G5.N2 cases rpm frozen / rpm lost / landed x 3 seeds -> results/p6_g5_n2_s297/README.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
