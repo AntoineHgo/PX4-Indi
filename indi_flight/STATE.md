@@ -38,11 +38,15 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- P4.d2.8 DONE f741b3f9b1 (docs page). S286: P4.d2.9 agent (sonnet high) on /tmp/indi_pr_control -> notes
-  design/pr_review/PR_CONTROL_D29_NOTES.md (MINORs D23/D25/D26, zero diff, format, tests); if cut, resume from the
-  notes and the worktree log. Control-law-touching d2.9 commits need a key 2 before P4.e.
-- S286: P4.f draft agent (sonnet medium) -> design/pr_review/RETEST_PLAN.md (pre-test, row table, options A/B/C,
-  injector list for the sim prune). Owner question Q40 after d2.9.
+- None. P4.d2.8 DONE f741b3f9b1, P4.d2.9 DONE ef34c85c69 (16 commits, 271 gtests pass, 58 files all allowed, format
+  clean; notes design/pr_review/PR_CONTROL_D29_NOTES.md). pr/indi-control not pushed yet (P4.e pushes).
+- NEXT 1: key 2 (sonnet high, one interface: commit to its review finding + test) on the behaviour commits 611f99ea1a
+  (entry estimates), 3f2c5e196a (stale setpoint), f7314d7984 (tiny quaternion), 3b7865e3e4 (EstimatorResets),
+  df1e5e8ea3 (determinant), cb97a08e98 (one u definition), 640e79fde2 (unused stock thrust path) -> PR_CONTROL_D29_KEY2.md.
+- NEXT 2: correct MODE_DESIGN.md rows C (touchdown: none in INDI mode) and D (resetIntegral) per D29 notes; D26 F7, F8
+  deferred (notes). McIndiControl shell not unit tested, NuttX build not run (G7 check later).
+- P4.f DONE: design/pr_review/RETEST_PLAN.md, asked as Q40 (open; recommend B). Q40 blocks the sim prune and so
+  P4.e (unless the owner answers "prune after P6"); d2.9 + its key 2 continue meanwhile. No WAIT_OWNER while d2.9 runs.
 - px4_sitl_indi builds (d2.7); boot start from rc.mc_apps unverified until the first SITL run (retest pre-test).
 - d2.9 also carries PR_CONTROL_D26_KEY2 MINORs F3-F8, F10, untested McIndiControl reset wiring, and the NaN yaw
   reference check (PR_CONTROL_D26_RECHECK_KEY2.md last section). Shell never run: first SITL run in P4.f.
