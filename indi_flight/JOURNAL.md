@@ -2579,3 +2579,4 @@ unchanged.
   check on one log that last hb sample + 3 s = flag rise, then 3 seeds, limit 1 s unchanged. Also report exit - flag
   (B's metric, free from the same runs) and the 5.27 s last-hb-sent -> flag figure as stock behaviour (docs page, v2).
 - S310: key-2 z band fixed to GATES Q10 B (5252591e57); P6.G5.2 and P6.G5.3M DONE, PASS 3/3 both keys INDI and PID with Q46 B feed-forward (results/p6_g5_shaped_ff_s309). Gate progress: P6.G5.2, P6.G5.3M passed.
+- S310: G5.8 link row re-flown per Q47 C (068bc9046c): hold 10 ms after the flag, +1.015-1.019 s vs last logged hb + 3 s (telemetry_status ~1 Hz); Q48 asked. G5.11 flight agent launched. Gate progress: P6.G5.8 link row flown and scored, verdict waits Q48.

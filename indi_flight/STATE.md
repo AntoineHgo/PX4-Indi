@@ -15,7 +15,7 @@
   F-1/F-6/F-7 amended there (stock modes are the fallback; activation in flight only).
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
-- No open owner question (Q46 B, Q47 C answered and recorded S309).
+- Open: Q48 (S310), blocking the P6.G5.8 link row only (log reference has 1 s resolution; stock same). Not WAIT_OWNER.
 
 ## Route check
 RC103 (S309, design/route_check_309.md; file name avoids the S103 route_check_103.md): no owner blocker left. Cuts
@@ -29,9 +29,8 @@ fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 lin
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 1. (P6.G5.2, P6.G5.3M DONE S310: PASS 3/3 both keys, results/p6_g5_shaped_ff_s309/README.md.)
-2. P6.G5.8 link row (D-OWNER-Q47): driver logs telemetry_status at full rate (driver only), one check log
-   (last hb sample + 3 s = flag rise), then 3 seeds both keys; also exit - flag and the 5.27 s stock figure.
-   rc row PASS 3/3 both keys (S306). Key 2 needs `--variant rc`. Arm blocked unless failsafe params are set after
+2. P6.G5.8 link row: flown S310 (linkq1-3), 0/3 vs log reference by 15-19 ms, 10 ms after the flag; Q48 open, do
+   not re-fly or re-score until answered. rc row PASS 3/3 both keys (S306); declare the leaf after Q48. Key 2 needs `--variant rc`. Arm blocked unless failsafe params are set after
    the GCS link is up (driver does it). Output results/p6_g5_8_s303/ (new subfolders linkN).
 3. P6.G5.11 EKF reset in hold: send 620 (yaw +5 deg) / 43003 (xy 1 m) as bench/g5_events.py:96-107 does, after
    INDI entry in hover (reuse the G5.8 driver entry); pre-test 1 flight (check the reset counter moves), 3 seeds
@@ -50,7 +49,8 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S310: G5.8 link row (Q47 C) -> results/p6_g5_8_s303/README.md "Link row" section. Resume: read those; if absent, relaunch.
+- S310: G5.11 flight agent -> results/p6_g5_11_s308/ (drive.py, README.md). Resume: read README; if absent, relaunch
+  per next action 3. G5.8 link row flown S310 (068bc9046c), waits on Q48.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
