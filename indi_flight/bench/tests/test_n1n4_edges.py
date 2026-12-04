@@ -18,7 +18,7 @@ def _quat_x(deg):
 
 
 def make(thr_step_in=0.0, thr_step_out=0.0, dip_in=0.0, tilt_in=0.0, tilt_out=0.0, loc=False, status_after=False,
-         second_publisher=False, exit_to=2, mode=23, with_indi=True, speed_in=0.0, motors_gap_after_exit=False):
+         second_publisher=False, exit_to=2, mode=23, with_indi=True, speed_in=0.0, motors_gap_after_exit=False, nan_z=False, truth_end=None, no_asp=False, armed_at_exit=True):
     """thr_step_*: collective step as fraction of hover applied at the edge; dip_in [m] drops z for 0.5 s after entry; tilt_*: deg step at the edge."""
     tm = np.arange(0, T_END, 0.00125)
     c = np.full(len(tm), H)
@@ -45,16 +45,25 @@ def make(thr_step_in=0.0, thr_step_out=0.0, dip_in=0.0, tilt_in=0.0, tilt_out=0.
     x = speed_in * tt
     pos = {"t": tt, "p": np.stack([x, 0 * tt, z], axis=1)}
     att = {"t": tt, "q": _quat_x(tilt)}
+    if nan_z:                                # truth altitude NaN for 1 s after the entry
+        z[(tt >= T_IN) & (tt < T_IN + 1.0)] = np.nan
+        pos = {"t": tt, "p": np.stack([x, 0 * tt, z], axis=1)}
+    if truth_end is not None:                # truth log truncated
+        k = tt < truth_end
+        pos = {"t": tt[k], "p": pos["p"][k]}
+        att = {"t": tt[k], "q": att["q"][k]}
+    ta = np.arange(0, T_END, 0.01)           # stock attitude setpoint: level
+    asp = None if no_asp else {"t": ta, "q": _quat_x(0 * ta)}
     ts = np.array([0.0, T_IN, T_OUT, T_END - 0.01])
     ns = np.array([2, mode, exit_to, exit_to])
-    status = {"t": ts, "nav_state": ns}
+    status = {"t": ts, "nav_state": ns, "arming": np.array([2, 2, 2 if armed_at_exit else 1, 1])}
     indi = None
     if with_indi:
         ti = np.arange(T_IN + 0.04, T_OUT - 0.005, 0.01)
         if status_after:
             ti = np.concatenate([ti, T_OUT + 0.2 + np.arange(5) * 0.01])
         indi = {"t": ti, "mode_active": np.ones(len(ti)), "outputs_published": np.ones(len(ti))}
-    return {"status": status, "indi": indi, "motors": {"t": mot_t, "c": mot_c}, "pos": pos, "att": att, "truth": True, "hover": H, "t_end": T_END}
+    return {"status": status, "indi": indi, "motors": {"t": mot_t, "c": mot_c}, "pos": pos, "att": att, "asp": asp, "truth": True, "hover": H, "t_end": T_END}
 
 
 def _by(res, kind):
@@ -101,7 +110,7 @@ def test_entry_tilt_jump_limit():
 
 def test_entry_loc_fails():
     e = _by(n.score(make(loc=True)), "entry")
-    assert e["loc"] and _failed(e) == ["no_loc"] and e["verdict"] == "FAIL", e
+    assert e["loc"] and "no_loc" in _failed(e) and e["verdict"] == "FAIL", e
 
 
 def test_exit_status_silence():
@@ -152,9 +161,53 @@ def test_mode_id_is_detected_from_mode_active_not_hardcoded():
 
 def test_edge_without_active_module_is_skipped_not_scored():
     d = make()
-    d["status"] = {"t": np.append(d["status"]["t"][:-1], [T_END - 3, T_END - 0.01]), "nav_state": np.array([2, 23, 2, 18, 23])}   # disarm fallback to 23
+    d["status"] = {"t": np.append(d["status"]["t"][:-1], [T_END - 3, T_END - 0.01]), "nav_state": np.array([2, 23, 2, 18, 23]),
+                   "arming": np.array([2, 2, 2, 2, 1])}   # disarm fallback to 23
     r = n.score(d)
     assert len(r["edges"]) == 2 and len(r["skipped"]) == 1 and r["skipped"][0]["kind"] == "entry", r["skipped"]
+
+
+def test_nan_altitude_after_entry_is_not_pass():            # S290 key-2 B1
+    e = _by(n.score(make(nan_z=True)), "entry")
+    assert e["verdict"] != "PASS" and "dip" in e["not_computed"] and "no_loc" in e["not_computed"], e
+
+
+def test_truncated_truth_is_not_pass():                       # B1: truth ends 0.2 s after entry
+    r = n.score(make(truth_end=T_IN + 0.2))
+    assert _by(r, "entry")["verdict"] != "PASS" and r["verdict"] != "PASS", r["reasons"]
+
+
+def test_armed_skipped_entry_is_not_pass():                   # M1: module never published after an armed entry
+    d = make()
+    d["indi"] = {k: v[d["indi"]["t"] > T_IN + 1.2] for k, v in d["indi"].items()}
+    r = n.score(d)
+    assert len(r["skipped"]) == 1 and r["verdict"] == "FAIL" and any("skipped while armed" in x for x in r["reasons"]), r
+
+
+def test_tilt_is_g57_error_against_setpoint():               # M2: braking entry whose setpoint follows is not a jump; a later offset is gated
+    d = make(tilt_in=8.0)
+    d["asp"] = {"t": d["asp"]["t"], "q": _quat_x(np.where(d["asp"]["t"] >= T_IN, 8.0, 0.0))}      # setpoint tilts with the vehicle
+    assert _by(n.score(d), "entry")["verdict"] == "PASS"
+    d = make()
+    d["att"] = {"t": d["att"]["t"], "q": _quat_x(np.where(d["att"]["t"] >= T_IN + 0.5, 7.0, 0.0))}   # excursion after 0.3 s
+    assert _failed(_by(n.score(d), "entry")) == ["tilt"]
+
+
+def test_missing_setpoint_is_not_computed():
+    e = _by(n.score(make(no_asp=True)), "entry")
+    assert e["verdict"] == "NOT-COMPUTED" and "tilt" in e["not_computed"], e
+
+
+def test_missing_topic_exit_code_3():
+    real = n.load_ulog
+    n.load_ulog = lambda p: (_ for _ in ()).throw(KeyError("actuator_motors"))
+    import io
+    import contextlib
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert n.main(["x.ulg"]) == 3
+    finally:
+        n.load_ulog = real
 
 
 def test_no_indi_status_means_not_computed():

@@ -14,16 +14,15 @@ Signals (never zero-order-held across topics; each window uses only the logged s
     is silent while the module flies, so one signal that exists on both sides of the edge is needed). Step = |mean over [e, e+0.1] - mean over
     [e-0.1, e]| as a fraction of hover = MPC_THR_HOVER from the log parameters (g59d convention; --hover overrides).
   altitude / tilt: simulator ground truth (vehicle_local_position_groundtruth, vehicle_attitude_groundtruth), else the estimate (source recorded).
-  dip = max(0, mean h over [e-0.1, e) - min h over [e, e+1.0]) (g59d, but with the pre-edge reference so a step at the edge counts). tilt jump = max angle between the truth body z axis and its mean over
-    [e-0.1, e) for samples in [e, e+0.3]; the same over [e+0.3, e+1.0] is reported, not gated (G5.7 gates the later window against a setpoint,
-    which the module does not publish).
+  dip = max(0, mean h over [e-0.1, e) - min h over [e, e+1.0]) (g59d, but with the pre-edge reference so a step at the edge counts). tilt = G5.7 tilt error (see below), gated.
   LOC (N1 only) = truth tilt >= 80 deg or, if airborne (h > 0.5 m) at the edge, h < 0.2 m, over [e, min(e+5, next edge, end of log)].
 N4 silence: (a) indi_control_status samples with outputs_published true and timestamp > e + grace (grace default 0, one cycle of slack can be
   given with --grace-ms); (b) module actuator_motors samples cannot be told from control_allocator's in the log (same topic, instance 0, same fields;
   the module publishes only while vehicle_control_mode.flag_control_allocation_enabled is false, and mode_active false stops it), so the proxy
   is the sample rate over [e+0.05, e+1.05]: a second publisher raises it above the nominal rate (median of 1/dt over the whole log) by
   more than RATE_TOL, or shows dt < 0.5 nominal. Both must hold.
-Output: one JSON line per edge, then one summary line. Exit code 0 PASS, 1 FAIL, 2 nothing scored (no INDI edge / data missing)."""
+Output: one JSON line per edge, then one summary line. Exit code 0 PASS, 1 FAIL, 2 NOT-COMPUTED, 3 a log lacks a required topic.
+Tilt = G5.7 tilt error (truth z vs vehicle_attitude_setpoint z, [e+0.3, e+1.0]); no setpoint samples -> NOT-COMPUTED."""
 import argparse
 import json
 import os
@@ -31,13 +30,17 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import g57_check  # noqa: E402
+
 THR_ENTRY_LIM, DIP_LIM, TILT_LIM = 0.10, 0.3, 5.0      # N1: 10 % hover (G5.4), 0.3 m (G5.4), 5 deg (G5.7)
 THR_EXIT_LIM = 0.20                                     # N4: 20 % hover (G5.7)
 LOC_TILT, LOC_ALT, AIRBORNE_H, LOC_SPAN = 80.0, 0.2, 0.5, 5.0
 THR_WIN, TILT_WIN, DIP_WIN, SILENCE_WIN, SILENCE_SKIP = 0.1, 0.3, 1.0, 1.0, 0.05
 RATE_TOL, MIN_WIN_SAMPLES, ACTIVE_NEAR = 1.10, 3, 1.0
 TOPICS = ["vehicle_status", "indi_control_status", "actuator_motors", "vehicle_local_position_groundtruth",
-          "vehicle_attitude_groundtruth", "vehicle_local_position", "vehicle_attitude"]
+          "vehicle_attitude_groundtruth", "vehicle_local_position", "vehicle_attitude", "vehicle_attitude_setpoint"]
+TRUNC_TOL = 0.5     # truth may end at most this long before the window end, else the window is unscorable
 
 
 def zaxis(q):
@@ -92,21 +95,21 @@ def find_edges(status, mode_id, indi):
         if near.any():
             edges.append(e)
         else:
-            skipped.append({"t_s": te, "from": e[1], "to": e[2], "kind": kind, "reason": "module not active around the edge (e.g. disarm fallback)"})
+            arm = status.get("arming")
+            disarmed = arm is not None and int(arm[i]) != 2          # arming_state 2 = armed; only the disarm fallback may be skipped
+            skipped.append({"t_s": te, "from": e[1], "to": e[2], "kind": kind, "disarm_fallback": bool(disarmed),
+                            "reason": "module not active around the edge, vehicle disarmed (disarm fallback)" if disarmed else
+                            "module not active around the edge while armed (entry: module did not start; arming unknown counts as armed)"})
     return edges, skipped
 
 
-def _tilt_metrics(att, te):
-    """tilt jump (gated) over [te, te+0.3], later error over [te+0.3, te+1.0] (reported), n samples before / in window."""
-    z = zaxis(att["q"])
-    t = att["t"]
-    pre = (t >= te - TILT_WIN / 3) & (t < te)
-    w0 = (t >= te) & (t <= te + TILT_WIN)
-    w1 = (t > te + TILT_WIN) & (t <= te + DIP_WIN)
-    if pre.sum() < 1 or w0.sum() < 1:
+def _tilt_metrics(att, asp, te):
+    """Tilt error exactly as g57_check.tilt_metrics (same signal, windows): truth z vs attitude setpoint z, gated value = max over
+    [te+0.3, te+1.0], reported = peak over [te, te+0.3). NaN when no setpoint samples (the stock setpoint topic must be logged)."""
+    if asp is None or len(asp["t"]) < 2 or att["t"][-1] < te + DIP_WIN - TRUNC_TOL or asp["t"][-1] < te + DIP_WIN - TRUNC_TOL:
         return float("nan"), float("nan")
-    zr = z[pre].mean(axis=0)
-    return float(_ang(z[w0], zr[None, :]).max()), (float(_ang(z[w1], zr[None, :]).max()) if w1.any() else float("nan"))
+    later, peak, _ = g57_check.tilt_metrics(att, asp, te)
+    return later, peak
 
 
 def _speed(pos, te):
@@ -126,7 +129,10 @@ def _loc(pos, att, te, t_stop):
     h = -pos["p"][mp, 2]
     h0 = -float(np.interp(te, pos["t"], pos["p"][:, 2]))
     low = float(h.min()) if h.size else float("nan")
-    return bool((tilt >= LOC_TILT) or (h0 > AIRBORNE_H and low < LOC_ALT)), tilt, low
+    truncated = (att["t"][-1] < t_stop - TRUNC_TOL) or (pos["t"][-1] < t_stop - TRUNC_TOL)     # truth ends inside the LOC window
+    bad = (not np.isfinite(tilt)) or (not np.isfinite(low)) or (not np.isfinite(h0)) or truncated or not np.all(np.isfinite(zt[m]))
+    hit = (tilt >= LOC_TILT) or (h0 > AIRBORNE_H and low < LOC_ALT)
+    return (True if hit else (None if bad else False)), tilt, low        # a LOC seen in the data stays a LOC; unknown is None
 
 
 def _dip(pos, te):
@@ -136,7 +142,10 @@ def _dip(pos, te):
         return float("nan")
     pre = (pos["t"] >= te - THR_WIN) & (pos["t"] < te)       # reference = height just before the edge (g59d uses the first sample after it)
     ref = float(h[pre].mean()) if pre.any() else float(h[w][0])
-    return float(max(0.0, ref - h[w].min()))
+    if pos["t"][-1] < te + DIP_WIN - TRUNC_TOL:
+        return float("nan")
+    d = ref - h[w].min()
+    return d if not np.isfinite(d) else float(max(0.0, d))      # max(0.0, nan) would be 0.0
 
 
 def _thrust(mot, te, hover):
@@ -169,7 +178,7 @@ def _silence(mot, indi, te, grace, nominal_dt):
 def score(d, mode_id=None, hover=None, grace=0.0):
     """d: dict with status{t,nav_state}, indi{t,mode_active,outputs_published}|None, motors{t,c(N x 4)}, pos{t,p NED}, att{t,q},
     t_end [s], hover (optional), truth (bool). Returns {mode_id, hover, edges [...], skipped [...], verdict, reasons}."""
-    out = {"mode_id": None, "hover": None, "edges": [], "skipped": [], "warnings": []}
+    out = {"mode_id": None, "hover": None, "edges": [], "skipped": [], "warnings": [], "reasons": []}
     st, indi = d["status"], d.get("indi")
     if mode_id is None:
         mode_id, w = find_mode_id(st, indi)
@@ -186,9 +195,11 @@ def score(d, mode_id=None, hover=None, grace=0.0):
         return out
     edges, out["skipped"] = find_edges(st, mode_id, indi)
     if not edges:
-        out.update(verdict="NOT-COMPUTED", reasons=["no scored INDI entry/exit edge"])
+        armed_skips = [x for x in out["skipped"] if not x["disarm_fallback"]]
+        out.update(verdict="FAIL" if any(x["kind"] == "entry" for x in armed_skips) else "NOT-COMPUTED",
+                   reasons=["no scored INDI entry/exit edge"] + [f"{x['kind']} @ {x['t_s']:.3f} s skipped while armed" for x in armed_skips])
         return out
-    mot, pos, att = d["motors"], d["pos"], d["att"]
+    mot, pos, att, asp = d["motors"], d["pos"], d["att"], d.get("asp")
     dtm = np.diff(mot["t"])
     nominal_dt = float(np.median(dtm[dtm > 0])) if (dtm > 0).any() else float("nan")
     t_end = d.get("t_end", float(mot["t"][-1]))
@@ -199,16 +210,16 @@ def score(d, mode_id=None, hover=None, grace=0.0):
         r = {"t_s": te, "from": a, "to": b, "kind": kind, "check": "N1" if kind == "entry" else "N4",
              "source": "truth" if d.get("truth", True) else "estimate", "speed_mps": _speed(pos, te)}
         step, pct, na, nb = _thrust(mot, te, hover)
-        tj, tl = _tilt_metrics(att, te)
-        r.update(thrust_step=step, thrust_step_pct_hover=pct, n_thr_after=na, n_thr_before=nb, tilt_jump_deg=tj, tilt_later_deg=tl)
+        tj, tl = _tilt_metrics(att, asp, te)
+        r.update(thrust_step=step, thrust_step_pct_hover=pct, n_thr_after=na, n_thr_before=nb, tilt_jump_deg=tj, tilt_rise_peak_deg=tl)
         lim_thr = THR_ENTRY_LIM if kind == "entry" else THR_EXIT_LIM
-        crit = {"thrust": (pct, 100 * lim_thr, pct <= 100 * lim_thr), "tilt": (tj, TILT_LIM, tj <= TILT_LIM)}
+        crit = {"thrust": (pct, 100 * lim_thr, pct <= 100 * lim_thr), "tilt": (tj, TILT_LIM, tj <= TILT_LIM)}     # tilt: same signal and windows as G5.7 (g57_check.tilt_metrics), the N1 row cites G5.7
         if kind == "entry":
             dip = _dip(pos, te)
             loc, tmax, hmin = _loc(pos, att, te, t_stop)
             r.update(dip_m=dip, loc=loc, tilt_max_deg=tmax, h_min_m=hmin)
             crit["dip"] = (dip, DIP_LIM, dip <= DIP_LIM)
-            crit["no_loc"] = (float(loc), 0.0, not loc)
+            crit["no_loc"] = (float("nan") if loc is None else float(loc), 0.0, loc is False)
         else:
             s = _silence(mot, indi, te, grace, nominal_dt)
             r.update(s, dip_m=_dip(pos, te))
@@ -222,8 +233,12 @@ def score(d, mode_id=None, hover=None, grace=0.0):
         r["not_computed"] = bad_data
         out["edges"].append(r)
     vs = [e["verdict"] for e in out["edges"]]
+    for sk in out["skipped"]:
+        if not sk["disarm_fallback"]:       # an armed INDI edge without an active module is never ignored
+            vs.append("FAIL" if sk["kind"] == "entry" else "NOT-COMPUTED")
+            out["reasons"].append(f"{'N1' if sk['kind'] == 'entry' else 'N4'} @ {sk['t_s']:.3f} s skipped while armed: {sk['reason']}")
     out["verdict"] = "FAIL" if "FAIL" in vs else ("NOT-COMPUTED" if "NOT-COMPUTED" in vs else "PASS")
-    out["reasons"] = [f"{e['check']} @ {e['t_s']:.3f} s {k}" for e in out["edges"] if e["verdict"] != "PASS"
+    out["reasons"] += [f"{e['check']} @ {e['t_s']:.3f} s {k}" for e in out["edges"] if e["verdict"] != "PASS"
                       for k, v in e["criteria"].items() if not v["pass"]]
     return out
 
@@ -234,6 +249,10 @@ def load_ulog(path):
     u = ULog(path, message_name_filter_list=TOPICS)
     ds = {x.name: x.data for x in u.data_list if x.multi_id == 0}
     d = {"status": {"t": ds["vehicle_status"]["timestamp"] * 1e-6, "nav_state": ds["vehicle_status"]["nav_state"].astype(int)}}
+    if "arming_state" in ds["vehicle_status"]:
+        d["status"]["arming"] = ds["vehicle_status"]["arming_state"].astype(int)
+    sp = ds.get("vehicle_attitude_setpoint")
+    d["asp"] = None if sp is None else {"t": _t(sp), "q": np.stack([sp[f"q_d[{k}]"] for k in range(4)], axis=1)}
     ii = ds.get("indi_control_status")
     d["indi"] = None if ii is None else {"t": ii["timestamp"] * 1e-6, "mode_active": ii["mode_active"],
                                            "outputs_published": ii["outputs_published"]}
@@ -266,7 +285,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
     results, worst = [], "PASS"
     for p in a.logs:
-        res = score(load_ulog(p), a.mode_id, a.hover, a.grace_ms * 1e-3)
+        try:
+            data = load_ulog(p)
+        except KeyError as ex:                       # missing topic: not a FAIL, distinct exit code 3
+            print(json.dumps({"log": os.path.basename(p), "summary": True, "verdict": "NOT-COMPUTED", "failed": [f"missing topic/field {ex}"]}))
+            worst = "MISSING"
+            continue
+        res = score(data, a.mode_id, a.hover, a.grace_ms * 1e-3)
         res["log"] = p
         results.append(res)
         for e in res["edges"]:
@@ -275,12 +300,12 @@ def main(argv=None):
             print(json.dumps({"log": os.path.basename(p), "skipped": s}))
         print(json.dumps({"log": os.path.basename(p), "summary": True, "mode_id": res["mode_id"], "hover": res["hover"],
                           "n_edges": len(res["edges"]), "verdict": res["verdict"], "failed": res["reasons"], "warnings": res["warnings"]}))
-        if res["verdict"] == "FAIL" or (res["verdict"] == "NOT-COMPUTED" and worst != "FAIL"):
+        if res["verdict"] == "FAIL" or (res["verdict"] == "NOT-COMPUTED" and worst in ("PASS", "MISSING")):
             worst = res["verdict"]
     print(json.dumps({"overall": worst}))
     if a.out:
         json.dump(results, open(a.out, "w"), indent=1)
-    return {"PASS": 0, "FAIL": 1}.get(worst, 2)
+    return {"PASS": 0, "FAIL": 1, "MISSING": 3}.get(worst, 2)
 
 
 if __name__ == "__main__":
