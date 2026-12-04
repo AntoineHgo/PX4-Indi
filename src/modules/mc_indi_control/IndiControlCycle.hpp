@@ -143,6 +143,9 @@ public:
 	const IndiAllocator::Vector4f &lastCommand() const { return _u_prev; }
 	bool holdingSetpoint() const { return _setpoint_hold.holding(); }
 
+	/** Commanded acceleration of the last accepted position cycle, NED frame, NaN until there was one since enter(). */
+	matrix::Vector3f accelerationSetpoint() const;
+
 private:
 	matrix::Vector3f torqueOf(const IndiAllocator::Vector4f &u) const;
 
@@ -154,6 +157,7 @@ private:
 	IndiAllocator::Vector4f _u_prev;
 	IndiPositionLoop::Output _position_output;
 	uint64_t _position_output_time_us{0};
+	bool _position_accepted{false};
 	float _mean_u{NAN};
 	bool _mean_u_valid{false};
 	bool _allocator_saturated{false};

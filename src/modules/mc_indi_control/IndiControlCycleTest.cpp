@@ -409,6 +409,23 @@ TEST_F(IndiControlCycleTest, FreshSetpointIsFollowedAndAStaleOneHolds)
 	EXPECT_TRUE(cycle.holdingSetpoint());
 }
 
+TEST_F(IndiControlCycleTest, AccelerationSetpointIsNaNUntilThePositionLoopHasRun)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	EXPECT_FALSE(cycle.accelerationSetpoint().isAllFinite());
+
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 100000, q);
+	input.trajectory.timestamp_us = kStart_us + 90000;
+	input.trajectory.position_m = Vector3f(31.f, 2.f, -3.f);
+	const IndiPositionLoop::Output output = cycle.updatePosition(input);
+	EXPECT_TRUE(cycle.accelerationSetpoint().isAllFinite());
+	EXPECT_NEAR((cycle.accelerationSetpoint() - output.acceleration_setpoint_m_s2).norm(), 0.f, 1e-6f);
+
+	cycle.enter(entryState(q));
+	EXPECT_FALSE(cycle.accelerationSetpoint().isAllFinite());
+}
+
 TEST_F(IndiControlCycleTest, FreshSetpointWithoutUsableValuesHoldsAtTheEstimate)
 {
 	const Quatf q;

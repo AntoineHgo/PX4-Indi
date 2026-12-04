@@ -13,6 +13,8 @@ uint8 motor_rpm_frozen_mask	# bit i set: motor i rpm feedback is not changing wh
 float32[4] motor_measured	# [-] normalised motor state from rpm feedback, [0, 1]
 float32[4] motor_command	# [-] normalised motor command, [0, 1]
 
+float32[3] acceleration_setpoint	# [m/s^2] commanded acceleration of the position loop, NED frame, velocity limits applied, NaN until the loop has run since mode entry
+
 float32[3] torque_measured	# [-] normalised roll, pitch, yaw torque, body frame
 float32 thrust_measured		# [-] normalised collective thrust along body -Z axis, [0, 1]
 

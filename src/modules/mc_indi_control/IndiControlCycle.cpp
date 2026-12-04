@@ -117,6 +117,7 @@ void IndiControlCycle::enter(const EntryState &state)
 	measured.mean_u = _mean_u;
 	_position_output = _position_loop.reset(measured);
 	_position_output_time_us = state.now_us;
+	_position_accepted = false;
 
 	_setpoint_hold.reset(state.position_m, Eulerf(state.q).psi(), state.now_us);
 }
@@ -137,7 +138,13 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 
 	_position_output = _position_loop.update(loop_input);
 	_position_output_time_us = input.now_us;
+	_position_accepted = _position_accepted || !_position_output.held;
 	return _position_output;
+}
+
+Vector3f IndiControlCycle::accelerationSetpoint() const
+{
+	return _position_accepted ? _position_output.acceleration_setpoint_m_s2 : Vector3f(NAN, NAN, NAN);
 }
 
 IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input)

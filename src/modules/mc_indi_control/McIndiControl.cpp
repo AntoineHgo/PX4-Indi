@@ -474,6 +474,8 @@ void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output)
 		status.motor_command[i] = output.allocation.u_cmd(i);
 	}
 
+	_cycle.accelerationSetpoint().copyTo(status.acceleration_setpoint);
+
 	for (int i = 0; i < 3; i++) {
 		status.torque_measured[i] = output.allocation.torque_meas[i];
 		status.torque_increment[i] = output.rate.torque_increment(i);

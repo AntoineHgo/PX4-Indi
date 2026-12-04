@@ -475,6 +475,25 @@ TEST(IndiPositionLoopTest, ThrustFollowsTheHoverThrustOfTheThrustModel)
 	}
 }
 
+TEST(IndiPositionLoopTest, AccelerationSetpointIsPositionAndVelocityErrorThroughTheGains)
+{
+	const IndiPositionLoop::Config config = plainConfig();
+	IndiPositionLoop loop;
+	startAtHover(loop, config);
+
+	IndiPositionLoop::Input input = hoverInput();
+	const Vector3f position_error(0.5f, -0.25f, 0.2f);
+	input.setpoint.position_m += position_error;
+	input.velocity_m_s = Vector3f(0.1f, -0.2f, 0.3f);
+	const IndiPositionLoop::Output output = loop.update(input);
+
+	for (int i = 0; i < 3; i++) {
+		const float expected = config.velocity_p_gain(i) *
+				       (config.position_p_gain(i) * position_error(i) - input.velocity_m_s(i));
+		EXPECT_NEAR(output.acceleration_setpoint_m_s2(i), expected, 1e-5f) << "axis " << i;
+	}
+}
+
 TEST(IndiPositionLoopTest, HorizontalVelocityLimitBoundsTheAccelerationOfALargeError)
 {
 	IndiPositionLoop::Config config = plainConfig();
