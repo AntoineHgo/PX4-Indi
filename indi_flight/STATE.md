@@ -34,7 +34,8 @@ fixed and re-scored S310, then the leaves are declared. No further cut: G5.8 lin
 3. P6.G5.11: yaw PASS 3/3 both keys (tilt source keyed S311, TILT_SOURCE_KEY2.md). xy WAITS Q49 (blocking for the xy
    row only): cause found S311 (CAUSE_S311.md): 43003 param3 = 0 -> GNSS pulls the estimate back in ~1 s without a
    counted reset; INDI rebase correct. No re-fly/re-score/notes on xy until Q49 is answered.
-4. Then G5.10 (g510_check.py), G5.5, G5.7, G4.
+4. (P6.G5.10 SKIPPED S311: invalid both stacks, covered by G3 C3 per the amendment row; when the P6 G3 leaves run,
+   check option B keeps a saturation corner, else say so in the G3 write-up.) Next: G5.5, G5.7, G4.
 4b. P6.G2.RATE: no reusable data (results/p6_g2_rate_att_reuse_s310/README.md). Needs (i) torque multisine profile in
    bench/disturbance.py (sim hook, two keys; L = -u/v with v = u + d at plant input), (ii) ULog rate-cell scorer key 1
    + key 2 from g2_accel_cell.py / g2_key2_outer_s164.py, c from indi_control_status, then pre-test 1 cell, then
@@ -54,7 +55,7 @@ rpm not observable (Q41: entry, failsafe exit 1.4 s; outlook repeated-raw-value 
 link loss: 5.27 s from last heartbeat sent to the flag in both stacks (stock, Q47).
 
 ## Tasks in flight
-- S311 P6.G5.10 agent (sonnet medium): pre-test + seeds, output results/p6_g5_10_s311/README.md.
+- S311 P6.G5.5 pre-test agent (sonnet medium): output results/p6_g5_5_s311/README.md + batch script for the full set.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293.
