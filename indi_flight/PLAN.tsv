@@ -28,7 +28,7 @@ P4.e.1	PR pr/indi-sim -> main	DONE	pr:#2:open
 P4.e.2	PR pr/indi-control -> pr/indi-sim	DONE	pr:#3:open	
 P4.e.3	PR #1 closed after the summary comment	DONE	pr:#1:closed	
 P4.f	P5 retest plan sent to the owner	DONE	file:design/pr_review/RETEST_PLAN.md	asked as Q40 (S286)
-P5	Retest plan chosen by the owner	DONE	q:Q40	owner answer 2026-12-04: B with wind 0-10 m/s, gust <= 15 m/s; Q40b (a); prune + PRs now
+P5	Retest plan chosen by the owner	DONE	q:Q40	owner answer 2026-12-04: B with wind 0-8 m/s, gust <= 12 m/s; Q40b (a); prune + PRs now
 P6	Retest on pr/indi-control	ACTIVE		leaves P6.G2.<row> ... P6.G6.<row>, P6.G5.N1-N5
 P7	Report v2 PDF	TODO		report/pdf_v2/, results-first, every number traced to P6
 P6.S1	Scorer N1 entry / N4 exit edges (two keys)	DONE	commit:3c8d4328d4@feat/indi-flight; file:results/scorers_s290/N1_TILT_RECHECK.md	re-check 0 BLOCKER/MAJOR; harness must check source == truth (silent estimator fallback); D-N4-TILT
@@ -41,9 +41,9 @@ P6.G2.ATT	G2 attitude row as amended	TODO		MODE_GATE_AMENDMENTS G2 row 2
 P6.G2.ACCEL	G2 acceleration-input cells z, xy	TODO		needs P6.S3
 P6.G2.STEP_RP	G2-STEP roll/pitch acceleration step	TODO		450 ms settle kept, may fail
 P6.G2.STEP_YAW	G2-STEP yaw 45 deg	TODO		
-P6.G3.WIND_PID	PID flies the 10 m/s + 15 m/s gust corner once (O-13)	TODO		D-OWNER-Q40
+P6.G3.WIND_PID	PID flies the 8 m/s + 12 m/s gust corner once (O-13)	TODO		D-OWNER-Q40
 P6.G3.PRE	G3 pre-test 20 runs	TODO		
-P6.G3.B150	G3 option B campaign 150 runs, items 1-5	TODO		wind 0-10, gust <= 15
+P6.G3.B150	G3 option B campaign 150 runs, items 1-5	TODO		wind 0-8, gust <= 12
 P6.G3.PID60	G3 PID reference on 60 same seeds	TODO		reported, not a pass condition
 P6.G4.PROFILES	G4 hover and cruise, 3 noise profiles, R20/R4/C20/C4/clip	TODO		
 P6.G4.CHATTER	G4 command chatter detector with PID guard	TODO		

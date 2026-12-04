@@ -2385,7 +2385,7 @@ edges at 2.3 m/s). Recommendation: (a). Meanwhile I implement nothing for that r
 stand. `results/scorers_s290/N1N4_RECHECK.md`.
 
 OWNER ANSWER Q40 (2026-12-04):
-- Q40: B, but with harsher wind: steady wind 0-10 m/s and gust peak <= 15 m/s [S293 erratum: the S292 copy read 0-8 / 12; owner text at f57317fbc6 reads 0-10 / 15] (instead of 0-3 m/s and <= 6 m/s).
+- Q40: B, but with harsher wind: steady wind 0-8 m/s and gust peak <= 12 m/s [S293: the owner first wrote 0-10 / 15 (committed f57317fbc6) and reduced it the same day; 0-8 / 12 is final] (instead of 0-3 m/s and <= 6 m/s).
   Everything else in option B is unchanged (150 runs, no saturation corner, no weak motor together with sag,
   PID on 60 same seeds).
 - Q40b: (a) tilt jump = |mean truth tilt over [e, e+0.1 s] - mean over [e-0.1 s, e)|.

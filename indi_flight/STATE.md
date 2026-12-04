@@ -23,12 +23,12 @@ leaf P4.d2.10 (one commit, one key 2, probe reuses the pre-test harness, no new 
 draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before Q40 (Q40 told the owner P4.e waits
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
-## Next actions (Q40 ANSWERED 2026-12-04: B, wind 0-10 m/s, gust <= 15 m/s; Q40b (a); D-OWNER-Q40)
+## Next actions (Q40 ANSWERED 2026-12-04: B, wind 0-8 m/s, gust <= 12 m/s; Q40b (a); D-OWNER-Q40)
 1. P4 DONE (S292): PRs #2 (pr/indi-sim -> main) and #3 (pr/indi-control -> pr/indi-sim) open, PR #1 closed;
    option B drops no injector; quad5in airframe 4040 on pr/indi-sim (172e838d99), gz model external
    (PX4_GZ_MODELS); baro fix on pr/indi-sim (design/pr_review/P4E_S292.md). Owner review comments on #2/#3 are
    triaged as in the P4 rule (TRIAGE.tsv) when they arrive. Deferred PR_SIM_KEY2 MINORs stay recorded there.
-2. P6.G3.WIND_PID: read results/g3_wind_corner_pid_s293/README.md (S293 agent); if PID cannot fly 10 m/s + 15 m/s
+2. P6.G3.WIND_PID: read results/g3_wind_corner_pid_s293/README.md (S293 agent); if PID cannot fly 8 m/s + 12 m/s
    gust, owner question before the G3 set (D-OWNER-Q40). P6 leaves added S293 (PLAN.tsv P6.PRE, P6.G2-G5, N1-N5).
    P6 harness brief must include: n1n4_edges `source` == truth (silent estimator fallback, N1_TILT_RECHECK MINOR);
    NOT-COMPUTED / INVALID rows investigated, never dropped or passed.
@@ -61,7 +61,7 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 - bench/hole_report.py is mode-aware (d38446cb6c, keyed: HOLE_REPORT_KEY2.md, MAJORs closed; residual MINOR:
   possible end-edge false FAIL if a window ends > 1.5 periods after the last status sample, not seen on real logs).
   S287 pre-test log now FAILs on a status-less INDI window: A-62 (closing test before the P6 pre-test).
-- Q40 closed S292 (B, wind 0-10 m/s, gust <= 15 m/s; Q40b (a)). No open owner question.
+- Q40 closed S292 (B, wind 0-8 m/s, gust <= 12 m/s; Q40b (a)). No open owner question.
 - Params renamed for 16 chars: MC_INDI_FRZ_T, MC_INDI_VMAX_UP/DN, MC_INDI_THR_HOV; MC_INDI_ERPM_TO dropped.
 
 ## Notes

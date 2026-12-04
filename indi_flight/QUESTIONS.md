@@ -327,5 +327,5 @@ and replace vague claims with the specific fact behind them.
 Q39 closed S278 (owner answer A, N3 hold at the stale point, G5.8 stock behaviour recorded; GATES "Owner amendment
 Q39", DECISIONS D-OWNER-Q39; full text in JOURNAL.md S278).
 
-Q40 closed S292 (owner answer B with wind 0-10 m/s, gust <= 15 m/s; Q40b (a); PRs #2, #3 open, PR #1 closed;
+Q40 closed S292 (owner answer B with wind 0-8 m/s, gust <= 12 m/s (first written 0-10 / 15, reduced by the owner the same day); Q40b (a); PRs #2, #3 open, PR #1 closed;
 DECISIONS D-OWNER-Q40; full text in JOURNAL.md S292).
