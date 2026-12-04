@@ -18,3 +18,11 @@ Real logs (host pyulog):
 - results/pr_control_pretest_s287/03_03_34.ulg: 0 s log, not assessable (FAIL, as before; no sim topics). flight2 logs not re-run.
 
 Unverified: nav_state 23 is assumed constant across builds (not derived from the mode registration); the 100 ms edge pad is a choice; a stock-topic hole that spans a window boundary by more than 100 ms is still counted.
+
+## Fix pass (MAJOR-1, MAJOR-2)
+- MAJOR-1: per window, silence from window start to the first indi_control_status sample and from the last sample to window end is now a gap (same 1.5x median / 10 ms excess rules). Only the window start has an allowance, `INDI_START_US` = 250 ms: the topic is first published on mode entry (no sample before it in either real log) and the first logged sample came 41 ms (S287) and 171 ms (S289 probe) after entry.
+- MAJOR-2: period reference = median over windows with >= 3 samples. A window shorter than `INDI_MIN_WIN_PERIODS` (3) periods is skipped and reported (`skipped_short_windows` on the row); a longer window with 0..2 samples is a FAIL. No reference at all, or only short windows = FAIL.
+- MINOR-2 (restored): indi_control_status is loaded only when window detection is on, so "no known topics" behaves as before with `--indi-nav-state -1`. Other MINORs (padding hides a stock hole within 100 ms of a window, NaN in JSON) are NOT fixed; padding and loop-topic regressions are now tests (S289n, S289o); edge silence tests S289h-m, p.
+- Break-checks: edge gaps disabled -> S289h, i, k, l FAIL; windows with < 3 samples skipped -> S289l FAIL; restored, ALL PASS.
+- Real logs: S289 probe 06_38_02.ulg OVERALL PASS. S287 02_56_43.ulg now OVERALL FAIL: its 2nd window (104.99-107.65 s, 2.66 s at the log end) holds no indi_control_status sample at all (status ends at 97.13 s); the old tool skipped it. A real silence in the mode, not an artefact of the fix; not waived.
+- `--indi-nav-state -1`: text and JSON byte-identical to the tool at ff697c0abe^ on both logs.

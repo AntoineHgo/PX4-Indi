@@ -37,6 +37,10 @@ CTRL_TOPICS = ["vehicle_angular_velocity", "vehicle_torque_setpoint", "actuator_
 INDI_NAV_STATE = 23            # vehicle_status.nav_state of the INDI external mode (CLI --indi-nav-state)
 INDI_TOPIC = "indi_control_status"   # module status topic: must be gap-free inside the INDI windows
 STOCK_SETPOINT_TOPICS = ("vehicle_torque_setpoint", "vehicle_local_position_setpoint")   # silent while the stock chain is off
+INDI_MIN_WIN_PERIODS = 3       # a window shorter than this many status periods is skipped (and reported); longer ones need samples
+# Start-up allowance at window start only: indi_control_status is first published on mode entry (no samples before it in the real logs),
+# and the first logged sample came 41 ms (S287) and 171 ms (S289 probe) after entry, so 250 ms; the window end gets none.
+INDI_START_US = 250_000
 INDI_EDGE_US = 100_000         # a stock-topic gap is excluded if it lies inside a window widened by this much
 LIM_FRAC = {"sim": 5e-4, "controller": 1e-3, "logger": 1e-3}
 LIM_HOLE_MS = 10.0
@@ -201,21 +205,36 @@ def analyse(topics, t_start, t_end, dropouts=(), indi_win=()):
                 r["excluded_s"] = sum(hi - lo for lo, hi in win) / 1e6
             rows.append(r)
     if win:   # INDI mode: the module status topic must be gap-free inside the windows
-        gaps, raw, meds, n = [], [], [], 0
+        gaps, raw, skipped, n = [], [], [], 0
         ts_all = np.sort(np.asarray(topics.get(INDI_TOPIC, []), dtype=np.int64))
-        for lo, hi in win:
-            seg = ts_all[(ts_all >= lo) & (ts_all <= hi)]
-            g, m, k = find_gaps(seg, lo)
-            if np.isfinite(m):
-                gaps += [x for x in g if not _overlaps(x[0], x[1], drop_iv, m)]
-                raw += [x for x in raw_gaps(seg, lo) if not _overlaps(x[0], x[1], drop_iv, m)]
-                meds.append(m)
-            n += k
-        if meds:
-            r = _stats(gaps, float(np.median(meds)), n, span, "controller", raw)
-        else:   # absent or too short: not assessable inside the mode, so not PASS
-            r = {"class": "controller", "count": 1, "missing": 0, "samples": n, "median_ms": float("nan"), "rate_hz": float("nan"),
+        segs = [ts_all[(ts_all >= lo) & (ts_all <= hi)] for lo, hi in win]
+        meds = [m for m in (find_gaps(sg, lo)[1] for sg, (lo, _) in zip(segs, win)) if np.isfinite(m)]
+        ref = float(np.median(meds)) if meds else float("nan")   # expected period: pooled over the windows that have >= 3 samples
+        if np.isfinite(ref):
+            for seg, (lo, hi) in zip(segs, win):
+                if hi - lo < INDI_MIN_WIN_PERIODS * ref:   # too short to judge: skipped, but reported
+                    skipped.append((lo, hi))
+                    continue
+                g, _, _ = find_gaps(seg, lo)
+                rw = raw_gaps(seg, lo)
+                n += int(seg.size)
+                edges = [(lo, int(seg[0] - lo)), (int(seg[-1]), int(hi - seg[-1]))] if seg.size else [(lo, int(hi - lo))]
+                for t, d in edges:   # silence at the window edges (module dead mid-mode / late) is a gap too
+                    if d > GAP_FACTOR * ref + INDI_START_US * (t == lo):
+                        g.append((t, d, max(int(round(d / ref)) - 1, 1)))
+                        rw.append((t, d))
+                gaps += [x for x in g if not _overlaps(x[0], x[1], drop_iv, ref)]
+                raw += [x for x in rw if not _overlaps(x[0], x[1], drop_iv, ref)]
+        if np.isfinite(ref) and n:
+            r = _stats(gaps, ref, n, span, "controller", raw)
+        elif np.isfinite(ref):   # every window too short to judge: nothing was checked, not PASS
+            r = _stats([], ref, 0, span, "controller", [])
+            r["pass"] = False
+        else:   # absent or too few samples to know the period: not assessable inside the mode, so not PASS
+            r = {"class": "controller", "count": 1, "missing": 0, "samples": 0, "median_ms": float("nan"), "rate_hz": float("nan"),
                  "missing_frac": float("nan"), "max_hole_ms": 0.0, "max_excess_ms": 0.0, "pass": False}
+        if skipped:
+            r["skipped_short_windows"] = len(skipped)
         r["topic"] = INDI_TOPIC
         r["window_only"] = True
         rows.append(r)
@@ -261,7 +280,7 @@ def load_ulog_ex(path, nav_state=INDI_NAV_STATE):
     u = ULog(path)
     topics, win = {}, []
     for d in u.data_list:
-        if d.multi_id == 0 and d.name in SIM_TOPICS + CTRL_TOPICS + [INDI_TOPIC]:
+        if d.multi_id == 0 and d.name in SIM_TOPICS + CTRL_TOPICS + ([INDI_TOPIC] if nav_state is not None else []):
             topics[d.name] = np.asarray(d.data["timestamp"], dtype=np.int64)
         if d.multi_id == 0 and d.name == "vehicle_status" and nav_state is not None:
             win = indi_windows(d.data["timestamp"], d.data["nav_state"], nav_state, int(u.last_timestamp))

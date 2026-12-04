@@ -278,5 +278,23 @@ check("S289f no window: no new keys, indi topic ignored", "indi_windows" not in 
 check("S289g windows from nav_state", hr.indi_windows([1, 2, 3, 4], [4, 23, 23, 4], 23, 9) == [(2, 4)]
       and hr.indi_windows([1, 2], [4, 23], 23, 9) == [(2, 9)])
 
+# S289 fix pass: edge silence, empty windows, regression guards on the padding and the loop topics
+lo, hi = W[0]
+def irow(r):
+    return [x for x in r["topics"] if x["topic"] == "indi_control_status"][0]
+check("S289h indi_control_status dies 15 s after entry (silent to the window end): FAIL", not verdict(indi_topics(stock_cut=inside, indi_cut=[(lo + 15_000_000, hi + 2_000_000)]))[0])
+check("S289i indi_control_status first appears 15 s after entry: FAIL", not verdict(indi_topics(stock_cut=inside, indi_cut=[(lo - 1_000_000, lo + 15_000_000)]))[0])
+check("S289j first status sample 150 ms after entry (logger start-up lag): PASS", verdict(indi_topics(stock_cut=inside, indi_cut=[(lo - 1_000_000, lo + 150_000)]))[0])
+check("S289k first status sample 400 ms after entry: FAIL", not verdict(indi_topics(stock_cut=inside, indi_cut=[(lo - 1_000_000, lo + 400_000)]))[0])
+w2 = W + [(T0 + 45_000_000, T0 + 50_000_000)]
+check("S289l two windows, the second (5 s) has no status samples: FAIL", not verdict(indi_topics(stock_cut=inside, indi_cut=[(w2[1][0] - 1000, w2[1][1] + 1000)]), w2)[0])
+w3 = W + [(T0 + 45_000_000, T0 + 45_020_000)]
+ok, r = verdict(indi_topics(stock_cut=inside, indi_cut=[(w3[1][0] - 1000, w3[1][1] + 1000)]), w3)
+check("S289m a 20 ms window (< 3 periods) without samples is skipped and reported: PASS", ok and irow(r).get("skipped_short_windows") == 1)
+check("S289n stock hole starting 150 ms before entry (padding stays 100 ms): FAIL", not verdict(indi_topics(stock_cut=[(lo - 150_000, lo + 1_000_000)] + inside))[0])
+j = indi_topics(stock_cut=inside); j["actuator_motors"] = with_gap(1250, 50000, lo + 10_000_000)
+check("S289o loop topic hole inside the window is not excluded: FAIL", not verdict(j)[0])
+check("S289p only a too-short window and no status anywhere: FAIL", not verdict(indi_topics(stock_cut=[], indi_cut=[(T0, END + 1)]), [(lo, lo + 20_000)])[0])
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)
