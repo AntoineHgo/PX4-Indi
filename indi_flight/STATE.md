@@ -18,11 +18,10 @@
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 
 ## Route check
-RC99 (S283, design/route_check_99.md) current. Cuts adopted: (a) first fix pass = BLOCKER/MAJOR only, MINORs to
-d2.9 (S283 fix 2 already carries K2-5/6/7, kept as it was in flight); (b) test-only fixes re-checked by tests +
-break-checks, no agent; (c) d2.7 no key 2; d2.6 key 2 only on entry/exit/hold (bumpless init is control law, so not
-cut); (d) d2.8 docs page drafted alongside d2.6/d2.7; (e) P4.e.1 opens once d2.9 is green, sim prune as follow-up
-commit; (f) P4.f retest plan drafted while d2.9 runs; A-60 and carry-over limits go to the docs page text only.
+RC100 (S289, design/route_check_100.md) current; blocker of P4.e.1 = Q40 only. Cuts adopted: setpoint fix = own
+leaf P4.d2.10 (one commit, one key 2, probe reuses the pre-test harness, no new scorer, NaN check = one gtest);
+draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before Q40 (Q40 told the owner P4.e waits
+for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
 ## Next actions (P4 rebuild, order = directive item 10; gate rows re-planned via the (c) question, then P5)
 1. P4.d1 done except the prune (item 3); key-2 rows 0-3 re-checked CLOSED (S279).
