@@ -28,3 +28,17 @@ mean 11.245 ms (median 11.25), plus one 25 s silent window excluded as INDI wind
 (c) existing S87 800 Hz cases unchanged. Must also rerun on freeze9_s183 to confirm its -1 clears.
 ## Status
 seed 2 hole.json stays FAIL as scored until the owner approves the patch; the evidence itself is clean (0 gaps, max hole 0 ms).
+
+## A-63 fix (S295, applied, uncommitted)
+Patch (bench/hole_report.py count_missing): period = mean of the non-gap steps, `d[(d > 0) & (d <= GAP_FACTOR * med)]`, instead of the median step. Fallback to the median if no step qualifies. Nothing else changed (gap threshold, dup rule, tol, two-sided count rule, limits).
+First attempt used `d < 1.5*med` as proposed in section 3. That was wrong: find_gaps treats dt > 1.5 med as the gap, so a step of exactly 1.5 med (3.75 ms on a 400 Hz 1.25 ms grid) is not a gap and must be in the mean. Excluding it made freeze9 vehicle_angular_velocity / vehicle_torque_setpoint / actuator_motors read count-based 331/467/620 (new FAIL, 0 gaps). Caught by the freeze9 re-score, fixed to `<=`, regression test A63e added.
+Tests (bench/tests/test_hole_report.py, all pass): A63a/a' gapless quantised 11.25 ms grid with median > mean: no count_disagree, missing 0, PASS. A63b one sample lost (22.5 ms step = a gap under the 1.5x rule, so no non-gap missing sample can exist): both methods say 1, topic FAIL. A63c 9 duplicated stamps (real surplus): count_disagree, FAIL. A63d count_missing differs by exactly +1 when a sample is deleted. A63e 400 Hz topic with steps of exactly 1.5x median: no count_disagree.
+Break-check (temp copies, repo file untouched): original count_missing -> A63a, a', b fail. Median of the non-gap steps instead of mean -> A63a, a', b fail. One-sided rule `(cm-gm) > tol` -> A63c fails (plus 3 S86/S87 tests). `d >= 0` (dups in the mean) -> A63c fails (plus 6 S86/S87). Threshold `< 100*med` -> A63b, A63d fail (plus 10 others). `d < 1.5*med` -> A63e fails. Every new check fails under at least one mutation.
+Re-score (same command, new files hole_v2.json/.out next to hole.json; old files kept):
+| log | old overall | new overall | topic changes |
+|---|---|---|---|
+| seed1 | PASS | PASS | none |
+| seed2 | FAIL | PASS | vehicle_local_position_setpoint count-disagree: cm -2 -> +1 (gm 0, tol 1), FAIL -> PASS. Only change. |
+| seed3 | PASS | PASS | vehicle_local_position_setpoint cm -1 -> 0, PASS both |
+| freeze9_s183 holefail_first/g2o/pt1_ax1_r400_s2/flight.ulg | FAIL | PASS | vehicle_local_position_setpoint count-disagree cm -2 -> within tol, FAIL -> PASS. Only change; sim 10 holes unchanged. |
+No other topic flipped in any log. Real-hole counts (gap-based) are unchanged in all four logs.
