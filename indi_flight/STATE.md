@@ -30,7 +30,11 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    the sim commit list after the prune). If the owner answers "prune after P6", open the PRs at once.
 2. Then P5 leaves per MODE_GATE_AMENDMENTS (owner directive 2026-12-03 item 5) and the P6 scorers RETEST_PLAN lists
    (G2 accel-input cell, G5 stack validity, N1-N4; small, two keys).
-3. A-61 (47 deg tilt on a raw 5 m step): closing test before any P6 position-step row; A-62 before the P6 pre-test.
+3. P6.S3 (G2 accel rows): scorer key 1 d76411c132 (bench/g2_accel_cell.py, 7/7). Before key 2 and any G2 accel
+   flight: (a) firmware commit on pr/indi-control publishing a_c (IndiPositionLoop.cpp:157) as
+   indi_control_status.acceleration_setpoint[3] NED (status-only, two keys, gtest); (b) bench LOG_TOPICS logs
+   indi_control_status at full rate (debug profile is 20 Hz, scorer needs >= 64 Hz); (c) force-multisine profile in
+   bench/disturbance.py. Recon c-source is approximate: never gate evidence. Then key 2 of the scorer.
 4. A-60 (v1 gate scripts read the Euler-differenced truth rate): applies only if v2 cites a v1 rate-based number.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
 the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no offboard-loss failsafe in the mode,
@@ -38,7 +42,9 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 
 ## Tasks in flight
 - S291 (Q40/Q40b still open): P6.S3 G2 accel-input scorer key 1 -> results/scorers_s291/G2ACC_KEY1.md (then key 2);
-  A-62 then A-61 closing tests -> results/anomaly_closing_s291/README.md; P6.S4 N3 scorer queued.
+  P6.S4 N3 scorer key 1 8777261ae3 (13/13, S289 probe PASS); key 2 running -> results/scorers_s291/N3_KEY2.md.
+  If lost: re-launch key 2 (scorer vs MODE_GATE_AMENDMENTS row N3; key 1 adds 1 m excursion + 5 deg yaw limits the
+  row does not name -> reported-only unless the row supports them). A-61, A-62 CLOSED S291 (e47841140c).
 - S290 scorers, results/scorers_s290/: P6.S2 (G5 stack validity, N2) DONE 8b1d06d4ad. P6 harness must request the
   INDI switch via action_request / DO_SET_MODE (not `commander mode ext1`) or N2 has no refusal marker.
   P6.S1 N1/N4 (bench/n1n4_edges.py, fix 7a0395e6aa): thrust/dip/LOC/silence CLOSED (N1N4_RECHECK.md). Tilt jump
