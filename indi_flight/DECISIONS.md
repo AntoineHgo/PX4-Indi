@@ -1664,3 +1664,20 @@ or a failsafe fires on sender stop.
   peak above the band, about 4 dB margin on the inner c->a loop, hidden in L = F T because F attenuates ~10x there),
   and an amplitude-dependent c->a response at 0.2-1 Hz (0.4-0.76 at 1.0 m/s^2). Next: one probe, z, amplitudes 0.25 /
   0.5 / 1.0, band to ~20 Hz, log the post-limit c; then decide whether the c->a loop is its own G2 break point.
+- S299: amplitude probe (results/p6_g2_accel_amp_s299): estimator still holds; small-signal margins at amp 0.5 PM 61 /
+  GM 14.5 dB / DM 258 ms, but every amplitude INVALID (8 Hz |T| 1.55-4.73, coherence < 0.9). Row verdict = test
+  definition -> owner Q42.
+
+## D-G52-SP (S299, 2026-12-04): G5.2 step = velocity plus its position integral, then hold
+- Context: MODE_GATE_AMENDMENTS G5.2 says "same steps as velocity setpoints in trajectory_setpoint". With velocity
+  only (position NaN) nothing holds position: z drifts 0.03 m/s around the step and the final value of the
+  overshoot and settle metrics is undefined (pre-test results/p6_g5_2_s299/README.md).
+- Decision: during the step send vz 1 m/s for 2 s (vx 3 m/s for 1 s) with the matching position ramp; after it,
+  hold position at the ramp end. Overshoot and 2 % settle are measured against that end point (d = 2 m z, 3 m x),
+  limits unchanged. This is how the posctl stick step of v1 ended (position lock after release), so the test and
+  its limits keep their meaning; it does not ease the test (the ramp is the same, the hold is required).
+- Scorers g52_check.py and g51_g52_key2.py get step edges and the accepted nav_state as arguments; stick path
+  unchanged; the change gets a second key before gate use.
+- Alternatives: velocity-only with a later position lock at zero speed (closer to posctl braking, more harness);
+  velocity-only (no defined final value).
+- Overturn if: the owner reads "velocity setpoints" as velocity-only.

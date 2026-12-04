@@ -345,3 +345,24 @@ Options:
   or a short excitation at entry), two keys, N2 F re-flown. Cost about 1-2 sessions; changes the entry behaviour.
 - C: N2 frozen case FAILED as written; no change.
 Meanwhile: other P6 rows (G2 accel cause search, G5 rows). Not blocked overall; N2 rows wait for the answer.
+
+## Q42 (S299, 2026-12-04): G2 acceleration-input cell z stays INVALID at every amplitude (BLOCKING for P6.G2.ACCEL only)
+Context: row 14 (MODE_GATE_AMENDMENTS G2) breaks the loop at the acceleration setpoint c (D-G2ACC-EST, L = F T).
+Probe results/p6_g2_accel_amp_s299/README.md (z, seed 1, amp 0.25 / 0.5 / 1.0 m/s^2):
+- amp 0.5 (best coherence): PM 61 deg, GM 14.5 dB, DM 258 ms, crossover 0.66 Hz; c->a response T ~0.9-1.0 at 0.2-0.5 Hz.
+  amp 1.0: PM 52, crossover 0.32 Hz, T ~0.5 at low f -> a large-signal nonlinearity (saturation not logged).
+- Every amplitude fails the scorer's validity flags: |T| > 1.25 at the 8 Hz top bin (1.55 / 3.51 / 4.73, growing
+  as the amplitude falls, coherence 0.99-1.0) and coherence 0.87-0.90 < 0.9 near crossover.
+- The 8 Hz value means the inner c->a loop (measured specific force feedback) peaks above the band: |a/d| 2.4 at amp
+  1.0, confirmed by ground truth (S298). L = F T hides it because F attenuates ~10x there. Not shown: whether part of
+  it is an artefact of T = (a-d)/(c-d) when c << d. The band cannot go above 8 Hz (c logged ~100 Hz, scorer needs 8x).
+No PID equivalent (PID has no c->a loop). One session of cause search done (S298); this probe is the follow-up.
+Options:
+- A: score row 14 at amp 0.5 with the |T| flag limited to a decade around crossover; report the 8 Hz inner peaking
+  separately as a measured limit (docs page, v2). Changes the test text. Cost: 3 seeds z + 3 xy, ~1 session.
+- B (recommended): row 14 z NOT PASSED as written (the evidence cannot certify the margin, and an inner c->a peak of
+  this size is a real margin concern); report amp-0.5 margins as information; then one investigation session of the
+  inner c->a loop (filter on the measured specific force, motor lag) and a firmware fix only if a probe removes the
+  peak (freeze rule: rows it touches re-flown).
+- C: B without the investigation: NOT PASSED, limit written, move on.
+Meanwhile: G5 rows (G5.2 in flight), G2.RATE / ATT, G4. Not blocked overall; P6.G2.ACCEL waits.

@@ -38,7 +38,7 @@ P6.S4	Scorer N3 stale setpoint hold (two keys)	DONE	commit:6c35162b80@feat/indi-
 P6.PRE	Pre-test on pr/indi-control: config flies, signals logged, scorers run	DONE	file:results/p6_pretest_s294/README.md	1-3 flights before any batch
 P6.G2.RATE	G2 torque-input cells roll/pitch/yaw at 800/400 Hz	TODO		MODE_GATE_AMENDMENTS G2 rows 1, 6
 P6.G2.ATT	G2 attitude row as amended	TODO		MODE_GATE_AMENDMENTS G2 row 2
-P6.G2.ACCEL	G2 acceleration-input cells z, xy	TODO		needs P6.S3
+P6.G2.ACCEL	G2 acceleration-input cells z, xy	WAITING OWNER		needs P6.S3; Q42 (z INVALID at every amplitude)
 P6.G2.STEP_RP	G2-STEP roll/pitch acceleration step	TODO		450 ms settle kept, may fail
 P6.G2.STEP_YAW	G2-STEP yaw 45 deg	TODO		
 P6.G3.WIND_PID	PID flies the 8 m/s + 12 m/s gust corner once (O-13)	DONE	file:results/g3_wind_corner_pid_s293/README.md	PID flies 8+12: tilt 8.5 deg, xy 0.30 m, no sat; CdA 0.012 scaled from x500 (disturbance.py), one seed, +x only
