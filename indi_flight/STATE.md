@@ -33,10 +33,10 @@ for the option unless they answer "prune after P6"; reversing that unasked is no
    direction should be drawn, the probe was +x only). P6 harness brief must include: n1n4_edges `source` == truth (silent estimator fallback, N1_TILT_RECHECK MINOR);
    NOT-COMPUTED / INVALID rows investigated, never dropped or passed.
 3. P6.S3 (G2 accel rows): scorer key 1 d76411c132 (bench/g2_accel_cell.py, 7/7). Before key 2 and any G2 accel
-   flight: (a) a_c in indi_control_status.acceleration_setpoint: key 1 9d52af48d5 on pr/indi-control (not
-   pushed; NaN until first accepted cycle), key 2 -> results/p6s3_status_ac_s293/STATUS_AC_KEY2.md; on clean key 2
-   push pr/indi-control (PR #3); (b) bench LOG_TOPICS logs
-   indi_control_status at full rate (debug profile is 20 Hz, scorer needs >= 64 Hz); (c) force-multisine profile in
+   flight: (a) DONE S293: a_c in indi_control_status.acceleration_setpoint, 9d52af48d5 pushed (PR #3), key 2
+   APPROVE (results/p6s3_status_ac_s293/STATUS_AC_KEY2.md; 3 MINORs recorded: held path untested, copyTo
+   compile-only, msg comment "has run" = first accepted cycle); (b) indi_control_status added to run_scenario.py
+   LOG_TOPICS S293: confirm >= 64 Hz in the P6.PRE log; (c) force-multisine profile in
    bench/disturbance.py. Recon c-source is approximate: never gate evidence. Then key 2 of the scorer.
 4. A-60 (v1 gate scripts read the Euler-differenced truth rate): applies only if v2 cites a v1 rate-based number.
 Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cadence (COMMIT1_KEY2 MINORs 2-4) if
@@ -44,16 +44,16 @@ the new allocator keeps those cases; GLOBAL_INT setpoints stay OFFBOARD-only; no
 200 ms stale hold only.
 
 ## Tasks in flight
-- S293 in flight: key 2 of 9d52af48d5 (see next action 3a). Build dir for unit tests outside the sim build:
-  /tmp/indi_pr_control_build_s293 (px4_sitl_test).
+- No task in flight (S293 end). Unit-test build dir outside the sim build: /tmp/indi_pr_control_build_s293
+  (px4_sitl_test). The SITL build used by flights may predate 9d52af48d5: rebuild px4_sitl_indi before P6.PRE.
+- pr/indi-control tip 9d52af48d5 (pushed S293).
 - S291: P6.S4 N3 scorer DONE (6c35162b80, N3_RECHECK.md; deferred MINORs F-8/F-9). P6 harness
   brief must say: truth topics logged at >= 50 Hz (else N3 INVALID); an INVALID N3 row is investigated, never
   dropped (a late engagement > 2.2 s shows as INVALID, not FAIL). P6.S3 waits on next action 3 (a)-(c).
 - S290 scorers, results/scorers_s290/: P6.S2 (G5 stack validity, N2) DONE 8b1d06d4ad. P6 harness must request the
   INDI switch via action_request / DO_SET_MODE (not `commander mode ext1`) or N2 has no refusal marker.
   P6.S1 N1/N4 DONE S293 (bench/n1n4_edges.py; D-N4-TILT). Residual MINOR: mid-window truth gap not checked.
-- pr/indi-control tip f65b3a6227 (P4.d2 DONE incl. d2.10 setpoint source, keyed, probe PASS), not pushed (P4.e
-  pushes); worktree /tmp/indi_pr_control, runner bench/run_wt_control.sh. Recorded, not fixed: MINORs entry 1-cycle
+- pr/indi-control (P4.d2 DONE incl. d2.10 setpoint source, keyed, probe PASS); worktree /tmp/indi_pr_control, runner bench/run_wt_control.sh. Recorded, not fixed: MINORs entry 1-cycle
   delay, reset() default 0, shell wiring untested, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8. McIndiControl
   shell not unit tested, NuttX build not run (G7 check later).
 - bench/hole_report.py is mode-aware (d38446cb6c, keyed: HOLE_REPORT_KEY2.md, MAJORs closed; residual MINOR:
