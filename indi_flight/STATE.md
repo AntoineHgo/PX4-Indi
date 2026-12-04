@@ -42,8 +42,9 @@ G2.ACCEL FAILED (z as written).
    else note it). Fly serially. Key 2 needs `--variant rc`. Leaf P6.G5.8 stays TODO until the link row (Q47).
    Arm blocked unless failsafe params are set after the GCS link is up (driver does it).
 5. NEXT (RC101): P6.G5.11 EKF reset in hold, 3 seeds serial on bench/run_wt_control.sh + g5_events.py, scored by
-   bench/g511_check.py (v1 ref results/g511_fix_s161), key 2 re-score; first check the reset injector is in the
-   pr/indi-sim build, else take G5.10 (g510_check.py). Then G5.5, G5.7, G2.RATE/ATT, G4. Item 3 deferred (RC101).
+   bench/g511_check.py (v1 ref results/g511_fix_s161), key 2 re-score; S307 grep: no EKF-reset injector under
+   src/modules/simulation in /tmp/indi_pr_control (e544a526e2); check how g511_fix_s161 forced the reset (shell/MAVLink?)
+   before flying, else take G5.10 (g510_check.py). Then G5.5, G5.7, G2.RATE/ATT, G4. Item 3 deferred (RC101).
    Fact for docs: re-arm refused while INDI mode selected (select POSCTL first).
 2. v2 notes: N1 moving entry thrust step 7.9-9.1 % of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s; N4 DONE
    S297 (A-64 closed, hole_report armed-only window).
