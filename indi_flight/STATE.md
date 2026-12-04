@@ -24,9 +24,13 @@ draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before 
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.G2.ACCEL (P6.S3 DONE S295, f681ede503, F1_KEY2.md): pre-test 1 flight of a z cell with force_multisine
-   (pick 2 amplitudes by coherence, check the time origin, pass --Tp), scored by bench/g2_accel_cell.py (first real-ULog
-   use: check main() end to end), then cells z, xy x 3 seeds at nominal mass. MINORs in G2ACC_KEY2_RECHECK.md.
+1. P6.G2.ACCEL: S296 z pre-test (results/p6_g2_accel_pretest_s296/README.md) flew, scorer ran end to end, no field
+   defect; all 4 runs INVALID (coherence < 0.9 near crossover, |T| > 1.25; amp 0.5 vs 1.0 disagree; +-50 ms shift
+   of the disturbance time changes GM/|T| -> alignment unproven). Before 3-seed cells, in order: (a) prove the
+   disturbance time origin against the log (one haiku/sonnet check on the existing logs, no flight); (b) log
+   indi_control_status >= 200 Hz (99.8 Hz now: logger profile on the worktree, sim-only change); (c) driver must stream a
+   setpoint (player row, as amp*s runs) and write run.json; (d) re-fly z at 1.0 m/s^2, then xy pre-test (Tp 20).
+   Probe bound: if (a)-(d) leave |T| > 1.25, one session of cause search, then re-open D-G2ACC-EST.
 2. P6.G5.N4: user exit 6/6 and failsafe (RC loss -> Hold -> RTL) 3/3 PASS (results/p6_g5_n1n4_move_fs_s295); DONE
    after A-64 closes (hole_report window must be armed-only). P6.G5.N1 DONE S295 (moving entry thrust step 7.9-9.1 %
    of the 10 % limit, peak tilt ~42 deg stopping from 3 m/s: report it in v2).
@@ -40,7 +44,6 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S295: key 2 re-check (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_KEY2_RECHECK.md (+ key2_*_v2.py).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
