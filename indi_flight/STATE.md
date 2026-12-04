@@ -38,8 +38,9 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 the new allocator keeps those cases.
 
 ## Tasks in flight
-- S283: P4.d2.5 IndiPositionLoop coder (sonnet high) on /tmp/indi_pr_control, notes
-  design/pr_review/PR_CONTROL_D25_NOTES.md; key 2 next session (one pass, BLOCKER/MAJOR fixed first).
+- S284: P4.d2.5 finish coder (sonnet high) on /tmp/indi_pr_control: code was uncommitted, break-check
+  bench/d25_break.out 58/62 killed; agent closes 4 survivors, commits, notes design/pr_review/PR_CONTROL_D25_NOTES.md.
+  Key 2 (one pass, BLOCKER/MAJOR fixed first) after its commit.
 - For d2.6: call IndiRateLoop::adaptAttitudeSetpoint(delta_q) on a quat_reset_counter change when the attitude
   setpoint is older than the estimate (stock mc_att_control_main.cpp:356-363), with a test. The old module read IMU_GYRO_CUTOFF / IMU_DGYRO_CUTOFF for its torque filter (MODE_DESIGN E says "not
   read": wrong, fix the note); attitude-gain param names undecided; shell supplies torque_allocated_prev = B u_prev.
