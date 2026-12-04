@@ -24,11 +24,11 @@ draft both PR bodies while Q40 is open. Not adopted: opening pr/indi-sim before 
 for the option unless they answer "prune after P6"; reversing that unasked is not ours). RC99 cuts (b), (f) stand.
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.S3 scorer bench/g2_accel_cell.py (D-G2ACC-EST): fix completion -> results/p6s3_scorer_key2_s294/G2ACC_FIX.md,
-   then key 2 re-check by a fresh agent (re-run key2_synth.py/key2_refusals.py) -> P6.S3 DONE -> P6.G2.ACCEL flights.
+1. P6.S3 scorer bench/g2_accel_cell.py fixed 2e41bc2c81 (G2ACC_FIX.md: 13/13, break-check 22/22; open: d-scale x2
+   undetected, cross-check INVALID at kv 20-40, m3 time base) -> key 2 re-check -> P6.S3 DONE -> P6.G2.ACCEL flights.
    Pass --Tp explicitly; check the force_multisine time origin on the first gz run; recon c-source never gate evidence.
-2. P6.G5.N1/N4: hover entry + user exit rows, 3 seeds with results/p6_pretest_s294/drive.py (n1n4_edges.py, source
-   == truth); then 3 m/s entry and failsafe exit (driver extension).
+2. P6.G5.N1/N4: hover entry + user exit 3/3 PASS (results/p6_g5_n1n4_hover_s295, 6b77ef1a25; drive.py takes the gz
+   seed); A-63 hole count (seed 2) to close; then 3 m/s entry and failsafe exit (driver extension).
 3. P6 harness facts for every brief: DO_SET_MODE makes no action_request (N2 needs --t-req and a refused-entry driver
    via action_request or component 190); N3 needs a trajectory_setpoint stream that then stops (truth >= 50 Hz, else
    INVALID); first status 0.16 s after the entry edge (bound: N3 INVALID only > 2.2 s); NOT-COMPUTED / INVALID rows
@@ -39,7 +39,8 @@ Carry-over limits for the docs page: tiltrotor/heli, reversed motors, backup cad
 GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 ms stale hold only.
 
 ## Tasks in flight
-- S295: G2 accel scorer fix completion (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_FIX.md (break_check.py there).
+- S295: key 2 re-check (sonnet) -> results/p6s3_scorer_key2_s294/G2ACC_KEY2_RECHECK.md (+ key2_*_v2.py).
+- S295: A-63 diagnosis (sonnet) -> results/p6_g5_n1n4_hover_s295/A63_DIAG.md.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi at 9d52af48d5; unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): entry 1-cycle delay, reset() default 0, shell wiring untested, 0.5 boundary;
