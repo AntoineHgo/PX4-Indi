@@ -19,7 +19,13 @@ before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, the
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 1. P6.G4.CHATTER cruise: after Q52 only (no re-score or notes before).
-2. P6.G5.7: fly fresh on the fixed binary (MC_INDI_THR_HOV 0.137); P6.S1 is DONE, the old deferral is void.
+2. P6.G5.7: flown S327 (results/p6_g5_7_s327/SCORES.md, scenario mode_switch10_indi 821997fdce, binary sha in README):
+   10/10 edges, thrust worst 0.27 %, but both keys INVALID (sequence list lacks nav_state 23; entries from H/A/S at
+   0 m/s vs the >= 1.5 m/s rule) and P->I entries at 1.6-2.2 m/s give 26-34 deg attitude (limit 5; other edges
+   <= 4.3). N1 passed its 5 deg tilt jump with ~42 deg braking peak: first check (one agent, sonnet medium) whether the
+   G5.7 attitude metric is a jump or the braking peak (compare windows with N1 scorer), and fly the PID reference
+   P->Hold at the same speed (owner rule) before any cause search. Exit edges thrust NOT COMPUTED (NaN), cause open.
+   If the row is a test-definition misfit for a hold-at-entry mode, that is an owner question (blocks the row).
 3. P6.G2.RATE: tooling READY (results/p6_g2_rate_tool_s312/, G2_RATE_KEY2_RECHECK.md). Pre-test 1 cell (G1 x I_total vs
    real N m per unit torque, injector rotation/timing in gz), then 3 axes x {800, 400} x 2 seeds + 267 Hz reported. Rate
    via --rate-hz / IMU_GYRO_RATEMAX. disturbance.py sha d57d072e (re-pin if a chain starts). MINOR m1: model-variant
