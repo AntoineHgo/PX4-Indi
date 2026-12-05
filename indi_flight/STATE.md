@@ -31,7 +31,7 @@ Cut: G5.7 deferred (needs P6.S1, no leaf ready); G2.STEP_* wait for G2.RATE tool
    Confirm quiet/harsh flags in design/noise_profiles.md first; pre-test 1-2 flights.
 4b. P6.G2.RATE: tooling 9ceb3b93ec + fixes 92ef47f2b4 (S315: B1 whole-body inertia from the sdf, M1 u = torque_measured
    from 800 Hz rpm x B, band 1-60 Hz kept (no owner question), M3 INVALID on any read error; self-test 17/17; README
-   "S315 fixes" in results/p6_g2_rate_tool_s312/). Key-2 re-check of B1/M1 -> G2_RATE_KEY2_RECHECK.md there.
+   "S315 fixes" in results/p6_g2_rate_tool_s312/). Key-2 re-check B1/M1 CLOSED, READY (G2_RATE_KEY2_RECHECK.md).
    If READY: pre-test 1 cell (check G1 x I_total vs the real N m per unit torque, injector rotation/timing in gz),
    then 3 axes x {800, 400} x 2 seeds + 267 Hz reported. Rate via --rate-hz / IMU_GYRO_RATEMAX. disturbance.py sha
    now d57d072e (re-pin if a chain starts). Open MINOR m1: model-variant runs not refused.
@@ -48,8 +48,8 @@ rpm not observable (Q41); G2 accel z NOT PASSED; link loss 5.27 s last heartbeat
 
 ## Tasks in flight
 - S315 cause search done (CAUSE_S315.md, committed 8c50ba0205).
-- S315 P6.G2.RATE key-2 re-check agent -> results/p6_g2_rate_tool_s312/G2_RATE_KEY2_RECHECK.md;
-  if NOT READY, one fix pass on the open finding only.
+- S315 G2.RATE key-2 re-check: B1, M1 CLOSED, READY (G2_RATE_KEY2_RECHECK.md); minor: ESC rpm latency kept in u
+  (pessimistic margins). Next: pre-test 1 cell, after the G5.5 re-fly (one sim batch at a time).
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293. G5.5 driver/batch: results/p6_g5_5_s311/ (drive.py, batch_g55.sh, score_g55.py path in README).

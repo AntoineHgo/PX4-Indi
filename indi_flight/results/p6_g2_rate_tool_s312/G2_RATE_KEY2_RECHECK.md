@@ -1,0 +1,17 @@
+Second-key recheck of key-2 findings B1 and M1, commit 92ef47f2b4 (code to specification, read-only; self-test run once: 17/17 passed).
+
+## B1 whole-body inertia: CLOSED
+- Recomputed from `indi_flight/sim/models/quad5in_base/model.sdf` (base_link 0.566 kg, I 1.022e-3 / 1.122e-3 / 1.944e-3; four rotor links 0.011 kg at (+-0.0795, +-0.0795, 0), I 2.5e-5 / 2.5e-5 / 5e-5; CoM at origin by symmetry). Parallel axis: Ixx = 1.022e-3 + 4(2.5e-5 + 0.011 x 0.0795^2) = 1.4001e-3; Iyy = 1.5001e-3; Izz = 1.944e-3 + 4(5e-5 + 0.011 x 2 x 0.0795^2) = 2.7002e-3 kg m^2. Matches the spec values and `REF_INERTIA` (g2_rate_cell.py:64).
+- `disturbance.py` `parse_sdf_total_inertia` (diff, same algorithm: link pose + inertial pose, mass-weighted CoM, parallel axis) reproduces this; `find_inertia` (g2_rate_cell.py:113-136) reads only the `inertia_total (...)` line or summary json `inertia_total`, never the base_link `inertia (...)` line, refuses a missing value and a value >3 % off REF_INERTIA unless `--inertia`. Injector amplitude uses the same total (disturbance.py diff, `tq = amp * inertia_total[i_ax] * g1 * ...`).
+- Frame and units: g2_rate_cell.py:88-91 ENU->NED (N = y, E = x, D = -z) correct for gz ENU world; :107-110 `einsum("nji,nj->ni", R, tau_ned)` = R^T tau (FRD->NED q, so body = R^T world) correct; N m / (I [kg m^2] x G1 [rad/s^2 per unit]) = normalised units, as in the module docstring l.13-19. Real-log check: self-test "rotation_chain_yawed_vehicle" and "world_rotation_helper_exact" pass.
+- Not checked here (outside scope, listed in README): G1 parameter equals plant N m per unit / I_total; injector never run in gz.
+
+## M1 loop break at plant input, u = torque_measured: CLOSED
+- Sign: g2_rate_cell.py:355-357 `L = -G/(1+G)` with G = u/d, v = u + d (:348 V = C + D), so L = -u/v = -G/(1+G). Sign correct (u and d both body torques about the axis, same sign convention).
+- Signal: default `--c-source measured` -> `measured_torque` (:190-227): u_i = clip((|rpm_i| 2pi/60 / MC_INDI_W_MAX)^2, 0, 1) at esc_status rate, torque = u @ B[axis]. Firmware: `/tmp/indi_pr_control/src/modules/mc_indi_control/MeasuredRotor.cpp:94-97` + IndiRateControl.hpp:197-206 (ratio^2, constrain 0..1, reject > 1.5 W_MAX, same 1.5 as Q_MIN_SPEED_RATIO); `IndiAllocator.cpp:272` `control_meas = _B * u_meas`, torque_meas = rows 0..2. Motor index = actuator_function - 101, as McIndiControl.cpp:275.
+- B matrix: :150-177 matches `IndiAllocator::setEffectiveness` (IndiAllocator.cpp:124-185): same row order roll/pitch/yaw/thrust, inverse mix, roll/pitch scale sqrt(|col|^2/(n/2)) max'd, yaw scale mix.col(2).max(), thrust mean |col 3|, B = scale x e. Self-test "real_log_B_u_rpm" and "B matrix vs real-log fit" pass; the code also cross-checks against logged status torque_measured (rms < 30 %, TM_CHECK_MAX).
+- Time alignment: d on `px4_time_s` (csv col 1, ulog base, :78-85) lerped onto the u samples (score_cell :414 `np.interp(t, t_d, d_norm)`), u stamped by esc_status `timestamp` (:202); both on the log time base. Residual: the ESC rpm report latency is not removed from u (only added to the DM threshold via `--latency-ms`); this adds lag to L, so PM/DM err pessimistic (safe side). Minor, documented.
+- Self-test includes the d-after-lag plant: measured PM 48.8 / GM 17.6 (true 48.8 / ~17.9) versus setpoint PM 44.6 / GM 22.8, as the finding says.
+
+## Verdict: READY
+(for B1 and M1 only; M2, M3 and the unverified G1 / in-gz injector items were not checked)
