@@ -1,0 +1,61 @@
+{
+ "scenario": "o2_circle_z",
+ "seed": 1,
+ "controller": "pid",
+ "events": [
+  {
+   "name": "settle",
+   "t_us": 65643000,
+   "dur_s": 3.0,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "traj",
+   "t_us": 68643000,
+   "dur_s": 21.84955592153876,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "hold",
+   "t_us": 90495000,
+   "dur_s": 3.0,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  }
+ ],
+ "exit_status": "ok",
+ "error": null,
+ "physics_step_s": 0.00125,
+ "driver": "p6_g5_5_s311/drive.py",
+ "nav_state_expected": 14,
+ "hold_pos_ned": [
+  0.011457706801593304,
+  -0.04568308964371681,
+  -4.93145751953125
+ ],
+ "hold_yaw_rad": 1.5814911127090454,
+ "t_entry_us": 62636000,
+ "t_window_start_us": 65643000,
+ "trajectory": {
+  "shape": "circle",
+  "r": 5.0,
+  "z_amp": 0.75,
+  "w": 1.0,
+  "laps": 3,
+  "ramp_s": 3.0,
+  "t0_us": 68643000,
+  "dur_s": 21.84955592153876
+ },
+ "t_end_us": 93495000
+}

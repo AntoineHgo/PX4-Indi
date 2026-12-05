@@ -31,3 +31,10 @@ Expected ~2-2.5 min per flight -> about 1 h 45 min to 2 h, end about 02:10-02:30
 Resume (after a crash/kill; stop stray containers first: `docker ps -q --filter name=px4-indi- | xargs -r docker stop`):
     cd indi_flight/results/p6_g5_5_s311 && setsid nohup ./batch_g55.sh > batch.log 2>&1 &
 INVALID / missing runs are investigated, not dropped (scores.jsonl keeps a line for each).
+
+## Result (batch ended 01:49 CET, S315)
+48/48 scored, 0 INVALID, both keys agree on every run (`SCORES.md`, `scores.jsonl`).
+INDI 18 PASS / 6 FAIL: o1, o2, o3, o4, o7 and offb_vel_step PASS 3/3 (H 0.18-0.26 m, V <= 0.16 m);
+o5 zsine_com_shift and o6 zsine_mass FAIL 3/3 on V RMS 0.585-0.642 m (limit 0.3 m), H <= 0.065 m.
+PID reference: o5, o6, offb_vel_step PASS (V 0.03-0.07 m); o1-o4, o7 FAIL on H 0.78-1.13 m (as in the pre-test).
+The o5/o6 failure is INDI-only (PID passes the same scenario and seeds): P6.G5.5 FAILED; cause search per the one-session bound.

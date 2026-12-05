@@ -1,0 +1,61 @@
+{
+ "scenario": "o7_lemniscate_tau2",
+ "seed": 2,
+ "controller": "pid",
+ "events": [
+  {
+   "name": "settle",
+   "t_us": 64637000,
+   "dur_s": 3.0,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "traj",
+   "t_us": 67637000,
+   "dur_s": 17.80960979386122,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "hold",
+   "t_us": 85450000,
+   "dur_s": 3.0,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  }
+ ],
+ "exit_status": "ok",
+ "error": null,
+ "physics_step_s": 0.00125,
+ "driver": "p6_g5_5_s311/drive.py",
+ "nav_state_expected": 14,
+ "hold_pos_ned": [
+  0.034470297396183014,
+  0.015668796375393867,
+  -4.9627685546875
+ ],
+ "hold_yaw_rad": 1.5912110805511475,
+ "t_entry_us": 61630000,
+ "t_window_start_us": 64637000,
+ "trajectory": {
+  "shape": "lemniscate",
+  "ax": 5.0,
+  "ay": 2.5,
+  "w": 0.848528137423857,
+  "laps": 2,
+  "ramp_s": 3.0,
+  "t0_us": 67637000,
+  "dur_s": 17.80960979386122
+ },
+ "t_end_us": 88450000
+}
