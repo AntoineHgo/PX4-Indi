@@ -41,7 +41,7 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Route check S333 (design/route_check_333.md)
-Q49-Q53 block every leaf but P6.G2.RATE. Cut: G2.RATE PID reference (S333, in flight) decides the next step: PID PM
+Done S333: PID also < 45 -> Q54, WAIT_OWNER. Was: Q49-Q53 block every leaf but P6.G2.RATE. Cut: G2.RATE PID reference (S333, in flight) decides the next step: PID PM
 also < 45 -> Q54 to the owner, then WAIT_OWNER (no leaf left); INDI-only -> one session cause search. No key-2 script
 and no yaw re-fly before that. P6.G4.CHATTER hover 9/9 PASS, cruise waits Q52.
 
@@ -49,8 +49,8 @@ and no yaw re-fly before that. P6.G4.CHATTER hover 9/9 PASS, cruise waits Q52.
 - G2.RATE key 1 (results/p6_g2_rate_s330/SCORES_KEY1.md): roll/pitch PM 43.3-44.8 deg on all 10 cells (limit 45),
   GM >= 7.76 dB, DM >= 19.5 ms; yaw 4/5 INVALID (coherence, re-fly at higher amplitude later). No independent key 2
   (KEY2_GAP.md): later a sonnet-high agent writes bench/g2_rate_key2_cli.py (own FRF + GM/PM/DM, self-test).
-- S333 in flight: haiku agent flies PID reference roll_800_s1, pitch_800_s1, key 1 ->
-  results/p6_g2_rate_pid_s333/README.md (uncommitted if the session was cut: check, commit, then decide per route check).
+- S333 PID reference (results/p6_g2_rate_pid_s333/README.md): PID PM 40.9/42.1 deg (INDI 43.4/43.4), so both stacks
+  miss 45 -> Q54 asked, BLOCKING P6.G2.RATE. All leaves wait on Q49-Q54: WAIT_OWNER set S333.
 - S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
   P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary

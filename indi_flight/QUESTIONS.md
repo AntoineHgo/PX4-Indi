@@ -430,3 +430,21 @@ B. Have the module publish its attitude command on vehicle_attitude_setpoint (or
   firmware change after the freeze to make a metric computable, not to fix a failure, so it is not recommended.
 C. Close the INDI edges of G5.7 as "not measurable as written", reporting thrust plus the N1 jump as information only.
 Meanwhile: P6.G2.RATE (not decided by this question). Not blocked overall.
+
+## Q54 (S333, 2026-12-05): G2.RATE phase margin below 45 deg in BOTH stacks (BLOCKING for P6.G2.RATE)
+Context. INDI rate loop, key 1 (results/p6_g2_rate_s330/SCORES_KEY1.md): roll/pitch PM 43.3-44.8 deg on all 10 cells
+(800/400/267 Hz, 2 seeds; limit 45), GM >= 7.76 dB (limit 6), DM >= 19.5 ms (limit met). Yaw 4/5 INVALID (coherence).
+PID reference, same scenario/seed/injector/binary, key 1 (results/p6_g2_rate_pid_s333/README.md): roll_800_s1 PM 40.9 deg,
+GM 8.9 dB, DM 17.6 ms; pitch_800_s1 PM 42.1, GM 9.5, DM 19.2 (INDI same cells: PM 43.4/43.4). The scorer flags the PID runs
+invalid only for INDI-specific checks (nav_state 23, INDI status fields); the margins are computed the same way.
+So the stock PID also misses PM 45 on this airframe, and INDI is 1-3 deg better. No independent key 2 exists yet
+(KEY2_GAP.md: key 1 is the only margin code).
+Options:
+A (recommended). Keep the 45 deg limit, close P6.G2.RATE roll/pitch NOT PASSED by 0.2-1.7 deg with the PID values next
+  to it (PID 40.9-42.1), after a key-2 margin script (one sonnet-high agent, ~1 session) confirms the numbers; yaw re-flown
+  at higher amplitude. Honest record, no firmware change.
+B. Treat the row as a test defect for this airframe (stock PID misses it too): pass condition PM >= 45 OR PM >= PID PM
+  on the same cell. Not recommended: a ratio-to-PID pass (F-5).
+C. A, plus one bounded probe of the INDI attitude/rate delay budget to show where the missing 1-2 deg go (no firmware
+  change before a probe shows the cause).
+Meanwhile: none. Every other P6 leaf waits on Q49-Q53, so WAIT_OWNER is set.
