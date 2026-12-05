@@ -19,7 +19,7 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
-   Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
+   Item 5 G4 chatter 50 Hz probe DONE S346 (line follows the stream; v2 limit text).
 0b. G3 (PRE DONE S345): B150/PID60 WAIT Q57 (S346 addendum: item-2 scope option). Wrapper fix keyed AGREES (S346);
    016/017 item 2 counted INDI failures (D-AUTO-C-G3ITEM2, OSC016_017_CAUSE.md); 018 fails both -> rule A at verdict.
    Wrapper MINORs (z_rest twice, stale comment): fix only with the next wrapper change. B150 draws: new GNSS nominal. v2 limit (S343): STEP_RP FAILED 6/6,
@@ -45,8 +45,7 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S346: G4 chatter 50 Hz probe (evening directive item 5), INDI+PID cruise_typical s2 -> results/p6_g4_chatter50_s346/
-  README.md, raw build/p6_g4_chatter50_s346/. If the README is missing at next launch, relaunch.
+- Nothing in flight (S346 done: G3 key 2, 016/017 cause, G4 chatter 50 Hz probe).
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
   pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
   `--stack pid` and the early-exit timeline. Nothing in flight.
