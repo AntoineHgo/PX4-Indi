@@ -33,3 +33,14 @@ Answer: YES, in both stacks the estimate returns toward truth (smooth, no counte
 ## Unverified
 - That param3 0.05 was received by the EKF (px4.log / ulg not checked for the accuracy value); the pull-back is inferred from estimate-minus-truth in vehicle_local_position vs groundtruth, not from an EKF innovation/fusion log.
 - Single seed per stack.
+
+## param3 read-back (S342)
+Checked: the value PX4 received for the 43003 xy reset, from the flight log (pyulog, `vehicle_command` and `vehicle_command_ack` topics; script kept outside the repo).
+
+| flight | 43003 in vehicle_command | param3 (accuracy, m) | t (s) | vehicle_command_ack |
+|---|---|---|---|---|
+| indi1 | yes, 1 message | 0.05 | 71.24125 | result 0 (accepted) |
+| pidhold1 | yes, 1 message | 0.05 | 71.1775 | result 0 (accepted) |
+
+Source: `build/p6_g5_11_q49_s342/{indi1,pidhold1}/flight.ulg` (same file as the PX4 log copy under `rootfs/fs/log/2026-12-05/`). The reset itself is the only 43003 command in each flight; param1 = 0, param5/param6 = the target lat/lon.
+Not used as evidence: `sends.csv` (logs only `param` and `rc_override` rows, no commands), `driver.log` and `px4.log` (no reset line, no accuracy), and `run.json` (its `driver` field still names `p6_g5_11_s308/drive*.py`, so it does not prove which driver copy ran; the env value 0.05 is confirmed by the ULG itself, not by the driver file).

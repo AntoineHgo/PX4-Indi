@@ -27,8 +27,7 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
    numpy-2 uint8 crash fixed S338 (e7ab756da0, all axes; key 2 HOLE_FIX_KEY2.md). Hole windows: a single hole > 10 ms
    inside the analysis window needs the GATES "result unchanged without it" check; no leave-out re-score exists
    (yaw amp 0.006 pre-test UNRESOLVED, HOLE_FIX_S338.md): apply per GATES on chain cells (rule B if a script is needed).
-5. P6.G5.11 FAILED S342 (D-Q49-FALLBACK-B). Cheap check if budget allows: read param3 0.05 back from the
-   build/p6_g5_11_q49_s342 logs (overturn of that decision); report limit for v2 (INDI holds the reset frame).
+5. P6.G5.11 FAILED S342 (D-Q49-FALLBACK-B, param3 0.05 read back from both logs); v2 limit: INDI holds the reset frame.
 6. Then G2.STEP_RP/YAW (g2_step_metrics.py), G3 PRE/B150/PID60 (g3_run.py, g3_chain.sh: check option B wind first).
 7. P6.G5.10 SKIPPED S311 (covered by G3 C3): when the P6 G3 leaves run, check option B keeps a saturation corner.
 8. PR #2, #3 open: triage owner comments per TRIAGE.tsv when they come.

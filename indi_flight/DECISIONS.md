@@ -1886,5 +1886,5 @@ Pre-test with the 43003 reset at param3 0.05 m (driver copies in results/p6_g5_1
 frozen binary 356c9d3a. The estimate-minus-truth offset falls from ~(0.6, 0.8) m to ~(0.07, 0.15) m within 5 s with one
 counted reset only, in both stacks: the D-OWNER-Q49 overturn condition, so B applies as the owner pre-decided (no
 question). Both stacks fail the 0.5 m limit (INDI 0.771 m, tilt 1.14 deg; stock Hold 0.530 m, tilt 9.80 deg). After the
-reset INDI holds the new frame, Hold flies back. Unverified: param3 0.05 not read back from the log (one seed per
+reset INDI holds the new frame, Hold flies back. param3 0.05 read back from vehicle_command 43003 in both logs (S342; one seed per
 stack). Overturn: the log shows param3 was not applied (then re-fly with the value applied).
