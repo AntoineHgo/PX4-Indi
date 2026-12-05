@@ -60,8 +60,9 @@ it (second chain), each with its PID reference in the same batch. S334 cuts stil
   (if another K: rebuild, change SHA_PREFIX). G5.7 S327 params forced K 20/ACT_TC 0.033 (flown != shipped; chain
   uses a stripped copy, final defaults check covers the rest). Not in chain: STEP_RP (Q55), chatter 50 Hz probe
   (item 5), FW.KILL, PID cells.
-- S337: coherence conformance key 1 48dc1b064b (D-AUTO-C-G2RATECOH; yaw 5/5 valid, roll/pitch identical). Key 2 in
-  flight -> results/p6_g2_rate_yaw_s336/COHERENCE_KEY2.md (if cut: relaunch per D-AUTO-C-G2RATECOH, sonnet high).
+- S337: coherence conformance keyed both (48dc1b064b + key 2 COHERENCE_KEY2.md AGREES 17/17). Open MINORs: drop
+  window differs between keys (no effect), g2_accel_cell.py still flat-2 (harmless on z cells). G2.RATE scorers ready
+  for the re-fly; yaw leaf closes from the chain's yaw cells (+ hole report fix).
   Yaw amp pre-test (3ec12770f9): 0.003/0.006 both fly, PM 49.6/49.9 valid; per-line linearity unverified (scorer has
   no per-line L: chain yaw cells can be checked once a scorer writes it); hole report OverflowError on yaw: it is a GATES
   validity check (hole windows), so fix it (rule B, two keys) before yaw cells count as evidence; next session.

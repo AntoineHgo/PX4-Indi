@@ -131,7 +131,9 @@ gate is decided on the frozen final pair in stage 6 with the same tests.
   coherence in a crossover decade are dropped as the estimator rule says, not run-invalidating; a run is invalid with
   fewer than min(2, excited lines) kept on a side of a crossover (the 1 Hz band edge holds one line below a ~1 Hz
   phase wrap). Limits unchanged. Key 1 48dc1b064b (`results/p6_g2_rate_yaw_s336/COHERENCE_S337.md`): roll/pitch K 8.5
-  identical, yaw 5/5 valid, margins unchanged. Key 2 pending (`COHERENCE_KEY2.md`); not gate evidence before it.
+  identical, yaw 5/5 valid, margins unchanged. Key 2 AGREES S337 (`COHERENCE_KEY2.md`, 17/17 cells): the ~1.05 Hz
+  crossing is real; roll/pitch are valid only under the min(2, excited) clause (flat 2: 10/10 invalid). The drop
+  window is the full decade in key 1, fc/sqrt10..fc sqrt10 in key 2 (no effect on any cell; open MINOR).
 - **Validity of each run.** Over the injection window: `indi_rate_status` fault == 0 and landed == 0, u = c + d
   (max error <= 1e-6), logged rate = controller rate with no gap > 3 periods except sim holes (Q2) and the result
   unchanged when windows with a hole are left out; injected d equals the generator on `timestamp_sample`.
