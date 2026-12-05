@@ -5,7 +5,10 @@ Same detector as g3_checks_key2.chatter (Q14 A: 4 s windows, 20-100 Hz, peak > 2
 >= 3 consecutive windows within +-10 % frequency), plus: windows overlapping [ground_contact - 1 s, landed + 1 s] are skipped.
 ground_contact = last rise of vehicle_land_detected.ground_contact (0 -> 1); landed = the next rise of .landed after it.
 No ground_contact rise or no landed rise afterwards -> nothing skipped (reported as such).
-Usage: g4_chatter_skip_key2.py [--self-test [--break]] run_dir...
+Optional: --indi-window T0,T1 (seconds, same clock as the ulog timestamps) keeps only samples with T0+skip <= t <= T1;
+--entry-skip-s N (default 3.0, used only with --indi-window) drops the first N s of the window (entry transient).
+Without --indi-window nothing changes.
+Usage: g4_chatter_skip_key2.py [--self-test [--break]] [--indi-window T0,T1 [--entry-skip-s N]] run_dir...
 """
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +27,16 @@ def land_window(ld_t, gc, landed):
     lr = [j for j in range(max(i, 1), len(landed)) if landed[j] and not landed[j - 1]]
     if not lr: return None
     return float(ld_t[i]), float(ld_t[lr[0]])
+
+ENTRY_SKIP_S = 3.0
+BREAK_ENTRY = False   # --break-entry disables the entry skip, to prove the self-test bites
+
+def restrict(t, u, indi_window, entry_skip_s=ENTRY_SKIP_S):
+    """Keep samples with window_start + entry_skip_s <= t <= window_end. indi_window None -> unchanged."""
+    if indi_window is None: return t, u
+    t = np.asarray(t); u = np.asarray(u)
+    lo = indi_window[0] + (0.0 if BREAK_ENTRY else entry_skip_s); m = (t >= lo) & (t <= indi_window[1])
+    return t[m], u[m]
 
 def chatter(t, u, win=None):
     """t (s), u (n,4) commands over the airborne span; win = (t_gc, t_landed) or None. Returns per-motor dict."""
@@ -62,8 +75,8 @@ def load(d):
     ld = D["vehicle_land_detected"]
     return mt[mm], u4[mm], land_window(ld["timestamp"] * 1e-6, ld["ground_contact"], ld["landed"]), (a0, a1)
 
-def score(d):
-    mt, u, win, span = load(d); ch = chatter(mt, u, win)
+def score(d, indi_window=None, entry_skip_s=ENTRY_SKIP_S):
+    mt, u, win, span = load(d); mt, u = restrict(mt, u, indi_window, entry_skip_s); ch = chatter(mt, u, win)
     fl = [k for k, v in ch.items() if v["sustained"]]
     w = max(ch.values(), key=lambda v: v["worst"]["rms"] if v["n_flagged"] else -v["worst"]["ratio"])
     sks = [v["skipped_worst"] for v in ch.values() if v["skipped_worst"]]
@@ -103,13 +116,28 @@ def self_test():
     t, u = _synth(70, 39.0, 43.0); r = chatter(t, u, win)["m1"]
     chk("skipped worst line ~70 Hz reported", (r["skipped_worst"] is not None and abs(r["skipped_worst"]["f_hz"] - 70) < 1), True)
     chk("skipped window count (starts 36..42 -> 7)", r["n_skipped"], 7)
+    # INDI window / entry skip: window (20, 50) s, skip 3 s -> scored t in [23, 50]
+    def runw(line_on, line_off, iw=(20.0, 50.0), skip=3.0):
+        t, u = _synth(70, line_on, line_off); t, u = restrict(t, u, iw, skip); return chatter(t, u, None)["m1"]["sustained"]
+    chk("restrict None is identity", (lambda t, u: restrict(t, u, None)[0] is t)(*_synth(70, 0, 1)), True)
+    chk("line only before window -> not counted", runw(2.0, 18.0), False)
+    chk("line only after window -> not counted", runw(52.0, 60.0), False)
+    chk("transient in first 3 s of window -> not counted", runw(20.0, 23.0), False)
+    chk("line inside window after skip -> counted", runw(25.0, 45.0), True)
+    chk("no-flag path equals plain chatter", (lambda t, u: chatter(*restrict(t, u, None))["m1"]["sustained"] == chatter(t, u)["m1"]["sustained"])(*_synth(70, 5, 25)), True)
     return ok
 
 if __name__ == "__main__":
     a = sys.argv[1:]
     if "--break" in a: BREAK = True
+    if "--break-entry" in a: BREAK_ENTRY = True
     if "--self-test" in a: sys.exit(0 if self_test() else 1)
+    def opt(name):
+        if name not in a: return None
+        v = a[a.index(name) + 1]; a[a.index(name):a.index(name) + 2] = []; return v
+    iw = opt("--indi-window"); iw = tuple(float(x) for x in iw.split(",")) if iw else None
+    es = opt("--entry-skip-s"); es = float(es) if es else ENTRY_SKIP_S
     for d in (x for x in a if not x.startswith("--")):
-        r = score(d); n = os.path.basename(d.rstrip("/")); w = r["worst"]; s = r["skipped_worst"]
+        r = score(d, iw, es); n = os.path.basename(d.rstrip("/")); w = r["worst"]; s = r["skipped_worst"]
         print(json.dumps({"run": n, "chatter": r["chatter"], "gc_landed": r["win"], "span": r["span"], "worst_motor": r["motor"],
                           "worst": w, "skipped_worst": s}, default=float))
