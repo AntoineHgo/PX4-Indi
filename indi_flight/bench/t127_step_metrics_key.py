@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """T127 second-key attitude-step metrics (independent re-implementation).
 
-Usage: t127_step_metrics_key.py FLIGHT_DIR OUT_MD
+Usage: t127_step_metrics_key.py [--sp-source trajectory_setpoint] FLIGHT_DIR OUT_MD
+
+--sp-source trajectory_setpoint (yaw only; S343, scorer conformance for the INDI mode, which does not publish
+vehicle_attitude_setpoint): the setpoint is the yaw of trajectory_setpoint (finite samples) instead of the q_d of
+vehicle_attitude_setpoint. No limit or window rule changes; default is the attitude setpoint.
 
 FLIGHT_DIR holds flight.ulg and run.json (e.g. .../steps_seed1/step_roll_indi).
 Writes a markdown table (one row per variant) to OUT_MD and prints it.
@@ -81,6 +85,9 @@ def step_metrics(t_us, y, amp, t_on_us, t_end_us=None):
     return rise, overshoot, settle
 
 
+SP_SOURCE = "vehicle_attitude_setpoint"
+
+
 def process(folder):
     run = json.load(open(os.path.join(folder, "run.json")))
     axis = run["scenario"].split("_")[1]
@@ -89,13 +96,20 @@ def process(folder):
     u = ULog(os.path.join(folder, "flight.ulg"))
 
     att = topic(u, "vehicle_attitude")
-    sp = topic(u, "vehicle_attitude_setpoint")
+    sp = topic(u, SP_SOURCE)
     gt = topic(u, "vehicle_attitude_groundtruth")
 
     t_a = att["timestamp"].astype(np.int64)
     est = euler_deg(quat_stack(att, "q"))[axis]
-    t_s = sp["timestamp"].astype(np.int64)
-    setp = euler_deg(quat_stack(sp, "q_d"))[axis]
+    if SP_SOURCE == "trajectory_setpoint":
+        if axis != "yaw":
+            raise RuntimeError("--sp-source trajectory_setpoint is for the yaw step only")
+        okf = np.isfinite(sp["yaw"].astype(float))
+        t_s = sp["timestamp"].astype(np.int64)[okf]
+        setp = np.degrees(sp["yaw"].astype(float)[okf])
+    else:
+        t_s = sp["timestamp"].astype(np.int64)
+        setp = euler_deg(quat_stack(sp, "q_d"))[axis]
     if gt is not None:
         t_g = gt["timestamp"].astype(np.int64)
         tru = euler_deg(quat_stack(gt, "q"))[axis]
@@ -151,7 +165,15 @@ def process(folder):
 
 
 def main():
-    folder, out_md = sys.argv[1], sys.argv[2]
+    global SP_SOURCE
+    argv = sys.argv[1:]
+    if "--sp-source" in argv:
+        i = argv.index("--sp-source")
+        SP_SOURCE = argv[i + 1]
+        del argv[i:i + 2]
+        if SP_SOURCE not in ("vehicle_attitude_setpoint", "trajectory_setpoint"):
+            sys.exit("unknown --sp-source " + SP_SOURCE)
+    folder, out_md = argv[0], argv[1]
     rows, sp_max, axis, amp = process(folder)
     lines = [
         f"<!-- {os.path.basename(os.path.normpath(folder))}: axis {axis}, amp {amp} deg, "

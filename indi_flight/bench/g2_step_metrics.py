@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """G2-STEP PRIMARY metric (GATES.md "G2-STEP", measurement definition written S63).
 
-  python3 bench/g2_step_metrics.py OUT.json FLIGHT_DIR [FLIGHT_DIR ...]
+  python3 bench/g2_step_metrics.py [--sp-source trajectory_setpoint] OUT.json FLIGHT_DIR [FLIGHT_DIR ...]
 
 FLIGHT_DIR holds flight.ulg and run.json (scenario step_roll|step_pitch|step_yaw, t_window_start_us).
 Only the FIRST step after t_window_start_us is measured (later step pairs are ignored).
 All angles in degrees, times in us. Core functions take numpy arrays (no ULog needed).
+--sp-source trajectory_setpoint (yaw only; S343, scorer conformance for the INDI mode, which does not publish
+vehicle_attitude_setpoint): the setpoint axis is the yaw of trajectory_setpoint (finite samples, unwrapped) instead
+of the q_d of vehicle_attitude_setpoint. No limit, window or metric rule changes; default is the attitude setpoint.
 """
 import json
 import math
@@ -127,25 +130,40 @@ def step_metrics(t_sp, sp, t_est, est, t_tr, tr, nominal, t_start_us, settle_lim
     return out
 
 
-def load_flight(path):
+def traj_yaw_deg(yaw_rad):
+    """trajectory_setpoint yaw (rad, NaN where unset) -> (finite mask, unwrapped yaw in deg for the finite samples)."""
+    yaw_rad = np.asarray(yaw_rad, float)
+    ok = np.isfinite(yaw_rad)
+    return ok, np.degrees(np.unwrap(yaw_rad[ok]))
+
+
+def load_flight(path, sp_source="vehicle_attitude_setpoint"):
     from pyulog import ULog
     run = json.load(open(os.path.join(path, "run.json")))
     axis = run["scenario"].replace("step_", "")
     ul = ULog(os.path.join(path, "flight.ulg"),
-              ["vehicle_attitude", "vehicle_attitude_setpoint", "vehicle_attitude_groundtruth"])
+              ["vehicle_attitude", sp_source, "vehicle_attitude_groundtruth"])
 
     def get(name, field):
         d = ul.get_dataset(name, 0).data
         return d["timestamp"], np.stack([d[f"{field}[{k}]"] for k in range(4)], 1)
     k = {"roll": 0, "pitch": 1, "yaw": 2}[axis]
     t_e, q_e = get("vehicle_attitude", "q")
-    t_s, q_s = get("vehicle_attitude_setpoint", "q_d")
     t_g, q_g = get("vehicle_attitude_groundtruth", "q")
-    return run, axis, (t_s, euler_zyx_deg(q_s)[k]), (t_e, euler_zyx_deg(q_e)[k]), (t_g, euler_zyx_deg(q_g)[k])
+    if sp_source == "trajectory_setpoint":
+        if axis != "yaw":
+            raise ValueError("--sp-source trajectory_setpoint is for the yaw step only")
+        d = ul.get_dataset("trajectory_setpoint", 0).data
+        ok, yaw = traj_yaw_deg(d["yaw"])
+        t_s, sp = d["timestamp"][ok], yaw
+    else:
+        t_s, q_s = get("vehicle_attitude_setpoint", "q_d")
+        sp = euler_zyx_deg(q_s)[k]
+    return run, axis, (t_s, sp), (t_e, euler_zyx_deg(q_e)[k]), (t_g, euler_zyx_deg(q_g)[k])
 
 
-def measure_flight(path):
-    run, axis, (ts, sp), (te, est), (tg, tr) = load_flight(path)
+def measure_flight(path, sp_source="vehicle_attitude_setpoint"):
+    run, axis, (ts, sp), (te, est), (tg, tr) = load_flight(path, sp_source)
     r = step_metrics(ts, sp, te, est, tg, tr, NOMINAL[axis], run["t_window_start_us"], SETTLE_LIM_MS[axis])
     return dict(flight=path, axis=axis, **r)
 
@@ -166,10 +184,19 @@ def table(rows):
 
 
 def main(argv):
+    argv = list(argv)
+    sp_source = "vehicle_attitude_setpoint"
+    if "--sp-source" in argv:
+        i = argv.index("--sp-source")
+        sp_source = argv[i + 1]
+        del argv[i:i + 2]
+        if sp_source not in ("vehicle_attitude_setpoint", "trajectory_setpoint"):
+            print("unknown --sp-source", sp_source)
+            return 2
     if len(argv) < 3:
         print(__doc__)
         return 2
-    rows = [_clean(measure_flight(p)) for p in argv[2:]]
+    rows = [_clean(measure_flight(p, sp_source)) for p in argv[2:]]
     json.dump(rows, open(argv[1], "w"), indent=1)
     print(table(rows))
     return 0

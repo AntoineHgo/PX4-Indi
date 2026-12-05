@@ -118,3 +118,22 @@ def test_yaw_wrap_and_axis_limit():
     r = run(first_order(amp, 0.2), amp=amp, lim=1350.0)
     assert r["pass"] and abs(r["est_settle_ms"] - 0.2 * math.log(50) * 1e3) < 4.0
     assert abs(G.wrap180(np.array([190.0]))[0] + 170.0) < 1e-9
+
+
+def test_trajectory_yaw_source_nan_and_wrap():
+    # S343 --sp-source trajectory_setpoint: NaN yaw samples are dropped, the wrapped rad yaw is unwrapped, and the
+    # step is found on it as on a q_d yaw (45 deg step 160 -> 205 deg crosses +-180 in the logged radians)
+    t, x = sp_series([(3.0, 1.0)], 45.0, 12.0, hz=50)
+    deg = 160.0 + x
+    yaw_rad = np.radians(G.wrap180(deg))
+    yaw_rad[:20] = np.nan      # unset yaw before the mode (stock Hold publishes NaN)
+    yaw_rad[300:310] = np.nan
+    ok, yaw = G.traj_yaw_deg(yaw_rad)
+    assert ok.sum() == len(t) - 30
+    assert np.max(np.abs(np.diff(yaw))) < 46.0                      # no 360 deg jumps left
+    assert abs((yaw.max() - yaw.min()) - 45.0) < 1e-9
+    t_e = np.arange(0, 12.0, 1 / 400) * US
+    est = 160.0 + first_order(45.0, 0.2)(t_e / US)                   # estimate continuous, same unwrapped base
+    r = G.step_metrics(t[ok], yaw, t_e, est, t_e, est, 45.0, T_START, 1350.0)
+    assert abs(r["t_on_us"] - T_ON) < 1 and abs(r["step_deg"] - 45.0) < 1e-9
+    assert r["pass"] and abs(r["est_settle_ms"] - 0.2 * math.log(50) * 1e3) < 4.0
