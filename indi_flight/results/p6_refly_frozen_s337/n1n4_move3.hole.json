@@ -1,0 +1,198 @@
+{
+ "span_s": 101.5475,
+ "topics": [
+  {
+   "class": "sim",
+   "count": 94,
+   "missing": 140,
+   "samples": 81084,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.0017236284841918644,
+   "max_hole_ms": 10.0,
+   "max_excess_ms": 8.75,
+   "pass": false,
+   "topic": "sim_ground_truth"
+  },
+  {
+   "class": "sim-info",
+   "count": 10049,
+   "missing": 10125,
+   "samples": 71114,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.12463225790568569,
+   "max_hole_ms": 11.25,
+   "max_excess_ms": 10.0,
+   "pass": false,
+   "topic": "vehicle_attitude_groundtruth"
+  },
+  {
+   "class": "sim-info",
+   "count": 10122,
+   "missing": 10198,
+   "samples": 71041,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.12553084109848717,
+   "max_hole_ms": 11.25,
+   "max_excess_ms": 10.0,
+   "pass": false,
+   "topic": "vehicle_angular_velocity_groundtruth"
+  },
+  {
+   "class": "sim-info",
+   "count": 10070,
+   "missing": 10146,
+   "samples": 71093,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.12489075444060119,
+   "max_hole_ms": 11.25,
+   "max_excess_ms": 10.0,
+   "pass": false,
+   "topic": "vehicle_local_position_groundtruth"
+  },
+  {
+   "class": "sim",
+   "count": 107,
+   "missing": 148,
+   "samples": 81084,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.0018219420917864881,
+   "max_hole_ms": 10.0,
+   "max_excess_ms": 8.75,
+   "pass": false,
+   "topic": "sensor_gyro"
+  },
+  {
+   "class": "controller",
+   "count": 54,
+   "missing": 61,
+   "samples": 81076,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.0007518148317044012,
+   "max_hole_ms": 11.25,
+   "max_excess_ms": 10.0,
+   "pass": true,
+   "missing_count_based": 163,
+   "count_tol": 1,
+   "count_disagree": false,
+   "topic": "vehicle_angular_velocity"
+  },
+  {
+   "class": "controller",
+   "count": 41,
+   "missing": 43,
+   "samples": 61109,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.0007031658817373103,
+   "max_hole_ms": 11.25,
+   "max_excess_ms": 10.0,
+   "pass": true,
+   "missing_count_based": 123,
+   "count_tol": 1,
+   "count_disagree": false,
+   "topic": "vehicle_torque_setpoint",
+   "excluded_s": 25.01875
+  },
+  {
+   "class": "controller",
+   "count": 49,
+   "missing": 55,
+   "samples": 81079,
+   "median_ms": 1.25,
+   "rate_hz": 800.0,
+   "missing_frac": 0.0006778908965415239,
+   "max_hole_ms": 12.5,
+   "max_excess_ms": 11.25,
+   "pass": false,
+   "missing_count_based": 160,
+   "count_tol": 3,
+   "count_disagree": false,
+   "topic": "actuator_motors"
+  },
+  {
+   "class": "controller",
+   "count": 0,
+   "missing": 0,
+   "samples": 6804,
+   "median_ms": 11.25,
+   "rate_hz": 88.88888888888889,
+   "missing_frac": 0.0,
+   "max_hole_ms": 0.0,
+   "max_excess_ms": 0.0,
+   "pass": true,
+   "missing_count_based": 0,
+   "count_tol": 1,
+   "count_disagree": false,
+   "topic": "vehicle_local_position_setpoint",
+   "excluded_s": 25.01875
+  },
+  {
+   "class": "controller",
+   "count": 1,
+   "missing": 1,
+   "samples": 2491,
+   "median_ms": 10.0,
+   "rate_hz": 100.0,
+   "missing_frac": 0.0004012841091492777,
+   "max_hole_ms": 16.25,
+   "max_excess_ms": 6.25,
+   "pass": true,
+   "topic": "indi_control_status",
+   "window_only": true
+  }
+ ],
+ "classes": {
+  "sim": {
+   "count": 107,
+   "missing_frac": 0.0017236284841918644,
+   "max_hole_ms": 10.0,
+   "max_excess_ms": 8.75,
+   "pass": false,
+   "limit_frac": 0.0005,
+   "present": true
+  },
+  "controller": {
+   "count": 54,
+   "missing_frac": 0.0007518148317044012,
+   "max_hole_ms": 16.25,
+   "max_excess_ms": 11.25,
+   "pass": false,
+   "limit_frac": 0.001,
+   "present": true
+  },
+  "logger": {
+   "count": 0,
+   "missing_frac": 0.0,
+   "max_hole_ms": 0.0,
+   "max_excess_ms": 0.0,
+   "pass": true,
+   "limit_frac": 0.001,
+   "present": true
+  }
+ },
+ "indi_windows": {
+  "count": 1,
+  "duration_s": 25.01875,
+  "excluded_topics": [
+   "vehicle_torque_setpoint",
+   "vehicle_local_position_setpoint"
+  ],
+  "checked_topic": "indi_control_status"
+ },
+ "pass": false,
+ "limits": {
+  "frac": {
+   "sim": 0.0005,
+   "controller": 0.001,
+   "logger": 0.001
+  },
+  "single_hole_ms": 10.0
+ },
+ "source": "build/p6_refly_frozen_s337/work/n1n4_move3/rootfs/fs/log/2026-12-05/15_23_44.ulg"
+}

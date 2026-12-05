@@ -1,0 +1,17 @@
+hole report: build/p6_refly_frozen_s337/work/n1n4_fs3/rootfs/fs/log/2026-12-05/15_25_09.ulg  (span 72.6 s after the first second)
+topic                                 class       rate Hz holes  miss   miss %  max ms  exc ms  verdict
+sim_ground_truth                      sim           800.0   110   160   0.2755   11.25   10.00  FAIL
+vehicle_attitude_groundtruth          sim-info      800.0  7301  7382  12.7083   12.50   11.25  info
+vehicle_angular_velocity_groundtruth  sim-info      800.0  7358  7438  12.8047   12.50   11.25  info
+vehicle_local_position_groundtruth    sim-info      800.0  7325  7405  12.7479   12.50   11.25  info
+sensor_gyro                           sim           800.0   110   160   0.2755   11.25   10.00  FAIL
+vehicle_angular_velocity              controller    800.0    67    81   0.1397   12.50   11.25  FAIL
+vehicle_torque_setpoint               controller    800.0    58    71   0.1544   12.50   11.25  FAIL
+actuator_motors                       controller    800.0    58    71   0.1224   12.50   11.25  FAIL
+vehicle_local_position_setpoint       controller     88.9     0     0   0.0000    0.00    0.00  PASS
+indi_control_status                   controller    100.0     0     0   0.0000    0.00    0.00  PASS
+CLASS sim        holes  110  missing 0.2755 % (limit 0.05 %)  max 11.25 ms, excess 10.00 ms (limit 10 excess)  FAIL
+CLASS controller holes   67  missing 0.1544 % (limit 0.10 %)  max 12.50 ms, excess 11.25 ms (limit 10 excess)  FAIL
+CLASS logger     holes    0  missing 0.0000 % (limit 0.10 %)  max 0.00 ms, excess 0.00 ms (limit 10 excess)  PASS
+INDI mode: 1 window(s), 15.0 s; excluded from the scan: vehicle_torque_setpoint, vehicle_local_position_setpoint; checked inside the windows: indi_control_status
+OVERALL FAIL

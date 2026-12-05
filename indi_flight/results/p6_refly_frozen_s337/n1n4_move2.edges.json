@@ -1,0 +1,101 @@
+[
+ {
+  "mode_id": 23,
+  "hover": 0.13699999451637268,
+  "edges": [
+   {
+    "t_s": 77.76625,
+    "from": 2,
+    "to": 23,
+    "kind": "entry",
+    "check": "N1",
+    "source": "truth",
+    "speed_mps": 3.032369613647461,
+    "thrust_step": 0.020696789026260376,
+    "thrust_step_pct_hover": 15.107145879328433,
+    "n_thr_after": 80,
+    "n_thr_before": 78,
+    "tilt_jump_deg": 0.3593759536743164,
+    "dip_m": 0.0005819797515869141,
+    "loc": false,
+    "tilt_max_deg": 42.3879280090332,
+    "h_min_m": 2.8897159099578857,
+    "criteria": {
+     "thrust": {
+      "value": 15.107145879328433,
+      "limit": 10.0,
+      "pass": false
+     },
+     "tilt": {
+      "value": 0.3593759536743164,
+      "limit": 5.0,
+      "pass": true
+     },
+     "dip": {
+      "value": 0.0005819797515869141,
+      "limit": 0.3,
+      "pass": true
+     },
+     "no_loc": {
+      "value": 0.0,
+      "limit": 0.0,
+      "pass": true
+     }
+    },
+    "verdict": "FAIL",
+    "not_computed": []
+   },
+   {
+    "t_s": 102.77749999999999,
+    "from": 23,
+    "to": 2,
+    "kind": "exit",
+    "check": "N4",
+    "source": "truth",
+    "speed_mps": 0.011943015269935131,
+    "thrust_step": 0.0015407353639602661,
+    "thrust_step_pct_hover": 1.1246243982704212,
+    "n_thr_after": 80,
+    "n_thr_before": 80,
+    "tilt_jump_deg": 0.09132489562034607,
+    "status_after": 0,
+    "status_any_after": 0,
+    "motor_n": 800,
+    "motor_rate_ratio": 0.9999999999990905,
+    "motor_short_dt": 0,
+    "dip_m": 0.026288986206054688,
+    "criteria": {
+     "thrust": {
+      "value": 1.1246243982704212,
+      "limit": 20.0,
+      "pass": true
+     },
+     "tilt": {
+      "value": 0.09132489562034607,
+      "limit": 5.0,
+      "pass": true
+     },
+     "status_silent": {
+      "value": 0.0,
+      "limit": 0.0,
+      "pass": true
+     },
+     "motors_single_publisher": {
+      "value": 0.9999999999990905,
+      "limit": 1.1,
+      "pass": true
+     }
+    },
+    "verdict": "PASS",
+    "not_computed": []
+   }
+  ],
+  "skipped": [],
+  "warnings": [],
+  "reasons": [
+   "N1 @ 77.766 s thrust"
+  ],
+  "verdict": "FAIL",
+  "log": "build/p6_refly_frozen_s337/work/n1n4_move2/rootfs/fs/log/2026-12-05/15_23_00.ulg"
+ }
+]

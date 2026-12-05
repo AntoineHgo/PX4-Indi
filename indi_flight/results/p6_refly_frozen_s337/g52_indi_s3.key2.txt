@@ -1,0 +1,13 @@
+== g52_indi_s3 (G52, mode indi)
+  z step size d [m] (valid >= 1)                  1.958  limit >= 1           PASS
+  z overshoot [m]                                 0.000  limit <= 0.3         PASS
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.000  limit <= 4           PASS
+  x step size d [m] (valid >= 2)                  2.949  limit >= 2           PASS
+  x overshoot [m]                                 0.038  limit <= 0.5         PASS
+  x settle [s]                                    2.918  limit <= 4           PASS
+  nav_state over steps (only 23)                 23.000  limit == [23]        PASS
+  LOC (none)                                      0.000  limit == 0           PASS
+  info: z-step off-axis xy max 0.08 m
+  info: x-step y off-axis max 0.08 m, z excursion max 0.06 m
+  info: shared-LOC extras (not gated here): none
+  VERDICT G52 PASS

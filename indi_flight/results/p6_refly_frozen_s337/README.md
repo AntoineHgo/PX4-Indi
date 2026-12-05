@@ -116,3 +116,11 @@ Launched 2026-12-05 16:22:44 (est. 24 min):
 Progress: tail -n 5 status.txt; tail -n 3 build/p6_refly_frozen_s337/chain.log. The old garbled lines stay in status.txt (resume only skips rc=0 ok=yes; no garbled work dirs existed); score by run name, ignore lines whose name contains "/home". The chain's final g7_all step does not rerun on a subset.
 Defaults check: see G7_ALL_S340.md (only G5.7 differs: MC_INDI_POS_TB flown 1.0, shipped 0.3).
 Original garbled lines (rc=1, kept in status.txt): 14 lines starting "N1N4 n1n4_/home/...", "N2 n2_/home/...", "N3 n3_/home/..." (names built from the seed-1 log path + "_s2"/"2").
+
+## S340 G5.7 re-fly (POS_TB)
+G5.7 flew MC_INDI_POS_TB 1.0 from the S327 params file (shipped 0.3). chain.sh now also strips that line when it writes build/p6_refly_frozen_s337/g57_params.params. Old G5.7 status lines (verbatim, removed from status.txt before the re-fly; old work dirs moved to build/p6_refly_frozen_s337/stale/s340_postb10/):
+```
+G5.7 g57_s1 seed=1 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/g57_s1.ulg
+G5.7 g57_s2 seed=2 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/g57_s2.ulg
+G5.7 g57_s3 seed=3 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/g57_s3.ulg
+```

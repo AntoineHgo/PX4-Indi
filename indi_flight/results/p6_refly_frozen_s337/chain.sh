@@ -29,8 +29,8 @@ N=0; EST=0; SEEN=" "
 if [ "$DRY" != 1 ]; then
 	mkdir -p "$W" "$R/$B/stale"; touch "$ST"
 	sed "s#build/p6_k_resp_s336/work/#$B/work/#" "$R/$SHAPED_SRC" > "$R/$SHAPED"
-	# G5.7 params file without the old K/ACT_TC overrides (S153 set: K 20, ACT_TC 0.033 would hide the shipped K 8.5); generated copy, repo file untouched
-	grep -vE '^MC_INDI_(K_R|K_P|K_Y|ACT_TC) ' "$R/$D/p6_g5_7_s327/params.params" > "$R/$B/g57_params.params"
+	# G5.7 params file without the old K/ACT_TC overrides (S153 set: K 20, ACT_TC 0.033 would hide the shipped K 8.5) and without the S327 MC_INDI_POS_TB 1.0 (shipped 0.3, S340); generated copy, repo file untouched
+	grep -vE '^MC_INDI_(K_R|K_P|K_Y|ACT_TC|POS_TB) ' "$R/$D/p6_g5_7_s327/params.params" > "$R/$B/g57_params.params"
 	docker ps -q --filter name=px4-indi- | xargs -r docker stop >/dev/null 2>&1
 fi
 
