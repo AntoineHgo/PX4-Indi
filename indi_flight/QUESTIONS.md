@@ -483,3 +483,25 @@ Options.
 Recommendation: B. Bumpless entry is item 6 of the 2026-12-02 directive and the step is a design defect (a reference
 step), not a tuning trade-off. A is acceptable if you prefer to keep the freeze.
 Meanwhile: other P6 leaves continue (N4 hole re-fly, G2.STEP_RP scorer, G2.ATT xy cells, G5.11 Q49, G3 PRE). Not blocked.
+
+## Q57 (S345, 2026-12-05): G3 weak motor: INDI loses control (INDI-only). Fix the allocator after the freeze? (blocking for P6.G3.B150/PID60)
+Context. G3 pre-test draw 007 (x_weak: one motor at 0.7 thrust gain, injector scales its SIM_GZ_EC_MIN/MAX): INDI flips
+~1 s after onset (tilt 133 deg at +0.9 s, allocator unsaturated until after the flip); PID on the same draw, seed and
+injectors holds it (4.5 deg, motor 0 at 0.20, others <= 0.17), so authority exists (results/p6_g3_pre/LOC007_CAUSE.md,
+PID_REF.md). Cause shown on the log: the allocator commands u = u_meas + B^-1 dtau (IndiAllocator.cpp:217) around the
+measured rotor state; on a motor that delivers 0.7 of its command, the measured state never reaches the command, so the
+increment is eaten each cycle and only a standing rate error can sustain it (lesson 9, decision 2 "what removes a steady
+command/output gap"); thrust growth raises the loss (positive feedback). rpm masks fresh throughout. Same family as v1
+draw 264. The G3 factor table has "single weak motor" (thrust 1.0-0.7), so B150 would fail item 1 on such draws.
+Options.
+ A. Keep the freeze, fly B150 as is; weak-motor LOC counted, G3 NOT PASSED as written, limit in v2. ~1 session.
+ B. Firmware fix after the freeze: a slow per-motor gain estimate (measured / commanded u, low-pass ~0.5-1 s, bounded
+    [0.5, 1.2]) that scales each motor's increment, which also absorbs battery sag (one mechanism, decision 2). Two keys,
+    closed-loop unit test with a 0.7 motor (break-checked), probe on draw 007, then re-fly the frozen INDI rows the
+    allocator touches (all P6 INDI rows) before B150. ~4-5 sessions.
+ C. As B but allocate around a blend of measured and modelled state (v1 style, MC_INDI_ACT_BLD); cheaper code, but v1
+    with the blend still lost draw 264. ~3-4 sessions.
+Recommendation: B. The defect is structural (no gap remover in the allocator), not a tuning trade-off, and the factor
+is in the gate table. A is acceptable if you want P6 closed on the frozen design.
+Meanwhile (not blocked overall): fix the early-exit wrapper MAJOR (CHECKER_EXIT_KEY2.md), one-session cause search on the
+016/017 item 2 oscillation (INDI-only). No B150/PID60 flights until answered.

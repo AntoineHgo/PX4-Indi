@@ -2828,3 +2828,9 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   (A-70, set-up suspected), run 7 x_weak LOC, item 2 sustained osc on 16-18, items 2-5 NOT COMPUTED on the tel-loss exit
   runs 10/15 (no g3_timeline). Gate progress: P6.G3.PRE evidence flown and scored (results/p6_g3_pre/README.md); leaf
   stays TODO (set-up faults and PID references first).
+- S345 (2026-12-05): G3 PRE follow-ups. A-70 closed: nominal draws flew sim GNSS 0 vs EKF 110 ms; g3p6_sample.py nominal
+  110/110, x_g1 probe all PASS (item 4 0.638 -> 0.215 m). PID refs (runner --stack pid): 007 LOC and 016/017 item 2
+  INDI-only, 018 item 2 + item 4 both stacks. 007 cause shown: allocator u = u_meas + B^-1 dtau has no steady gap remover
+  on a 0.7 motor (LOC007_CAUSE.md) -> Q57 (firmware after freeze). Tel-loss exits: runner timeline + checker wrapper
+  (rule B (iii), D-AUTO-B-G3EXIT), key 2 DISAGREES (1 MAJOR, drop reference). Gate progress: P6.G3.PRE DONE (evidence
+  results/p6_g3_pre/README.md); B150 waits Q57.
