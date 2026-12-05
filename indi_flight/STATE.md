@@ -19,7 +19,10 @@ accel cells or ask. Cut kept: no v2 drafting until P6 leaves are closed.
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
 0b. G2.STEP_RP per Q55 A: accel-vs-setpoint scorer (new metric -> two keys), 3 seeds on the frozen binary.
-0c. P6.G2.ATT: needs the xy accel cells (g2_accel_cell.py xy: check flat-2 MINOR first); P6.G2.ACCEL stays FAILED.
+0c. P6.G2.ATT: xy pre-test x_amp1.0_s1 VALID, PM 33.9 deg < 45 (GM 7.74 dB, DM 230 ms, crossover 0.41 Hz; z had
+   PM ~60): results/p6_g2_accel_xy_s341/README.md (commands for the set inside; flat-2 irrelevant). Next: fly x s2-s3,
+   y s1-s3, x amp 2.0 (one haiku agent, ~1 h CPU), plus the PID reference cell (same driver, stock mode) before any
+   cause search; rule A if PID fails too. Then close G2.ATT and the xy half of P6.G2.ACCEL (stays FAILED).
 1. P6.G2.RATE: roll/pitch/yaw scorers keyed (Ue break, coherence); leaf closes from the chain cells. hole_report.py
    numpy-2 uint8 crash fixed S338 (e7ab756da0, all axes; key 2 HOLE_FIX_KEY2.md). Hole windows: a single hole > 10 ms
    inside the analysis window needs the GATES "result unchanged without it" check; no leave-out re-score exists
@@ -42,7 +45,7 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 ## Tasks in flight
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
   Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
-  (1 cell, axis x) -> results/p6_g2_accel_xy_s341/README.md (raw build/p6_g2_accel_xy_s341).
+  done (next action 0c; raw build/p6_g2_accel_xy_s341).
 - Chain p6_refly_frozen_s337 finished and committed (c3b99bd198), incl. the 14 S340 re-flights and G5.7 (POS_TB 0.3);
   G2/G4 scores SCORES_G2_G4.md; defaults check G7_ALL_S340.md. Not in chain: STEP_RP, chatter 50 Hz probe (item 5),
   FW.KILL, PID cells. Open MINORs: coherence drop window differs
