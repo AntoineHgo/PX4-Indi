@@ -11,23 +11,13 @@
   2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
-0. OWNER DIRECTIVE 2026-12-05 evening (QUESTIONS.md last section) comes first: freeze lifted for 4040 INDI params.
-   Steps 1-2 done S335 (D-OWNER-ACTC-TUNE): 4040 ACT_TC 0.033 + K_R=K_P 7.0, pr/indi-control bd0c93e7e0 (not pushed).
-   Item 4a DONE S335 for K 7: roll/pitch 10/10 both keys, PM 48.6-49.5 (results/p6_g2_rate_s335). D-FREEZE-S335
-   SUSPENDED S336 (D-OWNER-K-RESPONSIVE). S336 (results/p6_k_resp_s336): K 8.5 PM 46.18-46.80 on 10/10 cells both
-   keys; G5.2 s1 PASS at K 7/8.5/10; STEP_RP pre-test FAILS at every K (drag creep, STEP_CREEP_CAUSE.md) -> Q55
-   (BLOCKING STEP_RP and the re-fly): row definition + confirm freeze at K 8.5. pr/indi-control 56a25bc633 ships
-   K_R=K_P 8.5 + W_MAX 2700 (not pushed), binary sha 356c9d3a... built S336. On Q55 answer: declare freeze, record
-   D-FREEZE, then item 4b. Item 7 DONE S336 (results/g7_defaults_s336): run `g7_defaults_diff.py --flown-ulg F
-   --allow MC_INDI_EN` (via run_wt_control.sh, no host pyulog) on the first re-fly log and the final set; run_scenario
-   / bench params edits not applied (v1 chain pins, README). Item 4b: re-fly EVERY DONE P6 INDI row + paused Q50 rows once on the frozen binary
-   (one chain modelled on p6_q50_refly_s334/chain.sh; include G4.PROFILES). Item 5: G4 chatter re-score + 50 Hz
-   probe (INDI+PID same seed). Digest line per item. Yaw: A-69 scorer fix (Ue, rule B, two keys) before yaw flies.
-1. Q50 re-fly chain PAUSED S335 at 15/63 (README "Paused"); scored on the old binary: G5.3M, G5.3H DONE; G5.2 FAILED
-   (s1 x settle 4.20 s, INDI loop wave, G52_S1_CAUSE.md). All re-flown in item 0.
-2. P6.G2.RATE roll/pitch PASS on the S335 freeze (leaf TODO until yaw). Yaw still to report: A-69 cause
-   confirmed S335 (A69_YAW_CHECK.md: loop break must use Ue = (1+jw G2/G1)U; yaw PM ~50 deg, crossover 5-6 Hz;
-   coherence window re-decide); fix both yaw scorers (rule B, two keys), then re-fly at higher amplitude.
+0. Owner evening directive (QUESTIONS.md): K 8.5 candidate on pr/indi-control 56a25bc633 (not pushed), binary sha
+   356c9d3a. Q55 open (STEP_RP definition + confirm freeze at K 8.5). Re-fly chain results/p6_refly_frozen_s337
+   (112 flights) flown PROVISIONALLY from S338 (D-REFLY-PROVISIONAL): counts as evidence only if Q55 confirms K 8.5;
+   then declare D-FREEZE and score per its README. Another K: rebuild, change SHA_PREFIX, re-fly. Item 5: G4 chatter
+   re-score + 50 Hz probe (INDI+PID same seed), after the freeze. Digest line per item.
+1. P6.G2.RATE: roll/pitch/yaw scorers keyed (Ue break, coherence); leaf closes from the chain cells. Before yaw cells
+   count: fix hole_report.py OverflowError on yaw (rule B, two keys).
 3. P6.G5.7 DONE S334 (key-2 MINORs in results/p6_g5_7_s327/G57_CONFORMANCE_KEY2.md, report only).
 4. P6.G2.ACCEL z closed S335 (rule B, keyed, NOT PASSED as written). Decide P6.G2.ATT leaf state (xy not flown).
 5. P6.G5.11 xy (D-OWNER-Q49): driver param3 ~0.05 m, pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B.
@@ -46,26 +36,16 @@
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
-## Route check S337 (design/route_check_337.md)
-Stall cause: D-OWNER-Q50 (re-fly on final config) + K-RESPONSIVE tied the freeze to STEP_RP, which cannot pass by drag.
-Acted on: re-fly chain prepared now (results/p6_refly_frozen_s337), launched the moment Q55 confirms K; yaw finished by
-precedent (rule C, D-AUTO-B-G2ACCELZ) without a question; no further K work; G3 PRE/B150/PID60 batched after the
-freeze. Not acted on: declaring the freeze before Q55 (rule 4 "still ask" + Q55 blocking as written); closing
-STEP_RP FAILED (Q55 decides the row). Never-flown rows (N1, N3-N5, G5.8, G5.9, G5.11, G5.5) join the chain after
-it (second chain), each with its PID reference in the same batch. S334 cuts still stand.
+## Route check S338 (supervisor: 3 sessions without a DONE leaf; design/route_check_337.md stands)
+Blocks the next P6 leaf: every leaf needs flights on the frozen binary; the freeze waits for Q55. Cut: stop waiting
+idle. The chain (all P6 INDI rows incl. never-flown G5.5/G5.8/G5.9K/G5.11/N1/N3-N5) flies now on the K 8.5 candidate,
+provisionally (D-REFLY-PROVISIONAL); no scoring or notes on those cells until Q55. Freeze not declared, STEP_RP not
+closed (Q55). No K work, no new probes. G3 PRE/B150/PID60 after the freeze. S334 cuts stand.
 
 ## Tasks in flight
-- S337 done: yaw Ue break keyed both (d23a18fade + dea7c7f6c7, YAW_KEY2.md AGREES); re-fly chain prepared
-  (results/p6_refly_frozen_s337, 112 flights ~3.7 h, d4a2ee86f8): launch per its README the moment Q55 confirms K
-  (if another K: rebuild, change SHA_PREFIX). G5.7 S327 params forced K 20/ACT_TC 0.033 (flown != shipped; chain
-  uses a stripped copy, final defaults check covers the rest). Not in chain: STEP_RP (Q55), chatter 50 Hz probe
-  (item 5), FW.KILL, PID cells.
-- S337: coherence conformance keyed both (48dc1b064b + key 2 COHERENCE_KEY2.md AGREES 17/17). Open MINORs: drop
-  window differs between keys (no effect), g2_accel_cell.py still flat-2 (harmless on z cells). G2.RATE scorers ready
-  for the re-fly; yaw leaf closes from the chain's yaw cells (+ hole report fix).
-  Yaw amp pre-test (3ec12770f9): 0.003/0.006 both fly, PM 49.6/49.9 valid; per-line linearity unverified (scorer has
-  no per-line L: chain yaw cells can be checked once a scorer writes it); hole report OverflowError on yaw: it is a GATES
-  validity check (hole windows), so fix it (rule B, two keys) before yaw cells count as evidence; next session.
+- Re-fly chain (S338 launch): resume/progress commands in results/p6_refly_frozen_s337/README.md "Resume". Not in
+  chain: STEP_RP (Q55), chatter 50 Hz probe (item 5), FW.KILL, PID cells. Open MINORs: coherence drop window differs
+  between keys (no effect); g2_accel_cell.py flat-2 (harmless on z); yaw per-line linearity unverified.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S336 at 56a25bc633, sha 356c9d3a; S335 K 7 binary was be8d4a6b; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.

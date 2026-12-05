@@ -1844,3 +1844,16 @@ flat 2 (all 10 roll/pitch cells invalid by construction), ask the owner (same ki
 unchanged. Key 1 48dc1b064b; key 2 in results/p6_g2_rate_yaw_s336/COHERENCE_KEY2.md. Effect: yaw 5/5 S330 cells valid,
 margins unchanged; those logs are the old config, so yaw evidence is the frozen re-fly. Overturn: key 2 shows the
 ~1 Hz crossing is a real crossover that needs 2 lines, or the owner marks the digest line.
+
+## D-REFLY-PROVISIONAL (S338): fly the frozen re-fly chain on the K 8.5 candidate before Q55 is answered
+Context: the supervisor reports 3 sessions without a DONE leaf; every open P6 leaf needs flights on the frozen binary,
+and the freeze waits for Q55 (STEP_RP definition + confirm K 8.5). The machine is idle meanwhile.
+Decision: launch results/p6_refly_frozen_s337/chain.sh now on pr/indi-control 56a25bc633 (sha 356c9d3a, K 8.5), the
+binary Q55 recommends. The freeze is NOT declared; STEP_RP is not in the chain and is not flown or scored. The chain's
+cells are provisional: no scoring, second key or result notes on them until Q55 is answered. If Q55 confirms K 8.5,
+they are the frozen-config evidence (D-FREEZE then, scoring per the README). If Q55 names another K, the cells are
+discarded (raw output deleted, nothing committed) and the chain is re-pointed and re-flown.
+Alternatives: wait idle (S337 choice; costs ~3.7 h wall per answer cycle and leaves the plan stalled); declare the
+freeze now (rejected: rule 4 "still ask" and Q55 as written).
+Cost: CPU only (112 flights) plus one launch agent; at worst one discarded batch.
+Overturned by: the owner objecting to provisional flights, or Q55 naming another K (then discard as above).

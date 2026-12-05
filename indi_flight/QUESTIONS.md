@@ -479,3 +479,5 @@ Freeze: I recommend the freeze at K 8.5 (pr/indi-control 56a25bc633, also ships 
 on all cells and passes G5.2; STEP_RP fails the same at every K, so it cannot choose K. Confirm, or name another K.
 Meanwhile (not blocked): yaw scorer fix A-69 (rule B, two keys), the defaults check (item 7). The item 4b re-fly and
 any STEP_RP scoring wait for this answer.
+Update S338 (D-REFLY-PROVISIONAL): to use idle CPU, the item 4b chain (no STEP_RP) flies now on the K 8.5 binary;
+its cells are not scored until your answer, and are discarded and re-flown if you name another K. Object if you disagree.
