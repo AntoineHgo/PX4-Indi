@@ -164,7 +164,9 @@ def truth_margins(K_, tau, m, f_bins=None):
 
 def score(axis="roll", rate_hz=800.0, c_source="measured", fmax=G.FMAX, inertia=INERTIA, **kw):
     dd, params, (tc, tw), tr = flight(axis, **kw)
-    res = G.score_run(dd, params, tc, tw, axis, np.array(inertia), G1[axis], TP, NP, rate_hz, 0.0, G.FMIN, fmax, c_source, "sample")
+    # yaw: the synthetic yaw loop has no rotor spin-up term (A-69), so a negligible G2 (tau ~ 5 us) keeps the axis-mapping tests meaningful
+    res = G.score_run(dd, params, tc, tw, axis, np.array(inertia), G1[axis], TP, NP, rate_hz, 0.0, G.FMIN, fmax, c_source, "sample",
+                      g2=1e-6 if axis == "yaw" else 0.0)
     return res, tr
 
 
@@ -457,7 +459,7 @@ def test_invalid_cases():
     assert G.verdict_of(r) == "INVALID"
     # NP < 3 is refused
     try:
-        G.score_cell(tc, np.zeros_like(tc), tc, np.zeros_like(tc), TP, 2)
+        G.score_cell(tc, np.zeros_like(tc), tc, np.zeros_like(tc), TP, 2, tau=0.0)
         assert False
     except G.Refuse:
         pass

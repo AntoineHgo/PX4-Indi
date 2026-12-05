@@ -58,7 +58,10 @@ G1_PARAM = {"roll": "MC_INDI_G1_R", "pitch": "MC_INDI_G1_P", "yaw": "MC_INDI_G1_
 G2_PARAM = {"yaw": "MC_INDI_G2_Y"}   # roll / pitch have no spin-up term in the control law: tau = 0, scorer path unchanged
 INDI_NAV_STATE = 23
 GM_MIN_DB, PM_MIN_DEG = 6.0, 45.0
-COH_NEAR = 0.9
+COH_NEAR = 0.9           # GATES G2 estimator: coherence >= 0.9 within one decade of each crossover (lines below are dropped)
+NEAR_DECADE = 1.0        # that window: |log10(f/fc)| <= 1, as bench/margins_est.py (GATES estimator) and g2_accel_cell.py
+COUNT_HALF_DECADE = 0.5  # D-AUTO-B-G2ACCELZ validity window fc/sqrt(10)..fc*sqrt(10)
+MIN_SIDE_LINES = 2       # coherent kept lines needed on each side of crossover inside that window
 MIN_PERIODS = 3
 FMIN, FMAX = 1.0, 60.0
 FMAX_OVER_STATUS = 0.45      # fmax <= this x the status rate (Nyquist 0.5, plain sample)
@@ -147,6 +150,8 @@ def find_g2(params, axis, override=None):
     if axis not in G2_PARAM:
         return 0.0, "none (roll / pitch: no spin-up term)"
     if override is not None:
+        if not (np.isfinite(override) and float(override) > 0):
+            raise Refuse(f"--g2 {override} is not > 0: the yaw loop break needs Ue = (1 + j w G2/G1) U (G2 <= 0 would silently score at U)")
         return float(override), "--g2"
     v = params.get(G2_PARAM[axis])
     if v is None or not float(v) > 0:
@@ -379,10 +384,11 @@ def loop_gain(G):
     return -G / (1.0 + G)
 
 
-def score_cell(t_c, c, t_d, d_norm, Tp, np_=3, rate_hz=800.0, latency_ms=0.0, fmin=FMIN, fmax=FMAX, flags=None, d_extra=None, tau=0.0):
+def score_cell(t_c, c, t_d, d_norm, Tp, np_=3, rate_hz=800.0, latency_ms=0.0, fmin=FMIN, fmax=FMAX, flags=None, d_extra=None, *, tau):
     """One axis. t_c/c: status samples (normalised torque), t_d/d_norm: injected torque on the csv ticks normalised to the same
     units; flags: validity failures from run_flags() (each -> INVALID). d_extra: dict of checks on d (leakage etc.) from main().
-    tau: yaw spin-up time constant G2/G1 [s] (Ue = (1 + j w tau) U break signal, A-69); 0 for roll / pitch."""
+    tau: yaw spin-up time constant G2/G1 [s] (Ue = (1 + j w tau) U break signal, A-69); 0 for roll / pitch.
+    tau is required (keyword): no silent tau = 0 default."""
     if not (Tp and Tp > 0):
         raise Refuse("Tp (multisine period, s) is required")
     if np_ < MIN_PERIODS:
@@ -440,20 +446,49 @@ def score_cell(t_c, c, t_d, d_norm, Tp, np_=3, rate_hz=800.0, latency_ms=0.0, fm
     coh = np.minimum(cc, cv)
     keep = coh >= K.COH_MIN
     mg = K.margins(f[keep], L[keep])
+    # GATES G2 estimator ("points kept only where coherence >= 0.8, and >= 0.9 within one decade of each crossover", as in
+    # margins_est._finish): lines inside that window with coherence < 0.9 are DROPPED, not a run failure (D-AUTO-B-G2ACCELZ, same as
+    # g2_accel_cell). The crossovers move when lines are dropped, so repeat until the kept set is stable; margins and GM use kept lines only.
+    dropped = np.zeros(len(f), bool)
+    for _ in range(len(f) + 1):
+        near = np.zeros(len(f), bool)
+        for fc in list(mg["wc"]) + list(mg["wpi"]):
+            near |= np.abs(np.log10(f / fc)) <= NEAR_DECADE
+        new_drop = keep & near & (coh < COH_NEAR)
+        if not new_drop.any():
+            break
+        dropped |= new_drop
+        keep = keep & ~new_drop
+        if keep.sum() < 2:                       # nothing left to score: "no coherent bins" below (INVALID)
+            break
+        mg = K.margins(f[keep], L[keep])
     res.update(pm_deg=mg["pm"], dm_s=mg["dm"], ms=mg["ms"], crossover_hz=[float(x) for x in mg["wc"]],
                phase_crossing_hz=[float(x) for x in mg["wpi"]], n_kept=int(keep.sum()), n_excited=int(f.size),
                f_hz=f.tolist(), coh_bins=coh.tolist(), L=[[float(x.real), float(x.imag)] for x in L],
                g_low=[float(abs(G[0])), float(np.degrees(np.angle(G[0])))])   # |c/d| at the lowest bin: scale diagnostic (~1 with high loop gain)
     res["coherence"] = {"min_kept": float(coh[keep].min()) if keep.any() else float("nan"), "median_all": float(np.median(coh)),
-                        "min_all": float(coh.min())}
+                        "min_all": float(coh.min()), "n_dropped_near_crossover": int(dropped.sum()),
+                        "dropped_hz": f[dropped].tolist(), "dropped_coherence": coh[dropped].tolist()}
+    if dropped.any():
+        res["flags"].append(f"{int(dropped.sum())} line(s) with coherence < {COH_NEAR} within one decade of a crossover dropped "
+                            f"({', '.join(f'{x:.2f} Hz' for x in f[dropped])}); margins on the kept lines")
     if keep.sum() < 2:
         bad("no coherent bins")
         res["pass"] = False
         return res
+    # the run is invalid only if the crossover region keeps fewer than MIN_SIDE_LINES coherent lines on either side. A side that the
+    # excited band itself cannot fill (crossing at the band edge: e.g. the roll / pitch low-frequency phase wrap at ~1.06 Hz has one excited
+    # line below it, a 50 ms loop crosses -180 deg at ~40 Hz of a 1..60 Hz band) needs min(MIN_SIDE_LINES, excited lines there): the rule
+    # judges what the 0.9 drop leaves, not the excitation geometry.
     for fc in res["crossover_hz"] + res["phase_crossing_hz"]:
-        near = (f >= fc / 10) & (f <= fc * 10)
-        if not near.any() or coh[near].min() < COH_NEAR:
-            bad(f"coherence < {COH_NEAR} within one decade of crossover {fc:.2f} Hz: re-fly, not a failure")
+        w_lo = (f < fc) & (f >= fc / 10 ** COUNT_HALF_DECADE)
+        w_hi = (f > fc) & (f <= fc * 10 ** COUNT_HALF_DECADE)
+        lo, hi = keep & w_lo, keep & w_hi
+        need_lo, need_hi = min(MIN_SIDE_LINES, int(w_lo.sum())), min(MIN_SIDE_LINES, int(w_hi.sum()))
+        if lo.sum() < need_lo or hi.sum() < need_hi:
+            bad(f"fewer than {MIN_SIDE_LINES} coherent lines on each side of crossover {fc:.2f} Hz within "
+                f"{fc / 10 ** COUNT_HALF_DECADE:.2f}..{fc * 10 ** COUNT_HALF_DECADE:.2f} Hz ({int(lo.sum())} below of {int(w_lo.sum())} excited, "
+                f"{int(hi.sum())} above of {int(w_hi.sum())} excited): re-fly, not a failure")
             break
     # ---- GM, Q13 A: classic + phase plateau (|L| < 1) + gain reduction (|L| > 1), worst of the three
     fk, Lk = f[keep], L[keep]
@@ -532,6 +567,8 @@ def hole_summary(ulg, t0, t1):
 def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, latency_ms, fmin, fmax, c_source="measured", c_time="sample", g2=0.0):
     """All data in memory -> result dict for one axis (primary c_source plus a cross-check). Missing topic / field / parameter -> Refuse."""
     i = AXES[axis]
+    if axis in G2_PARAM and not g2 > 0:
+        raise Refuse(f"{axis}: G2 must be > 0 (got {g2}): the yaw loop break needs Ue = (1 + j w G2/G1) U")
     tau = g2 / g1 if g2 else 0.0     # yaw: spin-up time constant G2_Y / G1_Y (the same G1_Y that scales d); 0 for roll / pitch
     tau_b = body_torque(t_d, tau_enu, dd)
     scale = float(inertia[i]) * g1
@@ -557,12 +594,12 @@ def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, lat
         info["rpm_vs_status_torque_rel_rms"] = rel
         if rel is not None and rel > TM_CHECK_MAX:
             fl.append(f"B u(rpm) disagrees with the logged torque_measured (rel rms {rel:.2f} > {TM_CHECK_MAX}): wrong B, MC_INDI_W_MAX, motor order or axis")
-    res = score_cell(t_c, c, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra, tau)
+    res = score_cell(t_c, c, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra, tau=tau)
     res["c_info"] = info
     alt_src = "command" if c_source == "measured" else "measured"
     try:
         t_a, c_a, _ = commanded_torque(dd, axis, alt_src, c_time, params)
-        ra = score_cell(t_a, c_a, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra, tau)
+        ra = score_cell(t_a, c_a, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra, tau=tau)
         res["alt"] = {"c_source": alt_src, **{k: ra.get(k) for k in ("pm_deg", "gm_db", "dm_s", "pass", "valid")}}
     except Exception as e:  # noqa: BLE001  (cross-check only: its failure is reported in the result, never swallowed)
         res["alt"] = {"c_source": alt_src, "error": f"{type(e).__name__}: {e}"}
