@@ -47,18 +47,15 @@ turn; G5.7 = metric check (S328) + PID P->Hold reference flight, then Q53 if the
 mode. Dropped: exit-edge NaN thrust cause search; any G4/G2.ACCEL re-score until Q51/Q52 answers. No WAIT_OWNER.
 P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
 
-S331 route-check request (9 sessions): S328 check stands; blocker of the next leaf (P6.G2.RATE) was a batch set-up
-fault, fixed and re-flying; rule: a batch's first cell is checked for injector output, not only exit code.
-S330 route-check request (8 sessions, no DONE leaf): S328 check stands (Q49-Q53 block all other leaves). Cut: only
-P6.G2.RATE runs until answers; batch is launched detached as the first agent turn, scoring in the next session.
+S330-S332 route-check requests (no DONE leaf): S328 check stands; Q49-Q53 block every other leaf. Only P6.G2.RATE
+runs until answers. A batch's first cell is checked for injector output, not only exit code.
 
 ## Tasks in flight
 - S329 G2.RATE pre-test done (results/p6_g2_rate_s329/README.md, 50c1e57d73): VALID, GO, but roll 800 s1 PM 43.4 deg
   (<45 FAIL), GM 9.5 dB, DM 19.6 ms; c=command x-check PM 27.6. G1 x I_total = plant 1.000 (roll, constants only).
   Hole report crashes (OverflowError uint8, bench/ untouched).
-- S331: S330 batch run 1 INVALID (set-up fault: relative OUT path -> injector 0 updates, all 15 cells;
-  SCORES_INVALID_RUN1.md). batch.sh line 39 fixed (absolute path), re-fly checked on cell 1 (24001 updates,
-  REFLY_CHECK.md), batch RE-FLYING detached (results/p6_g2_rate_s330 PROGRESS.txt/batch.log dirty while it runs;
+- S330 batch run 1 INVALID (relative OUT path, SCORES_INVALID_RUN1.md); fixed, cell 1 checked (REFLY_CHECK.md),
+  batch RE-FLYING detached (results/p6_g2_rate_s330 PROGRESS.txt/batch.log dirty while it runs;
   resume: `bash indi_flight/results/p6_g2_rate_s330/batch.sh`). NEXT FIRST TURN: check PROGRESS.txt 15 lines, one
   haiku-low agent scores key 1 (g2_rate_cell.py as S329). KEY 2 GAP: S331 scorer agent found no standalone key-2 CLI
   (key-2 margin functions only called inside key 1): one sonnet-medium agent checks
