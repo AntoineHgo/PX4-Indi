@@ -117,6 +117,11 @@ gate is decided on the frozen final pair in stage 6 with the same tests.
 - **Estimator.** `bench/margins_est.py` (`frf_periodic`), self-tests 1-3 pass; frequency points kept only where
   coherence >= 0.8, and >= 0.9 within one decade of each crossover. A run whose crossover region lacks coherent
   points is invalid (re-fly), not a failure.
+- Scorer conformance (S335, D-AUTO-B-G2ACCELZ; owner rule B (i), Q51 A). `bench/g2_accel_cell.py` invalidated a run on
+  any line below 0.9 in the crossover decade; it now drops those lines as the estimator rule above says, and a run is
+  invalid only with fewer than 2 kept lines on a side of a crossover (fc/sqrt10..fc sqrt10). Limits unchanged. Commit
+  b4e8fe22d1, key 2 `results/p6_g2_accel_z_s318/G2ACCEL_COHERENCE_KEY2.md` (0 BLOCKER/MAJOR). Re-score of the 4 z logs
+  (`RESCORE_S335.md`): margins unchanged; seeds 1 and 3 still invalid on the 1.5 dB cross-check; z NOT PASSED as written.
 - **Validity of each run.** Over the injection window: `indi_rate_status` fault == 0 and landed == 0, u = c + d
   (max error <= 1e-6), logged rate = controller rate with no gap > 3 periods except sim holes (Q2) and the result
   unchanged when windows with a hole are left out; injected d equals the generator on `timestamp_sample`.

@@ -11,14 +11,16 @@
   2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
-1. Q50 re-fly chain (11 leaves back to TODO): results/p6_q50_refly_s334/ (README, chain.sh, status.txt). When done:
-   one haiku agent scores each row with both keys per the README commands, then mark leaves DONE/FAILED.
+1. Q50 re-fly chain: results/p6_q50_refly_s334/ (README, chain.sh, status.txt). Scored S335: G5.3M, G5.3H DONE;
+   G5.2 FAILED (s1 x settle 4.20 s, INDI loop wave, G52_S1_CAUSE.md). When the chain ends: one haiku agent scores
+   G5.5, G5.8, G5.9K/R, G5.11 yaw, N1/N4, N3, N5 per the README commands, then mark leaves DONE/FAILED.
 2. P6.G2.RATE FAILED S334 (keys agree 16/17; pitch_400_s2 GM edge, verdict same). Yaw still to report: re-fly at
    higher amplitude, both keys, after closing A-69 (yaw u lacks the G2 term?); coherence "crossover" reading in
    G2_RATE_KEY2.md (key 1 counts the 8.5 Hz phase crossing).
 3. P6.G5.7 DONE S334 (key-2 MINORs in results/p6_g5_7_s327/G57_CONFORMANCE_KEY2.md, report only).
-4. P6.G2.ACCEL z (D-AUTO-B-G2ACCELZ): g2_accel_cell.py coherence rule as written, second key, self-test, re-score the
-   4 logs of results/p6_g2_accel_z_s318/, GATES note; then decide P6.G2.ACCEL / G2.ATT leaf states (xy not flown).
+4. P6.G2.ACCEL z (D-AUTO-B-G2ACCELZ): scorer b4e8fe22d1 + re-score done S335 (RESCORE_S335.md: s1/s3 INVALID on
+   cross-check, row NOT PASSED as written); second key -> G2ACCEL_COHERENCE_KEY2.md, then GATES "Scorer
+   conformance" note; then decide P6.G2.ATT leaf state (xy not flown).
 5. P6.G5.11 xy (D-OWNER-Q49): driver param3 ~0.05 m, pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B.
    Yaw half re-flown in the Q50 chain.
    Unverified: 12 lemniscate logs (G5.5 o1/o3/o4) not floor-scanned (script ZeroDivision on zero z amplitude).
