@@ -45,9 +45,13 @@ before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, the
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
+S321 route-check request (5 sessions without DONE leaf): not re-run, route_check_320 (one session old) stands; its
+soonest leaf P6.G4.PROFILES had its batch finish 18/18 ok, scoring is the blocking step. Cut kept as in S320.
+
 ## Tasks in flight
-- S320: G4 PROFILES batch (18 INDI flights, detached) -> results/p6_g4_s320/ (README.md: progress, resume, scorer
-  commands; tail batch_status.txt). Next session: score PROFILES when finished, commit metrics + run.json.
+- S321: G4 PROFILES scoring agent (haiku) -> results/p6_g4_s320/SCORES.md + checks_*.json, g4m_*.json (dirty until
+  committed). If absent next session: rerun the README "Scoring" commands. Then mark P6.G4.PROFILES DONE/FAILED
+  with file:results/p6_g4_s320/SCORES.md (C4 needs a value; check the 3-seed rule in GATES G4).
 - S320: 33 Hz line agent -> results/p6_g4_pretest_s319/LINE33_S320.md (+ bench/setpoint_line_check.py if written).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
