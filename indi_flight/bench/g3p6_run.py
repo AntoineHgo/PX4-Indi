@@ -305,6 +305,18 @@ def fly(d, p, out_dir, oname, speed, stack="indi"):
             sg = meta.get("thrust_sag")
             meta["g3_timeline"] = g3_run.timeline(SCENARIO, seg, meta.get("motor_fault"), meta.get("disturbance"),
                                                   sg["t0_us"] if sg else None, sg["dur_s"] if sg else None)
+        elif "event" in seg and meta.get("ended_after_exit") and meta["exit_status"] == "ok":
+            # INDI left by the firmware (rpm telemetry loss / frozen, designed exit to stock): record the segments actually flown and the
+            # exit; segments never reached are None. Items 2-5 are "not reached" for them; item 1 runs over fault onset to exit + 5 s.
+            t0 = int(seg["event"])
+            ev_dur = dict((n, d) for n, d, _ in p["segments"])["event"]
+            meta["g3_timeline"] = {"version": 1, "time_base": g3_run.TIMELINE_BASE, "scenario": SCENARIO, "early_exit": True,
+                                   "exit_t_us": meta["exit_t_us"], "exit_reason": "firmware left INDI mode on rpm telemetry fault (exit to stock)",
+                                   "segments_flown_us": dict(seg), "fault_on": bool(meta.get("motor_fault")),
+                                   "wind_on": bool(meta.get("disturbance")), "event_t0_us": t0, "event_end_us": t0 + int(round(ev_dur * 1e6)),
+                                   "main_start_us": None, "main_end_us": None, "hold_start_us": None, "hold_end_us": None,
+                                   "gust_us": None, "sag_ramp_start_us": None, "sag_ramp_end_us": None,
+                                   "items_not_reached": ["item2_rate_hold", "item3_hold", "item4_tracking", "item5_recovery"]}
         meta["driver_log"] = log
         json.dump(meta, open(os.path.join(out_dir, oname + ".json"), "w"), indent=1, default=str)
         for f in ("disturbance.csv",):
