@@ -1873,3 +1873,10 @@ results/p6_refly_frozen_s337 counts as P6 evidence (finished 16:16, 98/112 ok; 1
 chain.sh naming bug, re-flown on the same binary). G2.STEP_RP scored per Q55 A (truth horizontal acceleration vs
 setpoint, overshoot <= 5 %, settle <= 450 ms in a 2 % band; tilt reported). Firmware changes from here follow freeze
 discipline. Overturned by: a gate failure with a cause shown on a log that needs a firmware fix.
+
+## D-G57-POSTB (S340): G5.7 re-flown with the shipped MC_INDI_POS_TB
+The flown-vs-shipped check (owner directive 2026-12-05 evening item 7; results/p6_refly_frozen_s337/G7_ALL_S340.md)
+found g57_s1-s3 flew MC_INDI_POS_TB 1.0 (a line of the S327 params file) against 0.3 shipped; every other row flew as
+shipped. Flown != shipped is a class (ii) mismatch, so the 3 cells are not evidence: chain.sh strips that line too and
+G5.7 is re-flown (3 flights, same binary). Alternative rejected: accept with a note (the row would not test the shipped
+default). No firmware change.
