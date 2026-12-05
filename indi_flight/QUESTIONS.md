@@ -413,3 +413,20 @@ PID guard to whole windows: FAIL only if INDI line > PID line, same scenario and
 D) A, plus one bounded probe (one flight, setpoint stream at a different rate) to show the source before any change.
 Recommendation: D (honest record now, cause shown on a log before any firmware change, freeze discipline).
 Meanwhile: no re-score or notes on the cruise chatter rows; next unblocked leaf P6.G5.7, then P6.G2.RATE. Not blocked.
+
+## Q53 (S328, 2026-12-05): G5.7 attitude metric is not defined in the INDI mode (BLOCKING for P6.G5.7 only)
+Context. S327 flew G5.7: 10/10 edges, thrust worst 0.27 %, but P->I entries (1.6-2.2 m/s) score 26-34 deg attitude error
+(limit 5 deg), and both keys give INVALID: nav_state 23 is missing from the sequence list, and entries from H/A/S are at
+0 m/s against the >= 1.5 m/s rule. The scorer (bench/g57_check.py:36-47, GATES 478-482) takes truth tilt minus
+vehicle_attitude_setpoint. mc_indi_control publishes no attitude setpoint (stock controllers are off in the mode), so
+that topic is frozen at its pre-entry value and the metric measures the hold-mode braking (truth tilt 21-27 deg), not
+tracking. The N1 jump definition (bench/n1n4_edges.py:106-113) on the same edges gives 0.55-1.05 deg (limit 5 deg).
+(results/p6_g5_7_s327/METRIC_CHECK_S328.md)
+Options:
+A (recommended). For edges into or out of the INDI mode, score attitude with the N1 truth-tilt jump (already keyed). Add
+  nav_state 23 to the sequence list. The speed rule applies only to edges whose source mode can be moving (P/M), and
+  H/A/S entries are scored at their actual speed. Then re-score the S327 logs with both keys. No flight, about 1 session.
+B. Have the module publish its attitude command on vehicle_attitude_setpoint (or a status field) and re-fly. This is a
+  firmware change after the freeze to make a metric computable, not to fix a failure, so it is not recommended.
+C. Close the INDI edges of G5.7 as "not measurable as written", reporting thrust plus the N1 jump as information only.
+Meanwhile: P6.G2.RATE (not decided by this question). Not blocked overall.
