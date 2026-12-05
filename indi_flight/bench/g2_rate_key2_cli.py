@@ -6,6 +6,9 @@ disturbance.csv (injected WORLD torque, gz ENU, px4_time_s), disturbance_summary
 
 Loop (GATES G2 break, S315 convention): the injected torque d (normalised: d_n = d_body_axis / (I_total G1))
 enters after the actuators, so  v = u + d_n,  u = torque delivered (normalised),  L = -u / v.
+Yaw (A-69, S336): the INDI yaw law adds the rotor spin-up term, accel = G1 (u + d) + G2 du/dt, so the plant input is
+Ue = (1 + s tau) u with tau = MC_INDI_G2_Y / MC_INDI_G1_Y (log parameters) and the loop is broken at Ue:
+v = Ue + d_n, L = -Ue / v. Roll/pitch: tau = 0, unchanged. Missing or <= 0 yaw G2/G1: refuse (exit 2).
 u sources: esc (default, rpm -> u_i = clip((rpm 2pi/60 / MC_INDI_W_MAX)^2) -> B u_i, B from CA_ROTOR geometry),
 status (indi_control_status torque_measured, 100 Hz), setpoint (torque_measured + torque_increment, 100 Hz).
 
@@ -30,6 +33,7 @@ import numpy as np
 FS = 1000.0
 AXES = {"roll": 0, "pitch": 1, "yaw": 2}
 G1_PARAM = {"roll": "MC_INDI_G1_R", "pitch": "MC_INDI_G1_P", "yaw": "MC_INDI_G1_Y"}
+G2_PARAM = {"yaw": "MC_INDI_G2_Y"}      # rotor spin-up term, yaw only (roll/pitch: none, A-69)
 COH_MIN, COH_NEAR, NEAR_DECADES, PLATEAU_DEG = 0.8, 0.9, 1.0, 10.0
 NOISE_HALF_HZ = 0.5
 
@@ -77,6 +81,29 @@ def frf(u, d, fs, lines_hz, win_s):
 
 def _wrap(a):
     return (a + 180.0) % 360.0 - 180.0
+
+
+def spinup_tau(P, axis):
+    """tau = G2/G1 for the INDI rotor spin-up term (yaw only; 0.0 for roll/pitch). Refuses (ValueError) on a
+    missing or non-positive yaw G2/G1: the old loop break at U must never be used silently for yaw."""
+    if axis not in G2_PARAM:
+        return 0.0
+    g1, g2 = P.get(G1_PARAM[axis]), P.get(G2_PARAM[axis])
+    if g1 is None or g2 is None or not (g1 > 0) or not (g2 > 0):
+        raise ValueError(f"yaw loop break at the plant input needs {G1_PARAM[axis]}>0 and {G2_PARAM[axis]}>0 in the "
+                         f"log parameters (got {g1}, {g2}); refusing (INVALID)")
+    return float(g2) / float(g1)
+
+
+def plant_input(u, fs, tau):
+    """Ue = (1 + s tau) U on a whole-period window: yaw accel = G1 (u + d) + G2 du/dt = G1 (Ue + d), Ue = u + tau du/dt.
+    Applied bin by bin in the DFT domain (steady-state periodic window), so the noise bins that set the coherence
+    are filtered identically to the lines. tau == 0 returns u unchanged (bit-identical)."""
+    if tau == 0.0:
+        return u
+    n = len(u)
+    w = 2j * np.pi * np.fft.rfftfreq(n, 1.0 / fs)
+    return np.fft.irfft(np.fft.rfft(u) * (1.0 + tau * w), n)
 
 
 def margins(f, L):
@@ -224,6 +251,7 @@ def build_signals(cell, axis, source="esc", att="truth"):
     itot = summ["inertia_total"]
     k = AXES[axis]
     g1 = P[G1_PARAM[axis]]
+    tau = spinup_tau(P, axis)
     csv = np.loadtxt(os.path.join(cell, "disturbance.csv"), delimiter=",", skiprows=1)
     tc = csv[:, 1]
     t0 = float(tc[0])
@@ -294,7 +322,8 @@ def build_signals(cell, axis, source="esc", att="truth"):
         pass
     if ulg.last_timestamp / 1e6 < t_b:
         flags.append("log_ends_before_window")
-    return dict(tg=tg, u=u, d=d_n, lines=lines, Tp=Tp, np=npd, win_s=(npd - 1) * Tp, meta=meta, flags=flags,
+    u = plant_input(u, FS, tau)           # break the loop at the plant input Ue (yaw), identity for roll/pitch
+    return dict(tg=tg, u=u, d=d_n, tau=tau, lines=lines, Tp=Tp, np=npd, win_s=(npd - 1) * Tp, meta=meta, flags=flags,
                 t0=t0, g1=g1, itot=itot[k])
 
 
@@ -312,7 +341,7 @@ def run_cell(cell, axis, rate_hz, source="esc", att="truth"):
             per.append(None)
     dm_lim = 2.0 / rate_hz * 1e3
     row.update(cell=os.path.basename(os.path.normpath(cell)), axis=axis, rate_hz=rate_hz, source=source, att=att,
-               dm_limit_ms=dm_lim, per_period=per, meta=s["meta"], flags=s["flags"], g1=s["g1"], i_total=s["itot"])
+               dm_limit_ms=dm_lim, per_period=per, meta=s["meta"], flags=s["flags"], g1=s["g1"], i_total=s["itot"], tau_spinup_s=s["tau"])
     valid = row["valid_core"] and not s["flags"]
     row["valid"] = valid
     row["pass"] = bool(valid and row["pm"] is not None and row["pm"] >= 45 and (row["gm"] is None or row["gm"] >= 6)

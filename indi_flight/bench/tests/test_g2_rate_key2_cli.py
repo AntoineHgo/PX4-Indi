@@ -116,5 +116,67 @@ class T(unittest.TestCase):
         self.assertAlmostEqual(B[0, 2], 0.25)
 
 
+class TYaw(unittest.TestCase):
+    """Yaw loop break at the plant input Ue = (1 + s tau) U (A-69). Known loop L = wc/s e^{-s Td} defined at Ue;
+    the logged u is synthesised as Ue / (1 + j w tau), exactly what the ESC rpm path measures."""
+    WC, TD, TAU = 2 * np.pi * 6.0, 0.012, 0.1317
+
+    def make(self, noise=0.0, seed=0):
+        fl = lines()
+        n = int(TP * NP * FS)
+        t = np.arange(n) / FS
+        k = np.arange(len(fl))
+        ph = -np.pi * k * (k + 1) / len(fl)
+        d = sum(np.cos(2 * np.pi * f * t + p) for f, p in zip(fl, ph)) * 0.01
+        fr = np.fft.rfftfreq(n, 1 / FS)
+        fr[0] = 1e-9
+        s = 2j * np.pi * fr
+        L = self.WC / s * np.exp(-s * self.TD)
+        ue = np.fft.irfft(np.fft.rfft(d) * (-L / (1 + L)), n)
+        u = np.fft.irfft(np.fft.rfft(ue) / (1 + self.TAU * s), n)
+        u = u + noise * np.random.default_rng(seed).standard_normal(n)
+        a = int(TP * FS)
+        return u[a:], d[a:], fl
+
+    def analytic(self):
+        pm = 90.0 - np.degrees(self.WC * self.TD)
+        wpc = np.pi / (2 * self.TD)
+        return pm, -20 * np.log10(self.WC / wpc), pm / (360 * self.WC / 2 / np.pi) * 1e3, self.WC / 2 / np.pi
+
+    def test_recovers_analytic_with_tau(self):
+        pm, gm, dm, fc = self.analytic()
+        u, d, fl = self.make(noise=0.0005)
+        ue = K.plant_input(u, FS, self.TAU)
+        row = K.analyse(ue, d, FS, fl, (NP - 1) * TP)
+        self.assertTrue(row["valid_core"], row)
+        self.assertLess(abs(row["pm"] - pm), 1.0, (row["pm"], pm))
+        self.assertLess(abs(row["gm"] - gm), 0.7, (row["gm"], gm))
+        self.assertLess(abs(row["dm_ms"] - dm) / dm, 0.05, (row["dm_ms"], dm))
+        self.assertLess(abs(row["fc_hz"] - fc) / fc, 0.03)
+
+    def test_fails_with_tau_zero(self):
+        pm, gm, dm, fc = self.analytic()
+        u, d, fl = self.make()
+        row = K.analyse(K.plant_input(u, FS, 0.0), d, FS, fl, (NP - 1) * TP)
+        bad = row["pm"] is None or abs(row["pm"] - pm) > 5.0 or abs(row["dm_ms"] - dm) / dm > 0.5
+        self.assertTrue(bad, (row["pm"], pm, row["dm_ms"], dm))
+
+    def test_tau_zero_is_identity(self):
+        u = np.random.default_rng(3).standard_normal(5000)
+        self.assertIs(K.plant_input(u, FS, 0.0), u)
+
+    def test_spinup_tau_roll_pitch_zero(self):
+        P = {"MC_INDI_G1_R": 100.0, "MC_INDI_G2_Y": 27.0, "MC_INDI_G1_Y": 205.0}
+        self.assertEqual(K.spinup_tau(P, "roll"), 0.0)
+        self.assertEqual(K.spinup_tau(P, "pitch"), 0.0)
+        self.assertAlmostEqual(K.spinup_tau(P, "yaw"), 27.0 / 205.0)
+
+    def test_yaw_refuses_missing_or_nonpositive(self):
+        for P in ({"MC_INDI_G1_Y": 205.0}, {"MC_INDI_G2_Y": 27.0}, {"MC_INDI_G1_Y": 205.0, "MC_INDI_G2_Y": 0.0},
+                  {"MC_INDI_G1_Y": 205.0, "MC_INDI_G2_Y": -1.0}, {"MC_INDI_G1_Y": 0.0, "MC_INDI_G2_Y": 27.0}, {}):
+            with self.assertRaises(ValueError):
+                K.spinup_tau(P, "yaw")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
