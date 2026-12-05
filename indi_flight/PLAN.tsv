@@ -36,9 +36,9 @@ P6.S2	Check G5 stack validity and N2 entry refused (two keys)	DONE	commit:8b1d06
 P6.S3	Scorer G2 acceleration-input cell (two keys)	DONE	commit:f681ede503@feat/indi-flight; file:results/p6s3_scorer_key2_s294/F1_KEY2.md	key2 G2ACC_KEY2_RECHECK.md (B1-M2 closed) + F1_KEY2.md; real-ULog path untested until the first G2 accel flight
 P6.S4	Scorer N3 stale setpoint hold (two keys)	DONE	commit:6c35162b80@feat/indi-flight; file:results/scorers_s291/N3_RECHECK.md	key2 N3_KEY2.md; P6 harness must log truth at >= 50 Hz (F-4) else INVALID
 P6.PRE	Pre-test on pr/indi-control: config flies, signals logged, scorers run	DONE	file:results/p6_pretest_s294/README.md	1-3 flights before any batch
-P6.G2.RATE	G2 torque-input cells roll/pitch/yaw at 800/400 Hz	TODO		roll/pitch PASS 10/10 both keys on the S335 freeze (ACT_TC 0.033, K_R=K_P 7.0, bd0c93e7e0): PM 48.6-49.5 deg, GM >= 9.5 dB (results/p6_g2_rate_s335/README.md); yaw pending A-69 scorer fix + re-fly; old FAILED S330 superseded
+P6.G2.RATE	G2 torque-input cells roll/pitch/yaw at 800/400 Hz	DONE	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md	frozen K 8.5 (D-FREEZE-K85): PASS 15/15 both keys, worst PM 46.19 roll, yaw 49.9-52.2; 267 Hz reported; holes in window <= 6.25 ms
 P6.G2.ATT	G2 attitude row as amended	TODO		MODE_GATE_AMENDMENTS G2 row 2: no separate cell, scored by the accel-input cells (P6.G2.ACCEL; xy not flown) - results/p6_g2_rate_att_reuse_s310
-P6.G2.ACCEL	G2 acceleration-input cells z, xy	FAILED	file:results/p6_g2_accel_amp_s299/README.md; q:Q42; file:results/p6_g2_accel_z_s318/RESCORE_S335.md; file:results/p6_g2_accel_z_s318/G2ACCEL_COHERENCE_KEY2.md	z NOT PASSED as written (Q42 B; S335 coherence rule applied, keyed: s1/s3 invalid on cross-check); xy not flown
+P6.G2.ACCEL	G2 acceleration-input cells z, xy	FAILED	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g2_accel_amp_s299/README.md; q:Q42; file:results/p6_g2_accel_z_s318/RESCORE_S335.md; file:results/p6_g2_accel_z_s318/G2ACCEL_COHERENCE_KEY2.md	frozen K 8.5: z amp1 s1-3 valid PASS (PM 59.6-61.7), amp2 INVALID xcheck 2.15 dB, linearity 0/3 (approx) -> NOT PASSED as written (as S335); z NOT PASSED as written (Q42 B; S335 coherence rule applied, keyed: s1/s3 invalid on cross-check); xy not flown
 P6.G2.ACCEL_INV	G2 accel: is the 8 Hz c->a peak real or an artefact (d = 0 sine)	DONE	file:results/p6_g2_accel_inv_s304/README.md	Q42 B investigation; fix only if a probe removes the peak
 P6.G2.STEP_RP	G2-STEP roll/pitch acceleration step	TODO		450 ms settle kept, may fail
 P6.G2.STEP_YAW	G2-STEP yaw 45 deg	TODO		
@@ -46,8 +46,8 @@ P6.G3.WIND_PID	PID flies the 8 m/s + 12 m/s gust corner once (O-13)	DONE	file:re
 P6.G3.PRE	G3 pre-test 20 runs	TODO		
 P6.G3.B150	G3 option B campaign 150 runs, items 1-5	TODO		wind 0-8, gust <= 12
 P6.G3.PID60	G3 PID reference on 60 same seeds	TODO		reported, not a pass condition
-P6.G4.PROFILES	G4 hover and cruise, 3 noise profiles, R20/R4/C20/C4/clip	DONE	file:results/p6_g4_s320/SCORES.md	PASS 18/18 vs GATES G4 table; worst R20 0.0375 %, R4 0.34 %, C20 9.4e-4, clip 0
-P6.G4.CHATTER	G4 command chatter detector with PID guard	FAILED	file:results/p6_g4_s320/CHATTER_SCORES.md	hover 9/9 PASS; cruise 0/9 on 33.3 Hz (6.9-8.1e-4), PID line 5.0-5.1e-4 not sustained; D-AUTO-A-G4CHATTER
+P6.G4.PROFILES	G4 hover and cruise, 3 noise profiles, R20/R4/C20/C4/clip	DONE	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g4_s320/SCORES.md	PASS 18/18 vs GATES G4 table; worst R20 0.0375 %, R4 0.34 %, C20 9.4e-4, clip 0
+P6.G4.CHATTER	G4 command chatter detector with PID guard	FAILED	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g4_s320/CHATTER_SCORES.md	hover 9/9 PASS; cruise 0/9 on 33.3 Hz (6.9-8.1e-4), PID line 5.0-5.1e-4 not sustained; D-AUTO-A-G4CHATTER
 P6.G5.2	G5.2 velocity steps in INDI	FAILED	file:results/p6_q50_refly_s334/SCORES_G52_G53.md; file:results/p6_q50_refly_s334/G52_S1_CAUSE.md	0.137 binary: s1 x settle 4.20 s > 4 s both keys (s2/s3 pass); INDI loop wave 4-5 s period, not EKF; PID s1 0.64 s with a similar-amplitude wave
 P6.G5.3H	G5.3 hold in wind	DONE	file:results/p6_q50_refly_s334/SCORES_G52_G53.md	PASS 3/3 both keys on the 0.137 binary (Q50 A re-fly): RMS <= 0.053 m, max 0.093 m
 P6.G5.3M	G5.3 4-waypoint mission as trajectory setpoints	DONE	file:results/p6_q50_refly_s334/SCORES_G52_G53.md	PASS 3/3 both keys on the 0.137 binary (Q50 A re-fly): wp <= 0.050 m, vmax 5.280 m/s
