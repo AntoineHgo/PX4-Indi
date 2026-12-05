@@ -57,9 +57,10 @@ runs until answers. A batch's first cell is checked for injector output, not onl
 - S330 batch run 1 INVALID (relative OUT path, SCORES_INVALID_RUN1.md); fixed, cell 1 checked (REFLY_CHECK.md),
   batch RE-FLYING detached (results/p6_g2_rate_s330 PROGRESS.txt/batch.log dirty while it runs;
   resume: `bash indi_flight/results/p6_g2_rate_s330/batch.sh`). NEXT FIRST TURN: check PROGRESS.txt 15 lines, one
-  haiku-low agent scores key 1 (g2_rate_cell.py as S329). KEY 2 GAP: S331 scorer agent found no standalone key-2 CLI
-  (key-2 margin functions only called inside key 1): one sonnet-medium agent checks
-  results/p6_g2_rate_tool_s312/G2_RATE_KEY2_RECHECK.md for what key 2 is before scores count as two-keyed.
+  haiku-low agent scores key 1 (g2_rate_cell.py as S329). KEY 2 GAP (S332, results/p6_g2_rate_s330/KEY2_GAP.md): no
+  independent key 2 exists (S312/S315 "key 2" = code reviews; key 1 calls K.margins/PK.analyse, so margins share code).
+  Next: one sonnet-high agent writes bench/g2_rate_key2_cli.py (own FRF on 1-60 Hz np=3 + own GM/PM/DM, self-test,
+  no edit of existing bench files), then a haiku agent runs it on the 15 cells. Leaf not DONE before key 2 agrees.
   If PM < 45 repeats: PID reference cell first, then the decision.
 - S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
   P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
