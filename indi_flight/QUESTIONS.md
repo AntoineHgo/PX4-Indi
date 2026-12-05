@@ -383,3 +383,30 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
 - Rule A (item 6), P6.G4.CHATTER cruise: NOT PASSED, PID line at floor not sustained; D-AUTO-A-G4CHATTER (Q52).
 - Rule B (ii)+(iii), P6.G5.7: N1 tilt jump for INDI edges, PASS 4/4 both keys; D-AUTO-B-G57 (Q53).
 - Rule A, P6.G2.RATE roll/pitch: NOT PASSED (PM 43.3-44.8 both keys; PID 40.8/42.1), yaw re-fly pending; D-AUTO-A-G2RATE (Q54).
+
+## Owner directive (2026-12-05, evening): G2.RATE roll/pitch tuning pass, then a new freeze; G4 chatter probe (act on it at the next launch)
+Why: roll/pitch PM misses 45 deg by only 0.2-1.7 deg while GM keeps 1.8-3.5 dB spare and DM is 8x its limit, so a
+small, physically-grounded change is likely enough. Lead found by the owner's check: every P6 INDI flight ran
+MC_INDI_ACT_TC 0.05 (the un-identified default; build/g2_rate_s330/roll_800_s1/z.ulg) while the quad5in motors are
+0.033 s. D-ACTC-RULE / D-OWNER-Q28 set ACT_TC = identified tau; the v1 airframe file had 0.033, the P6 4040 file on
+pr/indi-control does not set it (same class of omission as MC_INDI_THR_HOV, Q50). The rate lead scales with ACT_TC,
+so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (results/q26_actc_s207).
+1. **Firmware freeze lifted for the INDI rate/attitude tuning only** (airframe 4040 parameter defaults; no code
+   change, no new parameter). A new freeze is declared when roll/pitch G2.RATE pass both keys; record the binary.
+2. **Step 1, the omission.** Set MC_INDI_ACT_TC to the identified tau (0.033, or the D-ACTC-IDENT value if it
+   differs) in 4040. Pre-test roll_800_s1 and pitch_800_s1 (2 flights). If PM >= 46 deg on both, GM >= 6 dB, DM
+   passes: go to item 4. This is a fix, not a tune: say so in the report.
+3. **Step 2, only if step 1 is not enough.** Bounded tuning grid, at most about 12 pre-test flights on roll_800_s1:
+   MC_INDI_LEAD, MC_INDI_K_R/K_P, MC_INDI_ROLL_P/PITCH_P, each within +-30 % of its shipped value, one or two at a
+   time. Target PM >= 46 deg (1 deg headroom) with GM >= 6 dB on all three rates. Stop after the budget and write a
+   question with the best point found; do not widen the grid on your own. No change to gyro filters or limits.
+4. **Re-fly.** G2.RATE roll/pitch full cell set (800/400/267 Hz, 2 seeds) on the new config, both keys; PID cells
+   are not re-flown (unchanged). Then, by the Q50 precedent (rule C), re-fly every DONE P6 INDI row on the frozen
+   config. Pause the remaining Q50 re-fly now and fold it into this one re-fly, so rows are flown once on the final
+   config. G4.PROFILES is in the list (the lead feeds motor noise: R20/R4 must still pass).
+5. **G4.CHATTER, Q52 switched to option D** (overrides item 6 of the morning directive for Q52 only). Reopen the
+   cruise rows: on the new frozen config, re-score cruise chatter as written, plus one bounded probe flight with the
+   setpoint stream at a different rate (e.g. 50 Hz instead of ~33 Hz), INDI and PID same seed. If the line moves to
+   the new rate, report it as the setpoint stream passed through (cause shown on a log); the verdict stays as
+   written (NOT PASSED if still flagged), with the PID value. No firmware change from this probe.
+6. Digest lines for items 2-5; the D-AUTO-A-G2RATE entry is superseded if roll/pitch pass.
