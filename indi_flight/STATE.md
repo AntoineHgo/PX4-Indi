@@ -13,8 +13,8 @@
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
 0. OWNER DIRECTIVE 2026-12-05 evening (QUESTIONS.md last section) comes first: freeze lifted for 4040 INDI params.
    Steps 1-2 done S335 (D-OWNER-ACTC-TUNE): 4040 ACT_TC 0.033 + K_R=K_P 7.0, pr/indi-control bd0c93e7e0 (not pushed).
-   Item 4a: roll/pitch G2.RATE full set (10 cells) -> results/p6_g2_rate_s335/README.md; all >= 45 both keys -> declare
-   the freeze (record binary sha), P6.G2.RATE roll/pitch evidence, supersede D-AUTO-A-G2RATE digest line.
+   Item 4a DONE S335: roll/pitch 10/10 both keys, PM 48.6-49.5 (results/p6_g2_rate_s335); FREEZE declared
+   D-FREEZE-S335 (bd0c93e7e0, binary be8d4a6b... in /tmp/indi_pr_control/build/px4_sitl_indi).
    Item 7 BEFORE the re-fly: bench/g7_defaults_diff.py -> mc_indi_control_params.yaml + P6 4040, add flown-log vs
    shipped check, run on the first frozen log; drop MC_INDI_ID_OK setdefault in run_scenario.py, stop W_MAX bench
    injection once 4040 sets it. Item 4b: re-fly EVERY DONE P6 INDI row + paused Q50 rows once on the frozen binary
@@ -22,7 +22,7 @@
    probe (INDI+PID same seed). Digest line per item. Yaw: A-69 scorer fix (Ue, rule B, two keys) before yaw flies.
 1. Q50 re-fly chain PAUSED S335 at 15/63 (README "Paused"); scored on the old binary: G5.3M, G5.3H DONE; G5.2 FAILED
    (s1 x settle 4.20 s, INDI loop wave, G52_S1_CAUSE.md). All re-flown in item 0.
-2. P6.G2.RATE FAILED S334 (keys agree 16/17; pitch_400_s2 GM edge, verdict same). Yaw still to report: A-69 cause
+2. P6.G2.RATE roll/pitch PASS on the S335 freeze (leaf TODO until yaw). Yaw still to report: A-69 cause
    confirmed S335 (A69_YAW_CHECK.md: loop break must use Ue = (1+jw G2/G1)U; yaw PM ~50 deg, crossover 5-6 Hz;
    coherence window re-decide); fix both yaw scorers (rule B, two keys), then re-fly at higher amplitude.
 3. P6.G5.7 DONE S334 (key-2 MINORs in results/p6_g5_7_s327/G57_CONFORMANCE_KEY2.md, report only).
@@ -49,10 +49,9 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- S335 agent: rebuild at bd0c93e7e0 + 10 roll/pitch G2.RATE cells, both keys -> results/p6_g2_rate_s335/README.md
-  (rows written per flight; raw build/g2_rate_s335/). If cut: finish the missing cells with the same commands.
+- None. Next session starts with item 7 (defaults check), then the item 4b re-fly chain.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
-  /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
+  /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S335 at the freeze bd0c93e7e0, sha be8d4a6b; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): kill-fix MINORs (Run() wiring untested, readiness while killed m5, docs m4);
   entry 1-cycle delay, reset() default 0, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8; STATUS_AC_KEY2 MINORs;

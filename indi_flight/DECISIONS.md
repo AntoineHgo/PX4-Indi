@@ -1812,3 +1812,8 @@ invalid on coherence) re-flown at higher amplitude, scored by both keys. Not a s
 - Risk: lower rate bandwidth; tracking, disturbance rejection, G3 and G4 are checked only by the item 4 re-fly.
 - Overturn if: the full roll/pitch cell set misses 46 deg, or the re-fly of the DONE rows fails a row the old gains passed
   (then owner question: K at the -30 % bound leaves no grid room).
+
+## D-FREEZE-S335: new freeze for the P6 re-fly (owner directive 2026-12-05 evening, item 1)
+pr/indi-control bd0c93e7e0, px4_sitl_indi sha256 be8d4a6bf287190c811efdbcb497dfcec3ee2083020f0376d09fae9ec06d9c04. Roll/pitch
+G2.RATE 10/10 both keys (results/p6_g2_rate_s335). Every DONE P6 INDI row and the paused Q50 rows are re-flown on it
+(item 4); all earlier P6 INDI evidence is for the old binaries only. Firmware changes after this follow freeze discipline.
