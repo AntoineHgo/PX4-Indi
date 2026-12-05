@@ -51,7 +51,7 @@ P6.G4.CHATTER	G4 command chatter detector with PID guard	TODO
 P6.G5.2	G5.2 velocity steps in INDI	DONE	file:results/p6_g5_shaped_ff_s309/README.md	Q46 B feed-forward re-fly: PASS 3/3 both keys (PID 3/3)
 P6.G5.3H	G5.3 hold in wind	DONE	file:results/p6_g5_3h_s299/README.md; file:results/p6_g5_2_s299/SCORER_KEY2_S299.md	3/3 RMS <= 0.056 m (limit 0.3), +x gust_x wind, nominal GPS delay
 P6.G5.3M	G5.3 4-waypoint mission as trajectory setpoints	DONE	file:results/p6_g5_shaped_ff_s309/README.md	Q46 B feed-forward re-fly: PASS 3/3 both keys (PID 3/3)
-P6.G5.5	G5.5 offboard trajectories o1-o7 and velocity step	FAILED	file:results/p6_g5_5_s311/SCORES.md	o5/o6 zsine V RMS 0.59-0.64 m > 0.3 m 3/3 both keys, INDI-only (PID 0.03-0.07 m); rest PASS
+P6.G5.5	G5.5 offboard trajectories o1-o7 and velocity step	DONE	file:results/p6_g5_5_s315/README.md	S316 o5/o6 re-flown after thrust floor fix 239324bec3 (D-THRMIN-5IN): V RMS 0.053-0.107 m <= 0.3, 6/6 both keys; o1-o4, o7, vel step PASS s311. History: S315 FAILED o5/o6 0.59-0.64 m (results/p6_g5_5_s311/SCORES.md, CAUSE_S315.md)
 P6.G5.7	G5.7 mode-switch edge sequence	TODO		needs P6.S1
 P6.G5.8	G5.8 RC loss and link loss from INDI	DONE	file:results/p6_g5_8_s303/README.md; q:Q48	rc PASS 3/3 (S306), link PASS 3/3 vs flag rise (Q48 A; 0/3 vs old reference kept); hover, hold only
 P6.FW.KILL	mc_indi_control kill/disarm stop and reset, restart as entry (two keys)	DONE	commit:e544a526e2@pr/indi-control; file:results/p6_fw_kill_s302/KEY2.md	Q45 B; b4d7e0a981 + fix e544a526e2, key 2 APPROVE; merge into pr/indi-control before 9K/9R

@@ -16,10 +16,9 @@ then re-open the decision it depends on or ask the owner. Order after it: G4 -> 
 Cut: G5.7 deferred (needs P6.S1, no leaf ready); G2.STEP_* wait for G2.RATE tooling. Parked: G2.ATT, G5.11 xy (Q49).
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.G5.5 fix (CAUSE_S315.md, D-THRMIN-5IN): (a) DONE S316 commit 239324bec3 on pr/indi-control (airframe + docs line),
-   not pushed yet; (c) S316 haiku agent rebuilds px4_sitl_indi and re-flies INDI o5/o6 x 3 seeds -> results/p6_g5_5_s315/
-   README.md (both keys); if it died, resume from that README / batch_g55.sh. Then re-declare P6.G5.5 (FAILED kept as
-   history in note), push pr/indi-control (PR #3). (b) S316 scan (results/p6_thrfloor_scan_s316.md, haiku wrapper, not
+1. Thrust floor fix 239324bec3 (D-THRMIN-5IN, pushed to PR #3; binary rebuilt sha256 17c0d962...): P6.G5.5 DONE S316.
+   Next: re-fly G2.ACCEL z (FAILED row, invalidated) and G5.2 with the new binary, same scripts. Unverified: 12
+   lemniscate logs (G5.5 o1/o3/o4 among them) not scanned; MC_INDI_THR_MIN 0.05 not read back from a log. (b) S316 scan (results/p6_thrfloor_scan_s316.md, haiku wrapper, not
    keyed): floor hit in G2.ACCEL (p6_g2_accel_s297 seeds 1-2, amp_s299, pretest_s296) and G5.2 (p6_g5_2_s299 s1-s3); per
    freeze rule those rows are invalidated by 239324bec3 and re-flown (G2.ACCEL z NOT PASSED may change). 12 lemniscate
    logs not scanned (script ZeroDivision on zero z amplitude). Unverified: MC_INDI_THR_HOV 0.5 left unset.
