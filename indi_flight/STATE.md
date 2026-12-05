@@ -13,8 +13,9 @@
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
 1. Q50 re-fly chain (11 leaves back to TODO): results/p6_q50_refly_s334/ (README, chain.sh, status.txt). When done:
    one haiku agent scores each row with both keys per the README commands, then mark leaves DONE/FAILED.
-2. P6.G2.RATE (D-AUTO-A-G2RATE): key-2 script bench/g2_rate_key2_cli.py -> results/p6_g2_rate_s330/G2_RATE_KEY2.md.
-   If keys agree: roll/pitch NOT PASSED with PID values; then yaw re-fly at higher amplitude (both keys) -> FAILED leaf.
+2. P6.G2.RATE FAILED S334 (keys agree 16/17; pitch_400_s2 GM edge, verdict same). Yaw still to report: re-fly at
+   higher amplitude, both keys, after closing A-69 (yaw u lacks the G2 term?); coherence "crossover" reading in
+   G2_RATE_KEY2.md (key 1 counts the 8.5 Hz phase crossing).
 3. P6.G5.7 (D-AUTO-B-G57): scorer change in g57_check.py and its key 2 (N1 tilt jump for INDI edges, nav_state 23,
    speed rule only for P/M sources), self-test, second key on the diff, re-score S327 logs (results/p6_g5_7_s327/),
    exit-edge thrust NaN cause found (not dropped), GATES "Scorer conformance" note. No flight.
@@ -42,9 +43,8 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- G2.RATE key 1 (results/p6_g2_rate_s330/SCORES_KEY1.md): INDI roll/pitch PM 43.3-44.8 deg (10 cells), PID 40.9/42.1
-  (results/p6_g2_rate_pid_s333/). Key 2 agent S334 writes bench/g2_rate_key2_cli.py + G2_RATE_KEY2.md (uncommitted
-  until checked).
+- G5.7 conformance agent S334 (D-AUTO-B-G57): scorers edited, output results/p6_g5_7_s327/SCORES_S334.md and
+  CONFORMANCE_DIFF_S334.md, GATES note; uncommitted until checked; then one second-key agent on the diff + self-test.
 - Q50 chain S334: results/p6_q50_refly_s334/README.md (resume command there).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
