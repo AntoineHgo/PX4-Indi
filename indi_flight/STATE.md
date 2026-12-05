@@ -40,30 +40,17 @@
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
-## Route check S328 (design/route_check_328.md; acted on)
-Stall cause: scorers/validity rules fixed before real INDI flights (Q49-Q52 and G5.7 are misfits). Only P6.G2.RATE can
-reach DONE without an owner answer. Cut: next session launches G2.RATE (pre-test 1 cell, then the batch) as its first
-turn; G5.7 = metric check (S328) + PID P->Hold reference flight, then Q53 if the 5 deg limit misfits a hold-at-entry
-mode. Dropped: exit-edge NaN thrust cause search; any G4/G2.ACCEL re-score until Q51/Q52 answers. No WAIT_OWNER.
-P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
-
-S330-S332 route-check requests (no DONE leaf): S328 check stands; Q49-Q53 block every other leaf. Only P6.G2.RATE
-runs until answers. A batch's first cell is checked for injector output, not only exit code.
+## Route check S333 (design/route_check_333.md)
+Q49-Q53 block every leaf but P6.G2.RATE. Cut: G2.RATE PID reference (S333, in flight) decides the next step: PID PM
+also < 45 -> Q54 to the owner, then WAIT_OWNER (no leaf left); INDI-only -> one session cause search. No key-2 script
+and no yaw re-fly before that. P6.G4.CHATTER hover 9/9 PASS, cruise waits Q52.
 
 ## Tasks in flight
-- S329 G2.RATE pre-test done (results/p6_g2_rate_s329/README.md, 50c1e57d73): VALID, GO, but roll 800 s1 PM 43.4 deg
-  (<45 FAIL), GM 9.5 dB, DM 19.6 ms; c=command x-check PM 27.6. G1 x I_total = plant 1.000 (roll, constants only).
-  Hole report crashes (OverflowError uint8, bench/ untouched).
-- S332 G2.RATE batch re-fly done 15/15, key 1 scored (results/p6_g2_rate_s330/SCORES_KEY1.md): roll/pitch PM
-  43.3-44.8 deg on ALL 10 cells (800/400/267, both seeds; limit 45), GM >= 7.76 dB, DM >= 19.5 ms PASS. Yaw 4/5 INVALID
-  (coherence), yaw_800_s2 passes at ~1.2 Hz crossover (doubtful). holes.pass False on roll_400_s1, yaw_400_s2.
-  NEXT (owner rule, before any cause search): one haiku agent flies the PID reference of roll_800_s1 and pitch_800_s1
-  (same batch.sh, PID stack) and scores them with key 1; yaw INVALID = set-up (excitation too weak for coherence):
-  re-fly yaw at higher amplitude after the PID cell. If PID PM is also near/below 45: owner question (blocks row). KEY 2 GAP (S332, results/p6_g2_rate_s330/KEY2_GAP.md): no
-  independent key 2 exists (S312/S315 "key 2" = code reviews; key 1 calls K.margins/PK.analyse, so margins share code).
-  Next: one sonnet-high agent writes bench/g2_rate_key2_cli.py (own FRF on 1-60 Hz np=3 + own GM/PM/DM, self-test,
-  no edit of existing bench files), then a haiku agent runs it on the 15 cells. Leaf not DONE before key 2 agrees.
-  If PM < 45 repeats: PID reference cell first, then the decision.
+- G2.RATE key 1 (results/p6_g2_rate_s330/SCORES_KEY1.md): roll/pitch PM 43.3-44.8 deg on all 10 cells (limit 45),
+  GM >= 7.76 dB, DM >= 19.5 ms; yaw 4/5 INVALID (coherence, re-fly at higher amplitude later). No independent key 2
+  (KEY2_GAP.md): later a sonnet-high agent writes bench/g2_rate_key2_cli.py (own FRF + GM/PM/DM, self-test).
+- S333 in flight: haiku agent flies PID reference roll_800_s1, pitch_800_s1, key 1 ->
+  results/p6_g2_rate_pid_s333/README.md (uncommitted if the session was cut: check, commit, then decide per route check).
 - S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
   P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
