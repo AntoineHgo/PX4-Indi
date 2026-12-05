@@ -58,8 +58,12 @@ turn; G5.7 = metric check (S328) + PID P->Hold reference flight, then Q53 if the
 mode. Dropped: exit-edge NaN thrust cause search; any G4/G2.ACCEL re-score until Q51/Q52 answers. No WAIT_OWNER.
 P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
 
+S329 supervisor route-check request (7 sessions, no DONE leaf): answered by route check S328 one session old; no new
+check. Blocker of every other leaf = open Q49-Q53 (owner). Cut stands: only P6.G2.RATE runs until answers arrive.
+
 ## Tasks in flight
-- None. NEXT SESSION FIRST TURN: launch P6.G2.RATE pre-test agent (item 3), haiku/sonnet medium, results/p6_g2_rate_s329/.
+- S329: P6.G2.RATE pre-test 1 cell (roll, 800 Hz, seed 1), sonnet medium agent -> results/p6_g2_rate_s329/README.md
+  (GO/NO-GO). If the session was cut: check that README; if missing, relaunch the same brief as the first turn.
 - S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
   P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
