@@ -7,21 +7,20 @@
   zero diff, stacked PRs #2 pr/indi-sim, #3 pr/indi-control. P6 = retest, option B (D-OWNER-Q40: wind 0-8, gust <= 12).
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
-- No open owner question. Q49-Q54 closed S334 (D-OWNER-Q49/Q50, D-AUTO-*; digest in QUESTIONS.md). Owner directive
+- Open: Q55 (S336, STEP_RP definition under drag + freeze at K 8.5), blocking STEP_RP and the item 4b re-fly only. Q49-Q54 closed S334 (D-OWNER-Q49/Q50, D-AUTO-*; digest in QUESTIONS.md). Owner directive
   2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
 0. OWNER DIRECTIVE 2026-12-05 evening (QUESTIONS.md last section) comes first: freeze lifted for 4040 INDI params.
    Steps 1-2 done S335 (D-OWNER-ACTC-TUNE): 4040 ACT_TC 0.033 + K_R=K_P 7.0, pr/indi-control bd0c93e7e0 (not pushed).
    Item 4a DONE S335 for K 7: roll/pitch 10/10 both keys, PM 48.6-49.5 (results/p6_g2_rate_s335). D-FREEZE-S335
-   SUSPENDED S336 (declared on G2.RATE alone, against owner 2b): D-OWNER-K-RESPONSIVE = highest K with PM >= 45 on
-   10 cells + tracking pre-test (G2.STEP_RP, G5.2 s1; K 10 reference) BEFORE the freeze. S336 in flight: K 8.5
-   margins (results/p6_k_resp_s336/MARGINS_K85.md), G5.2 s1 at K 8.5/10/7 (G52_TRACKING.md). Still to build:
-   P6 G2.STEP_RP driver (accel step a = g tan 15 deg, MODE_GATE_AMENDMENTS row 21), then pre-test at the same Ks.
-   Then freeze per the 2b decision tree; K is a 4040 param change on pr/indi-control (rebuild, new sha).
-   Item 7 BEFORE the re-fly: bench/g7_defaults_diff.py -> mc_indi_control_params.yaml + P6 4040, add flown-log vs
-   shipped check, run on the first frozen log; drop MC_INDI_ID_OK setdefault in run_scenario.py, stop W_MAX bench
-   injection once 4040 sets it. Item 4b: re-fly EVERY DONE P6 INDI row + paused Q50 rows once on the frozen binary
+   SUSPENDED S336 (D-OWNER-K-RESPONSIVE). S336 (results/p6_k_resp_s336): K 8.5 PM 46.18-46.80 on 10/10 cells both
+   keys; G5.2 s1 PASS at K 7/8.5/10; STEP_RP pre-test FAILS at every K (drag creep, STEP_CREEP_CAUSE.md) -> Q55
+   (BLOCKING STEP_RP and the re-fly): row definition + confirm freeze at K 8.5. pr/indi-control 56a25bc633 ships
+   K_R=K_P 8.5 + W_MAX 2700 (not pushed), binary sha 356c9d3a... built S336. On Q55 answer: declare freeze, record
+   D-FREEZE, then item 4b. Item 7 DONE S336 (results/g7_defaults_s336): run `g7_defaults_diff.py --flown-ulg F
+   --allow MC_INDI_EN` (via run_wt_control.sh, no host pyulog) on the first re-fly log and the final set; run_scenario
+   / bench params edits not applied (v1 chain pins, README). Item 4b: re-fly EVERY DONE P6 INDI row + paused Q50 rows once on the frozen binary
    (one chain modelled on p6_q50_refly_s334/chain.sh; include G4.PROFILES). Item 5: G4 chatter re-score + 50 Hz
    probe (INDI+PID same seed). Digest line per item. Yaw: A-69 scorer fix (Ue, rule B, two keys) before yaw flies.
 1. Q50 re-fly chain PAUSED S335 at 15/63 (README "Paused"); scored on the old binary: G5.3M, G5.3H DONE; G5.2 FAILED
@@ -53,10 +52,10 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- S336: two sonnet agents, results/p6_k_resp_s336/ (MARGINS_DONE marker serialises the flights; raw build/p6_k_resp_s336).
-  If cut: read MARGINS_K85.md / G52_TRACKING.md, re-fly missing cells with results/p6_k_resp_s336/fly*.sh.
+- S336: yaw key-1 scorer fix (A-69, rule B) -> results/p6_g2_rate_yaw_s336/README.md; then key 2 of that diff
+  (separate agent), then the key-2 yaw scorer (g2_rate_key2_cli.py) the same way.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
-  /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S335 at the freeze bd0c93e7e0, sha be8d4a6b; check sha in the run.json
+  /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S336 at 56a25bc633, sha 356c9d3a; S335 K 7 binary was be8d4a6b; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
 - Recorded, not fixed (pr/indi-control): kill-fix MINORs (Run() wiring untested, readiness while killed m5, docs m4);
   entry 1-cycle delay, reset() default 0, 0.5 boundary; SETPOINT_KEY2 MINOR 1-2; D26 F7, F8; STATUS_AC_KEY2 MINORs;
