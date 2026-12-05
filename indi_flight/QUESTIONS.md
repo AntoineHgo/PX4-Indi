@@ -407,11 +407,17 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
    | MC_INDI_W_MAX | 2700, only from bench/params/quad5in_indi_g1.params | 2700 in the v1 4040 file | shipped 4040 has 0: flown != shipped |
    Fine as is: G1/G2_Y (firmware defaults = quad5in values), THR_HOV/THR_MIN, Z gains, speed/tilt limits (= stock),
    XY_P/XY_VP (v1 values), LEAD, DELAY, ERPM_DLY, ACT_BLD, YAW_WT, YAW_CUT.
-   Action: put all five rows in 4040 with the v1 values (ACT_TC from D-ACTC-IDENT if it differs from 0.033), with a
-   comment citing the source of each. Pre-test roll_800_s1 and pitch_800_s1 (2 flights). If PM >= 46 deg on both,
-   GM >= 6 dB, DM passes: go to item 4. This restores the identified configuration v1 passed G2 with; it is a fix,
-   not a tune, so say so in the report. If the full set fails where ACT_TC alone might not, one extra pre-test pair
-   isolating the K and attitude rows is allowed before step 2.
+   Action (CORRECTED 13:10 by the owner after reading the S335 grid; supersedes the "restore all five" text and any
+   cross-session message saying "stop the grid"): the S335 step-2 grid stands and continues within its budget. It
+   shows PM rises as K falls (ACT_TC 0.033: K 10 -> 44.1, K 8.5 -> 46.2, K 7 -> ~49 deg), so v1's K 20 is NOT to be
+   restored for G2. Instead:
+   a) W_MAX: set MC_INDI_W_MAX 2700 in 4040 (shipped = flown). ACT_TC 0.033 already done (715240e744).
+   b) K is a trade-off, not an omission any more: K 7 is a 1.1 Hz rate bandwidth (v1 flew 20). Before the freeze,
+      fly the candidate K on one G2.STEP_RP pre-test and one G5.2 seed. If both pass, freeze at the candidate (record
+      K 20 / 10 / candidate PM values as information). If tracking fails, stop and write an owner question with the
+      PM-vs-tracking table (include one K 20 point as data); do not pick between them yourself.
+   c) Attitude P: keep 6.5 / 6.5 / 2.8 (do not change them in the grid). Record in the report that they are the stock
+      defaults, not 4040's stock tuning (8.0 / 3.0), and that v1 flew 8.0 / 3.0 through the stock attitude loop.
 3. **Step 2, only if step 1 is not enough.** Bounded tuning grid, at most about 12 pre-test flights on roll_800_s1:
    MC_INDI_LEAD, MC_INDI_K_R/K_P, MC_INDI_ROLL_P/PITCH_P, each within +-30 % of its shipped value, one or two at a
    time. Target PM >= 46 deg (1 deg headroom) with GM >= 6 dB on all three rates. Stop after the budget and write a
