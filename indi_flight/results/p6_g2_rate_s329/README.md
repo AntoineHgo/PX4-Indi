@@ -1,0 +1,28 @@
+# S329 P6.G2.RATE pre-test, 1 cell (roll, 800 Hz, seed 1, INDI mode, nominal plant)
+
+Verdict: **GO for the batch** (3 axes x {800,400} x 2 seeds, 267 Hz reported). The cell is scored VALID; the cell itself is a scored FAIL on PM (43.4 deg < 45), which is a result, not a tooling fault. Two tooling notes below (hole report crash, driver not in bench/).
+
+## Command
+    indi_flight/bench/run_wt_control.sh -n s329_g2_rate -t 900 -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi -- python3 indi_flight/results/p6_g2_rate_s329/drive.py 4 build/g2_rate_s329/roll800_s1 1 roll 10 0.003 800
+    indi_flight/bench/run_wt_control.sh -n s329_sc -t 600 -- python3 indi_flight/bench/g2_rate_cell.py build/g2_rate_s329/roll800_s1 --axis roll --rate-hz 800 --out-json indi_flight/results/p6_g2_rate_s329/metrics_roll800_s1.json
+drive.py = p6_g2_accel_z_s318/drive.py with profile torque_multisine (Tp 10, np 3, amp 0.003 per sine), IMU_GYRO_RATEMAX = rate arg, output dir = arg 2 (absolute, under build/, gitignored). Not committed (task limit: README, metrics, run.json); the batch needs it, commit it or move it with the chain pin. The ulg was renamed to flight.ulg and the rootfs logs deleted so the scorer finds one ulg. Docker, wall timeouts 900 / 600 s, stray containers stopped first. Flight 44 s wall.
+
+## Pins
+- px4: /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 57625a30ac26d5b8afd7c777c31912c1948e337b46f10fd05ff7ff685fd0e5fa, mtime 04:29:33, pr/indi-control HEAD 3f7ff4996f (THR_HOV 0.137) committed 04:29:02: binary is not older than HEAD, no rebuild.
+- bench/disturbance.py sha256 d57d072e977a... (starts d57d072e: yes).
+- flight.ulg sha256 in run.json (151 MB, build/g2_rate_s329/roll800_s1/).
+
+## Result (metrics_roll800_s1_full.json = scorer stdout JSON; metrics_roll800_s1.json = scorer --out-json)
+VALID, no flags. PM 43.37 deg (needs >= 45), GM 9.52 dB (classic 9.52, plateau 9.66, reduction 16.20; needs >= 6), DM 19.56 ms (needs >= 2.5). Crossover 6.16 Hz, phase crossings 1.07 and 15.61 Hz, 18/18 bins kept, min coherence 0.995, leak 0.009, |c/d| lowest bin 1.162. Cross-check with c = command: PM 27.6, GM 4.9 dB, DM 6.0 ms (valid, not used for the verdict; notably worse than measured, expected sign since command leads rotor lag in this cut, flagged for the reviewer).
+
+## Checks
+(a) Injection. disturbance.csv (px4_time_s = sim_time_s, max difference 0.0 s) runs 77.29 to 107.29 s, onset at the trigger (gz sim time 77.290, logged by the injector). World ENU rms tx 0.0221 N m, ty 5.7e-5, tz 7.7e-5. Vehicle yaw 90.85 deg (std 0.02), so body roll (FRD x) = East = ENU x: injection on the intended axis; the 0.3 percent residual is tilt. Gyro rms over 80..100 s: roll 0.400 rad/s, pitch 0.008, yaw 0.001: response on roll only. Measured rotor speed (esc_status, both instances): std 23.7 rad/s on each of the four rotors around 999 rad/s, so the injection shows on rpm. Not done: a per-bin roll-pattern line check on the rpm (the multisine is broadband, FFT peaks were at 2 to 5 Hz, plausible but not asserted). The scorer's own rpm vs status torque_measured rel rms was 0.058 (limit 0.30).
+(b) G1 x I_total vs plant. Model: MC_INDI_G1_R 1757 rad/s2 per unit x I_total 1.40009e-3 (disturbance.log inertia_total, whole body from quad5in_base/model.sdf) = 2.4600 N m per unit (scorer "d scale"). Plant: quad5in/model.sdf motorConstant 1.5e-6, maxRotVelocity 2700 (SIM_GZ_EC_MAX 2700) gives T_max = 1.5e-6 x 2700^2 = 10.935 N per rotor; unit roll command with the IndiAllocator B row (+-0.3536 per motor, norm^2 0.5) is u_i = +-0.7071 for each of 4 rotors, arm 0.0795 m: N m per unit = 4 x 0.0795 x 0.7071 x 10.935 = 2.459. Ratio 1.000 (0.04 percent). Hover cross-check: w_h 998.6 rad/s (MC_INDI_THR_HOV 0.137) matches the measured mean 999 rad/s. This is a model arithmetic check, not an identification from the log (thrust is assumed ~ w^2 with no rotor drag-plane or ground effect); the logged |c/d| 1.162 at the lowest bin is consistent with L ~ 0.5 there, not an independent proof. Pitch/yaw rows not checked here (yaw uses the moment constant, not the arm).
+(c) Rates in the injection window: esc_status 800 Hz (2 instances, max gap 3.75 ms), actuator_motors 800 Hz (max gap 2.5 ms), vehicle_angular_velocity 800 Hz, indi_control_status 100 Hz (max gap 11.25 ms), vehicle_attitude 266.7 Hz (this is the logged rate, 800/3). The scorer uses esc_status (800 Hz), attitude lerped to the csv ticks (csv 1.25 ms ticks, 24001 wrench updates). Enough for the 1..50.1 Hz band.
+(d) Scorer: runs, exit 1 (scored FAIL, not INVALID), GM/PM/DM and valid=true as above. Self-test not re-run here. Bug: the hole report crashed ("OverflowError: Python integer -1 out of bounds for uint8", holes.pass null), the scored result is unaffected; whether the batch gate needs the hole report is for the owner (bench/ untouched).
+
+## Unverified / for the batch
+- PM 43.4 < 45 on the first cell: if it repeats at 2 seeds the gate fails; the pre-test only says the tool works. Command-based cross-check PM 27.6 / GM 4.9 is a large gap to the measured-rotor result (m1 of the recheck: ESC telemetry latency not removed; model-variant runs not refused still applies, not exercised here since this run is nominal).
+- 400 Hz and 267 Hz: only the IMU_GYRO_RATEMAX parameter changes; not flown here. 267 Hz: the esc_status/vehicle_attitude logging rates there are not checked, and the scorer band limit at 267 is untested.
+- Pitch and yaw injection frames not flown (roll only); yaw also depends on the yaw rotor constant.
+- Wall time per cell about 45 s flight + scoring: the batch of 12 + 3 cells is cheap.
