@@ -13,8 +13,12 @@
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
 0. OWNER DIRECTIVE 2026-12-05 evening (QUESTIONS.md last section) comes first: freeze lifted for 4040 INDI params.
    Steps 1-2 done S335 (D-OWNER-ACTC-TUNE): 4040 ACT_TC 0.033 + K_R=K_P 7.0, pr/indi-control bd0c93e7e0 (not pushed).
-   Item 4a DONE S335: roll/pitch 10/10 both keys, PM 48.6-49.5 (results/p6_g2_rate_s335); FREEZE declared
-   D-FREEZE-S335 (bd0c93e7e0, binary be8d4a6b... in /tmp/indi_pr_control/build/px4_sitl_indi).
+   Item 4a DONE S335 for K 7: roll/pitch 10/10 both keys, PM 48.6-49.5 (results/p6_g2_rate_s335). D-FREEZE-S335
+   SUSPENDED S336 (declared on G2.RATE alone, against owner 2b): D-OWNER-K-RESPONSIVE = highest K with PM >= 45 on
+   10 cells + tracking pre-test (G2.STEP_RP, G5.2 s1; K 10 reference) BEFORE the freeze. S336 in flight: K 8.5
+   margins (results/p6_k_resp_s336/MARGINS_K85.md), G5.2 s1 at K 8.5/10/7 (G52_TRACKING.md). Still to build:
+   P6 G2.STEP_RP driver (accel step a = g tan 15 deg, MODE_GATE_AMENDMENTS row 21), then pre-test at the same Ks.
+   Then freeze per the 2b decision tree; K is a 4040 param change on pr/indi-control (rebuild, new sha).
    Item 7 BEFORE the re-fly: bench/g7_defaults_diff.py -> mc_indi_control_params.yaml + P6 4040, add flown-log vs
    shipped check, run on the first frozen log; drop MC_INDI_ID_OK setdefault in run_scenario.py, stop W_MAX bench
    injection once 4040 sets it. Item 4b: re-fly EVERY DONE P6 INDI row + paused Q50 rows once on the frozen binary
@@ -49,7 +53,8 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- None. Next session starts with item 7 (defaults check), then the item 4b re-fly chain.
+- S336: two sonnet agents, results/p6_k_resp_s336/ (MARGINS_DONE marker serialises the flights; raw build/p6_k_resp_s336).
+  If cut: read MARGINS_K85.md / G52_TRACKING.md, re-fly missing cells with results/p6_k_resp_s336/fly*.sh.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S335 at the freeze bd0c93e7e0, sha be8d4a6b; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.

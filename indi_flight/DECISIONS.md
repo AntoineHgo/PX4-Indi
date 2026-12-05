@@ -1813,7 +1813,18 @@ invalid on coherence) re-flown at higher amplitude, scored by both keys. Not a s
 - Overturn if: the full roll/pitch cell set misses 46 deg, or the re-fly of the DONE rows fails a row the old gains passed
   (then owner question: K at the -30 % bound leaves no grid room).
 
-## D-FREEZE-S335: new freeze for the P6 re-fly (owner directive 2026-12-05 evening, item 1)
+## D-FREEZE-S335: new freeze for the P6 re-fly (owner directive 2026-12-05 evening, item 1) [SUSPENDED S336, see D-OWNER-K-RESPONSIVE]
 pr/indi-control bd0c93e7e0, px4_sitl_indi sha256 be8d4a6bf287190c811efdbcb497dfcec3ee2083020f0376d09fae9ec06d9c04. Roll/pitch
 G2.RATE 10/10 both keys (results/p6_g2_rate_s335). Every DONE P6 INDI row and the paused Q50 rows are re-flown on it
 (item 4); all earlier P6 INDI evidence is for the old binaries only. Firmware changes after this follow freeze discipline.
+
+## D-OWNER-K-RESPONSIVE (S336): highest K meeting PM 45, tracking pre-test before the freeze (owner 2026-12-05 13:10)
+Owner choice (QUESTIONS.md evening directive item 2b): prefer responsiveness. Pick the HIGHEST K_R=K_P that meets the
+gate limit PM >= 45 deg (not the 46 deg pre-test target) on the full roll/pitch cell set, both keys. K 8.5 gave 46.18 deg
+at roll_800: fly it at roll 400/267 and pitch 800/400 first; K 7 only if 8.5 misses 45. Before the freeze, fly that K on
+one G2.STEP_RP pre-test and one G5.2 seed (K 10 = reference). Tracking passes -> freeze there. Tracking fails at that K
+but passes higher -> freeze at the lowest K passing tracking, G2.RATE roll/pitch NOT PASSED (rule A, PID values), K 7 /
+8.5 PM points as information. Tracking fails at every K up to 20 -> owner question with the table.
+Consequence: D-FREEZE-S335 (K 7, bd0c93e7e0) was declared on G2.RATE alone, against this text: SUSPENDED, it is a
+candidate only. Its 10/10 roll/pitch cells stay valid evidence for K 7. Supersedes "freeze after item 4a" of
+D-OWNER-ACTC-TUNE. Overturn: only by the owner.
