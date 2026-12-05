@@ -1906,3 +1906,7 @@ settle <= 1035 ms of 1350). Overturned by: an owner objection in the digest (row
   ~18 %. Alternative (redraw to keep 30 %) rejected: changes the v1 table more than option B asks.
 - Lemniscate setpoints reach trajectory_setpoint over MAVLink, not the sim player (same mode input).
 - Overturn: key 2 (results/p6_g3_pre/BOX_KEY2.md) finds the box differs from option B, or PRE shows a set-up fault.
+- Key 2 (results/p6_g3_pre/BOX_KEY2.md, e8e5315c1f): AGREES. MAJOR (dropout SIM_GZ_ERPM_DRP from boot vs amendment "after
+  entry") resolved without change: dropout is the GATES "whole flight" rate factor, so the INDI segment sees it in full;
+  "applied after entry" covers the loss/frozen events, which are anchored after entry. A dropout that blocks entry shows
+  as an item-1 failure (no INDI segment) and is explained, not excluded. C3 redefinition named in the result README.
