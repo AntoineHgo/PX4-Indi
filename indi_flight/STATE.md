@@ -11,12 +11,8 @@
   re-fly of every P6 INDI row (P6.REFLY2), new freeze, then B150/PID60. Old freeze D-FREEZE-K85: 56a25bc633, sha 356c9d3a.
   Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
-## Route check S341: design/route_check_341.md (acted on)
-Scoring done, 7 leaves closed S341 (P6 21/32). Adopted: close leaves straight from frozen scores; size G3 from PRE.
-Rejected: its "close G2.ATT as xy not flown by rule C" (dropping a row needs the owner, directive item 4): fly the xy
-accel cells or ask. Cut kept: no v2 drafting until P6 leaves are closed.
-S342: supervisor "no DONE leaf for 7 sessions" is stale (S341 closed 7 verified leaves, plan 22/32); no new route
-check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP scorer, G5.11, G3 PRE); nothing else.
+## Cuts in force (route check S341, history in JOURNAL S348)
+No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.FW.ENTRY (Q56 B, D-Q56-ENTRY): 5bc955f99b on pr/indi-control (not pushed; MC_INDI_ENT_JERK default 30
@@ -59,16 +55,8 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
   5bc955f99b NOT pushed yet: push it with the next firmware commit (PR #3 is open on it). Next session (2 agents max):
   (1) P6.FW.GAP coder; (2) entry seed-averaging follow-up coder (separate commit, same worktree: run sequentially or
   in a second worktree to avoid build races).
-- S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
-  pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
-  `--stack pid` and the early-exit timeline. Nothing in flight.
-- S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
-  Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
-  done (next action 0c; raw build/p6_g2_accel_xy_s341).
-- Chain p6_refly_frozen_s337 finished and committed (c3b99bd198), incl. the 14 S340 re-flights and G5.7 (POS_TB 0.3);
-  G2/G4 scores SCORES_G2_G4.md; defaults check G7_ALL_S340.md. Not in chain: STEP_RP, chatter 50 Hz probe (item 5),
-  FW.KILL, PID cells. Open MINORs: coherence drop window differs
-  between keys (no effect); g2_accel_cell.py flat-2 (harmless on z); yaw per-line linearity unverified.
+- G3 PRE: results/p6_g3_pre/README.md (runner `--stack pid`, early-exit timeline). Open MINORs: coherence drop window
+  differs between keys (no effect); g2_accel_cell.py flat-2 (harmless on z); yaw per-line linearity unverified.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S336 at 56a25bc633, sha 356c9d3a; S335 K 7 binary was be8d4a6b; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
