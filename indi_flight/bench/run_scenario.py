@@ -96,7 +96,7 @@ GA_ALT_M, GA_CLIMB_MPS = 3.0, 1.0  # --ground-arm: climb target (estimate) and s
 # S81 --stick-mode: PX4 custom main modes of the HEARTBEAT (px4_custom_mode.h) and the run's stick parameters
 STICK_MAIN_MODE = {"altctl": 2, "posctl": 3, "acro": 5, "stabilized": 7}
 # S139: (main, sub) of MAV_CMD_DO_SET_MODE for the per-segment modes; hold = AUTO_LOITER (main 4, sub 3)
-SEG_MODE_CUSTOM = {"altctl": (2, 0), "posctl": (3, 0), "stabilized": (7, 0), "hold": (4, 3)}
+SEG_MODE_CUSTOM = {"altctl": (2, 0), "posctl": (3, 0), "stabilized": (7, 0), "hold": (4, 3), "indi": (4, 11)}  # indi: S327 G5.7 I mode (nav 23)
 STICK_PARAMS = {"MPC_VEL_MANUAL": stick_profile.MPC_VEL_MANUAL, "COM_RC_IN_MODE": 1, "COM_RCL_EXCEPT": 7, "MPC_Z_VEL_MAX_UP": stick_profile.VZ_MAX_UP,
                 "MPC_Z_VEL_MAX_DN": stick_profile.VZ_MAX_UP, "MAN_DEADZONE": 0,
                 "MPC_THR_CURVE": 0, "MPC_MANTHR_MIN": stick_profile.MANTHR_MIN,
@@ -1023,7 +1023,8 @@ def main():
             if overlay.pop("MC_RATE_CTL_TYPE", "0").strip() == "1":
                 sim.env["PX4_PARAM_MC_INDI_EN"] = "1"
                 meta["boot_params"] = {"MC_INDI_EN": 1}
-            overlay.setdefault("MC_INDI_ID_OK", "1")  # S128: bench keeps full K gains (firmware default 0 halves them)
+            if "MC_INDI_ID_OK" in open(os.path.join(BUILD, "parameters.xml")).read():  # S327: pr/indi-control build has no such param
+                overlay.setdefault("MC_INDI_ID_OK", "1")  # S128: bench keeps full K gains (firmware default 0 halves them)
             if "CA_R_W_MAX" in overlay:
                 overlay["MC_INDI_W_MAX"] = overlay.pop("CA_R_W_MAX")
             if overlay.pop("MC_INDI_POS_EN", "0").strip() == "1":  # stage 8: outer-loop INDI module, started at boot

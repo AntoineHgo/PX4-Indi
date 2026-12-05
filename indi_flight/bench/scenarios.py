@@ -261,6 +261,17 @@ SCENARIOS["hold_wind"] = dict(
     seg_modes={"hsettle": "hold"},
     seg_sticks={"settle": ("posctl", False), "hsettle": ("hold", False), "dist": ("hold", False), "tail": ("hold", False)})
 
+# S327 G5.7 AMEND row (MODE_GATE_AMENDMENTS.md line 69): 10 edges with INDI mode (nav 23, MAV_CMD_DO_SET_MODE 4/11) as I.
+# Sequence P->I, I->P, P->I, I->H, H->I, I->A, A->I, I->S, S->I, I->P; same settle/pitch-stick layout as mode_switch10
+# (pitch stick 3 m/s in posctl segments only, centred elsewhere).
+_MS10I = [("p0", "posctl"), ("e1", "indi"), ("e2", "posctl"), ("e3", "indi"), ("e4", "hold"), ("e5", "indi"),
+          ("e6", "altctl"), ("e7", "indi"), ("e8", "stabilized"), ("e9", "indi"), ("e10", "posctl")]
+_MS10I_SEGS = [("settle", 3.0, 0.0), ("p0", 4.0, 0.0)] + [(n, 2.0, 0.0) for n, _ in _MS10I[1:]] + [("end", 3.0, 0.0)]
+SCENARIOS["mode_switch10_indi"] = dict(
+    mode="stick", axis=None, traj=None, segments=_MS10I_SEGS,
+    seg_modes={n: m for n, m in _MS10I[1:]},
+    seg_sticks={"settle": ("posctl", False), "end": ("posctl", False),
+                **{n: (m, m == "posctl") for n, m in _MS10I}})
 # S147 G5.10 (GATES 5b): sustained saturation. Available thrust 2.0 x hover (0.274 of nominal, hover 0.137) for 5 s ("sat",
 # motor_fault all motors, `reset` returns the cumulative scale to 1 at "rec") with a 3 m x position step; then at full scale
 # a 37 m x / 15 m up step (first try 20 m / 4 m: no saturation, cmd max 0.49) ("agg") that saturates the motors. seg_pos = NED offset from the hold position per segment.
