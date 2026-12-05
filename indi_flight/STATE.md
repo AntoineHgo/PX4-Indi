@@ -45,6 +45,8 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
+- S346: (i) key 2 of wrapper fix 1877c78f19 -> results/p6_g3_pre/CHECKER_EXIT_FIX_KEY2.md; (ii) 016/017 osc cause
+  search -> results/p6_g3_pre/OSC016_017_CAUSE.md. If missing at next launch, relaunch the same brief.
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
   pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
   `--stack pid` and the early-exit timeline. Nothing in flight.
