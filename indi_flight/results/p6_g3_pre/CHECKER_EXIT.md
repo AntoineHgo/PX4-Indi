@@ -28,3 +28,15 @@ System python lacks scipy/pytest: used /tmp/g3venv (no pytest there either; the 
 - No break-check on the synthetic test (window rule is asserted directly, not by disabling it). No second key yet.
 - Item 2-5 junk is computed internally by evaluate() on the short window and discarded (RuntimeWarning in the test, harmless).
 - Pinned-hash list untouched; the new wrapper is not in any chain_freeze.
+
+## Fix (MAJOR) (CHECKER_EXIT_KEY2.md, 2026-12-05)
+Cause: the synthetic ground row (h = 0) sat at first-sample - 1 ms, so evaluate()'s i0 = searchsorted(tt, a) landed on it whenever the first
+sample was > 1 ms after fault onset, and a drop-only LOC read 0.0. Fix (wrapper only, g3_checks.py untouched): put a ground row at a - 1 ms,
+then, if the first window sample is later than a, an onset row at exactly a with z interpolated from the full truth. i0 is then the onset
+row (true height at onset), whatever the sample alignment. Limits unchanged.
+- New test_drop_misaligned: 5 m hover, 3 m drop in window, grid offsets 0, 2, 3.7, 4 ms -> drop 3.0 m, item 1 FAIL (all); a 1 m drop passes.
+- Break-check (scratch copy, previous wrapper from git HEAD): test_drop_misaligned fails at offset 2 ms (height_drop_m 0.0, pass True). 5/5 ok with the fix.
+- Re-score (same commands, cwd build/g3p6): probe of 010 tilt 4.4 deg, drop 0.0225 m, excursion 0.068 m, PASS; 010 rebuilt 47.8 deg, 0.0318 m,
+  0.070 m, PASS; 015 rebuilt (--wind --sag) 48.3 deg, 0.0002 m, 0.046 m, PASS. Same verdicts; drops unchanged to 4 digits (real truth was dense).
+- MINORs: drop/contact/excursion/misalignment coverage now in the test (drop); excursion check stays live (sp passed; excursion_sp_nan_frac 0.0 on the
+  three runs). The z_rest rule on a vehicle already on the ground at onset is not changed (not trivial; not a flight case here).

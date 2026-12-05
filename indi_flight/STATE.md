@@ -20,9 +20,8 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
-0b. G3 (PRE DONE S345): B150/PID60 WAIT Q57. Unblocked, one agent each: (i) fix early-exit wrapper MAJOR
-   (results/p6_g3_pre/CHECKER_EXIT_KEY2.md: drop reference lost when first window sample > 1 ms after onset; add a
-   misaligned drop test; re-score 010/015/probe; short key-2 re-check); (ii) one-session cause search on 016/017
+0b. G3 (PRE DONE S345): B150/PID60 WAIT Q57. Unblocked, one agent each: (i) key-2 targeted re-check of the wrapper drop fix (S345, CHECKER_EXIT.md "Fix (MAJOR)" vs
+   CHECKER_EXIT_KEY2.md; fixed passages only); (ii) one-session cause search on 016/017
    item 2 osc (INDI-only, PID_REF.md; 018 fails both stacks -> rule A at verdict). B150 draws: new GNSS nominal. v2 limit (S343): STEP_RP FAILED 6/6,
    accel never settles, steady gap 9-10 % under drag (ramp disturbance vs 0.4 Hz accel loop), results/p6_g2_step_rp_s343.
 0c. Report limit (v2): accel xy PM 30.5-33.9 deg (z ~60), crossover 0.4 Hz; G2.ATT and G2.ACCEL FAILED (S342). No cause
