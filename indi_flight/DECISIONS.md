@@ -1945,3 +1945,15 @@ largest value that keeps the 3 m/s entry collective step under 10 % of hover wit
 trajectory in SetpointHold (v seeded from measurement, constant deceleration): its feed-forward is itself a step unless
 also jerk-shaped, more code; (b) rate-limit the collective only: leaves the tilt step. Overturn: N1 3 m/s still > 10 %,
 stopping distance from entry longer by more than ~20 %, or a G5.7 entry degrades.
+
+## D-Q57-GAP (S347, 2026-12-06): per-motor command gain estimate in IndiAllocator (Q57 step 2)
+Literature (design/q57_literature.md): x_weak scales command->rpm (EC_MIN/MAX x sqrt 0.7), u_meas is the true thrust,
+so G1 adaptation (Smeur 2016) cannot remove the gap; closest published fix is the per-motor rpm-error integral of Tal &
+Karaman; nothing published covers it exactly -> option B, corrected: scaling only the increment leaves a deficit
+(1-g) u_meas, so the whole command is divided. Law per motor i: g_i = clamp(LPF_tg(u_meas_i) / LPF_tg(u_model_i), 0.5,
+1.2), u_model = the module's actuator model (ACT_TC, delay) driven by the sent command, so motor lag is not read as gain
+loss; update only while rpm fresh, not frozen, not saturated, u_model above a floor; else hold; reset to 1 on entry.
+Allocation in output space with per-motor limits [g_i u_min, g_i u_max], sent u_i = u_des_i / g_i. g_i logged in the
+status topic; never feeds the rpm-loss exit. tau_g a parameter, default from the draw-007 probe over {0.2, 0.3, 0.5, 1.0} s
+(0.5-1 s may be too slow: 133 deg at +0.9 s). Overturn: draw 007 still LOC at the fastest tau_g, nominal g_i off 1 by
+> 3 %, or a G2.RATE margin drops below its limit.
