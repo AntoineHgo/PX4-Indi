@@ -23,6 +23,9 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
    placeholder, 42+15 tests, break-checked), results/p6_fw_entry_s347/README.md. Key 2 -> ENTRY_KEY2.md; N1 probe J 15/30/50
    + stop distance -> results/p6_entry_probe_s347/README.md. Then set the default (largest J with step < 10 % with margin).
    Unit-test build: /tmp/indi_pr_control_build_s293 with PYTHONPATH=/tmp/indi_pr_pydeps ninja.
+   Key 2 AGREES (ENTRY_KEY2.md, 6 MINOR). Before the re-fly, one follow-up commit (two keys): seed from an average of
+   recent specific-force samples (raw single sample: e 3-5 m/s2 under x5 vibration -> 17-27 deg tilt demand 0.1-0.17 s,
+   a G3 risk), tests with non-identity q, vector-vs-per-axis clamp, rejected-cycle hold; yaml long text (release rule).
 0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
    output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic; 0.7-motor
    closed-loop test break-checked; then key 2; then draw-007 probe over tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
