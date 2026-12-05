@@ -10,9 +10,11 @@
 - Open owner questions, each blocking only its rows: Q49 (G5.11 xy), Q50 (re-fly scope of the P6 INDI rows flown with
   MC_INDI_THR_HOV 0.5), Q51 (G2.ACCEL z validity window). Unblocked leaves: G4, G5.7, G2.RATE.
 
-## Route check S320 (design/route_check_320.md, sonnet agent; act on it next session if not done here)
-Cut kept from S318/S319: no new hover-thrust work; no xy G2.ACCEL before z is scored; G2.ATT, G2.STEP_* deferred;
-one sim batch at a time: G4 batch, then G5.7, then G2.RATE; G3 last.
+## Route check S320 (design/route_check_320.md; acted on)
+Root of the stall: 4040 never set MC_INDI_THR_HOV (Q50/Q51 follow). Soonest DONE leaf: P6.G4.PROFILES.
+Cut: G4 split, PROFILES batch flies now (S320, no chatter scorer needed); prerequisite (iii) R20 note is report text,
+not a batch input; 33 Hz check runs beside the batch. Kept from S318/S319: no new hover-thrust work; no xy G2.ACCEL
+before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, then G5.7, then G2.RATE; G3 last.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 1. P6.G4.PROFILES/CHATTER (next leaf). Pre-test DONE (results/p6_g4_pretest_s319/README.md, driver drive.py sets
@@ -43,7 +45,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S320: route check agent -> design/route_check_320.md; 33 Hz line agent -> results/p6_g4_pretest_s319/LINE33_S320.md.
+- S320: G4 PROFILES batch (18 INDI flights, detached) -> results/p6_g4_s320/ (README.md: progress, resume, scorer
+  commands; tail batch_status.txt). Next session: score PROFILES when finished, commit metrics + run.json.
+- S320: 33 Hz line agent -> results/p6_g4_pretest_s319/LINE33_S320.md (+ bench/setpoint_line_check.py if written).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
