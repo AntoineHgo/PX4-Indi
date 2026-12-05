@@ -50,7 +50,9 @@ after the startup reads, no other turn first: (a) key1 `--indi-window` + 3 s ent
 written without reading (a); (c) score the 18 S320 logs both keys + PID guard 33.3 Hz, SCORES, mark leaf. Next: (a).
 
 ## Tasks in flight
-- None. S321: P6.G4.PROFILES DONE, PASS 18/18 (results/p6_g4_s320/SCORES.md). README scorer line: `--json` takes a
+- S324 cut task (a) DONE: key1 `--indi-window`/`--entry-skip-s`, self-test ok + break check
+  (results/p6_g4_s320/CHATTER_KEY1_EXT.md; run with indi_interval/.venv/bin/python, system python3 lacks scipy).
+  Unverified: CLI on a real .ulg (no pyulog in that venv): (c) runs it first. Next: (b) key2, same brief, no key1 read. S321: P6.G4.PROFILES DONE, PASS 18/18 (results/p6_g4_s320/SCORES.md). README scorer line: `--json` takes a
   path (`--json <file>`), not a redirect. Next leaf: P6.G4.CHATTER (next action 1 items (i), (ii)).
 - S320: 33 Hz line agent -> results/p6_g4_pretest_s319/LINE33_S320.md (+ bench/setpoint_line_check.py if written).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
