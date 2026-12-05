@@ -1,17 +1,17 @@
-hole report: build/p6_refly_frozen_s337/work/n1n4_move3/rootfs/fs/log/2026-12-05/15_23_44.ulg  (span 101.5 s after the first second)
+hole report: build/p6_refly_frozen_s337/work/n1n4_move3/rootfs/fs/log/2026-12-05/15_50_55.ulg  (span 101.1 s after the first second)
 topic                                 class       rate Hz holes  miss   miss %  max ms  exc ms  verdict
-sim_ground_truth                      sim           800.0    94   140   0.1724   10.00    8.75  FAIL
-vehicle_attitude_groundtruth          sim-info      800.0 10049 10125  12.4632   11.25   10.00  info
-vehicle_angular_velocity_groundtruth  sim-info      800.0 10122 10198  12.5531   11.25   10.00  info
-vehicle_local_position_groundtruth    sim-info      800.0 10070 10146  12.4891   11.25   10.00  info
-sensor_gyro                           sim           800.0   107   148   0.1822   10.00    8.75  FAIL
-vehicle_angular_velocity              controller    800.0    54    61   0.0752   11.25   10.00  PASS
-vehicle_torque_setpoint               controller    800.0    41    43   0.0703   11.25   10.00  PASS
-actuator_motors                       controller    800.0    49    55   0.0678   12.50   11.25  FAIL
+sim_ground_truth                      sim           800.0    24    26   0.0322    5.00    3.75  PASS
+vehicle_attitude_groundtruth          sim-info      800.0 10360 10380  12.8343    5.00    3.75  info
+vehicle_angular_velocity_groundtruth  sim-info      800.0 10436 10456  12.9283    5.00    3.75  info
+vehicle_local_position_groundtruth    sim-info      800.0 10384 10404  12.8640    5.00    3.75  info
+sensor_gyro                           sim           800.0    28    32   0.0396    5.00    3.75  PASS
+vehicle_angular_velocity              controller    800.0    36    41   0.0507    5.00    3.75  PASS
+vehicle_torque_setpoint               controller    800.0    22    26   0.0427    5.00    3.75  PASS
+actuator_motors                       controller    800.0    27    32   0.0396    5.00    3.75  PASS
 vehicle_local_position_setpoint       controller     88.9     0     0   0.0000    0.00    0.00  PASS
-indi_control_status                   controller    100.0     1     1   0.0401   16.25    6.25  PASS
-CLASS sim        holes  107  missing 0.1724 % (limit 0.05 %)  max 10.00 ms, excess 8.75 ms (limit 10 excess)  FAIL
-CLASS controller holes   54  missing 0.0752 % (limit 0.10 %)  max 16.25 ms, excess 11.25 ms (limit 10 excess)  FAIL
+indi_control_status                   controller    100.0     0     0   0.0000    0.00    0.00  PASS
+CLASS sim        holes   28  missing 0.0322 % (limit 0.05 %)  max 5.00 ms, excess 3.75 ms (limit 10 excess)  PASS
+CLASS controller holes   36  missing 0.0507 % (limit 0.10 %)  max 5.00 ms, excess 3.75 ms (limit 10 excess)  PASS
 CLASS logger     holes    0  missing 0.0000 % (limit 0.10 %)  max 0.00 ms, excess 0.00 ms (limit 10 excess)  PASS
 INDI mode: 1 window(s), 25.0 s; excluded from the scan: vehicle_torque_setpoint, vehicle_local_position_setpoint; checked inside the windows: indi_control_status
-OVERALL FAIL
+OVERALL PASS

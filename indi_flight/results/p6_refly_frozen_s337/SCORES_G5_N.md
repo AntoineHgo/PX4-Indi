@@ -121,3 +121,12 @@ Row: **PASS 3/3** (single scorer pair, as s301). Previous: PASS 3/3 (s301, EN=1 
 
 ## Summary
 PASS: G5.2 (changed from FAILED), G5.3H, G5.3M, G5.5, G5.7, G5.8 rc, G5.9K, G5.9R, N2, N3, N5. FAIL: G5.8 link (1/3, Q47 C; 3/3 by flag ref), G5.11 (xy 3/3 FAIL, yaw PASS), N1 (moving entry thrust 14.9-15.1 %, changed from PASS), N4 (edges PASS, hole_report FAIL on fs2/fs3 and move3, re-fly condition). NOT SCORED: G5.9K key 2 (scorer crashes on v1 topic, as in the original), G5.9b/9d (v1 topics).
+
+## S341 N4 re-fly
+Re-fly of move3, fs2, fs3 (holes over bound before, README "S341 N4 re-fly (holes)"); rescored with `n1n4_edges.py` and `hole_report.py`, outputs `n1n4_<name>.edges.{json,txt}` and `n1n4_<name>.hole.{json,txt}` overwritten. Old values above stay as the record of the first flights.
+| run | N4 thr % / tilt deg / ratio | N4 verdict | hole_report (sim / controller missing %) | N1 thr % |
+|---|---|---|---|---|
+| move3 | 1.98 / 0.156 / 0.999 | PASS | PASS (0.032 / 0.051; was 0.172 sim) | 14.79 (FAIL, moving entry; same N1 issue as above) |
+| fs2 | 0.06 / 0.062 / 1.000 | PASS | PASS (0.007 / 0.043; was 0.113 controller) | 0.116 (PASS) |
+| fs3 | 0.48 / 0.052 / 1.000 | PASS | PASS (0.020 / 0.053; was 0.276 / 0.154) | 0.215 (PASS) |
+Row: N4 **PASS 3/3**, hole_report **PASS 3/3**. N1 entry values for fs2 and fs3 are hover entries (PASS). The N1 moving-entry thrust step stays at ~14.8 % (move1-3 FAIL).

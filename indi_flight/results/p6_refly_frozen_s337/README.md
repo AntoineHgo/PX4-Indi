@@ -124,3 +124,13 @@ G5.7 g57_s1 seed=1 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/g57_s1.ulg
 G5.7 g57_s2 seed=2 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/g57_s2.ulg
 G5.7 g57_s3 seed=3 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/g57_s3.ulg
 ```
+
+## S341 N4 re-fly (holes)
+Reason: hole_report missing share over the bound in three N4 runs (sim-class limit 0.05 %, controller 0.1 %; GATES re-fly rule: more than 0.1 % holes in a run means re-fly, not a gate failure). Scored before the re-fly (SCORES_G5_N.md, N1/N4 table): move3 sim 0.172 %; fs2 controller 0.113 %; fs3 sim 0.276 %, controller 0.154 %. Old work dirs moved to build/p6_refly_frozen_s337/stale/s341_holes/. Old status lines (verbatim, removed from status.txt before the re-fly):
+```
+N1N4 n1n4_move3 seed=3 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/n1n4_move3.ulg
+N1N4 n1n4_fs2 seed=2 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/n1n4_fs2.ulg
+N1N4 n1n4_fs3 seed=3 rc=0 ok=yes ulg=build/p6_refly_frozen_s337/n1n4_fs3.ulg
+```
+Launch (repo root, subset form of the chain, no chain.sh edit):
+    setsid nohup indi_flight/results/p6_refly_frozen_s337/chain.sh '^(n1n4_(move3|fs[23]))$' >> build/p6_refly_frozen_s337/chain.log 2>&1 < /dev/null &
