@@ -44,6 +44,11 @@ namespace
 
 constexpr float kMinHoverThrust = 0.05f;
 
+// Time constant of the average that seeds the entry; about the delay of the acceleration filter of the INDI law
+constexpr float kSeedTimeConstant_s = 0.03f;
+// A longer gap between samples restarts the average
+constexpr float kSeedMaxSampleGap_s = 0.1f;
+
 }
 
 IndiPositionLoop::IndiPositionLoop()
@@ -72,18 +77,36 @@ void IndiPositionLoop::setConfig(const Config &config)
 	_entry_jerk_limit_m_s3 = config.entry_jerk_limit_m_s3;
 }
 
+void IndiPositionLoop::sampleSpecificForce(const Vector3f &specific_force_body_m_s2, float dt_s)
+{
+	if (!specific_force_body_m_s2.isAllFinite()) {
+		return;
+	}
+
+	if (!_seed_force_valid || !(dt_s > 0.f && dt_s <= kSeedMaxSampleGap_s)) {
+		_seed_force_body_m_s2 = specific_force_body_m_s2;
+		_seed_force_valid = true;
+		return;
+	}
+
+	_seed_force_body_m_s2 += (specific_force_body_m_s2 - _seed_force_body_m_s2) * (dt_s / (kSeedTimeConstant_s + dt_s));
+}
+
 IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
 {
 	const float collective_thrust = PX4_ISFINITE(state.collective_thrust) ? math::max(state.collective_thrust, 0.f) : 0.f;
 
-	_accel_control.reset(state.specific_force_body_m_s2, collective_thrust, state.mean_u);
+	// the average of the recent samples, a single sample carries the full vibration
+	const Vector3f specific_force_body_m_s2 = _seed_force_valid ? _seed_force_body_m_s2 : state.specific_force_body_m_s2;
+
+	_accel_control.reset(specific_force_body_m_s2, collective_thrust, state.mean_u);
 	_accel_control.resetBlend();
 
 	_output = Output();
 	_output.q_d = (state.q.isAllFinite() && state.q.norm() > 0.5f) ? state.q.normalized() : Quatf();
 
 	// accelerometer: specific force = acceleration - gravity
-	_demand_m_s2 = Dcmf(_output.q_d) * state.specific_force_body_m_s2 + Vector3f(0.f, 0.f, IndiAccelControl::kGravity);
+	_demand_m_s2 = Dcmf(_output.q_d) * specific_force_body_m_s2 + Vector3f(0.f, 0.f, IndiAccelControl::kGravity);
 	_entry_limit_active = _demand_m_s2.isAllFinite();
 	_output.thrust = collective_thrust;
 	return _output;

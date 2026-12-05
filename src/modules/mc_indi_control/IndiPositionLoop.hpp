@@ -131,12 +131,20 @@ public:
 	 * Start every state from the measured state: the attitude setpoint of the returned output is q and its
 	 * thrust is collective_thrust, the measurement filters and the delay line start at the measured force and
 	 * mean_u, the blend and the jerk history are cleared. The acceleration demand of the following updates starts
-	 * at the measured acceleration of the state and is jerk limited until it has caught up with the unlimited
+	 * at the measured acceleration (see sampleSpecificForce()) and is jerk limited until it has caught up with the unlimited
 	 * demand. The first accepted update() already thrusts from the
 	 * delayed measurement (mean_u), so its thrust can differ from the returned one.
 	 * @return the output that is held until the first accepted update()
 	 */
 	Output reset(const MeasuredState &state);
+
+	/**
+	 * Feed every specific force sample, also while the loop is not running. The next reset() starts the measurement
+	 * filters and the acceleration demand from the average of the recent samples instead of the sample of the state.
+	 * Non finite samples are ignored.
+	 * @param dt_s time since the previous sample
+	 */
+	void sampleSpecificForce(const matrix::Vector3f &specific_force_body_m_s2, float dt_s);
 
 	/**
 	 * Run one cycle. When the setpoint, the state estimate or the cycle time are not usable the previous
@@ -154,7 +162,9 @@ private:
 	IndiAccelControl _accel_control;
 	Output _output;
 
-	float _entry_jerk_limit_m_s3{30.f};
+	float _entry_jerk_limit_m_s3{Config().entry_jerk_limit_m_s3};
 	bool _entry_limit_active{false};                                        ///< from a reset until the demand has caught up
 	matrix::Vector3f _demand_m_s2;                                          ///< acceleration demand of the previous accepted cycle
+	matrix::Vector3f _seed_force_body_m_s2;                                 ///< average of the recent specific force samples
+	bool _seed_force_valid{false};
 };

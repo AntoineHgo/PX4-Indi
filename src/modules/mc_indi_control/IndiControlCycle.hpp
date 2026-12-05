@@ -124,6 +124,12 @@ public:
 	/** Start every state from the measured state, so that the first command equals the measured motor state. */
 	void enter(const EntryState &state);
 
+	/** Feed every accelerometer sample, also before enter(): the entry starts from their average. */
+	void sampleSpecificForce(const matrix::Vector3f &specific_force_body_m_s2, float dt_s)
+	{
+		_position_loop.sampleSpecificForce(specific_force_body_m_s2, dt_s);
+	}
+
 	/** Return every state to the one of enter() without a measurement: zero motor state and an identity attitude. */
 	void reset() { enter(EntryState()); }
 

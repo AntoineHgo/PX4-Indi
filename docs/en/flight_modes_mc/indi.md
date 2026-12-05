@@ -86,7 +86,7 @@ If the mode is not available, the module sends a warning (repeated at most every
 - Missing or invalid rpm telemetry only prevents entering the mode (reason code 3), it does not prevent arming.
 - Entry is bumpless.
   All controller states are initialised from the measured vehicle state at the moment the mode becomes active, and the setpoint is the vehicle's current position and yaw until a trajectory setpoint arrives.
-  The acceleration demand of the position loop starts at the measured acceleration and changes by at most `MC_INDI_ENT_JERK` per second until it has caught up with the demand of the position and velocity controller, so entering at speed does not produce a step in tilt and thrust.
+  The acceleration demand of the position loop starts at the measured acceleration (averaged over the last few tens of milliseconds) and changes by at most [MC_INDI_ENT_JERK](../advanced_config/parameter_reference.md#MC_INDI_ENT_JERK) per second until it has caught up with the demand of the position and velocity controller, so entering at speed does not produce a step in tilt and thrust.
 - The mode publishes motor commands only while it is the active mode.
   The stock multicopter controllers and the control allocator do not publish motor commands during that time.
 

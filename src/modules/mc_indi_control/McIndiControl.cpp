@@ -584,7 +584,13 @@ void McIndiControl::Run()
 	_esc_status_sub.update(&_esc_status);
 	_actuator_motors_sub.update(&_actuator_motors);
 	_attitude_sub.update(&_attitude);
-	_acceleration_sub.update(&_acceleration);
+
+	if (_acceleration_sub.update(&_acceleration)) {
+		_cycle.sampleSpecificForce(Vector3f(_acceleration.xyz),
+					   (_acceleration.timestamp_sample - _last_acceleration_sample_us) * 1e-6f);
+		_last_acceleration_sample_us = _acceleration.timestamp_sample;
+	}
+
 	_trajectory_setpoint_sub.update(&_trajectory_setpoint);
 
 	if (_local_position_sub.update(&_local_position)) {

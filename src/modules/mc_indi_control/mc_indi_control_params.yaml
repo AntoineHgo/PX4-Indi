@@ -395,8 +395,8 @@ parameters:
       description:
         short: INDI jerk limit after mode entry
         long: >-
-          After entering the mode, the acceleration demand of the position loop starts at the measured
-          acceleration and changes by at most this per second, until it has caught up.
+          Until the acceleration demand has caught up with the position controller.
+          Applies once per mode entry.
       type: float
       default: 30.0
       unit: m/s^3

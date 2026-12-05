@@ -1159,3 +1159,184 @@ TEST(IndiPositionLoopTest, RejectedCyclesDoNotAdvanceTheEntryLimit)
 	EXPECT_NEAR(first.acceleration_setpoint_m_s2(0) - second.acceleration_setpoint_m_s2(0), kEntryJerk_m_s3 * kDt_s,
 		    kFloatTolerance);
 }
+
+namespace
+{
+
+// A step this small per cycle makes the first demand of the loop equal to its start
+constexpr float kSlowEntryJerk_m_s3 = 1.f;
+constexpr float kSeedTolerance_m_s2 = kSlowEntryJerk_m_s3 * kDt_s + kFloatTolerance;
+
+IndiPositionLoop::Config slowEntryConfig()
+{
+	IndiPositionLoop::Config config = plainConfig();
+	config.entry_jerk_limit_m_s3 = kSlowEntryJerk_m_s3;
+	return config;
+}
+
+// Specific force of a vehicle with the given attitude and acceleration in the world frame
+Vector3f specificForceBody(const Quatf &q, const Vector3f &acceleration_m_s2)
+{
+	return Dcmf(q).transpose() * (acceleration_m_s2 - Vector3f(0.f, 0.f, kG));
+}
+
+// Uniform pseudo random number in [-1, 1], the same sequence on every host
+float uniformNoise(uint32_t &state)
+{
+	state = state * 1664525u + 1013904223u;
+	return (float)(state >> 8) / (float)(1u << 23) - 1.f;
+}
+
+} // namespace
+
+TEST(IndiPositionLoopTest, EntryDemandStartsAtTheAccelerationOfATiltedAndYawedAttitude)
+{
+	const Quatf q(Eulerf(0.3f, -0.2f, 1.2f));
+	const Vector3f acceleration_m_s2(1.f, -0.5f, 0.3f);
+
+	IndiPositionLoop loop;
+	loop.setConfig(slowEntryConfig());
+
+	IndiPositionLoop::MeasuredState state = hoverState();
+	state.q = q;
+	state.specific_force_body_m_s2 = specificForceBody(q, acceleration_m_s2);
+	loop.reset(state);
+
+	IndiPositionLoop::Input input = hoverInput();
+	input.q = q;
+	input.specific_force_body_m_s2 = state.specific_force_body_m_s2;
+	const IndiPositionLoop::Output output = loop.update(input);
+
+	ASSERT_FALSE(output.held);
+	EXPECT_NEAR((output.acceleration_setpoint_m_s2 - acceleration_m_s2).norm(), 0.f, kSeedTolerance_m_s2);
+}
+
+TEST(IndiPositionLoopTest, EntryDemandChangesAlongTheDirectionOfTheStepNotPerAxis)
+{
+	IndiPositionLoop loop;
+	loop.setConfig(entryConfig());
+	loop.reset(hoverState());
+
+	// velocity errors along x and y, demand (-7.2, 6, 0) m/s^2
+	IndiPositionLoop::Input input = hoverInput();
+	input.velocity_m_s = Vector3f(3.f, -2.f, 0.f);
+	const IndiPositionLoop::Output output = loop.update(input);
+
+	const Vector3f demand_m_s2(-2.4f * 3.f, 3.f * 2.f, 0.f);
+	const Vector3f expected_m_s2 = demand_m_s2.normalized() * (kEntryJerk_m_s3 * kDt_s);
+	EXPECT_NEAR((output.acceleration_setpoint_m_s2 - expected_m_s2).norm(), 0.f, kFloatTolerance);
+}
+
+TEST(IndiPositionLoopTest, EntryLimitReleasesWhenTheRemainingStepIsWithinOneCycleOfJerk)
+{
+	const float max_step_m_s2 = kEntryJerk_m_s3 * kDt_s;
+
+	// remaining step as a multiple of the largest step of a cycle: the demand is reached in the first cycle only
+	// when it is within one step, otherwise the first cycle takes one step and the second one the rest
+	const float step_ratios[] = {0.9f, 1.1f, 1.5f};
+
+	for (const float ratio : step_ratios) {
+		IndiPositionLoop loop;
+		loop.setConfig(entryConfig());
+		loop.reset(hoverState());
+
+		// demand -ratio * max_step along x from the velocity loop, gain 2.4 1/s
+		IndiPositionLoop::Input input = hoverInput();
+		input.velocity_m_s = Vector3f(ratio * max_step_m_s2 / 2.4f, 0.f, 0.f);
+		const float demand_m_s2 = -ratio * max_step_m_s2;
+
+		const float first_m_s2 = loop.update(input).acceleration_setpoint_m_s2(0);
+		const float expected_first_m_s2 = (ratio <= 1.f) ? demand_m_s2 : -max_step_m_s2;
+		EXPECT_NEAR(first_m_s2, expected_first_m_s2, kFloatTolerance) << "ratio " << ratio;
+
+		EXPECT_NEAR(loop.update(input).acceleration_setpoint_m_s2(0), demand_m_s2, kFloatTolerance) << "ratio " << ratio;
+	}
+}
+
+TEST(IndiPositionLoopTest, EntryLimitDoesNotAdvanceWhenTheAccelerationLawRejectsTheCycle)
+{
+	IndiPositionLoop loop;
+	loop.setConfig(entryConfig());
+	loop.reset(entryState());
+
+	IndiPositionLoop::Input input = entryInput();
+	const IndiPositionLoop::Output first = loop.update(input);
+
+	// a measurement that is flagged valid but is not finite
+	input.specific_force_body_m_s2 = Vector3f(NAN, NAN, NAN);
+	input.specific_force_valid = true;
+	EXPECT_TRUE(loop.update(input).held);
+
+	input = entryInput();
+	const IndiPositionLoop::Output second = loop.update(input);
+	ASSERT_FALSE(second.held);
+	EXPECT_NEAR(first.acceleration_setpoint_m_s2(0) - second.acceleration_setpoint_m_s2(0), kEntryJerk_m_s3 * kDt_s,
+		    kFloatTolerance);
+}
+
+TEST(IndiPositionLoopTest, EntrySeedIsTheAverageOfTheSamplesBeforeEntryNotTheLastOne)
+{
+	constexpr float kNoiseAmplitude_m_s2 = 5.f;
+	constexpr float kSampleDt_s = 0.001f;
+	const Vector3f acceleration_m_s2(kEntryAccel_m_s2, 0.f, 0.f);
+	const Vector3f specific_force_m_s2(acceleration_m_s2(0), 0.f, -kG);
+
+	IndiPositionLoop::Config config = slowEntryConfig();
+	config.measurement_cutoff_hz = 10.f;
+
+	IndiPositionLoop loop;
+	loop.setConfig(config);
+
+	uint32_t random_state = 1u;
+	Vector3f last_sample_m_s2;
+
+	for (int i = 0; i < 300; i++) {
+		const Vector3f noise(uniformNoise(random_state), uniformNoise(random_state), uniformNoise(random_state));
+		last_sample_m_s2 = specific_force_m_s2 + noise * kNoiseAmplitude_m_s2;
+		loop.sampleSpecificForce(last_sample_m_s2, kSampleDt_s);
+	}
+
+	// the last sample of the vibration is far off, as the sample of the state at entry can be
+	last_sample_m_s2 = specific_force_m_s2 + Vector3f(4.5f, -4.5f, 4.5f);
+	loop.sampleSpecificForce(last_sample_m_s2, kSampleDt_s);
+
+	IndiPositionLoop::MeasuredState state = hoverState();
+	state.specific_force_body_m_s2 = last_sample_m_s2;
+	loop.reset(state);
+
+	IndiPositionLoop::Input input = hoverInput();
+	input.specific_force_body_m_s2 = specific_force_m_s2;
+	const IndiPositionLoop::Output output = loop.update(input);
+	ASSERT_FALSE(output.held);
+
+	const float single_sample_error_m_s2 = (last_sample_m_s2 - specific_force_m_s2).norm();
+	const float seed_error_m_s2 = (output.acceleration_setpoint_m_s2 - acceleration_m_s2).norm();
+	EXPECT_GT(single_sample_error_m_s2, 7.f);
+	EXPECT_LT(seed_error_m_s2, 0.2f * single_sample_error_m_s2);
+
+	// bumpless: the filtered acceleration starts at the same value as the demand
+	EXPECT_NEAR((output.acceleration_setpoint_m_s2 - output.acceleration_measured_m_s2).norm(), 0.f, 0.1f);
+}
+
+TEST(IndiPositionLoopTest, SpecificForceSamplesIgnoreNonFiniteValuesAndRestartAfterAGap)
+{
+	const Vector3f first_m_s2(kEntryAccel_m_s2, 0.f, -kG);
+	const Vector3f second_m_s2(2.f, 0.f, -kG);
+
+	IndiPositionLoop loop;
+	loop.setConfig(slowEntryConfig());
+
+	for (int i = 0; i < 300; i++) {
+		loop.sampleSpecificForce(first_m_s2, 0.001f);
+	}
+
+	loop.sampleSpecificForce(Vector3f(NAN, 0.f, 0.f), 0.001f);
+	loop.reset(hoverState());
+	EXPECT_NEAR((loop.update(hoverInput()).acceleration_setpoint_m_s2 - Vector3f(kEntryAccel_m_s2, 0.f, 0.f)).norm(), 0.f,
+		    kSeedTolerance_m_s2);
+
+	// the next sample after a long gap is the average on its own
+	loop.sampleSpecificForce(second_m_s2, 1.f);
+	loop.reset(hoverState());
+	EXPECT_NEAR(loop.update(hoverInput()).acceleration_setpoint_m_s2(0), 2.f, kSeedTolerance_m_s2);
+}

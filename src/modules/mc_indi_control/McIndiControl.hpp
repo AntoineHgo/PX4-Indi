@@ -199,6 +199,7 @@ private:
 	float _position_period_s{0.01f};
 	uint64_t _last_position_sample_us{0};
 	uint64_t _last_gyro_sample_us{0};
+	uint64_t _last_acceleration_sample_us{0};
 	uint64_t _last_position_run_sample_us{0};
 
 	// rotor speed measurement
