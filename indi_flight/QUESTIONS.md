@@ -357,3 +357,23 @@ B. Close the row FAILED as written, test defect (injection is a transient estima
   stock numbers and the log trace; docs page notes that INDI hold, like POSCTL, follows an uncounted estimate correction.
 C. Anchor the INDI hold globally (lat/lon, like navigator Hold): firmware design change, two keys, G5 rows re-flown.
 Meanwhile: G5.10, G5.5, G5.7, G4, G2.RATE (not decided by this question). Not blocked overall.
+
+## Q50 (S318, 2026-12-05): P6 INDI rows flew with the hover thrust parameter unset (BLOCKING for the re-fly of the DONE P6 INDI rows only)
+Context. Airframe 4040 (5-inch) never set MC_INDI_THR_HOV: it kept the 0.5 default, true hover is 0.137 (= MPC_THR_HOVER).
+The outer loop converts acceleration to thrust with g / MC_INDI_THR_HOV, so every P6 INDI flight had a vertical INDI
+increment 3.6x (11 dB) too large. The old 0.12 thrust floor masked the result; after the floor fix (0.05) the z loop
+oscillates at 8.6 Hz at hover and G2.ACCEL z came out INVALID 3/3 (A-68, results/p6_g2_accel_z_s317/CAUSE.md). Probe
+with 0.137: oscillation gone (a_z 8-12 Hz rms 1.17 -> 0.001), c->a peak 1.04 (limit 1.25), PM 62 deg, GM 16.5 dB
+(results/p6_thrhov_probe_s318). Fix 3f7ff4996f on pr/indi-control: 4040 sets MC_INDI_THR_HOV 0.137 (D-THRHOV-5IN).
+Physical parameter set wrong, not a gain retune. The rows below PASSED with the wrong value, i.e. with a z loop
+3.6x hotter than shipped: G5.2, G5.3H, G5.3M, G5.5, G5.8, G5.9K, G5.9R, G5.11 yaw, N1, N3, N4, N5 (N2 is unaffected:
+entry refused, no INDI output). G3.WIND_PID is PID only, unaffected.
+Options:
+A (recommended). Re-fly all 12 rows on the fixed binary, 3 seeds, same scripts and limits; leaves go back to TODO until
+  re-scored. About 40 INDI flights, 2-3 sessions mostly haiku agents. Evidence then matches the shipped configuration.
+B. Re-fly only rows whose metric depends on z dynamics (G5.2, G5.3H, G5.3M, G5.5, N1, N4: thrust step, altitude, tracking);
+  keep G5.8, G5.9K, G5.9R, G5.11 yaw, N3, N5 (event/state checks) with a note in the report. 1-2 sessions.
+C. Keep all with a note. Not recommended: the evidence is not for the shipped configuration.
+Outlook (not now): read the stock hover thrust estimate instead of an own parameter, so a user cannot leave it wrong.
+Meanwhile (not decided by this question): G2.ACCEL z 3 seeds on the fixed binary (running), then G5.7, G4, G2.RATE fresh
+on the fixed binary. Not blocked overall.
