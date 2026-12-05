@@ -1888,3 +1888,10 @@ counted reset only, in both stacks: the D-OWNER-Q49 overturn condition, so B app
 question). Both stacks fail the 0.5 m limit (INDI 0.771 m, tilt 1.14 deg; stock Hold 0.530 m, tilt 9.80 deg). After the
 reset INDI holds the new frame, Hold flies back. param3 0.05 read back from vehicle_command 43003 in both logs (S342; one seed per
 stack). Overturn: the log shows param3 was not applied (then re-fly with the value applied).
+
+## D-AUTO-B-G2STEPYAW (S343, 2026-12-05): yaw step scored from trajectory_setpoint (owner directive 2026-12-05, rule B (ii))
+The v1 G2-STEP scorers detect the step on `vehicle_attitude_setpoint`, which the INDI mode does not publish. Change:
+option `--sp-source trajectory_setpoint` in both keys (9ce4a7dab7), same t_on rule (>= 50 % of the step vs the 1 s
+median), window, metrics and limits. Alternative rejected: publish the stock topic from the mode (firmware change after
+the freeze). Second key AGREES, tests break-checked. Result: P6.G2.STEP_YAW PASS 3/3 both keys (est overshoot <= 0.21 %,
+settle <= 1035 ms of 1350). Overturned by: an owner objection in the digest (row reopens).

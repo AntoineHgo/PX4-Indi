@@ -20,7 +20,7 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
-0b. Next leaf: G2.STEP_YAW (g2_step_metrics.py, 3 seeds, frozen binary), then G3 PRE. v2 limit (S343): STEP_RP FAILED 6/6,
+0b. Next leaf: G3 PRE (20 runs, g3_run.py/g3_chain.sh, check option B wind 0-8 gust <= 12 first), then B150, PID60. v2 limit (S343): STEP_RP FAILED 6/6,
    accel never settles, steady gap 9-10 % under drag (ramp disturbance vs 0.4 Hz accel loop), results/p6_g2_step_rp_s343.
 0c. Report limit (v2): accel xy PM 30.5-33.9 deg (z ~60), crossover 0.4 Hz; G2.ATT and G2.ACCEL FAILED (S342). No cause
    search (verdict as written; freeze holds).

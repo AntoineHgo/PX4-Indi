@@ -1059,3 +1059,9 @@ signal stays inside a_sp +- 2 % until the end of the hold, <= 450 ms (never insi
 signal low-passed zero-phase (2nd-order Butterworth, 10 Hz) before scoring; unfiltered values reported alongside.
 Tilt reported only. Cells: roll and pitch, seeds 1-3, frozen binary (D-FREEZE-K85), shipped parameters. A fail on the
 steady acceleration gap under drag is reported as a real INDI finding (owner), not a test defect. New scorer: two keys.
+
+## Scorer conformance (S343, 2026-12-05): G2-STEP yaw setpoint source (D-AUTO-B-G2STEPYAW)
+Rule B (ii) of the owner directive 2026-12-05: the INDI mode publishes no `vehicle_attitude_setpoint`, so
+`g2_step_metrics.py` and `t127_step_metrics_key.py` take t_on and the step from `trajectory_setpoint.yaw` with
+`--sp-source trajectory_setpoint` (9ce4a7dab7). t_on rule, window, metrics and limits unchanged; default path unchanged.
+Second key AGREES (results/p6_g2_step_yaw_s343/YAW_SCORER_KEY2.md, break-checked synthetic tests on both keys).

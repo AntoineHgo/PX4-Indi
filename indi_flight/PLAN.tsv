@@ -41,7 +41,7 @@ P6.G2.ATT	G2 attitude row as amended	FAILED	file:results/p6_g2_accel_xy_s341/REA
 P6.G2.ACCEL	G2 acceleration-input cells z, xy	FAILED	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g2_accel_amp_s299/README.md; q:Q42; file:results/p6_g2_accel_z_s318/RESCORE_S335.md; file:results/p6_g2_accel_z_s318/G2ACCEL_COHERENCE_KEY2.md; file:results/p6_g2_accel_xy_s341/README.md	frozen K 8.5: z amp1 s1-3 valid PASS (PM 59.6-61.7), amp2 INVALID xcheck 2.15 dB, linearity 0/3 (approx) -> NOT PASSED as written (as S335); z NOT PASSED as written (Q42 B; S335 coherence rule applied, keyed: s1/s3 invalid on cross-check); xy frozen: PM 30.5-33.9 deg on 4 valid cells, NOT PASSED
 P6.G2.ACCEL_INV	G2 accel: is the 8 Hz c->a peak real or an artefact (d = 0 sine)	DONE	file:results/p6_g2_accel_inv_s304/README.md	Q42 B investigation; fix only if a probe removes the peak
 P6.G2.STEP_RP	G2-STEP roll/pitch acceleration step	FAILED	file:results/p6_g2_step_rp_s343/STEP_RP_KEY2.md	frozen K 8.5, Q55 A metric: 6/6 never settle (steady accel gap 9.0-10.2 % under drag), overshoot 3.6-5.7 %; both keys agree 6/6
-P6.G2.STEP_YAW	G2-STEP yaw 45 deg	TODO		
+P6.G2.STEP_YAW	G2-STEP yaw 45 deg	DONE	file:results/p6_g2_step_yaw_s343/YAW_SCORER_KEY2.md	frozen K 8.5: PASS 3/3 both keys, est OS 0.18-0.21 %, settle 999-1035 ms (lim 1350), truth OS 0; scorer --sp-source trajectory_setpoint (D-AUTO-B-G2STEPYAW)
 P6.G3.WIND_PID	PID flies the 8 m/s + 12 m/s gust corner once (O-13)	DONE	file:results/g3_wind_corner_pid_s293/README.md	PID flies 8+12: tilt 8.5 deg, xy 0.30 m, no sat; CdA 0.012 scaled from x500 (disturbance.py), one seed, +x only
 P6.G3.PRE	G3 pre-test 20 runs	TODO		
 P6.G3.B150	G3 option B campaign 150 runs, items 1-5	TODO		wind 0-8, gust <= 12

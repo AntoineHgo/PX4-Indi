@@ -2820,3 +2820,6 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
 - S343 (2026-12-05): GATES "Owner amendment Q55" written; G2.STEP_RP scorer keyed (key 1 48da133868, key 2 independent, 6/6
   agree); 6 flights frozen binary 356c9d3a, shipped params (flown check ok): all FAIL, never settle, steady accel gap
   9.0-10.2 % under drag, overshoot 3.6-5.7 %. Gate progress: P6.G2.STEP_RP closed FAILED (results/p6_g2_step_rp_s343).
+- S343 (2026-12-05): G2.STEP_YAW flown 3 seeds on the frozen binary; scorers given --sp-source trajectory_setpoint (rule B (ii),
+  9ce4a7dab7, key 2 AGREES, tests break-checked); PASS 3/3 both keys (settle 999-1035 ms of 1350). Gate progress:
+  P6.G2.STEP_YAW DONE (results/p6_g2_step_yaw_s343); P6 23/32.
