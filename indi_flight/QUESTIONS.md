@@ -462,3 +462,21 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
    sets it (no bench-only value may hide a shipped default).
 
 Q55 closed S340 (owner answer: STEP_RP A, freeze at K 8.5; DECISIONS D-FREEZE-K85; full text in JOURNAL.md S340).
+
+## Q56 (S341, 2026-12-05): N1 moving entry fails on the frozen config: fix the entry demand, or close FAILED? (blocking for P6.G5.N1 only)
+Context. Frozen re-fly (K 8.5, ACT_TC 0.033, THR_HOV 0.137): N1 entry from 3 m/s gives a collective step of 14.9-15.1 %
+of hover in the 0.1 s window (limit 10 %), 3/3 seeds; hover entries 0.05-0.69 %, tilt jump <= 0.38 deg, dip 0 m.
+Old P6 evidence (0.5 binary) passed at 7.9-9.1 %. Cause shown on the logs (results/p6_refly_frozen_s337/N1_CAUSE_S341.md):
+not the scorer (denominator = logged hover collective 0.137 in both binaries). The absolute step doubled (0.011 -> 0.021):
+at entry the hold-at-entry setpoint asks ~8.5 m/s2 of braking as a step; the old, slower configuration spread the same
+rise over ~0.4 s (noisy, overshoot to 0.173 outside the window), the frozen one reaches +18 % in ~0.15 s. Only the INDI
+command moves (stock thrust setpoint flat). No PID analogue (INDI entry edge), and N1 is a safety row, so rule A does not
+apply. G5.7 INDI entries (from stock modes) pass at <= 8.5 %.
+Options.
+ A. Close N1 FAILED as written; report the moving-entry step (15 %, no dip, no tilt jump) as a limit. No firmware change.
+ B. Firmware fix after the freeze: limit the rate of the entry acceleration demand (e.g. ramp the braking demand from the
+    measured acceleration over ~0.2-0.3 s, or seed the hold point on the stopping trajectory), two keys, then re-fly the
+    rows the entry path touches (N1, G5.7, G5.9R, N3) on the new binary. About 2 sessions.
+Recommendation: B. Bumpless entry is item 6 of the 2026-12-02 directive and the step is a design defect (a reference
+step), not a tuning trade-off. A is acceptable if you prefer to keep the freeze.
+Meanwhile: other P6 leaves continue (N4 hole re-fly, G2.STEP_RP scorer, G2.ATT xy cells, G5.11 Q49, G3 PRE). Not blocked.
