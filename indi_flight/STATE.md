@@ -20,9 +20,10 @@ before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, the
 1. P6.G4.PROFILES/CHATTER (next leaf). Pre-test DONE (results/p6_g4_pretest_s319/README.md, driver drive.py sets
    PX4_PARAM_SIM_GZ_* noise env; cruise = o1 lemniscate 4 laps): R20/R4/C20/clip pass by 1-3 orders. Before the 18-run
    batch: (i) chatter scorer needs an INDI-window arg + 3 s entry-edge skip: extend g4_chatter_skip_key1/2 with
-   self-test, second key before gate use (sonnet high); (ii) 33 Hz line in harsh cruise: S320 agent checks driver
-   setpoint rate vs line -> results/p6_g4_pretest_s319/LINE33_S320.md; then the PID guard pair (same stream, stock
-   position mode), no stream change to hide it; (iii) one line why R20 is far below the S64 floor.
+   self-test, second key before gate use (sonnet high); (ii) 33 Hz line (rms 4.3e-4, harmonics 66.7/100 Hz) coincides
+   with the driver's 30 ms piecewise-constant trajectory_setpoint stream, absent in hover (LINE33_S320.md,
+   bench/setpoint_line_check.py, circumstantial): next the PID guard pair, cruise harsh seed 1 in stock position mode,
+   compare 33.3/66.7 Hz rms; no stream change to hide it. Time base: README times = .ulg time - 13.65 s.
 2. P6.G5.7: fly fresh on the fixed binary (MC_INDI_THR_HOV 0.137); P6.S1 is DONE, the old deferral is void.
 3. P6.G2.RATE: tooling READY (results/p6_g2_rate_tool_s312/, G2_RATE_KEY2_RECHECK.md). Pre-test 1 cell (G1 x I_total vs
    real N m per unit torque, injector rotation/timing in gz), then 3 axes x {800, 400} x 2 seeds + 267 Hz reported. Rate
