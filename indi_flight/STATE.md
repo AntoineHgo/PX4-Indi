@@ -53,8 +53,10 @@ S325 (supervisor asked route check, 3 sessions no DONE leaf): route check 324 is
 being executed ((a) done S324); a new check would repeat the stall cause (session size). Acted on it: (b) launched.
 
 ## Tasks in flight
-- S325 task (b) key2 `--indi-window`/`--entry-skip-s` (sonnet medium) -> results/p6_g4_s320/CHATTER_KEY2_EXT.md,
-  bench/g4_chatter_skip_key2.py + its test, uncommitted. If the note exists next launch: check, commit, then (c).
+- S325 task (b) DONE 6f3d794a40: key2 `--indi-window START,END` (log time) `--entry-skip-s`, self-test 18/0, break
+  ok (results/p6_g4_s320/CHATTER_KEY2_EXT.md); same flag format as key1 (checked). Next: (c) haiku low, first
+  launch turn: derive the INDI window per log from vehicle_status, run both keys on the 18 S320 logs + PID guard
+  33.3 Hz, write SCORES, mark P6.G4.CHATTER. Unverified: neither key run yet on a real .ulg.
 - S324 cut task (a) DONE: key1 `--indi-window`/`--entry-skip-s`, self-test ok + break check
   (results/p6_g4_s320/CHATTER_KEY1_EXT.md; run with indi_interval/.venv/bin/python, system python3 lacks scipy).
   Unverified: CLI on a real .ulg (no pyulog in that venv): (c) runs it first. Next: (b) key2, same brief, no key1 read. S321: P6.G4.PROFILES DONE, PASS 18/18 (results/p6_g4_s320/SCORES.md). README scorer line: `--json` takes a
