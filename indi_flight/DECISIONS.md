@@ -1801,3 +1801,14 @@ the S327 logs with both keys; exit-edge thrust NaN investigated, not dropped. GA
 INDI key 1 PM 43.3-44.8 deg on 10 cells; PID same cells 40.9/42.1 deg. Limit 45 kept. Before closing NOT PASSED: an
 independent key-2 margin script (bench/g2_rate_key2_cli.py, self-test) confirms the INDI and PID numbers. Yaw (4/5
 invalid on coherence) re-flown at higher amplitude, scored by both keys. Not a safety row, rule A exception not hit.
+
+## D-OWNER-ACTC-TUNE (S335): ACT_TC fix, then K_R/K_P 7.0 for roll/pitch margins (owner directive 2026-12-05 evening)
+- Step 1 (fix, not a tune): 4040 sets MC_INDI_ACT_TC 0.033 (identified tau, D-ACTC-RULE), pr/indi-control 715240e744.
+  roll/pitch_800_s1 PM 44.1/44.2 deg (+0.7), GM 10.3 dB, both keys (results/p6_actc_fix_s335): below the 46 deg line.
+- Step 2 (bounded grid, 6 of <= 12 flights, results/p6_actc_tune_s335/GRID.md): LEAD +15 % +0.02 deg (dropped);
+  K_R=K_P -15 % 46.18 deg (0.18 headroom, rejected); K_R=K_P 7.0 (-30 %, at the bound) PM 48.8-49.4 deg, GM 10.1-11.3 dB,
+  DM 27-33 ms on roll 800/400/267 and pitch 800, both keys. Set in 4040, pr/indi-control bd0c93e7e0.
+- Alternatives: ROLL_P/PITCH_P lower (not flown, K met the target first); LEAD +30 % (LEAD showed no effect).
+- Risk: lower rate bandwidth; tracking, disturbance rejection, G3 and G4 are checked only by the item 4 re-fly.
+- Overturn if: the full roll/pitch cell set misses 46 deg, or the re-fly of the DONE rows fails a row the old gains passed
+  (then owner question: K at the -30 % bound leaves no grid room).

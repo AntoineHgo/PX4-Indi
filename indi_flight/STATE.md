@@ -12,11 +12,14 @@
 
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
 0. OWNER DIRECTIVE 2026-12-05 evening (QUESTIONS.md last section) comes first: freeze lifted for 4040 INDI params.
-   Step 1 MC_INDI_ACT_TC 0.033 in 4040 on pr/indi-control + pre-test roll/pitch_800_s1 -> results/p6_actc_fix_s335/
-   README.md. PM >= 46 both keys -> item 4; else step 2 grid (<= 12 flights, +-30 %, then question). Item 4: G2.RATE
-   roll/pitch full set, then re-fly EVERY DONE P6 INDI row + the paused Q50 rows once on the frozen binary (one chain,
-   model on p6_q50_refly_s334/chain.sh; include G4.PROFILES), item 5 G4 chatter re-score + 50 Hz probe (INDI+PID).
-   Digest lines for items 2-5. Yaw: fold A-69 scorer fix (Ue, rule B, two keys) before the yaw cells fly.
+   Steps 1-2 done S335 (D-OWNER-ACTC-TUNE): 4040 ACT_TC 0.033 + K_R=K_P 7.0, pr/indi-control bd0c93e7e0 (not pushed).
+   Item 4a: roll/pitch G2.RATE full set (10 cells) -> results/p6_g2_rate_s335/README.md; all >= 45 both keys -> declare
+   the freeze (record binary sha), P6.G2.RATE roll/pitch evidence, supersede D-AUTO-A-G2RATE digest line.
+   Item 7 BEFORE the re-fly: bench/g7_defaults_diff.py -> mc_indi_control_params.yaml + P6 4040, add flown-log vs
+   shipped check, run on the first frozen log; drop MC_INDI_ID_OK setdefault in run_scenario.py, stop W_MAX bench
+   injection once 4040 sets it. Item 4b: re-fly EVERY DONE P6 INDI row + paused Q50 rows once on the frozen binary
+   (one chain modelled on p6_q50_refly_s334/chain.sh; include G4.PROFILES). Item 5: G4 chatter re-score + 50 Hz
+   probe (INDI+PID same seed). Digest line per item. Yaw: A-69 scorer fix (Ue, rule B, two keys) before yaw flies.
 1. Q50 re-fly chain PAUSED S335 at 15/63 (README "Paused"); scored on the old binary: G5.3M, G5.3H DONE; G5.2 FAILED
    (s1 x settle 4.20 s, INDI loop wave, G52_S1_CAUSE.md). All re-flown in item 0.
 2. P6.G2.RATE FAILED S334 (keys agree 16/17; pitch_400_s2 GM edge, verdict same). Yaw still to report: A-69 cause
@@ -46,9 +49,8 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- Step 1 done S335: 715240e744 on pr/indi-control (not pushed), PM 44.1/44.2 (results/p6_actc_fix_s335). Step 2 grid
-  agent S335 (<= 12 flights, runtime param overrides) -> results/p6_actc_tune_s335/GRID.md, written per flight. If
-  cut: count flights in GRID.md, continue only within the 12-flight budget, then owner question with the best point.
+- S335 agent: rebuild at bd0c93e7e0 + 10 roll/pitch G2.RATE cells, both keys -> results/p6_g2_rate_s335/README.md
+  (rows written per flight; raw build/g2_rate_s335/). If cut: finish the missing cells with the same commands.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
