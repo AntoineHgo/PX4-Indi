@@ -1,0 +1,6 @@
+self-test ok: 3 deg tilt -> 3.000000 deg
+seed indi1 ekf_yaw: all increments (us) [62242500]; run.json t_applied_us 62238000
+indi1  ekf_yaw  t_a=62.242s (run.json dt +4 ms) nav_state=[23] valid=True(n_inc=1) tilt_jump=0.684deg(<=1) truth_exc=0.080m(<=0.5) PASS
+indi1  ekf_yaw no-event ref tilt jump (t_a-2..-9 s): min=0.324 max=0.338 deg  all=[0.338, 0.324]
+seed indi1 ekf_xy: all increments (us) [71242500]; run.json t_applied_us 71238000
+indi1  ekf_xy   t_a=71.243s (run.json dt +4 ms) nav_state=[23] valid=True(n_inc=1) tilt_jump=1.140deg(<=1) truth_exc=0.771m(<=0.5) FAIL
