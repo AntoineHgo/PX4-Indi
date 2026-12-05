@@ -21,7 +21,7 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.FW.ENTRY (Q56 B, D-Q56-ENTRY): 5bc955f99b on pr/indi-control (not pushed; MC_INDI_ENT_JERK default 30
    placeholder, 42+15 tests, break-checked), results/p6_fw_entry_s347/README.md. Key 2 -> ENTRY_KEY2.md; N1 probe J 15/30/50
-   + stop distance -> results/p6_entry_probe_s347/README.md. Then set the default (largest J with step < 10 % with margin).
+   + stop distance -> results/p6_entry_probe_s347/README.md: step 15.1 -> 0.38 % at J 30, stop not longer; default 30 kept.
    Unit-test build: /tmp/indi_pr_control_build_s293 with PYTHONPATH=/tmp/indi_pr_pydeps ninja.
    Key 2 AGREES (ENTRY_KEY2.md, 6 MINOR). Before the re-fly, one follow-up commit (two keys): seed from an average of
    recent specific-force samples (raw single sample: e 3-5 m/s2 under x5 vibration -> 17-27 deg tilt demand 0.1-0.17 s,
@@ -55,9 +55,10 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S347 agents: key 2 of 5bc955f99b (results/p6_fw_entry_s347/ENTRY_KEY2.md); N1 entry probe (results/p6_entry_probe_s347/,
-  raw build/p6_entry_probe_s347/). If cut: check those files, `git -C /tmp/indi_pr_control status --short` (must be
-  clean at 5bc955f99b; key 2 mutates files) and `git log --oneline -3`.
+- Nothing in flight. S347: key 2 AGREES, N1 probe done (J 30 kept, D-Q56-ENTRY-DEFAULT, bb520f7137). pr/indi-control
+  5bc955f99b NOT pushed yet: push it with the next firmware commit (PR #3 is open on it). Next session (2 agents max):
+  (1) P6.FW.GAP coder; (2) entry seed-averaging follow-up coder (separate commit, same worktree: run sequentially or
+  in a second worktree to avoid build races).
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
   pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
   `--stack pid` and the early-exit timeline. Nothing in flight.
