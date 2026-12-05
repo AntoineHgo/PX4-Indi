@@ -42,3 +42,6 @@ Limits and verdict rules as in the original READMEs (PASS only if 3/3 seeds pass
   `python3 $B/n1n4_edges.py --out $W/<name>/n1n4.json $U` ; `python3 $B/hole_report.py --out $W/<name>/hole.json $U` (hole_report with the S297 arming fix, no key 2 in the original).
 - N3 (cases A and B): `python3 $B/n3_stale_hold.py $(ls -S $W/n3_<C>_s<N>/rootfs/fs/log/*/*.ulg | head -1) --out-json $W/n3_<C>_s<N>/score.json --out-md $W/n3_<C>_s<N>/score.md` (single scorer).
 - N5 (EN=1): `python3 $B/auto_smoke_check.py $W/n5_en1_s<N> --json $W/n5_en1_s<N>/score.json` ; `python3 indi_flight/results/p6_g5_n5_s301/check_never_entered.py $W/n5_en1_s<N>`.
+
+## Paused S335 (owner directive 2026-12-05 evening, item 4)
+Chain stopped after 15/63 flights (o7_s1 container stopped at start, not recorded). The remaining flights are folded into the single re-fly on the new frozen config (MC_INDI_ACT_TC fix); rows scored here stay as evidence for the 0.137 / ACT_TC 0.05 binary only.
