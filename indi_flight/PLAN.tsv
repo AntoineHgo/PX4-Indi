@@ -47,20 +47,20 @@ P6.G3.PRE	G3 pre-test 20 runs	TODO
 P6.G3.B150	G3 option B campaign 150 runs, items 1-5	TODO		wind 0-8, gust <= 12
 P6.G3.PID60	G3 PID reference on 60 same seeds	TODO		reported, not a pass condition
 P6.G4.PROFILES	G4 hover and cruise, 3 noise profiles, R20/R4/C20/C4/clip	DONE	file:results/p6_g4_s320/SCORES.md	PASS 18/18 vs GATES G4 table; worst R20 0.0375 %, R4 0.34 %, C20 9.4e-4, clip 0
-P6.G4.CHATTER	G4 command chatter detector with PID guard	TODO		
-P6.G5.2	G5.2 velocity steps in INDI	DONE	file:results/p6_g5_shaped_ff_s309/README.md	Q46 B feed-forward re-fly: PASS 3/3 both keys (PID 3/3)
-P6.G5.3H	G5.3 hold in wind	DONE	file:results/p6_g5_3h_s299/README.md; file:results/p6_g5_2_s299/SCORER_KEY2_S299.md	3/3 RMS <= 0.056 m (limit 0.3), +x gust_x wind, nominal GPS delay
-P6.G5.3M	G5.3 4-waypoint mission as trajectory setpoints	DONE	file:results/p6_g5_shaped_ff_s309/README.md	Q46 B feed-forward re-fly: PASS 3/3 both keys (PID 3/3)
-P6.G5.5	G5.5 offboard trajectories o1-o7 and velocity step	DONE	file:results/p6_g5_5_s315/README.md	S316 o5/o6 re-flown after thrust floor fix 239324bec3 (D-THRMIN-5IN): V RMS 0.053-0.107 m <= 0.3, 6/6 both keys; o1-o4, o7, vel step PASS s311. History: S315 FAILED o5/o6 0.59-0.64 m (results/p6_g5_5_s311/SCORES.md, CAUSE_S315.md)
+P6.G4.CHATTER	G4 command chatter detector with PID guard	FAILED	file:results/p6_g4_s320/CHATTER_SCORES.md	hover 9/9 PASS; cruise 0/9 on 33.3 Hz (6.9-8.1e-4), PID line 5.0-5.1e-4 not sustained; D-AUTO-A-G4CHATTER
+P6.G5.2	G5.2 velocity steps in INDI	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_shaped_ff_s309/README.md
+P6.G5.3H	G5.3 hold in wind	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_3h_s299/README.md; file:results/p6_g5_2_s299/SCORER_KEY2_S299.md
+P6.G5.3M	G5.3 4-waypoint mission as trajectory setpoints	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_shaped_ff_s309/README.md
+P6.G5.5	G5.5 offboard trajectories o1-o7 and velocity step	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_5_s315/README.md
 P6.G5.7	G5.7 mode-switch edge sequence	TODO		needs P6.S1
-P6.G5.8	G5.8 RC loss and link loss from INDI	DONE	file:results/p6_g5_8_s303/README.md; q:Q48	rc PASS 3/3 (S306), link PASS 3/3 vs flag rise (Q48 A; 0/3 vs old reference kept); hover, hold only
+P6.G5.8	G5.8 RC loss and link loss from INDI	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_8_s303/README.md; q:Q48
 P6.FW.KILL	mc_indi_control kill/disarm stop and reset, restart as entry (two keys)	DONE	commit:e544a526e2@pr/indi-control; file:results/p6_fw_kill_s302/KEY2.md	Q45 B; b4d7e0a981 + fix e544a526e2, key 2 APPROVE; merge into pr/indi-control before 9K/9R
-P6.G5.9K	G5.9 kill in flight	DONE	file:results/p6_g5_9k_s303/README.md	needs P6.FW.KILL (Q45 B), then re-fly 3 seeds
-P6.G5.9R	G5.9 re-arm	DONE	file:results/p6_g5_9k_s303/README.md	needs P6.FW.KILL (Q45 B), then re-fly 3 seeds
+P6.G5.9K	G5.9 kill in flight	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_9k_s303/README.md
+P6.G5.9R	G5.9 re-arm	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_9k_s303/README.md
 P6.G5.10	G5.10 saturation part	SKIPPED	file:results/p6_g5_10_s311/README.md	INVALID both stacks at pre-test (all motors >= 0.99 for 0.054 s INDI, 0 s PID, need 1 s); amendment row: covered by G3 C3 (check option B G3 keeps a saturation corner)
-P6.G5.11	G5.11 EKF reset in hold	TODO		
-P6.G5.N1	N1 bumpless entry	DONE	file:results/p6_g5_n1n4_hover_s295/README.md; file:results/p6_g5_n1n4_move_fs_s295/README.md	needs P6.S1
+P6.G5.11	G5.11 EKF reset in hold	TODO		yaw PASS 3/3 on 0.5 binary (re-fly, Q50 A); xy re-fly with persistent reset (Q49 A)
+P6.G5.N1	N1 bumpless entry	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_n1n4_hover_s295/README.md; file:results/p6_g5_n1n4_move_fs_s295/README.md
 P6.G5.N2	N2 entry refused	DONE	file:results/p6_g5_n2_s297/README.md; q:Q41	frozen case = while commands vary (Q41 A); calm hover a stated limit
-P6.G5.N3	N3 stale setpoint hold	DONE	file:results/p6_g5_n3_s297/README.md	
-P6.G5.N4	N4 exit silence	DONE	file:results/p6_g5_n1n4_move_fs_s295/README.md; file:results/p6_g5_n4_a64_s297/README.md; file:results/p6_g5_n4_a64_s297/HOLE_REPORT_A64_KEY2.md	needs P6.S1
-P6.G5.N5	N5 stock regression with INDI never entered	DONE	file:results/p6_g5_n5_s301/README.md	6/6 pass (EN 1 and 0); take-off overshoot at stock takeoff_status edge
+P6.G5.N3	N3 stale setpoint hold	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_n3_s297/README.md
+P6.G5.N4	N4 exit silence	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_n1n4_move_fs_s295/README.md; file:results/p6_g5_n4_a64_s297/README.md; file:results/p6_g5_n4_a64_s297/HOLE_REPORT_A64_KEY2.md
+P6.G5.N5	N5 stock regression with INDI never entered	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_n5_s301/README.md

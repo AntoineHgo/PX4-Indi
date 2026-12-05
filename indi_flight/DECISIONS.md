@@ -1762,3 +1762,42 @@ Alternatives: read MPC_THR_HOVER or hover_thrust_estimate instead of an own para
 item 3 wants own MC_INDI_* parameters; offered in Q50 as an outlook); set it in drivers only (rejected, as D-THRMIN-5IN).
 Invalidates: every P6 INDI row flown before 3f7ff4996f (all flew with the x3.6 z increment); scope of re-fly = Q50.
 s297 G2.ACCEL margins are floor-clipped and are not quoted. Overturn if a re-flown row shows a new z-loop problem at 0.137.
+
+## D-OWNER-Q49 (S334, 2026-12-05): G5.11 xy re-flown with a persistent EKF reset
+Owner answer A. The driver sends the 43003 reset with a small param3 (about 0.05 m) so GNSS fusion cannot pull the
+estimate back without a counted reset. Pre-test 1 INDI + 1 stock Hold flight; if the estimate still returns without a
+counted reset, fall back to B (row FAILED as written, test defect, both stacks reported). Validity "counter increments
+once" becomes "each increment is one event". Scoring and limit unchanged. C (global anchoring) not now.
+Overturn: the pre-test shows the estimate returning without a counted reset (then B).
+
+## D-OWNER-Q50 (S334, 2026-12-05): re-fly every P6 INDI row flown with MC_INDI_THR_HOV 0.5
+Owner answer A. G5.2, G5.3H, G5.3M, G5.5, G5.8, G5.9K, G5.9R, G5.11 yaw, N1, N3, N4, N5 go back to TODO and are re-flown
+on the binary with 3f7ff4996f (4040 sets 0.137), 3 seeds, same scripts and limits. N2 kept (no INDI output). 0.137 was
+checked by the owner (T/W 7.3; logs agree). Outlook for the report limits (no firmware change in this freeze): no silent
+0.5 default for high-T/W airframes (use the stock hover thrust estimate, which does not learn in the INDI mode today, or
+refuse/warn when MC_INDI_THR_HOV and MPC_THR_HOVER differ a lot).
+
+## D-AUTO-B-G2ACCELZ (S334): G2.ACCEL z coherence rule applied as written (owner directive 2026-12-05, rule B (i), Q51 A)
+The scorer drops crossover-decade lines with coherence < 0.9 instead of invalidating the run; invalid only if fewer than
+2 coherent lines remain on each side of crossover (decade fc/sqrt10..fc sqrt10). Linearity judged on the kept lines.
+Limits unchanged. Second key on the diff + synthetic self-test, then re-score the 4 fixed-binary logs (no flight).
+GATES gets a "Scorer conformance" note. Overturn: the owner marks the digest line.
+
+## D-AUTO-A-G4CHATTER (S334): G4 command chatter cruise NOT PASSED (owner directive 2026-12-05 item 6, Q52 A)
+Strict GATES rule: cruise 0/9 on the 33.3 Hz line (RMS 6.9-8.1e-4, both keys agree on all 18 logs); hover 9/9 PASS.
+PID guard, same scenario cruise_harsh_s1, same two scorers: the 33.3 Hz line is present at 5.0-5.1e-4 but not sustained
+(< 3 consecutive windows), so PID is not flagged. Rule A's "PID also fails" is therefore not strictly met; the owner
+settled the row explicitly in item 6 (NOT PASSED with the PID value, no probe), which is the stricter outcome. Limit
+unchanged; report says "INDI fails, line also present in PID at the floor". Evidence results/p6_g4_s320/CHATTER_SCORES.md.
+
+## D-AUTO-B-G57 (S334): G5.7 INDI edges scored with the N1 truth-tilt jump (owner directive 2026-12-05, rule B (ii)+(iii), Q53 A)
+mc_indi_control publishes no vehicle_attitude_setpoint, so the v1 metric measures braking, not tracking. For edges into
+or out of the INDI mode, attitude is scored with the N1 truth-tilt jump (bench/n1n4_edges.py, keyed); nav_state 23 is
+added to the sequence list; the >= 1.5 m/s speed rule applies only to edges from modes that can be moving (P/M), H/A/S
+entries are scored at their actual speed and reported. Limits unchanged. Second key on the diff + self-test, re-score
+the S327 logs with both keys; exit-edge thrust NaN investigated, not dropped. GATES gets a "Scorer conformance" note.
+
+## D-AUTO-A-G2RATE (S334): G2.RATE roll/pitch PM below 45 deg in both stacks (owner directive 2026-12-05, rule A, Q54 A)
+INDI key 1 PM 43.3-44.8 deg on 10 cells; PID same cells 40.9/42.1 deg. Limit 45 kept. Before closing NOT PASSED: an
+independent key-2 margin script (bench/g2_rate_key2_cli.py, self-test) confirms the INDI and PID numbers. Yaw (4/5
+invalid on coherence) re-flown at higher amplitude, scored by both keys. Not a safety row, rule A exception not hit.

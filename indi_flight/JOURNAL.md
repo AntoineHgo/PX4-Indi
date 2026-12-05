@@ -2629,3 +2629,134 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
 - S332 2026-12-05: STATE trimmed; G2.RATE re-fly 15/15 scored key 1: roll/pitch PM 43.3-44.8 deg all cells (limit 45), yaw 4/5 invalid (coherence); no independent key 2 exists (KEY2_GAP.md); PID reference cell next. Gate progress: P6.G2.RATE key-1 evidence scored (PM below limit, not yet a verdict: key 2 and PID reference pending).
 - S333 2026-12-05: STATE trimmed under budget (S328-S332 route-check notes and S329/S332 G2.RATE history condensed here); route check S333 written by the orchestrator (design/route_check_333.md): G2.RATE PID reference first, Q54 + WAIT_OWNER if PID also fails PM 45.
 - S333 2026-12-05: G2.RATE PID reference flown (roll/pitch 800 s1 PM 40.9/42.1 deg vs INDI 43.4/43.4, limit 45); Q54 asked; WAIT_OWNER (all P6 leaves wait on Q49-Q54). Gate progress: P6.G2.RATE PID reference scored, row verdict waits Q54.
+
+- S334 2026-12-05: Q49-Q54 closed (Q49 A, Q50 A by the owner; Q51-Q54 settled by the owner directive 2026-12-05). Full text:
+    ## Q49 (S311, 2026-12-05): G5.11 xy reset row, the injection is not a persistent reset (BLOCKING for P6.G5.11 xy only)
+    Context. INDI hold xy reset: truth moves 1.05-1.12 m (limit 0.5), 3/3 both keys; yaw half PASS 3/3 both keys (tilt
+    source key-2 reviewed, results/p6_g5_11_s308/TILT_SOURCE_KEY2.md). Cause on the logs (CAUSE_S311.md, bench/reset_trace.py):
+    the 43003 command (param3 = 0 -> EKF2 uses 50 m accuracy) jumps the estimate by delta_xy (0.6, 0.8) m, then GNSS fusion
+    pulls it back to truth in ~1 s (tau 0.35-0.4 s) with NO second xy_reset_counter increment. Truth never moved. The INDI
+    hold shifts its held point by delta_xy once (correct for a real, persistent reset), then follows the estimate back:
+    truth ends 1 m off. Stock POSCTL does the same (0.84-0.93 m, also delta-shift). Stock Hold passes (0.13-0.23 m) only
+    because the navigator's global lat/lon loiter point pulls the setpoint back. No INDI sign/frame/order defect found.
+    Options:
+    A (recommended). Re-fly with a persistent reset: driver sends param3 small (e.g. 0.05 m) so GNSS cannot quietly pull the
+      estimate back (EKF either keeps it or resets back with a counted reset, which the hold also handles). Pre-test 1 INDI +
+      1 stock Hold flight; if the estimate still returns without a counted reset, fall back to B. Scoring unchanged; validity
+      "counter increments once" extended to "each increment is one event". About 1 session.
+    B. Close the row FAILED as written, test defect (injection is a transient estimate glitch, not a reset); report INDI and
+      stock numbers and the log trace; docs page notes that INDI hold, like POSCTL, follows an uncounted estimate correction.
+    C. Anchor the INDI hold globally (lat/lon, like navigator Hold): firmware design change, two keys, G5 rows re-flown.
+    Meanwhile: G5.10, G5.5, G5.7, G4, G2.RATE (not decided by this question). Not blocked overall.
+    
+    OWNER ANSWER Q49 (2026-12-05): A. Re-fly with a persistent reset (small param3), pre-test 1 INDI + 1 stock Hold flight
+    first, fall back to B if the estimate still returns without a counted reset. C (global anchoring) not now.
+    
+    ## Q50 (S318, 2026-12-05): P6 INDI rows flew with the hover thrust parameter unset (BLOCKING for the re-fly of the DONE P6 INDI rows only)
+    Context. Airframe 4040 (5-inch) never set MC_INDI_THR_HOV: it kept the 0.5 default, true hover is 0.137 (= MPC_THR_HOVER).
+    The outer loop converts acceleration to thrust with g / MC_INDI_THR_HOV, so every P6 INDI flight had a vertical INDI
+    increment 3.6x (11 dB) too large. The old 0.12 thrust floor masked the result; after the floor fix (0.05) the z loop
+    oscillates at 8.6 Hz at hover and G2.ACCEL z came out INVALID 3/3 (A-68, results/p6_g2_accel_z_s317/CAUSE.md). Probe
+    with 0.137: oscillation gone (a_z 8-12 Hz rms 1.17 -> 0.001), c->a peak 1.04 (limit 1.25), PM 62 deg, GM 16.5 dB
+    (results/p6_thrhov_probe_s318). Fix 3f7ff4996f on pr/indi-control: 4040 sets MC_INDI_THR_HOV 0.137 (D-THRHOV-5IN).
+    Physical parameter set wrong, not a gain retune. The rows below PASSED with the wrong value, i.e. with a z loop
+    3.6x hotter than shipped: G5.2, G5.3H, G5.3M, G5.5, G5.8, G5.9K, G5.9R, G5.11 yaw, N1, N3, N4, N5 (N2 is unaffected:
+    entry refused, no INDI output). G3.WIND_PID is PID only, unaffected.
+    Options:
+    A (recommended). Re-fly all 12 rows on the fixed binary, 3 seeds, same scripts and limits; leaves go back to TODO until
+      re-scored. About 40 INDI flights, 2-3 sessions mostly haiku agents. Evidence then matches the shipped configuration.
+    B. Re-fly only rows whose metric depends on z dynamics (G5.2, G5.3H, G5.3M, G5.5, N1, N4: thrust step, altitude, tracking);
+      keep G5.8, G5.9K, G5.9R, G5.11 yaw, N3, N5 (event/state checks) with a note in the report. 1-2 sessions.
+    C. Keep all with a note. Not recommended: the evidence is not for the shipped configuration.
+    Outlook (not now): read the stock hover thrust estimate instead of an own parameter, so a user cannot leave it wrong.
+    Meanwhile (not decided by this question): G2.ACCEL z 3 seeds on the fixed binary (running), then G5.7, G4, G2.RATE fresh
+    on the fixed binary. Not blocked overall.
+    
+    OWNER ANSWER Q50 (2026-12-05): A. Re-fly all 12 rows on the fixed binary, 3 seeds, same scripts and limits.
+    Before answering, the owner had 0.137 checked (it looked low); it is correct for this airframe:
+    - 0.137 is a thrust fraction, not a throttle. With THR_MDL_FAC 1 and SIM_GZ_EC_MIN 0, the command is linear in thrust,
+      so hover = W / T_max = 1 / (T/W). quad5in: m 0.610 kg (W 5.98 N), kT 1.5e-6, w_max 2700 rad/s -> T_max 43.7 N,
+      T/W 7.3, hover 0.137 = (998.6/2700)^2 (design/ref_airframe_data.md rows 4a, 5, 9; ref_airframe_check.md row 13).
+    - In rotor-speed terms hover is sqrt(0.137) = 37 % of w_max, which matches a real 4S freestyle 5-inch (MQTB thrust
+      stand: hover thrust at ~23-24 % throttle, ~10,500 rpm). x500 is T/W 1.74, hover ~0.57, hence the 0.5 default.
+    - Flight logs agree: stock PID hover thrust estimator learns 0.130-0.137, thrust setpoint median 0.1366
+      (p6_g5_2_s299, p6_g5_3m_s300, p6_g5_8_s303). In the INDI probe log (p6_thrhov_probe_s318) the estimate is flat at
+      0.1367, i.e. the estimator is not learning in the INDI mode (it only echoes MPC_THR_HOVER): note it for the outlook below.
+    - Caveat for the report: the sim uses the high-speed kT (1.5e-6). The thrust-stand kT near hover is ~1.25e-6, so a
+      real airframe of this class would hover nearer 0.16 of T_max. This is the deliberate ~20 % effectiveness mismatch
+      (ref_airframe_data.md section 3 item 7), not a fault.
+    Outlook confirmed as follow-up work (no firmware change in this freeze): MC_INDI_THR_HOV must not have a silent 0.5
+    default that is 3.6x wrong for high-T/W airframes. Candidates for later: use the stock hover thrust estimate (needs it to
+    learn in the INDI mode), or refuse entry / warn when MC_INDI_THR_HOV and MPC_THR_HOVER differ a lot. Record in the
+    report's limitations.
+    
+    ## Q51 (S319, 2026-12-05): G2.ACCEL z validity window after the hover-thrust fix (BLOCKING for P6.G2.ACCEL z only)
+    Context. On the fixed binary (MC_INDI_THR_HOV 0.137) the z cell has GM 16.5 dB, PM 59-62 deg, DM 244-249 ms, c->a
+    peak 1.04, 3/3 seeds + an amp x2 flight, but every run is INVALID on one validity flag (results/p6_g2_accel_z_s318/
+    INVESTIGATION.md). The correct hover thrust lowered the loop gain, so the crossover moved to 0.67 Hz. The scorer
+    (bench/g2_accel_cell.py:345-350) requires coherence >= 0.9 on every excited line in fc/10..10 fc = 0.067-6.7 Hz,
+    dropped lines included. Lowest excited line is 0.2 Hz; at 0.2-0.3 Hz the loop rejects d, a/d coherence is 0.08-0.82
+    and amp x2 only raises it to 0.79-0.82. Lines 0.4-2.9 Hz are coherent and match the linear model within 0.2-0.3 dB
+    and 1-3 deg. GATES text: "points kept only where coherence >= 0.8, and >= 0.9 within one decade of each crossover. A
+    run whose crossover region lacks coherent points is invalid": the scorer reads it more strictly than the text.
+    x1/x2 linearity: 1.81 dB at 0.4 Hz (limit 1 dB), from one seed-1 x1 outlier at 0.3-0.4 Hz; 0.5-2.9 Hz within limits.
+    Options:
+    A (recommended). Apply the text: within the decade centred on crossover (fc/sqrt10..fc sqrt10 = 0.21-2.1 Hz) lines
+      below 0.9 are dropped, not disqualifying; the run is invalid only if fewer than 2 coherent lines remain on each side
+      of crossover. Scorer change second-keyed, synthetic self-test, then re-score the 4 existing logs (no flight).
+      Linearity judged on the same kept lines. ~1 session.
+    B. Keep the scorer; extend the excitation down (Tp 20-40 s, lines from 0.05 Hz) and re-fly 3 seeds. Coherence there is
+      limited by the loop's own rejection, so validity is likely still unreachable; 1-2 sessions.
+    C. Close z as "not measurable as written" with the margins reported as information.
+    Meanwhile: G4 pre-test, G5.7, G2.RATE (not decided by this question). Not blocked overall.
+    
+    ## Q52 (S326, 2026-12-05): G4 command chatter, 33.3 Hz line in cruise (BLOCKING for P6.G4.CHATTER cruise rows only)
+    Context: results/p6_g4_s320/CHATTER_SCORES.md, both keys agree on all 18 logs, no errors.
+    - Hover 9/9 PASS. Cruise (o1 lemniscate) 0/9 under the GATES rule (line 553: peak > 20 x median and RMS >= 5e-4):
+      every cruise log flags 33.3 Hz on all 4 motors, RMS 6.9e-4 to 8.1e-4, all profiles (quiet as well as harsh).
+    - PID guard (same scenario, cruise_harsh_s1, whole flight): flags 33.3 Hz too, at 5.0-5.1e-4 (at the floor), plus a
+      20 Hz line at 5.8e-4. So the line exists in both stacks; INDI carries about 1.4-1.6x PID's amplitude.
+    - Likely source (not shown): the ~33 Hz setpoint/stick stream (GATES line 425, LINE33_PID_S322.md), which INDI passes
+      through to the command more than PID does. Unaffected by noise profile, so it is not sensor noise.
+    - GATES has no 33.3 Hz exclusion; the S183 PID guard rule only covers skipped transition windows.
+    Options: A) count it: G4 chatter NOT PASSED in cruise, reported with the PID value. B) declare the 33.3 Hz line a test
+    artefact (present in PID) and exclude +-1 Hz: 18/18 PASS on key1 (key2 exclusion still to be checked). C) extend the
+    PID guard to whole windows: FAIL only if INDI line > PID line, same scenario and seed: still FAIL (7e-4 > 5e-4).
+    D) A, plus one bounded probe (one flight, setpoint stream at a different rate) to show the source before any change.
+    Recommendation: D (honest record now, cause shown on a log before any firmware change, freeze discipline).
+    Meanwhile: no re-score or notes on the cruise chatter rows; next unblocked leaf P6.G5.7, then P6.G2.RATE. Not blocked.
+    
+    ## Q53 (S328, 2026-12-05): G5.7 attitude metric is not defined in the INDI mode (BLOCKING for P6.G5.7 only)
+    Context. S327 flew G5.7: 10/10 edges, thrust worst 0.27 %, but P->I entries (1.6-2.2 m/s) score 26-34 deg attitude error
+    (limit 5 deg), and both keys give INVALID: nav_state 23 is missing from the sequence list, and entries from H/A/S are at
+    0 m/s against the >= 1.5 m/s rule. The scorer (bench/g57_check.py:36-47, GATES 478-482) takes truth tilt minus
+    vehicle_attitude_setpoint. mc_indi_control publishes no attitude setpoint (stock controllers are off in the mode), so
+    that topic is frozen at its pre-entry value and the metric measures the hold-mode braking (truth tilt 21-27 deg), not
+    tracking. The N1 jump definition (bench/n1n4_edges.py:106-113) on the same edges gives 0.55-1.05 deg (limit 5 deg).
+    (results/p6_g5_7_s327/METRIC_CHECK_S328.md)
+    Options:
+    A (recommended). For edges into or out of the INDI mode, score attitude with the N1 truth-tilt jump (already keyed). Add
+      nav_state 23 to the sequence list. The speed rule applies only to edges whose source mode can be moving (P/M), and
+      H/A/S entries are scored at their actual speed. Then re-score the S327 logs with both keys. No flight, about 1 session.
+    B. Have the module publish its attitude command on vehicle_attitude_setpoint (or a status field) and re-fly. This is a
+      firmware change after the freeze to make a metric computable, not to fix a failure, so it is not recommended.
+    C. Close the INDI edges of G5.7 as "not measurable as written", reporting thrust plus the N1 jump as information only.
+    Meanwhile: P6.G2.RATE (not decided by this question). Not blocked overall.
+    
+    ## Q54 (S333, 2026-12-05): G2.RATE phase margin below 45 deg in BOTH stacks (BLOCKING for P6.G2.RATE)
+    Context. INDI rate loop, key 1 (results/p6_g2_rate_s330/SCORES_KEY1.md): roll/pitch PM 43.3-44.8 deg on all 10 cells
+    (800/400/267 Hz, 2 seeds; limit 45), GM >= 7.76 dB (limit 6), DM >= 19.5 ms (limit met). Yaw 4/5 INVALID (coherence).
+    PID reference, same scenario/seed/injector/binary, key 1 (results/p6_g2_rate_pid_s333/README.md): roll_800_s1 PM 40.9 deg,
+    GM 8.9 dB, DM 17.6 ms; pitch_800_s1 PM 42.1, GM 9.5, DM 19.2 (INDI same cells: PM 43.4/43.4). The scorer flags the PID runs
+    invalid only for INDI-specific checks (nav_state 23, INDI status fields); the margins are computed the same way.
+    So the stock PID also misses PM 45 on this airframe, and INDI is 1-3 deg better. No independent key 2 exists yet
+    (KEY2_GAP.md: key 1 is the only margin code).
+    Options:
+    A (recommended). Keep the 45 deg limit, close P6.G2.RATE roll/pitch NOT PASSED by 0.2-1.7 deg with the PID values next
+      to it (PID 40.9-42.1), after a key-2 margin script (one sonnet-high agent, ~1 session) confirms the numbers; yaw re-flown
+      at higher amplitude. Honest record, no firmware change.
+    B. Treat the row as a test defect for this airframe (stock PID misses it too): pass condition PM >= 45 OR PM >= PID PM
+      on the same cell. Not recommended: a ratio-to-PID pass (F-5).
+    C. A, plus one bounded probe of the INDI attitude/rate delay budget to show where the missing 1-2 deg go (no firmware
+      change before a probe shows the cause).
+    Meanwhile: none. Every other P6 leaf waits on Q49-Q53, so WAIT_OWNER is set.
