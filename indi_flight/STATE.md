@@ -16,8 +16,10 @@
    (112 flights) flown PROVISIONALLY from S338 (D-REFLY-PROVISIONAL): counts as evidence only if Q55 confirms K 8.5;
    then declare D-FREEZE and score per its README. Another K: rebuild, change SHA_PREFIX, re-fly. Item 5: G4 chatter
    re-score + 50 Hz probe (INDI+PID same seed), after the freeze. Digest line per item.
-1. P6.G2.RATE: roll/pitch/yaw scorers keyed (Ue break, coherence); leaf closes from the chain cells. Before yaw cells
-   count: fix hole_report.py OverflowError on yaw (rule B, two keys).
+1. P6.G2.RATE: roll/pitch/yaw scorers keyed (Ue break, coherence); leaf closes from the chain cells. hole_report.py
+   numpy-2 uint8 crash fixed S338 (e7ab756da0, all axes; key 2 HOLE_FIX_KEY2.md). Hole windows: a single hole > 10 ms
+   inside the analysis window needs the GATES "result unchanged without it" check; no leave-out re-score exists
+   (yaw amp 0.006 pre-test UNRESOLVED, HOLE_FIX_S338.md): apply per GATES on chain cells (rule B if a script is needed).
 3. P6.G5.7 DONE S334 (key-2 MINORs in results/p6_g5_7_s327/G57_CONFORMANCE_KEY2.md, report only).
 4. P6.G2.ACCEL z closed S335 (rule B, keyed, NOT PASSED as written). Decide P6.G2.ATT leaf state (xy not flown).
 5. P6.G5.11 xy (D-OWNER-Q49): driver param3 ~0.05 m, pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B.
@@ -43,7 +45,8 @@ provisionally (D-REFLY-PROVISIONAL); no scoring or notes on those cells until Q5
 closed (Q55). No K work, no new probes. G3 PRE/B150/PID60 after the freeze. S334 cuts stand.
 
 ## Tasks in flight
-- Re-fly chain (S338 launch): resume/progress commands in results/p6_refly_frozen_s337/README.md "Resume". Not in
+- Re-fly chain RUNNING since 2026-12-05 14:03 (PID 2562402, ~3.7 h; defaults gate cleared by hand, README "S338
+  note"; status.txt keeps a stale first-launch STOP line). Resume/progress commands in results/p6_refly_frozen_s337/README.md "Resume". Not in
   chain: STEP_RP (Q55), chatter 50 Hz probe (item 5), FW.KILL, PID cells. Open MINORs: coherence drop window differs
   between keys (no effect); g2_accel_cell.py flat-2 (harmless on z); yaw per-line linearity unverified.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary

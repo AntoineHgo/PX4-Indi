@@ -1857,3 +1857,11 @@ Alternatives: wait idle (S337 choice; costs ~3.7 h wall per answer cycle and lea
 freeze now (rejected: rule 4 "still ask" and Q55 as written).
 Cost: CPU only (112 flights) plus one launch agent; at worst one discarded batch.
 Overturned by: the owner objecting to provisional flights, or Q55 naming another K (then discard as above).
+
+## D-AUTO-B-HOLEREPORT (S338): hole_report.py numpy-2 uint8 crash (owner directive 2026-12-05, rule B (i))
+hole_report.py (G2 hole-window validity) crashed on every axis under numpy 2.x in the Docker image: np.where(armed,
+nav_state, -1) on a uint8 column. Fix: cast nav_state to int64 (e7ab756da0, self-test S338a/b fails old, passes new);
+key 2 AGREES, 0 findings (287c4808d9, results/p6_refly_frozen_s337/HOLE_FIX_KEY2.md). No window, threshold or verdict
+logic changed; the script now applies the GATES clause it claims to. Yaw pre-test re-score: margins unchanged; amp
+0.003 holes outside the window (valid), amp 0.006 has 3 holes in the window -> needs the GATES leave-out check.
+Overturned by: a log where the int64 cast changes a window for in-range nav_state values.

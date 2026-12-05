@@ -2771,3 +2771,7 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   46.18-46.80, G5.2 s1 PASS at K 7/8.5/10, STEP_RP drag creep -> Q55; Q50 chain paused 15/63 (old binary: G5.3M,
   G5.3H DONE, G5.2 FAILED); S337 yaw Ue break key 2 (d23a18fade + dea7c7f6c7), coherence 48dc1b064b keyed 17/17, yaw
   amp pre-test 0.003/0.006 PM 49.6/49.9; G5.7 S327 params forced K 20/ACT_TC 0.033 (chain uses a stripped copy).
+- S338 (cont.): re-fly chain launched 14:02, defaults gate stopped it on the static v1 bench-file part only
+  (flown = shipped), cleared by hand (README S338 note), running from 14:03; hole_report.py numpy-2 crash fixed and
+  keyed (e7ab756da0, 287c4808d9, D-AUTO-B-HOLEREPORT). Gate progress: P6 frozen re-fly evidence flying (112 cells,
+  provisional on Q55); G2.RATE hole validity scorer usable (no leaf closed).
