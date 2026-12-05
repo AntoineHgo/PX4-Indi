@@ -14,6 +14,8 @@ Differences from g3_sample (everything else, incl. G1 Q22 box, tau/delay/vibrati
            motor is pinned by corner C6, then the sag is dropped); saturation is never drawn (only the pretest extreme x_saturation
            keeps it: that run tests the injector, it is outside the campaign box)
   mode     100 % INDI flight mode (mode = "indi"); no stick-mode suppression of wind / thrust factors
+  gnss     nominal GNSS (no_gnss draws: all pretest x_* except x_gnss) is the matched 110/110 plant (latency 110, SENS_GNSS0_DELAY 110),
+           not latency 0 with the stock 110 ms EKF compensation (A-70); nominal recorded as 110
   actc     every draw carries the Q28 `actc` block (r x tau_mean x 0.033), as the S212 re-fly
 """
 import argparse
@@ -28,6 +30,7 @@ WIND_P6 = (0.0, 8.0)         # steady m/s
 GUST_PEAK_P6 = (3.0, 12.0)   # peak total wind m/s
 C4_PEAK_LO = 9.0             # corner C4 pins steady = 8; peak U[9, 12] (old: steady 5, peak U[6, 9])
 N_CAMPAIGN = 150
+GNSS_NOMINAL_MS = 110        # A-70
 CORNERS_P6 = {k: dict(v) for k, v in gs.CORNERS.items()}
 CORNERS_P6["C3"] = {"gust_pk": 1, "mass": 1}      # saturation pin removed
 _decode_orig = gs.decode
@@ -41,6 +44,9 @@ def decode(u, no_wind=False, no_gnss=False):
         else:
             u["weak_on"] = 1.0
     f, mode = _decode_orig(u, no_wind=no_wind, no_gnss=no_gnss)
+    f["gnss"]["nominal"] = GNSS_NOMINAL_MS
+    if no_gnss:                  # A-70: nominal plant is matched 110/110, as the G4/G5.5 drivers
+        f["gnss"].update(latency_ms=GNSS_NOMINAL_MS, matched=True, ekf_delay_ms=GNSS_NOMINAL_MS, mismatch_offset_ms=0)
     if not no_wind:
         if u["wind_s"] >= 1.0:       # corner C4 / pretest x_wind pin
             pk, s = gs.lin(u["gust_pk"], C4_PEAK_LO, GUST_PEAK_P6[1]), WIND_P6[1]
