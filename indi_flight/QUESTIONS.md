@@ -396,7 +396,10 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
   (287c4808d9); no limit or logic change; D-AUTO-B-HOLEREPORT.
 - Rule B (ii), P6.G2.STEP_YAW: setpoint source trajectory_setpoint (9ce4a7dab7), key 2 AGREES; PASS 3/3; D-AUTO-B-G2STEPYAW.
 - Rule B (iii), P6.G3 early-exit runs (rpm loss -> stock): wrapper g3_checks_early_exit.py, item 1 over fault..exit+5 s,
-  items 2-5 NOT REACHED, other runs byte-identical; key 2 pending; D-AUTO-B-G3EXIT.
+  items 2-5 NOT REACHED, other runs byte-identical; key 2 found MAJOR (drop from ground row), fixed 1877c78f19, key 2
+  of the fix AGREES (S346, CHECKER_EXIT_FIX_KEY2.md, 2 MINOR); D-AUTO-B-G3EXIT.
+- Rule C (per D-OWNER-Q34-Q35, v1 draw 3), P6.G3 pre 016/017 item 2: INDI-only 2 Hz band-edge flags (016 lemniscate
+  content, 017 real 1.5 Hz hold cycle ~6.5 deg/s vs limit 5) counted as item 2 failures, no test change; D-AUTO-C-G3ITEM2.
 
 ## Owner directive (2026-12-05, evening): G2.RATE roll/pitch tuning pass, then a new freeze; G4 chatter probe (act on it at the next launch)
 Why: roll/pitch PM misses 45 deg by only 0.2-1.7 deg while GM keeps 1.8-3.5 dB spare and DM is 8x its limit, so a
@@ -505,3 +508,9 @@ Recommendation: B. The defect is structural (no gap remover in the allocator), n
 is in the gate table. A is acceptable if you want P6 closed on the frozen design.
 Meanwhile (not blocked overall): fix the early-exit wrapper MAJOR (CHECKER_EXIT_KEY2.md), one-session cause search on the
 016/017 item 2 oscillation (INDI-only). No B150/PID60 flights until answered.
+Addendum S346 (same block, no new question). The wrapper fix is keyed (AGREES). 016/017 item 2 cause search done
+(results/p6_g3_pre/OSC016_017_CAUSE.md): 2/19 pre-test draws fail item 2 INDI-only at the 2 Hz band edge: 016 sharper
+lemniscate rate profile (q 123 vs PID 70 deg/s), 017 a 1.5 Hz hold cycle that INDI amplifies x5.5 (6.5 deg/s RMS, limit
+5, tilt 0.7 deg; source of the common 1.5 Hz forcing not found). Counted as failures by rule C (D-AUTO-C-G3ITEM2). If you
+choose B or C, say whether its scope should also include a bounded item-2 step (one no-wind 017 probe to find the forcing,
+then a fix only if shown on a log); otherwise B150 will also show item 2 failures on such draws.

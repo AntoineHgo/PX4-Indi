@@ -1918,3 +1918,13 @@ could not score them. g3_checks.py is pinned by 7 chains, so a wrapper bench/g3_
 (never PASS); other runs go to g3_checks.main() byte-identical (cmp on pre runs 000, 019). Self-test 4/4
 (tests/test_g3_checks_early_exit.py). GATES "Scorer conformance (2026-12-05, rule B (iii))". Key 2 pending before first
 gate use (B150). Overturn: owner digest objection, or GATES requiring items 2-5 on exit draws.
+
+## D-AUTO-C-G3ITEM2 (S346, 2026-12-05, owner directive 2026-12-05 rule C, per D-OWNER-Q34-Q35)
+G3 pre-test 016/017 item 2 FAIL, INDI-only (PID passes item 2 on the same draws and seeds, PID_REF.md). Cause search
+(one session, logs only, results/p6_g3_pre/OSC016_017_CAUSE.md): every flag is at 2.00 Hz, the band edge, decided by the
+5 deg/s line-RMS floor. 016: lemniscate content, q +-123 deg/s vs PID 70, INDI skirt 1.5-2.5 Hz 7-17x PID. 017: real
+continuous 1.5 Hz hold cycle, ~6.5 deg/s RMS (limit 5), tilt ~0.7 deg; a 1.2 deg/s 1.5 Hz component exists in both stacks
+before entry and INDI amplifies it x5.5. No saturation, no stale rpm. The scorer applies the GATES item 2 text as written.
+Same kind as v1 draw 3 (2 Hz INDI-only item 2, counted NOT PASSED under Q35 A): count 016/017 as item 2 failures, no test
+change, no cause search beyond this session. A firmware fix needs the owner (freeze): added to Q57 as a scope option.
+Overturn: owner digest objection, or a GATES amendment that excludes manoeuvre content below the band.

@@ -20,9 +20,9 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
-0b. G3 (PRE DONE S345): B150/PID60 WAIT Q57. Unblocked, one agent each: (i) key-2 targeted re-check of the wrapper drop fix (S345, CHECKER_EXIT.md "Fix (MAJOR)" vs
-   CHECKER_EXIT_KEY2.md; fixed passages only); (ii) one-session cause search on 016/017
-   item 2 osc (INDI-only, PID_REF.md; 018 fails both stacks -> rule A at verdict). B150 draws: new GNSS nominal. v2 limit (S343): STEP_RP FAILED 6/6,
+0b. G3 (PRE DONE S345): B150/PID60 WAIT Q57 (S346 addendum: item-2 scope option). Wrapper fix keyed AGREES (S346);
+   016/017 item 2 counted INDI failures (D-AUTO-C-G3ITEM2, OSC016_017_CAUSE.md); 018 fails both -> rule A at verdict.
+   Wrapper MINORs (z_rest twice, stale comment): fix only with the next wrapper change. B150 draws: new GNSS nominal. v2 limit (S343): STEP_RP FAILED 6/6,
    accel never settles, steady gap 9-10 % under drag (ramp disturbance vs 0.4 Hz accel loop), results/p6_g2_step_rp_s343.
 0c. Report limit (v2): accel xy PM 30.5-33.9 deg (z ~60), crossover 0.4 Hz; G2.ATT and G2.ACCEL FAILED (S342). No cause
    search (verdict as written; freeze holds).
@@ -45,8 +45,8 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S346: (i) key 2 of wrapper fix 1877c78f19 -> results/p6_g3_pre/CHECKER_EXIT_FIX_KEY2.md; (ii) 016/017 osc cause
-  search -> results/p6_g3_pre/OSC016_017_CAUSE.md. If missing at next launch, relaunch the same brief.
+- S346: G4 chatter 50 Hz probe (evening directive item 5), INDI+PID cruise_typical s2 -> results/p6_g4_chatter50_s346/
+  README.md, raw build/p6_g4_chatter50_s346/. If the README is missing at next launch, relaunch.
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
   pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
   `--stack pid` and the early-exit timeline. Nothing in flight.
