@@ -46,6 +46,7 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 
 ## Tasks in flight
 - Nothing in flight (S346 done: G3 key 2, 016/017 cause, G4 chatter 50 Hz probe).
+- BLOCKED S346: every open leaf waits on Q56 (N1) or Q57 (B150/PID60); P7 cut until P6 closes. WAIT_OWNER created.
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
   pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
   `--stack pid` and the early-exit timeline. Nothing in flight.
