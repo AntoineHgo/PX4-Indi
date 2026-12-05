@@ -1736,3 +1736,16 @@ or a failsafe fires on sender stop.
   kept beside it (GATES "Owner amendment Q48"). Supersedes the reference of D-OWNER-Q47.
 - Alternatives: B FAILED as written (stack-independent); C finer instrument (stock change, out of scope).
 - Overturned by: a link-loss case where commander raises the flag but the mode does not leave within 1 s.
+
+## D-THRMIN-5IN (S315): INDI thrust floor of the reference airframe = its MPC_THR_MIN (0.05)
+Cause (results/p6_g5_5_s311/CAUSE_S315.md, both logs and a fix probe): MC_INDI_THR_MIN default 0.12 is 12 % below the
+quad5in hover thrust 0.137, so INDI can command only ~1.2 m/s^2 downward; the o5/o6 z-sine needs 2.47 m/s^2 and its
+downward half-waves are clipped (V RMS 0.59-0.64 m). Probe o6 s1 with 0.05: V RMS 0.068 m, floor never reached.
+Decision: airframe 4040_gz_quad5in on pr/indi-control sets `param set-default MC_INDI_THR_MIN 0.05` (same as its
+MPC_THR_MIN; PID flies with 0.05). Firmware default 0.12 kept (generic quads hover at 0.3-0.5); the docs page says to set
+MC_INDI_THR_MIN like MPC_THR_MIN. Not a test change: limits and scenario unchanged.
+Alternatives: change the yaml default (affects every airframe, not needed); floor scaled from the hover-thrust estimate
+(firmware design change, two keys; owner call if the fixed floor fails); set it in the test driver only (rejected:
+the shipped airframe would not be the flown configuration).
+Invalidates (freeze rule): G5.5 o5/o6 INDI (re-fly 3 seeds); any other P6 INDI row whose log shows thrust at the 0.12
+floor (scan before re-fly). Overturn if a re-flown row shows loss of attitude authority near the lower floor.
