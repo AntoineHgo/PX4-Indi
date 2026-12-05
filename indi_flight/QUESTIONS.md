@@ -475,3 +475,19 @@ Q55 closed S340 (owner answer: STEP_RP A, freeze at K 8.5; DECISIONS D-FREEZE-K8
 Q56 and Q57 closed S347 (owner answers 2026-12-06: Q56 B, entry demand rate-limited, stopping distance reported; Q57
 literature first, then B as fallback; one unfreeze, one re-fly, new freeze, then B150; DECISIONS D-OWNER-Q56 / D-OWNER-Q57,
 D-Q56-ENTRY; full text in JOURNAL.md S347).
+
+## Owner amendment (2026-12-06): Q57 point 4, G3 item-2 step (act on it at the next launch)
+Replaces point 4 of OWNER ANSWER Q57 ("not part of this answer"). Inside the same unfreeze window, no firmware change.
+Cause analysis: results/p6_g3_pre/OSC016_017_CAUSE.md.
+a) 017 probe: re-fly draw 017 with wind off, and once with vibration injection off, INDI and PID same seed (about 2-4
+   flights, at most one session). Goal: find the source of the common 1.5 Hz input (sim plant, vibration injection, or
+   stock EKF/pos loop) and check whether INDI still amplifies it (~x5.5).
+b) If the input vanishes without vibration: report 017 as a test set-up effect; the verdict stays as scored (no scorer
+   change). If it persists and INDI amplifies it: no 1.5 Hz notch tuned to one draw, and no measurement_cutoff_hz cut on
+   its own (adds lag to a loop already short of margin). Check on the probe logs whether the cause is the
+   acceleration-loop margin (G2.ATT xy FAILED, PM 30.5-34 deg), then write an owner question with that evidence before
+   any firmware change.
+c) 016 stays counted as an item 2 failure per D-AUTO-C-G3ITEM2; the report gives the cause (sharper lemniscate tracking
+   from jerk -> body-rate feed-forward, energy below 2 Hz at the band edge, not an oscillation). No interior-peak guard
+   in the detector (it would also hide 017). A tracking-error detector with a ~1 Hz band edge is a later GATES change,
+   not P6.
