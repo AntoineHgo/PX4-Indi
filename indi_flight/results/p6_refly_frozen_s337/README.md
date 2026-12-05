@@ -94,3 +94,16 @@ in the log, only MC_INDI_EN differs, allowed): the flight ran K_R=K_P 8.5, ACT_T
 came from the static v1 part, which compares firmware defaults with the v1 bench params file (K 20, v1-only params such
 as MC_INDI_ID_OK, POS_EN); that file is not applied to the flown K and is a known stale v1 input (STATE). g7_gate.ok
 written by hand with this reason; chain resumed. Item 7 final-set check: read the "flown vs shipped" table of g7_all.txt.
+
+## S338 yaw amplitude pre-test re-scored with the fixed hole reporter
+`bench/hole_report.py` no longer crashes (cause and fix: `HOLE_FIX_S338.md`). Same logs
+(`build/p6_yaw_amp_pretest_s337/work/yaw_amp<A>_800hz_s1/z.ulg`), same scorer command; margins unchanged
+(PM 49.61 / 49.87 deg, GM 10.43 / 10.60 dB, key 1). JSON: `key1_amp<A>_rescore_s338.json`, `hole_amp<A>_s338.json`.
+
+| cell | whole-log hole_report | fractions (G1 limit 1: sim 0.05 %, controller 0.1 %) | holes > 5 ms vs analysis window (G2: excluded or result unchanged) | cell validity under GATES G2 |
+|---|---|---|---|---|
+| yaw 800 Hz, amp 0.003 | FAIL (single-hole excess rule 10 ms: sim hole 16.25 ms at t = 75.776 s) | sim 0.021 %, controller 0.032 %, logger 0 | none inside the window 76.98-106.98 s (the hole is 1.2 s before it) | VALID on holes (hole outside the window, fractions pass) |
+| yaw 800 Hz, amp 0.006 | FAIL (same rule: sim 13.75 ms) | sim 0.033 %, controller 0.028 %, logger 0 | 3 sim holes 6.25, 6.25, 13.75 ms at t = 101.49, 101.67, 101.82 s inside the window 76.69-106.69 s; indi_control_status gap 20 ms at 101.83 s | UNRESOLVED: holes inside the window, "result unchanged without them" not computed (scorer has no leave-out re-score), re-fly or leave-out needed |
+
+Fractions are far below the 0.1 % re-fly bound in both runs. The scorer line `hole report: pass False` is the whole-log 10 ms
+single-hole rule of the frozen reporter (S88), not the fraction. Limits and thresholds not changed. Linearity gate: still open (YAW_AMP_PRETEST.md).

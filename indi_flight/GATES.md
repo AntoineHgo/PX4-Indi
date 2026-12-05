@@ -134,6 +134,10 @@ gate is decided on the frozen final pair in stage 6 with the same tests.
   identical, yaw 5/5 valid, margins unchanged. Key 2 AGREES S337 (`COHERENCE_KEY2.md`, 17/17 cells): the ~1.05 Hz
   crossing is real; roll/pitch are valid only under the min(2, excited) clause (flat 2: 10/10 invalid). The drop
   window is the full decade in key 1, fc/sqrt10..fc sqrt10 in key 2 (no effect on any cell; open MINOR).
+- Scorer conformance (S338, 2026-12-05; owner rule B (i)). `bench/hole_report.py` raised OverflowError on every real log
+  in the numpy 2 scorer image (uint8 `nav_state` in the arming gate, all axes, not yaw only), so the G1 limit 1 hole check
+  of every G2.RATE cell was unevaluated. Fixed by an int64 cast (`e7ab756da0`); windows identical on 3 logs, self-test
+  S338a/b. Limits and thresholds unchanged. Yaw pre-test re-score: `results/p6_refly_frozen_s337/HOLE_FIX_S338.md`, README.
 - **Validity of each run.** Over the injection window: `indi_rate_status` fault == 0 and landed == 0, u = c + d
   (max error <= 1e-6), logged rate = controller rate with no gap > 3 periods except sim holes (Q2) and the result
   unchanged when windows with a hole are left out; injected d equals the generator on `timestamp_sample`.
