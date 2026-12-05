@@ -37,9 +37,12 @@ Deferred: G2.ATT, G2.STEP_*. Parked: G5.11 xy (Q49).
    unless failsafe params are set after the GCS link is up (driver does it).
 3. P6.G5.11: yaw PASS 3/3 both keys (TILT_SOURCE_KEY2.md). xy WAITS Q49: no re-fly/re-score/notes on xy until answered.
 4. P6.G5.10 SKIPPED S311 (covered by G3 C3): when the P6 G3 leaves run, check option B keeps a saturation corner.
-4a. P6.G4.PROFILES/CHATTER: no P6 log reusable (results/p6_g4_reuse_s313/README.md): fly hover 60 s + lemniscate
-   cruise x 3 profiles x 3 seeds (18 INDI) + matching PID guard runs (one sim batch at a time).
-   Confirm quiet/harsh flags in design/noise_profiles.md first; pre-test 1-2 flights.
+4a. P6.G4.PROFILES/CHATTER: pre-test DONE S319 (0ce212c3c3, results/p6_g4_pretest_s319/README.md, driver drive.py
+   sets PX4_PARAM_SIM_GZ_* noise env; cruise = o1 lemniscate 4 laps): R20/R4/C20/clip pass by 1-3 orders. Before the
+   18-run batch: (i) chatter scorer needs an INDI-window arg + 3 s entry-edge skip (amended row): copy/extend
+   g4_chatter_skip_key1/2 with self-test, second key before gate use (sonnet high); (ii) 33 Hz line in harsh cruise =
+   driver MAVLink setpoint rate? check on the log (setpoint update rate vs line), then use the PID guard pair (same
+   stream, stock position mode) as the rule says, no stream change to hide it; (iii) R20 far below S64 floor: one line why.
 4b. P6.G2.RATE: tooling 9ceb3b93ec + fixes 92ef47f2b4 (S315: B1 whole-body inertia from the sdf, M1 u = torque_measured
    from 800 Hz rpm x B, band 1-60 Hz kept (no owner question), M3 INVALID on any read error; self-test 17/17; README
    "S315 fixes" in results/p6_g2_rate_tool_s312/). Key-2 re-check B1/M1 CLOSED, READY (G2_RATE_KEY2_RECHECK.md).
