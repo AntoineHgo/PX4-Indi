@@ -51,6 +51,9 @@ written without reading (a); (c) score the 18 S320 logs both keys + PID guard 33
 
 S325 (supervisor asked route check, 3 sessions no DONE leaf): route check 324 is one session old and its cut is
 being executed ((a) done S324); a new check would repeat the stall cause (session size). Acted on it: (b) launched.
+S326 (supervisor asked again, 4 sessions): same answer, cut 324 step (b) done S325; blocker of the next leaf is only
+step (c), launched as first act (haiku low) -> results/p6_g4_s320/CHATTER_SCORES.md. No other work started. Q49-Q51
+still unanswered (no change).
 
 ## Tasks in flight
 - S325 task (b) DONE 6f3d794a40: key2 `--indi-window START,END` (log time) `--entry-skip-s`, self-test 18/0, break
