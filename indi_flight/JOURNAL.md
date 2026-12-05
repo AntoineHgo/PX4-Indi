@@ -2823,3 +2823,8 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
 - S343 (2026-12-05): G2.STEP_YAW flown 3 seeds on the frozen binary; scorers given --sp-source trajectory_setpoint (rule B (ii),
   9ce4a7dab7, key 2 AGREES, tests break-checked); PASS 3/3 both keys (settle 999-1035 ms of 1350). Gate progress:
   P6.G2.STEP_YAW DONE (results/p6_g2_step_yaw_s343); P6 23/32.
+- S344 (2026-12-05): G3 runner/sampler ported to the INDI mode with the option-B box (g3p6_*, e8e5315c1f; key 2 AGREES,
+  BOX_KEY2.md; D-G3P6-PRE); PRE 19 runs flown (rc 0 all) and scored: 1/19 pass all items. Item 4 0.58-0.65 m on 12 runs
+  (A-70, set-up suspected), run 7 x_weak LOC, item 2 sustained osc on 16-18, items 2-5 NOT COMPUTED on the tel-loss exit
+  runs 10/15 (no g3_timeline). Gate progress: P6.G3.PRE evidence flown and scored (results/p6_g3_pre/README.md); leaf
+  stays TODO (set-up faults and PID references first).

@@ -20,7 +20,7 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
-0b. Next leaf: G3 PRE scoring (see Tasks in flight), then B150, PID60. v2 limit (S343): STEP_RP FAILED 6/6,
+0b. Next leaf: G3 PRE follow-ups a-c (Tasks in flight), then B150, PID60. v2 limit (S343): STEP_RP FAILED 6/6,
    accel never settles, steady gap 9-10 % under drag (ramp disturbance vs 0.4 Hz accel loop), results/p6_g2_step_rp_s343.
 0c. Report limit (v2): accel xy PM 30.5-33.9 deg (z ~60), crossover 0.4 Hz; G2.ATT and G2.ACCEL FAILED (S342). No cause
    search (verdict as written; freeze holds).
@@ -43,11 +43,15 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S344: G3 P6 port done (g3p6_run.py/g3p6_sample.py, e8e5315c1f; key 2 AGREES, BOX_KEY2.md; D-G3P6-PRE). PRE flying
-  detached: bench/g3p6_pre_loop.sh (idx 0-7, 9-18; 19 = smoke, 8 not flown) -> build/g3p6/pre/, status
-  results/p6_g3_pre/status.txt (DONE line at end). Next: score all 19 with g3_checks.py in Docker (cmd in PORT_README),
-  write results/p6_g3_pre/README.md, close P6.G3.PRE; then B150 (needs a campaign loop + key 2 checks g3_checks_key2.py
-  on P6 runs, PID guard item 4 not ported yet) and PID60.
+- S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
+  pass. Next session, in this order, one agent each (max 2 parallel), B150 waits for all:
+  a) A-70 set-up check: item 4 0.58-0.65 m on 12 runs vs smoke 0.163 m (compare setpoint stream / scorer reference run 19
+     vs run 0 on the logs). Runner fix only if a set-up fault is shown (no firmware change).
+  b) PID references (owner rule, before cause search): fly draws 7 (x_weak LOC), 16, 17, 18 (item 2 osc) in stock
+     POSCTL, same seed and injectors (g3p6_run.py needs a stock-mode switch: the v1 PID guard path). If PID fails too:
+     rule A (not a safety row) / scope rule; INDI-only LOC on 7: one-session cause search, then re-open the decision.
+  c) Runner: tel-loss exit runs 10/15 write no g3_timeline -> items 2-5 NOT COMPUTED; make items 2-5 computable up to
+     the exit (rule B (iii) if the checker must change).
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
   Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
   done (next action 0c; raw build/p6_g2_accel_xy_s341).
