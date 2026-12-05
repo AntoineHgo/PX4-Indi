@@ -46,8 +46,9 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- S335 agent: ACT_TC step 1 (4040 commit on /tmp/indi_pr_control, rebuild, 2 flights, both keys) ->
-  results/p6_actc_fix_s335/README.md. If the session ends first: check that file and `git -C /tmp/indi_pr_control log -2`.
+- Step 1 done S335: 715240e744 on pr/indi-control (not pushed), PM 44.1/44.2 (results/p6_actc_fix_s335). Step 2 grid
+  agent S335 (<= 12 flights, runtime param overrides) -> results/p6_actc_tune_s335/GRID.md, written per flight. If
+  cut: count flights in GRID.md, continue only within the 12-flight budget, then owner question with the best point.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
