@@ -48,7 +48,7 @@ P6.G3.B150	G3 option B campaign 150 runs, items 1-5	TODO		wind 0-8, gust <= 12
 P6.G3.PID60	G3 PID reference on 60 same seeds	TODO		reported, not a pass condition
 P6.G4.PROFILES	G4 hover and cruise, 3 noise profiles, R20/R4/C20/C4/clip	DONE	file:results/p6_g4_s320/SCORES.md	PASS 18/18 vs GATES G4 table; worst R20 0.0375 %, R4 0.34 %, C20 9.4e-4, clip 0
 P6.G4.CHATTER	G4 command chatter detector with PID guard	FAILED	file:results/p6_g4_s320/CHATTER_SCORES.md	hover 9/9 PASS; cruise 0/9 on 33.3 Hz (6.9-8.1e-4), PID line 5.0-5.1e-4 not sustained; D-AUTO-A-G4CHATTER
-P6.G5.2	G5.2 velocity steps in INDI	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_shaped_ff_s309/README.md
+P6.G5.2	G5.2 velocity steps in INDI	FAILED	file:results/p6_q50_refly_s334/SCORES_G52_G53.md; file:results/p6_q50_refly_s334/G52_S1_CAUSE.md	0.137 binary: s1 x settle 4.20 s > 4 s both keys (s2/s3 pass); INDI loop wave 4-5 s period, not EKF; PID s1 0.64 s with a similar-amplitude wave
 P6.G5.3H	G5.3 hold in wind	DONE	file:results/p6_q50_refly_s334/SCORES_G52_G53.md	PASS 3/3 both keys on the 0.137 binary (Q50 A re-fly): RMS <= 0.053 m, max 0.093 m
 P6.G5.3M	G5.3 4-waypoint mission as trajectory setpoints	DONE	file:results/p6_q50_refly_s334/SCORES_G52_G53.md	PASS 3/3 both keys on the 0.137 binary (Q50 A re-fly): wp <= 0.050 m, vmax 5.280 m/s
 P6.G5.5	G5.5 offboard trajectories o1-o7 and velocity step	TODO		Q50 A: re-fly on the MC_INDI_THR_HOV 0.137 binary (old evidence flew 0.5): file:results/p6_g5_5_s315/README.md
