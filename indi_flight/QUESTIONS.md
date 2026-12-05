@@ -472,48 +472,6 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
 
 Q55 closed S340 (owner answer: STEP_RP A, freeze at K 8.5; DECISIONS D-FREEZE-K85; full text in JOURNAL.md S340).
 
-## Q56 (S341, 2026-12-05): N1 moving entry fails on the frozen config: fix the entry demand, or close FAILED? (blocking for P6.G5.N1 only)
-Context. Frozen re-fly (K 8.5, ACT_TC 0.033, THR_HOV 0.137): N1 entry from 3 m/s gives a collective step of 14.9-15.1 %
-of hover in the 0.1 s window (limit 10 %), 3/3 seeds; hover entries 0.05-0.69 %, tilt jump <= 0.38 deg, dip 0 m.
-Old P6 evidence (0.5 binary) passed at 7.9-9.1 %. Cause shown on the logs (results/p6_refly_frozen_s337/N1_CAUSE_S341.md):
-not the scorer (denominator = logged hover collective 0.137 in both binaries). The absolute step doubled (0.011 -> 0.021):
-at entry the hold-at-entry setpoint asks ~8.5 m/s2 of braking as a step; the old, slower configuration spread the same
-rise over ~0.4 s (noisy, overshoot to 0.173 outside the window), the frozen one reaches +18 % in ~0.15 s. Only the INDI
-command moves (stock thrust setpoint flat). No PID analogue (INDI entry edge), and N1 is a safety row, so rule A does not
-apply. G5.7 INDI entries (from stock modes) pass at <= 8.5 %.
-Options.
- A. Close N1 FAILED as written; report the moving-entry step (15 %, no dip, no tilt jump) as a limit. No firmware change.
- B. Firmware fix after the freeze: limit the rate of the entry acceleration demand (e.g. ramp the braking demand from the
-    measured acceleration over ~0.2-0.3 s, or seed the hold point on the stopping trajectory), two keys, then re-fly the
-    rows the entry path touches (N1, G5.7, G5.9R, N3) on the new binary. About 2 sessions.
-Recommendation: B. Bumpless entry is item 6 of the 2026-12-02 directive and the step is a design defect (a reference
-step), not a tuning trade-off. A is acceptable if you prefer to keep the freeze.
-Meanwhile: other P6 leaves continue (N4 hole re-fly, G2.STEP_RP scorer, G2.ATT xy cells, G5.11 Q49, G3 PRE). Not blocked.
-
-## Q57 (S345, 2026-12-05): G3 weak motor: INDI loses control (INDI-only). Fix the allocator after the freeze? (blocking for P6.G3.B150/PID60)
-Context. G3 pre-test draw 007 (x_weak: one motor at 0.7 thrust gain, injector scales its SIM_GZ_EC_MIN/MAX): INDI flips
-~1 s after onset (tilt 133 deg at +0.9 s, allocator unsaturated until after the flip); PID on the same draw, seed and
-injectors holds it (4.5 deg, motor 0 at 0.20, others <= 0.17), so authority exists (results/p6_g3_pre/LOC007_CAUSE.md,
-PID_REF.md). Cause shown on the log: the allocator commands u = u_meas + B^-1 dtau (IndiAllocator.cpp:217) around the
-measured rotor state; on a motor that delivers 0.7 of its command, the measured state never reaches the command, so the
-increment is eaten each cycle and only a standing rate error can sustain it (lesson 9, decision 2 "what removes a steady
-command/output gap"); thrust growth raises the loss (positive feedback). rpm masks fresh throughout. Same family as v1
-draw 264. The G3 factor table has "single weak motor" (thrust 1.0-0.7), so B150 would fail item 1 on such draws.
-Options.
- A. Keep the freeze, fly B150 as is; weak-motor LOC counted, G3 NOT PASSED as written, limit in v2. ~1 session.
- B. Firmware fix after the freeze: a slow per-motor gain estimate (measured / commanded u, low-pass ~0.5-1 s, bounded
-    [0.5, 1.2]) that scales each motor's increment, which also absorbs battery sag (one mechanism, decision 2). Two keys,
-    closed-loop unit test with a 0.7 motor (break-checked), probe on draw 007, then re-fly the frozen INDI rows the
-    allocator touches (all P6 INDI rows) before B150. ~4-5 sessions.
- C. As B but allocate around a blend of measured and modelled state (v1 style, MC_INDI_ACT_BLD); cheaper code, but v1
-    with the blend still lost draw 264. ~3-4 sessions.
-Recommendation: B. The defect is structural (no gap remover in the allocator), not a tuning trade-off, and the factor
-is in the gate table. A is acceptable if you want P6 closed on the frozen design.
-Meanwhile (not blocked overall): fix the early-exit wrapper MAJOR (CHECKER_EXIT_KEY2.md), one-session cause search on the
-016/017 item 2 oscillation (INDI-only). No B150/PID60 flights until answered.
-Addendum S346 (same block, no new question). The wrapper fix is keyed (AGREES). 016/017 item 2 cause search done
-(results/p6_g3_pre/OSC016_017_CAUSE.md): 2/19 pre-test draws fail item 2 INDI-only at the 2 Hz band edge: 016 sharper
-lemniscate rate profile (q 123 vs PID 70 deg/s), 017 a 1.5 Hz hold cycle that INDI amplifies x5.5 (6.5 deg/s RMS, limit
-5, tilt 0.7 deg; source of the common 1.5 Hz forcing not found). Counted as failures by rule C (D-AUTO-C-G3ITEM2). If you
-choose B or C, say whether its scope should also include a bounded item-2 step (one no-wind 017 probe to find the forcing,
-then a fix only if shown on a log); otherwise B150 will also show item 2 failures on such draws.
+Q56 and Q57 closed S347 (owner answers 2026-12-06: Q56 B, entry demand rate-limited, stopping distance reported; Q57
+literature first, then B as fallback; one unfreeze, one re-fly, new freeze, then B150; DECISIONS D-OWNER-Q56 / D-OWNER-Q57,
+D-Q56-ENTRY; full text in JOURNAL.md S347).

@@ -1928,3 +1928,20 @@ before entry and INDI amplifies it x5.5. No saturation, no stale rpm. The scorer
 Same kind as v1 draw 3 (2 Hz INDI-only item 2, counted NOT PASSED under Q35 A): count 016/017 as item 2 failures, no test
 change, no cause search beyond this session. A firmware fix needs the owner (freeze): added to Q57 as a scope option.
 Overturn: owner digest objection, or a GATES amendment that excludes manoeuvre content below the band.
+
+## D-OWNER-Q56 / D-OWNER-Q57 (S347, 2026-12-06): one unfreeze for two firmware fixes
+Q56 answer B: rate-limit the acceleration demand at mode entry (two keys), re-fly N1, G5.7, G5.9R, N3; report the N1
+stopping distance before/after. Q57 answer: literature first (design/q57_literature.md, about one session), implement a
+published method if it removes the steady gap on draw 007 without masking the rpm-loss exit or changing nominal motors,
+else option B (slow per-motor gain estimate, bounded, held under saturation, logged). Two keys, closed-loop unit test with
+a 0.7 motor (break-checked), probe on draw 007. Both fixes lift FREEZE D-FREEZE-K85 for mc_indi_control only; then one
+re-fly of every P6 INDI row on the new binary, a new freeze, then B150/PID60. 016/017 stay counted (D-AUTO-C-G3ITEM2).
+
+## D-Q56-ENTRY (S347, 2026-12-06): jerk-limited acceleration demand after mode entry
+Choice: on the entry edge the position loop's acceleration demand starts from the measured acceleration and may change
+by at most J_entry x dt per cycle (vector slew limit); the limit releases for the rest of the activation on the first
+cycle the limited demand meets the unlimited one. J_entry is a new parameter (m/s^3), default from the N1 probe: the
+largest value that keeps the 3 m/s entry collective step under 10 % of hover with margin. Alternatives: (a) a stopping
+trajectory in SetpointHold (v seeded from measurement, constant deceleration): its feed-forward is itself a step unless
+also jerk-shaped, more code; (b) rate-limit the collective only: leaves the tilt step. Overturn: N1 3 m/s still > 10 %,
+stopping distance from entry longer by more than ~20 %, or a G5.7 entry degrades.

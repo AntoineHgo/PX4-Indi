@@ -7,7 +7,8 @@
   zero diff, stacked PRs #2 pr/indi-sim, #3 pr/indi-control. P6 = retest, option B (D-OWNER-Q40: wind 0-8, gust <= 12).
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
-- Open: Q56 (N1 only), Q57 (G3 weak-motor LOC, allocator gap remover after freeze; blocks B150/PID60 only). FREEZE declared S340 (D-FREEZE-K85): pr/indi-control 56a25bc633, sha 356c9d3a, K 8.5.
+- No open question. UNFREEZE S347 (D-OWNER-Q56/Q57) for mc_indi_control: two fixes (P6.FW.ENTRY, P6.FW.GAP), then one
+  re-fly of every P6 INDI row (P6.REFLY2), new freeze, then B150/PID60. Old freeze D-FREEZE-K85: 56a25bc633, sha 356c9d3a.
   Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Route check S341: design/route_check_341.md (acted on)
@@ -18,9 +19,13 @@ S342: supervisor "no DONE leaf for 7 sessions" is stale (S341 closed 7 verified 
 check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP scorer, G5.11, G3 PRE); nothing else.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
-   Item 5 G4 chatter 50 Hz probe DONE S346 (line follows the stream; v2 limit text).
-0b. G3 (PRE DONE S345): B150/PID60 WAIT Q57 (S346 addendum: item-2 scope option). Wrapper fix keyed AGREES (S346);
+0. P6.FW.ENTRY (Q56 B, D-Q56-ENTRY): code+tests by agent S347 -> results/p6_fw_entry_s347/README.md (commit on
+   pr/indi-control, not pushed). Next: key 2 of the commit; N1 3 m/s probe to pick the MC_INDI_ENT_JERK default
+   (largest value with step < 10 % with margin), stopping distance before/after (owner asked).
+0a. P6.FW.Q57LIT: agent S347 -> design/q57_literature.md (incl. which map x_weak changes). Next: choose the method
+   (DECISIONS), then P6.FW.GAP: code, 0.7-motor closed-loop test break-checked, two keys, probe on draw 007.
+0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
+0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);
    016/017 item 2 counted INDI failures (D-AUTO-C-G3ITEM2, OSC016_017_CAUSE.md); 018 fails both -> rule A at verdict.
    Wrapper MINORs (z_rest twice, stale comment): fix only with the next wrapper change. B150 draws: new GNSS nominal. v2 limit (S343): STEP_RP FAILED 6/6,
    accel never settles, steady gap 9-10 % under drag (ramp disturbance vs 0.4 Hz accel loop), results/p6_g2_step_rp_s343.
@@ -45,8 +50,8 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- Nothing in flight (S346 done: G3 key 2, 016/017 cause, G4 chatter 50 Hz probe).
-- BLOCKED S346: every open leaf waits on Q56 (N1) or Q57 (B150/PID60); P7 cut until P6 closes. WAIT_OWNER created.
+- S347 agents: Q57 literature (design/q57_literature.md); Q56 entry jerk limit in /tmp/indi_pr_control
+  (results/p6_fw_entry_s347/README.md). If cut: check the files and `git -C /tmp/indi_pr_control log --oneline -3`.
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
   pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
   `--stack pid` and the early-exit timeline. Nothing in flight.
