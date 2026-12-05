@@ -32,6 +32,7 @@ import scenario_overrides  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 INDI_MAIN, INDI_SUB = 4, 11    # AUTO / EXTERNAL1 = nav_state 23
+STACK_MODE = {"indi": (INDI_MAIN, INDI_SUB), "pid": (6, 0)}   # pid: stock OFFBOARD (nav_state 14), as the v1 runner flew the stock stack
 EXIT_TAIL_S = 6.0              # flight ends this long after the INDI exit edge (item 1: fault, exit, 5 s after)
 TAKEOFF_ALT = 3.0
 SCENARIO = "g3_lemniscate"
@@ -101,8 +102,9 @@ def plan(d, out_dir="/nonexistent", nominals=None):
             "not_applied": br["not_applied"], "notes": br["notes"], "g1_nominal": base}
 
 
-def fly(d, p, out_dir, oname, speed):
+def fly(d, p, out_dir, oname, speed, stack="indi"):
     sys.path.insert(0, HERE)
+    mode = STACK_MODE[stack]     # (main, sub) of the flown mode: INDI mode, or stock OFFBOARD for --stack pid
     import run_scenario as rs
     import argparse as ap
     os.makedirs(out_dir, exist_ok=True)
@@ -115,7 +117,7 @@ def fly(d, p, out_dir, oname, speed):
     sim = rs.Sim(a)
     sha = hashlib.sha256(open(os.path.join(PX4_BUILD, "bin/px4"), "rb").read()).hexdigest()
     log, st = [], {"rc_t": -9.0, "hb_t": -9.0}
-    meta = {"scenario": SCENARIO, "p6": True, "controller": "indi", "nav_state_expected": 23, "events": [], "exit_status": "running",
+    meta = {"scenario": SCENARIO, "p6": True, "controller": stack, "stack": stack, "nav_state_expected": 23 if stack == "indi" else 14, "events": [], "exit_status": "running",
             "error": None, "run_index": d["run_index"], "kind": d["kind"], "sampler_seed": d["sampler_seed"], "gz_seed": d["gz_seed"],
             "binary": os.path.join(PX4_BUILD, "bin/px4"), "binary_sha256": sha, "speed": speed, "master_seed": d.get("master_seed"),
             "applied": p["applied"], "not_applied": p["not_applied"], "notes": p["notes"], "overrides": p["overrides"],
@@ -141,7 +143,7 @@ def fly(d, p, out_dir, oname, speed):
             st["hb_t"] = t
         while actions and actions[0][0] <= t:
             actions.pop(0)[1]()
-        if state["entered"] and state["exit_t"] is None and (sim.main_mode, sim.sub_mode) != (INDI_MAIN, INDI_SUB):
+        if state["entered"] and state["exit_t"] is None and (sim.main_mode, sim.sub_mode) != mode:
             state["exit_t"] = t
             meta["exit_t_us"] = int(t * 1e6)
             note(f"INDI EXIT main={sim.main_mode} sub={sim.sub_mode} pos={sim.pos}")
@@ -202,8 +204,8 @@ def fly(d, p, out_dir, oname, speed):
         meta["hold_pos_ned"], meta["hold_yaw_rad"] = list(hold_pos), hold_yaw
         pos_sp = lambda: sim.send_pos(hold_pos, hold_yaw)   # noqa: E731
         sim.run(2.0, sp=pos_sp, what="pre_stream")
-        note(f"INDI DO_SET_MODE ack {sim.cmd(176, 1, INDI_MAIN, INDI_SUB)}")
-        sim.run(None, sp=pos_sp, until=lambda: (sim.main_mode, sim.sub_mode) == (INDI_MAIN, INDI_SUB), wall_timeout=30, what="indi_entry")
+        note(f"INDI DO_SET_MODE ack {sim.cmd(176, 1, mode[0], mode[1])}")
+        sim.run(None, sp=pos_sp, until=lambda: (sim.main_mode, sim.sub_mode) == mode, wall_timeout=30, what="indi_entry")
         state["entered"] = True
         meta["t_entry_us"] = int(sim.t * 1e6)
         note(f"INDI entered main={sim.main_mode} sub={sim.sub_mode} pos={sim.pos}")
@@ -317,6 +319,7 @@ def main():
     ap.add_argument("--index", type=int, required=True)
     ap.add_argument("--out-dir", default=os.path.join(REPO, "build/g3p6/run"))
     ap.add_argument("--speed", type=float, default=1.0)
+    ap.add_argument("--stack", choices=("indi", "pid"), default="indi", help="pid: same draw/stream flown by the stock controllers in OFFBOARD, MC_INDI_EN=0")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     d = json.load(open(os.path.join(a.samples, f"run_{a.index:03d}.json")))
@@ -327,7 +330,9 @@ def main():
                           "model_variant": p["variant"], "overrides": p["overrides"], "wind_flags": p["wind_flags"],
                           "not_applied": p["not_applied"]}, default=str))
         return 0
-    meta = fly(d, p, a.out_dir, name, a.speed)
+    if a.stack == "pid":
+        p["env"]["MC_INDI_EN"] = 0
+    meta = fly(d, p, a.out_dir, name, a.speed, a.stack)
     return 0 if meta["exit_status"] == "ok" else 1
 
 
