@@ -9,6 +9,14 @@
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 - Open owner question Q49 (S311): G5.11 xy test defect, blocking for that row only; other leaves continue.
 
+## Route check S319 (supervisor: 3 sessions without a verified leaf; S318 check below still holds)
+Blocker of the next leaf (P6.G2.ACCEL re-score on the THR_HOV 0.137 binary): S318 flew seed 1 only, session cut.
+S319: 3 seeds flown + scored (e0e9b4ac12): GM 16.5, PM 59-60, c->a 1.04, but INVALID 3/3 (coherence < 0.9
+in the decade of the new 0.67 Hz crossover; xcheck breach seeds 1, 3). Investigation + amp x2 probe -> INVESTIGATION.md
+in the same folder (S319 agent). The s309 scan touched the floor on G5.2
+(3/3), so G5.2 is re-flown in any Q50 option. Cut: no new hover-thrust work (outlook "read stock hover estimate" is
+v2 text only); no xy G2.ACCEL work before z is scored. One sim batch at a time: z, then G4 pre-test, then G5.7.
+
 ## Route check (S318, design/route_check_318.md; acted on)
 Cause of the stall: thrust floor fix (D-THRMIN-5IN) + freeze rule invalidated G2.ACCEL z / G5.2 evidence.
 Next leaves, one session each: (a) P6.G5.7 (P6.S1 is DONE, so the old "needs P6.S1" deferral is void);

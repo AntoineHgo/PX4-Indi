@@ -377,3 +377,23 @@ C. Keep all with a note. Not recommended: the evidence is not for the shipped co
 Outlook (not now): read the stock hover thrust estimate instead of an own parameter, so a user cannot leave it wrong.
 Meanwhile (not decided by this question): G2.ACCEL z 3 seeds on the fixed binary (running), then G5.7, G4, G2.RATE fresh
 on the fixed binary. Not blocked overall.
+
+## Q51 (S319, 2026-12-05): G2.ACCEL z validity window after the hover-thrust fix (BLOCKING for P6.G2.ACCEL z only)
+Context. On the fixed binary (MC_INDI_THR_HOV 0.137) the z cell has GM 16.5 dB, PM 59-62 deg, DM 244-249 ms, c->a
+peak 1.04, 3/3 seeds + an amp x2 flight, but every run is INVALID on one validity flag (results/p6_g2_accel_z_s318/
+INVESTIGATION.md). The correct hover thrust lowered the loop gain, so the crossover moved to 0.67 Hz. The scorer
+(bench/g2_accel_cell.py:345-350) requires coherence >= 0.9 on every excited line in fc/10..10 fc = 0.067-6.7 Hz,
+dropped lines included. Lowest excited line is 0.2 Hz; at 0.2-0.3 Hz the loop rejects d, a/d coherence is 0.08-0.82
+and amp x2 only raises it to 0.79-0.82. Lines 0.4-2.9 Hz are coherent and match the linear model within 0.2-0.3 dB
+and 1-3 deg. GATES text: "points kept only where coherence >= 0.8, and >= 0.9 within one decade of each crossover. A
+run whose crossover region lacks coherent points is invalid": the scorer reads it more strictly than the text.
+x1/x2 linearity: 1.81 dB at 0.4 Hz (limit 1 dB), from one seed-1 x1 outlier at 0.3-0.4 Hz; 0.5-2.9 Hz within limits.
+Options:
+A (recommended). Apply the text: within the decade centred on crossover (fc/sqrt10..fc sqrt10 = 0.21-2.1 Hz) lines
+  below 0.9 are dropped, not disqualifying; the run is invalid only if fewer than 2 coherent lines remain on each side
+  of crossover. Scorer change second-keyed, synthetic self-test, then re-score the 4 existing logs (no flight).
+  Linearity judged on the same kept lines. ~1 session.
+B. Keep the scorer; extend the excitation down (Tp 20-40 s, lines from 0.05 Hz) and re-fly 3 seeds. Coherence there is
+  limited by the loop's own rejection, so validity is likely still unreachable; 1-2 sessions.
+C. Close z as "not measurable as written" with the margins reported as information.
+Meanwhile: G4 pre-test, G5.7, G2.RATE (not decided by this question). Not blocked overall.
