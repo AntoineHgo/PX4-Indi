@@ -21,10 +21,8 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
 0b. G2.STEP_RP per Q55 A: accel-vs-setpoint scorer (new metric -> two keys), 3 seeds on the frozen binary.
-0c. P6.G2.ATT: xy pre-test x_amp1.0_s1 VALID, PM 33.9 deg < 45 (GM 7.74 dB, DM 230 ms, crossover 0.41 Hz; z had
-   PM ~60): results/p6_g2_accel_xy_s341/README.md (commands for the set inside; flat-2 irrelevant). Next: fly x s2-s3,
-   y s1-s3, x amp 2.0 (one haiku agent, ~1 h CPU), plus the PID reference cell (same driver, stock mode) before any
-   cause search; rule A if PID fails too. Then close G2.ATT and the xy half of P6.G2.ACCEL (stays FAILED).
+0c. Report limit (v2): accel xy PM 30.5-33.9 deg (z ~60), crossover 0.4 Hz; G2.ATT and G2.ACCEL FAILED (S342). No cause
+   search (verdict as written; freeze holds).
 1. P6.G2.RATE: roll/pitch/yaw scorers keyed (Ue break, coherence); leaf closes from the chain cells. hole_report.py
    numpy-2 uint8 crash fixed S338 (e7ab756da0, all axes; key 2 HOLE_FIX_KEY2.md). Hole windows: a single hole > 10 ms
    inside the analysis window needs the GATES "result unchanged without it" check; no leave-out re-score exists
@@ -45,8 +43,6 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S342: haiku agent flies G2 accel xy set (x s2-s3, y s1-s3, x amp 2.0, PID x s1) -> appends "## Set S342" table to
-  results/p6_g2_accel_xy_s341/README.md (raw build/p6_g2_accel_xy_s341). If cut: check the table, fly missing cells.
 - S342: sonnet agent, G5.11 xy Q49 pre-test (small-reset driver, 1 INDI + 1 stock Hold) ->
   results/p6_g5_11_q49_s342/README.md (raw build/p6_g5_11_q49_s342). If cut: read README, finish missing cell.
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
