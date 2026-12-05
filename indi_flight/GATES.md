@@ -1065,3 +1065,10 @@ Rule B (ii) of the owner directive 2026-12-05: the INDI mode publishes no `vehic
 `g2_step_metrics.py` and `t127_step_metrics_key.py` take t_on and the step from `trajectory_setpoint.yaw` with
 `--sp-source trajectory_setpoint` (9ce4a7dab7). t_on rule, window, metrics and limits unchanged; default path unchanged.
 Second key AGREES (results/p6_g2_step_yaw_s343/YAW_SCORER_KEY2.md, break-checked synthetic tests on both keys).
+
+## Scorer conformance (2026-12-05, rule B (iii)): G3 early exit (G3 P6, rpm telemetry-loss draws)
+`g3_checks.py --run-json` cannot hold the "hold event >= 20 s" condition when INDI exits on rpm telemetry loss (run.json `g3_timeline.early_exit`).
+New `bench/g3_checks_early_exit.py` (g3_checks.py is chain-pinned, untouched; non-early runs are handed to it, output byte-identical):
+item 1 over [fault onset, exit + 5 s], limits unchanged; items 2-5 reported "NOT REACHED (exit at t s, reason)", never PASS; result = item 1 + list of
+items not reached. These cells are reported, not skipped silently. Synthetic self-test `bench/tests/test_g3_checks_early_exit.py`.
+Second key later (not yet done). Details: results/p6_g3_pre/CHECKER_EXIT.md.

@@ -1910,3 +1910,11 @@ settle <= 1035 ms of 1350). Overturned by: an owner objection in the digest (row
   entry") resolved without change: dropout is the GATES "whole flight" rate factor, so the INDI segment sees it in full;
   "applied after entry" covers the loss/frozen events, which are anchored after entry. A dropout that blocks entry shows
   as an item-1 failure (no INDI segment) and is explained, not excluded. C3 redefinition named in the result README.
+
+## D-AUTO-B-G3EXIT (S345, 2026-12-05, owner directive 2026-12-05 rule B (iii))
+G3 runs where the INDI mode exits on rpm telemetry loss (designed exit to stock) had no event hold, so g3_checks.py
+could not score them. g3_checks.py is pinned by 7 chains, so a wrapper bench/g3_checks_early_exit.py routes runs with
+`g3_timeline.early_exit`: item 1 over [fault onset, exit + 5 s] with unchanged limits, items 2-5 reported NOT REACHED
+(never PASS); other runs go to g3_checks.main() byte-identical (cmp on pre runs 000, 019). Self-test 4/4
+(tests/test_g3_checks_early_exit.py). GATES "Scorer conformance (2026-12-05, rule B (iii))". Key 2 pending before first
+gate use (B150). Overturn: owner digest objection, or GATES requiring items 2-5 on exit draws.
