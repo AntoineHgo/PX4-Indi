@@ -462,6 +462,8 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
    sets it (no bench-only value may hide a shipped default).
 
 ## Q55 (2026-12-05, S336): G2.STEP_RP test definition under drag, and the freeze at K 8.5 (BLOCKING for P6.G2.STEP_RP; the re-fly waits)
+Reply form (S339; one line is enough): `STEP_RP: A|B|C   K: 8.5 confirmed | K = <value>`.
+Every open P6 leaf now waits on this answer (route check design/route_check_339.md); WAIT_OWNER is set.
 Context (D-OWNER-K-RESPONSIVE tree, results/p6_k_resp_s336/):
 - Highest K meeting PM >= 45: K_R=K_P 8.5, 10/10 roll/pitch cells both keys, PM 46.18-46.80 (MARGINS_K85.md). K 10 gave 44.1.
 - G5.2 seed 1 (failed S334 at 4.20 s): PASS both keys at K 7, 8.5, 10 (G52_TRACKING.md).

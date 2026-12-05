@@ -38,6 +38,12 @@
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
+## Route check S339 (design/route_check_339.md): blocked on Q55, WAIT_OWNER set
+PR #2/#3 have 0 comments (item 8 idle). G2.ATT/ACCEL xy come from the frozen cells (directive 6b), so item 4 also waits on Q55.
+v2 drafting (item 9) is not gate work before P6 ends. Not adopted: closing STEP_RP without the answer (Q55 is blocking).
+Adopted: a one-line reply form on Q55; once answered, one scripted scoring pass over the chain (no per-row agents);
+apply the yaw-hole "unchanged without it" check by hand. Chain results/p6_refly_frozen_s337 runs on (status.txt stays dirty until it ends).
+
 ## Route check S338 (supervisor: 3 sessions without a DONE leaf; design/route_check_337.md stands)
 Blocks the next P6 leaf: every leaf needs flights on the frozen binary; the freeze waits for Q55. Cut: stop waiting
 idle. The chain (all P6 INDI rows incl. never-flown G5.5/G5.8/G5.9K/G5.11/N1/N3-N5) flies now on the K 8.5 candidate,

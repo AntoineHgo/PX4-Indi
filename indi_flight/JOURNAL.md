@@ -2775,3 +2775,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   (flown = shipped), cleared by hand (README S338 note), running from 14:03; hole_report.py numpy-2 crash fixed and
   keyed (e7ab756da0, 287c4808d9, D-AUTO-B-HOLEREPORT). Gate progress: P6 frozen re-fly evidence flying (112 cells,
   provisional on Q55); G2.RATE hole validity scorer usable (no leaf closed).
+- S339: route check 339 (supervisor, 4 sessions without a DONE leaf): every open P6 leaf waits on Q55; PR #2/#3 no comments; reply form added to Q55; WAIT_OWNER. Chain p6_refly_frozen_s337 running (pitch 800 Hz cells). Gate progress: none (blocked on Q55; chain cells flying, unscored by rule).
