@@ -496,6 +496,14 @@ vz over the final descent within +-20 % of MPC_LAND_SPEED; disarm <= COM_DISARM_
   5 windows of 4 s needed for 3 consecutive flags). Reported: truth yaw change, max setpoint yaw step. z reset 0.5 m:
   not injectable firmware-free (Q8 b); "not tested" until a firmware-free trigger (EKF2_HGT_REF switch probe) or the
   owner answer. 3 seeds. Checker `bench/g511_check.py` (self-test, break-checked; second key before the verdict counts).
+- Scorer conformance (S334, D-AUTO-B-G57; owner rule B, Q53 A). `mc_indi_control` publishes no `vehicle_attitude_setpoint` and no
+  `vehicle_thrust_setpoint`, so the S139 metrics measured braking against a stale setpoint (S327: 27-34 deg on P>I) and had empty
+  windows after/before INDI edges. For every G5.7 edge into or out of nav_state 23: attitude = N1 truth-tilt jump (`n1n4_edges._tilt_jump`,
+  key 2 own code, same definition), thrust = N1/N4 step on the mean `actuator_motors` collective (`n1n4_edges._thrust`); limits (5 deg,
+  20 %) unchanged. nav_state 23 added to the expected sequence (`EXPECT_INDI`); the >= 1.5 m/s rule applies only to edges leaving P or M,
+  H/A/S entries are scored at their reported speed. Exit-edge thrust NaN cause: stock thrust topic silent before the edge (scorer
+  defect, fixed; entry edges had read a few residual samples). Self-test `bench/tests/test_g57_indi_conformance.py` (break-checked);
+  S327 logs re-scored with both keys: `results/p6_g5_7_s327/SCORES_S334.md`, files changed `CONFORMANCE_DIFF_S334.md`.
 
 ### 6. G6 Defaults and identification from a wrong start
 

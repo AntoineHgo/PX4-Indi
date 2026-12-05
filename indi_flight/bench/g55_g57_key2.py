@@ -108,6 +108,24 @@ def loc_tilt(t, q):
     return False
 
 
+INDI_NAV = 23           # S334 (D-AUTO-B-G57): nav_state of the INDI mode (mc_indi_control)
+MOVING_SRC = (2, 3)     # source modes that can be moving: posctl, mission
+MIN_MOT = 3             # samples needed in each 0.1 s actuator_motors window
+
+
+def indi_edge_metrics(te, mot_t, mot_c, hover, q_t, q):
+    """Edge touching the INDI mode. The mode publishes no vehicle_attitude_setpoint / vehicle_thrust_setpoint, so (written independently of
+    key 1): tilt jump = |mean truth tilt over [te, te+0.1) - mean over [te-0.1, te)| (N1 definition, owner Q40b a); thrust step = same
+    windows on the mean of the four actuator_motors controls, as a fraction of hover. NaN when a window is empty / too short."""
+    tl = tilt_deg(q)
+    ma, mb = (q_t >= te) & (q_t < te + 0.1), (q_t >= te - 0.1) & (q_t < te)
+    jump = abs(tl[ma].mean() - tl[mb].mean()) if ma.any() and mb.any() else float('nan')
+    c = mot_c.mean(axis=1)
+    na, nb = (mot_t >= te) & (mot_t < te + 0.1), (mot_t >= te - 0.1) & (mot_t < te)
+    step = abs(c[na].mean() - c[nb].mean()) / hover if na.sum() >= MIN_MOT and nb.sum() >= MIN_MOT else float('nan')
+    return step, float(jump)
+
+
 def line(name, val, lim, ok, unit=''):
     return f"  {name:28s} {val:10.4f} {unit:4s} limit {lim}  {'PASS' if ok else 'FAIL'}"
 
@@ -117,7 +135,7 @@ def line(name, val, lim, ok, unit=''):
 def load(d):
     from pyulog import ULog
     names = ['vehicle_local_position_groundtruth', 'vehicle_attitude_groundtruth', 'vehicle_status',
-             'vehicle_thrust_setpoint', 'vehicle_attitude_setpoint']
+             'vehicle_thrust_setpoint', 'vehicle_attitude_setpoint', 'actuator_motors']
     u = ULog(os.path.join(d, 'flight.ulg'), message_name_filter_list=names)
     out = {}
     for n in names:
@@ -197,7 +215,7 @@ def g55(d):
     return ok_all, out
 
 
-NAV_NAMES = {2: 'posctl', 1: 'altctl', 15: 'stab', 4: 'hold'}
+NAV_NAMES = {2: 'posctl', 1: 'altctl', 15: 'stab', 4: 'hold', 23: 'indi'}
 
 
 def g57(d, validity='leaveP'):
@@ -220,25 +238,46 @@ def g57(d, validity='leaveP'):
     qd_t = tsec(sp)
     out, ok_all = [], True
     expect = [(2, 1), (1, 2), (2, 15), (15, 2), (2, 4), (4, 2), (2, 1), (1, 15), (15, 4), (4, 2)]
+    expect_indi = [(2, 23), (23, 2), (2, 23), (23, 4), (4, 23), (23, 1), (1, 23), (23, 15), (15, 23), (23, 2)]
     got = [(a, b) for _, a, b in edges]
-    ok_e = got == expect
-    out.append(f"  edges {len(edges)} {'PASS' if ok_e else 'FAIL'} (expected order {'ok' if ok_e else 'MISMATCH ' + str(got)})")
+    indi_seq = got == expect_indi
+    ok_e = got == expect or indi_seq
+    out.append(f"  edges {len(edges)} {'PASS' if ok_e else 'FAIL'} (expected order {'ok' if ok_e else 'MISMATCH ' + str(got)}{', INDI sequence' if indi_seq else ''})")
     ok_all &= ok_e
-    speeds = []
-    worst_thr, worst_tilt = 0.0, 0.0
-    for te, a, b in edges:
+    am = L.get('actuator_motors')
+    mot_t = tsec(am) if am is not None else np.zeros(0)
+    mot_c = np.stack([am['control[%d]' % i] for i in range(4)], axis=1).astype(np.float64) if am is not None else np.zeros((0, 4))
+    speeds, steps, tilts, nan_edges = [], [], [], []
+    for k, (te, a, b) in enumerate(edges):
         sp_h = float(np.hypot(np.interp(te, t, vel[:, 0]), np.interp(te, t, vel[:, 1])))
-        step, tilt = edge_metrics(te, thr_t, thr, hover, qt, q, qd_t, qd)
+        if INDI_NAV in (a, b):
+            step, tilt = indi_edge_metrics(te, mot_t, mot_c, hover, qt, q)
+            tag = 'J'
+        else:
+            step, tilt = edge_metrics(te, thr_t, thr, hover, qt, q, qd_t, qd)
+            tag = ' '
+        if not (np.isfinite(step) and np.isfinite(tilt)):
+            nan_edges.append(k + 1)      # never dropped: counts as FAIL below (max() would swallow a NaN)
         speeds.append(sp_h)
-        worst_thr, worst_tilt = max(worst_thr, step), max(worst_tilt, tilt)
-        out.append(f"    {NAV_NAMES.get(a, a)}>{NAV_NAMES.get(b, b)} t={te - w0:6.2f}s v={sp_h:4.2f} thr={100 * step:5.2f}% tilt={tilt:5.2f}deg")
-    if validity == 'leaveP':
+        steps.append(step)
+        tilts.append(tilt)
+        out.append(f"    {NAV_NAMES.get(a, a)}>{NAV_NAMES.get(b, b)} t={te - w0:6.2f}s v={sp_h:4.2f} thr={100 * step:5.2f}% tilt={tilt:5.2f}deg{tag}")
+    worst_thr = max(steps) if steps and not np.any(np.isnan(steps)) else float('nan')
+    worst_tilt = max(tilts) if tilts and not np.any(np.isnan(tilts)) else float('nan')
+    okv = True
+    if indi_seq:   # S334: speed rule only on edges leaving a mode that can be moving; the others are reported at their speed
+        lv = [s_ for s_, (_, a, b) in zip(speeds, edges) if a in MOVING_SRC]
+        okv = len(lv) > 0 and all(s_ >= 1.5 for s_ in lv)
+        out.append(f"  validity (S334: speed >= 1.5 at the {len(lv)} edges leaving posctl/mission; others reported) min {min(lv) if lv else float('nan'):.2f} {'VALID' if okv else 'INVALID'}")
+    elif validity == 'leaveP':
         lv = [s for s, (_, a, b) in zip(speeds, edges) if a == 2]
         okv = len(lv) == 4 and all(s >= 1.5 for s in lv)
         out.append(f"  validity (AMENDED leaveP: speed >= 1.5 at 4 edges leaving posctl) min {min(lv) if lv else float('nan'):.2f} {'VALID' if okv else 'INVALID'}")
     ok_all &= okv
-    ok1 = worst_thr <= THR_LIM_FRAC
-    ok2 = worst_tilt <= TILT_LIM_DEG
+    ok1 = bool(worst_thr <= THR_LIM_FRAC)      # NaN -> False
+    ok2 = bool(worst_tilt <= TILT_LIM_DEG)
+    if nan_edges:
+        out.append(f"  NOT COMPUTED at edges {nan_edges} (counted as FAIL)")
     out.append(line('max thrust step / hover', 100 * worst_thr, '<= 20 %', ok1, '%'))
     out.append(line('max attitude jump', worst_tilt, '<= 5 deg', ok2, 'deg'))
     loc = loc_checks(t, pos, qt, q, w0, w1)
