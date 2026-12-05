@@ -391,7 +391,7 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
 - Rule B (i), P6.G2.RATE yaw Ue break: key 2 AGREES (S337, dea7c7f6c7); D-AUTO-B-G2RATEYAW.
 - Rule C (per D-AUTO-B-G2ACCELZ), P6.G2.RATE coherence: incoherent crossover lines dropped, yaw 5/5 valid, margins
   unchanged (old config, re-fly decides); key 2 AGREES 17/17; roll/pitch validity rests on the band-edge clause
-  min(2, excited lines) (flat 2 invalidates all 10 by construction): please mark; D-AUTO-C-G2RATECOH.
+  min(2, excited lines) (flat 2 invalidates all 10 by construction): please mark; D-AUTO-C-G2RATECOH. [owner: seen, accepted 2026-12-05]
 - Rule B (i), P6.G2.RATE hole windows: hole_report.py numpy-2 uint8 crash fixed (e7ab756da0), key 2 AGREES
   (287c4808d9); no limit or logic change; D-AUTO-B-HOLEREPORT.
 
@@ -485,3 +485,10 @@ Meanwhile (not blocked): yaw scorer fix A-69 (rule B, two keys), the defaults ch
 any STEP_RP scoring wait for this answer.
 Update S338 (D-REFLY-PROVISIONAL): to use idle CPU, the item 4b chain (no STEP_RP) flies now on the K 8.5 binary;
 its cells are not scored until your answer, and are discarded and re-flown if you name another K. Object if you disagree.
+
+OWNER ANSWER Q55 (2026-12-05): STEP_RP: A   K: 8.5 confirmed.
+Score G2.STEP_RP on truth horizontal acceleration vs the setpoint (overshoot <= 5 %, settle <= 450 ms into a 2 % band,
+limits unchanged), tilt reported only; a fail on the steady acceleration gap is reported as a real INDI finding.
+Declare the freeze at K_R = K_P 8.5 (pr/indi-control 56a25bc633, W_MAX 2700, ACT_TC 0.033); the provisional S337/S338
+re-fly chain counts as evidence (D-REFLY-PROVISIONAL accepted). Run the flown-vs-shipped defaults check on the first
+chain log as planned.
