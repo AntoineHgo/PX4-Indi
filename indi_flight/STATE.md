@@ -59,8 +59,9 @@ mode. Dropped: exit-edge NaN thrust cause search; any G4/G2.ACCEL re-score until
 P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
 
 ## Tasks in flight
-- S328: route check -> design/route_check_328.md; G5.7 metric check (jump vs braking peak, no flight) ->
-  results/p6_g5_7_s327/METRIC_CHECK_S328.md. If missing at next launch, re-launch the one missing.
+- None. NEXT SESSION FIRST TURN: launch P6.G2.RATE pre-test agent (item 3), haiku/sonnet medium, results/p6_g2_rate_s329/.
+- S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
+  P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
