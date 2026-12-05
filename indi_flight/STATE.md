@@ -51,12 +51,16 @@ Cut: P6.G4.CHATTER item (i) split in 3 one-agent sessions, each agent (sonnet me
 after the startup reads, no other turn first: (a) key1 `--indi-window` + 3 s entry skip + self-test; (b) key2 same,
 written without reading (a); (c) score the 18 S320 logs both keys + PID guard 33.3 Hz, SCORES, mark leaf. Next: (a).
 
-S327 route check (supervisor, 5 sessions no DONE leaf): not re-run. Blocker is structural: Q49-Q52 block G5.11 xy,
-the 12 Q50 re-fly rows, G2.ACCEL z and G4 cruise chatter; the only unblocked leaves are P6.G5.7 and P6.G2.RATE, so
-the shortest path is to fly them, one per session, agent launched first. Cut: nothing else runs until both are scored.
+## Route check S328 (design/route_check_328.md; acted on)
+Stall cause: scorers/validity rules fixed before real INDI flights (Q49-Q52 and G5.7 are misfits). Only P6.G2.RATE can
+reach DONE without an owner answer. Cut: next session launches G2.RATE (pre-test 1 cell, then the batch) as its first
+turn; G5.7 = metric check (S328) + PID P->Hold reference flight, then Q53 if the 5 deg limit misfits a hold-at-entry
+mode. Dropped: exit-edge NaN thrust cause search; any G4/G2.ACCEL re-score until Q51/Q52 answers. No WAIT_OWNER.
 P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
 
 ## Tasks in flight
+- S328: route check -> design/route_check_328.md; G5.7 metric check (jump vs braking peak, no flight) ->
+  results/p6_g5_7_s327/METRIC_CHECK_S328.md. If missing at next launch, re-launch the one missing.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
