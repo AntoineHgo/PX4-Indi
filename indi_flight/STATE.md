@@ -62,8 +62,10 @@ S329 supervisor route-check request (7 sessions, no DONE leaf): answered by rout
 check. Blocker of every other leaf = open Q49-Q53 (owner). Cut stands: only P6.G2.RATE runs until answers arrive.
 
 ## Tasks in flight
-- S329: P6.G2.RATE pre-test 1 cell (roll, 800 Hz, seed 1), sonnet medium agent -> results/p6_g2_rate_s329/README.md
-  (GO/NO-GO). If the session was cut: check that README; if missing, relaunch the same brief as the first turn.
+- S329 G2.RATE pre-test done (results/p6_g2_rate_s329/README.md, 50c1e57d73): VALID, GO, but roll 800 s1 PM 43.4 deg
+  (<45 FAIL), GM 9.5 dB, DM 19.6 ms; c=command x-check PM 27.6. G1 x I_total = plant 1.000 (roll, constants only).
+  Hole report crashes (OverflowError uint8, bench/ untouched). NEXT FIRST TURN: batch 3 axes x {800,400} x 2 seeds
+  + 267 Hz with results/p6_g2_rate_s329/drive.py. If PM < 45 repeats: PID reference cell first, then the decision.
 - S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
   P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
