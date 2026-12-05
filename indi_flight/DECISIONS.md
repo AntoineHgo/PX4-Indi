@@ -1895,3 +1895,14 @@ option `--sp-source trajectory_setpoint` in both keys (9ce4a7dab7), same t_on ru
 median), window, metrics and limits. Alternative rejected: publish the stock topic from the mode (firmware change after
 the freeze). Second key AGREES, tests break-checked. Result: P6.G2.STEP_YAW PASS 3/3 both keys (est overshoot <= 0.21 %,
 settle <= 1035 ms of 1350). Overturned by: an owner objection in the digest (row reopens).
+
+## D-G3P6-PRE (S344, 2026-12-05): P6 G3 tooling and pre-test set
+- G3 runner/sampler ported as new files (bench/g3p6_run.py, g3p6_sample.py; e8e5315c1f): the v1 files are chain-pinned.
+  The sampler patches the v1 box to option B (D-OWNER-Q40): wind 0-8 m/s, gust peak <= 12 m/s, C3 without its saturation
+  pin (gust 12 + mass +30 %), C4 steady 8 / peak U[9, 12], no saturation, weak motor dropped when sag is also drawn.
+- Pre-test = 19 runs: the 15 injector extremes minus x_saturation (index 8, outside the option-B box: not flown) + 5
+  sampled. Alternative (fly it as an injector check) rejected: no option-B run uses that injector.
+- Side effect, reported not changed: the no-weak-with-sag rule lowers the weak-motor share of LHS draws from ~30 % to
+  ~18 %. Alternative (redraw to keep 30 %) rejected: changes the v1 table more than option B asks.
+- Lemniscate setpoints reach trajectory_setpoint over MAVLink, not the sim player (same mode input).
+- Overturn: key 2 (results/p6_g3_pre/BOX_KEY2.md) finds the box differs from option B, or PRE shows a set-up fault.
