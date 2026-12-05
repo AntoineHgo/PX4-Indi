@@ -7,27 +7,23 @@
   zero diff, stacked PRs #2 pr/indi-sim, #3 pr/indi-control. P6 = retest, option B (D-OWNER-Q40: wind 0-8, gust <= 12).
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
-- Open owner questions, each blocking only its rows: Q49 (G5.11 xy), Q50 (re-fly scope of the P6 INDI rows flown with
-  MC_INDI_THR_HOV 0.5), Q51 (G2.ACCEL z validity window), Q52 (G4 cruise chatter 33.3 Hz). Unblocked leaves: G5.7,
-  G2.RATE.
+- No open owner question. Q49-Q54 closed S334 (D-OWNER-Q49/Q50, D-AUTO-*; digest in QUESTIONS.md). Owner directive
+  2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
-## Next actions (open work only; leaves in PLAN.tsv)
-1. P6.G4.CHATTER cruise: after Q52 only (no re-score or notes before).
-2. P6.G5.7: flown S327 (results/p6_g5_7_s327/SCORES.md, scenario mode_switch10_indi 821997fdce, binary sha in README):
-   10/10 edges, thrust worst 0.27 %, but both keys INVALID (sequence list lacks nav_state 23; entries from H/A/S at
-   0 m/s vs the >= 1.5 m/s rule) and P->I entries at 1.6-2.2 m/s give 26-34 deg attitude (limit 5; other edges
-   <= 4.3). N1 passed its 5 deg tilt jump with ~42 deg braking peak: first check (one agent, sonnet medium) whether the
-   G5.7 attitude metric is a jump or the braking peak (compare windows with N1 scorer), and fly the PID reference
-   P->Hold at the same speed (owner rule) before any cause search. Exit edges thrust NOT COMPUTED (NaN), cause open.
-   If the row is a test-definition misfit for a hold-at-entry mode, that is an owner question (blocks the row).
-3. P6.G2.RATE: tooling READY (results/p6_g2_rate_tool_s312/, G2_RATE_KEY2_RECHECK.md). Pre-test 1 cell (G1 x I_total vs
-   real N m per unit torque, injector rotation/timing in gz), then 3 axes x {800, 400} x 2 seeds + 267 Hz reported. Rate
-   via --rate-hz / IMU_GYRO_RATEMAX. disturbance.py sha d57d072e (re-pin if a chain starts). MINOR m1: model-variant
-   runs not refused. test_disturbance_multisine.py 6/8 (2 old failures: g2_accel_cell.lagint missing).
-4. After Q50: G5.2 re-fly (s309 touched the thrust floor 3/3: re-flown in any option) plus the rows the answer names.
+## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
+1. Q50 re-fly chain (11 leaves back to TODO): results/p6_q50_refly_s334/ (README, chain.sh, status.txt). When done:
+   one haiku agent scores each row with both keys per the README commands, then mark leaves DONE/FAILED.
+2. P6.G2.RATE (D-AUTO-A-G2RATE): key-2 script bench/g2_rate_key2_cli.py -> results/p6_g2_rate_s330/G2_RATE_KEY2.md.
+   If keys agree: roll/pitch NOT PASSED with PID values; then yaw re-fly at higher amplitude (both keys) -> FAILED leaf.
+3. P6.G5.7 (D-AUTO-B-G57): scorer change in g57_check.py and its key 2 (N1 tilt jump for INDI edges, nav_state 23,
+   speed rule only for P/M sources), self-test, second key on the diff, re-score S327 logs (results/p6_g5_7_s327/),
+   exit-edge thrust NaN cause found (not dropped), GATES "Scorer conformance" note. No flight.
+4. P6.G2.ACCEL z (D-AUTO-B-G2ACCELZ): g2_accel_cell.py coherence rule as written, second key, self-test, re-score the
+   4 logs of results/p6_g2_accel_z_s318/, GATES note; then decide P6.G2.ACCEL / G2.ATT leaf states (xy not flown).
+5. P6.G5.11 xy (D-OWNER-Q49): driver param3 ~0.05 m, pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B.
+   Yaw half re-flown in the Q50 chain.
    Unverified: 12 lemniscate logs (G5.5 o1/o3/o4) not floor-scanned (script ZeroDivision on zero z amplitude).
-5. After Q51: G2.ACCEL z per answer (A: scorer change, second key, self-test, re-score the 4 logs, no flight).
-6. P6.G5.11: yaw PASS 3/3 both keys; xy waits Q49 (no re-fly, re-score or notes on xy).
+6. Then G2.STEP_RP/YAW (g2_step_metrics.py), G3 PRE/B150/PID60 (g3_run.py, g3_chain.sh: check option B wind first).
 7. P6.G5.10 SKIPPED S311 (covered by G3 C3): when the P6 G3 leaves run, check option B keeps a saturation corner.
 8. PR #2, #3 open: triage owner comments per TRIAGE.tsv when they come.
 9. Docs page / v2 facts: G5.8 last heartbeat -> flag 5.26-5.27 s in both stacks, 1 Hz status; key 2 needs
@@ -40,19 +36,16 @@
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
-## Route check S333 (design/route_check_333.md)
-Done S333: PID also < 45 -> Q54, WAIT_OWNER. Was: Q49-Q53 block every leaf but P6.G2.RATE. Cut: G2.RATE PID reference (S333, in flight) decides the next step: PID PM
-also < 45 -> Q54 to the owner, then WAIT_OWNER (no leaf left); INDI-only -> one session cause search. No key-2 script
-and no yaw re-fly before that. P6.G4.CHATTER hover 9/9 PASS, cruise waits Q52.
+## Route check S334 (design/route_check_334.md)
+Cut: no agent per row; score Q50 rows with scripts from one haiku agent; run the no-flight re-scores (G5.7, G2.ACCEL)
+while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it in needs the owner). Root cause of the
+P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- G2.RATE key 1 (results/p6_g2_rate_s330/SCORES_KEY1.md): roll/pitch PM 43.3-44.8 deg on all 10 cells (limit 45),
-  GM >= 7.76 dB, DM >= 19.5 ms; yaw 4/5 INVALID (coherence, re-fly at higher amplitude later). No independent key 2
-  (KEY2_GAP.md): later a sonnet-high agent writes bench/g2_rate_key2_cli.py (own FRF + GM/PM/DM, self-test).
-- S333 PID reference (results/p6_g2_rate_pid_s333/README.md): PID PM 40.9/42.1 deg (INDI 43.4/43.4), so both stacks
-  miss 45 -> Q54 asked, BLOCKING P6.G2.RATE. All leaves wait on Q49-Q54: WAIT_OWNER set S333.
-- S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
-  P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
+- G2.RATE key 1 (results/p6_g2_rate_s330/SCORES_KEY1.md): INDI roll/pitch PM 43.3-44.8 deg (10 cells), PID 40.9/42.1
+  (results/p6_g2_rate_pid_s333/). Key 2 agent S334 writes bench/g2_rate_key2_cli.py + G2_RATE_KEY2.md (uncommitted
+  until checked).
+- Q50 chain S334: results/p6_q50_refly_s334/README.md (resume command there).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
