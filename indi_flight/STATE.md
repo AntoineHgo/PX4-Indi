@@ -44,8 +44,10 @@ before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, the
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
-S321 route-check request (5 sessions without DONE leaf): not re-run, route_check_320 (one session old) stands; its
-soonest leaf P6.G4.PROFILES had its batch finish 18/18 ok, scoring is the blocking step. Cut kept as in S320.
+## Route check S324 (design/route_check_324.md): stall = brief too big for a $1.24 session, not design.
+Cut: P6.G4.CHATTER item (i) split in 3 one-agent sessions, each agent (sonnet medium; (c) haiku low) launched right
+after the startup reads, no other turn first: (a) key1 `--indi-window` + 3 s entry skip + self-test; (b) key2 same,
+written without reading (a); (c) score the 18 S320 logs both keys + PID guard 33.3 Hz, SCORES, mark leaf. Next: (a).
 
 ## Tasks in flight
 - None. S321: P6.G4.PROFILES DONE, PASS 18/18 (results/p6_g4_s320/SCORES.md). README scorer line: `--json` takes a
