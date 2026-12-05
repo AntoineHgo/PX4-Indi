@@ -20,7 +20,8 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
-0b. G2.STEP_RP per Q55 A: accel-vs-setpoint scorer (new metric -> two keys), 3 seeds on the frozen binary.
+0b. Next leaf: G2.STEP_YAW (g2_step_metrics.py, 3 seeds, frozen binary), then G3 PRE. v2 limit (S343): STEP_RP FAILED 6/6,
+   accel never settles, steady gap 9-10 % under drag (ramp disturbance vs 0.4 Hz accel loop), results/p6_g2_step_rp_s343.
 0c. Report limit (v2): accel xy PM 30.5-33.9 deg (z ~60), crossover 0.4 Hz; G2.ATT and G2.ACCEL FAILED (S342). No cause
    search (verdict as written; freeze holds).
 1. P6.G2.RATE: roll/pitch/yaw scorers keyed (Ue break, coherence); leaf closes from the chain cells. hole_report.py
@@ -42,8 +43,6 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S343: G2.STEP_RP per GATES "Owner amendment Q55": key 1 scorer bench/g2_step_rp_accel.py + 6 flights (roll/pitch
-  s1-3, frozen binary) -> results/p6_g2_step_rp_s343/README.md (raw build/p6_g2_step_rp_s343); key 2 after it.
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
   Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
   done (next action 0c; raw build/p6_g2_accel_xy_s341).

@@ -2817,3 +2817,6 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   frozen binary: PM 30.5-33.9 deg on 4 valid cells -> P6.G2.ATT FAILED, G2.ACCEL xy evidence. G5.11 xy Q49 pre-test:
   estimate returns without a counted reset in both stacks -> fallback B, P6.G5.11 FAILED (D-Q49-FALLBACK-B).
   Gate progress: P6.G2.ATT and P6.G5.11 FAILED (verified leaves), G2.ACCEL xy scored.
+- S343 (2026-12-05): GATES "Owner amendment Q55" written; G2.STEP_RP scorer keyed (key 1 48da133868, key 2 independent, 6/6
+  agree); 6 flights frozen binary 356c9d3a, shipped params (flown check ok): all FAIL, never settle, steady accel gap
+  9.0-10.2 % under drag, overshoot 3.6-5.7 %. Gate progress: P6.G2.STEP_RP closed FAILED (results/p6_g2_step_rp_s343).

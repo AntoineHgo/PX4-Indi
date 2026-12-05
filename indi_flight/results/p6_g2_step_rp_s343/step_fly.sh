@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# S343: one G2.STEP_RP flight on the frozen binary, shipped 4040 defaults (no TUNE).  usage: step_fly.sh AXIS(roll|pitch) SEED
+AX=${1:-roll}; S=${2:-1}
+R=/home/ahugo/Documents/Drotek/Codes/PX4-Indi
+RES=indi_flight/results/p6_g2_step_rp_s343
+B=build/p6_g2_step_rp_s343
+BIN=/tmp/indi_pr_control/build/px4_sitl_indi
+name=step_${AX}_s$S
+cd "$R" || exit 1
+mkdir -p "$R/$B"
+SHA=$(sha256sum $BIN/bin/px4 | cut -c1-64)
+[ "${SHA:0:8}" = "356c9d3a" ] || { echo "SHA MISMATCH $SHA"; exit 3; }
+[ -e "$R/$B/$name" ] && { echo "$name exists"; exit 4; }
+tmo=420
+echo "$(date +%T) fly $name sha=$SHA"
+timeout -k 20 $((tmo + 90)) "$R/indi_flight/bench/run_wt_control.sh" -n "s343step_${AX}_s$S" -t "$tmo" -e PX4_INDI_BUILD=$BIN -- \
+	python3 "$RES/step_drive.py" 4 "$name" "$S" "$AX" > "$R/$B/run_$name.out" 2>&1
+echo "rc=$?"; tail -2 "$R/$B/run_$name.out" | cut -c1-200
+ls -l "$R/$B/$name/flight.ulg" 2>/dev/null
