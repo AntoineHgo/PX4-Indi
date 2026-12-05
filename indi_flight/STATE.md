@@ -16,9 +16,12 @@ then re-open the decision it depends on or ask the owner. Order after it: G4 -> 
 Cut: G5.7 deferred (needs P6.S1, no leaf ready); G2.STEP_* wait for G2.RATE tooling. Parked: G2.ATT, G5.11 xy (Q49).
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
-1. P6.G5.5 cause search (one session): o5/o6 zsine V RMS 0.585-0.642 m vs 0.3 m, INDI only, PID 0.03-0.07 m; o2 circle_z
-   passes V. Lead: P6.G2.ACCEL z NOT PASSED (Q42 B). Output results/p6_g5_5_s311/CAUSE_S315.md. Firmware change only
-   with the cause shown on a log (freeze discipline); else owner question.
+1. P6.G5.5 fix (cause found S315, CAUSE_S315.md, D-THRMIN-5IN): one sonnet-medium agent: (a) commit on pr/indi-control
+   (worktree /tmp/indi_pr_control) `param set-default MC_INDI_THR_MIN 0.05` in airframe 4040_gz_quad5in + docs page line
+   "set MC_INDI_THR_MIN like MPC_THR_MIN"; rebuild px4_sitl_indi; (b) scan the other P6 INDI logs for thrust at the 0.12
+   floor (bench/g55_z_trace.py), list rows touched; (c) re-fly INDI o5/o6 x 3 seeds with batch_g55.sh's command
+   (new folder results/p6_g5_5_s315/), score with score_g55.py both keys; then P6.G5.5 re-declared (FAILED row kept as
+   history in note). Push pr/indi-control after (PR #3). Unverified: MC_INDI_THR_HOV 0.5 left unset.
 2. Docs page/v2 facts (G5.8): 5.26-5.27 s last-hb -> flag, 1 Hz status; key 2 needs `--variant rc`; arm blocked
    unless failsafe params are set after the GCS link is up (driver does it).
 3. P6.G5.11: yaw PASS 3/3 both keys (TILT_SOURCE_KEY2.md). xy WAITS Q49: no re-fly/re-score/notes on xy until answered.
@@ -46,7 +49,9 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 rpm not observable (Q41); G2 accel z NOT PASSED; link loss 5.27 s last heartbeat -> flag in both stacks (Q47).
 
 ## Tasks in flight
-- S315 P6.G5.5 cause search agent -> results/p6_g5_5_s311/CAUSE_S315.md.
+- S315 cause search done (CAUSE_S315.md, committed 8c50ba0205).
+- S315 P6.G2.RATE scorer fix agent (B1, M1, M3, M2 try) -> results/p6_g2_rate_tool_s312/README.md "S315 fixes";
+  then targeted key-2 re-check of B1/M1 only.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293. G5.5 driver/batch: results/p6_g5_5_s311/ (drive.py, batch_g55.sh, score_g55.py path in README).
