@@ -51,9 +51,10 @@ rpm not observable (Q41); G2 accel z NOT PASSED; link loss 5.27 s last heartbeat
 ## Tasks in flight
 - S317 G2.ACCEL z re-fly done (a5dc516672, results/p6_g2_accel_z_s317): 3/3 INVALID, no crossover, c->a peak ~4.6
   (A-68). S318 CAUSE.md: real 8.6 Hz INDI z oscillation, hypothesis MC_INDI_THR_HOV 0.5 (default, never set
-  for the sim airframe) vs true hover 0.137. S318 probe 1 flight THR_HOV 0.137 -> results/p6_thrhov_probe_s318/README.md.
-  If confirmed: every P6 INDI row flew with the z gain x3.6 -> owner question on what to re-fly (step back > 3
-  sessions). G5.2 re-fly (s309 floor scan: INDI s1-s3 touch the floor) waits for that. Binary path for the sha check: .../px4_sitl_indi/bin/px4.
+  for the sim airframe) vs true hover 0.137. Probe CONFIRMED (results/p6_thrhov_probe_s318: rms 0.001, c->a 1.04,
+  PM 62). Fix 3f7ff4996f on pr/indi-control (4040 sets MC_INDI_THR_HOV 0.137, D-THRHOV-5IN, pushed). Q50 asks the
+  re-fly scope (all P6 INDI rows flew with z gain x3.6). S318 agent: rebuild + G2.ACCEL z 3 seeds on the new binary
+  -> results/p6_g2_accel_z_s318/README.md. G5.2 re-fly waits for Q50. Binary path for the sha check: .../px4_sitl_indi/bin/px4.
   G5.2: current evidence is p6_g5_shaped_ff_s309, which the S316 scan did not cover (it flagged the superseded
   s299): scan s309 before re-flying G5.2.
 - S315 cause search done (CAUSE_S315.md, committed 8c50ba0205).

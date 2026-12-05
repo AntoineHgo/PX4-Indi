@@ -1749,3 +1749,16 @@ Alternatives: change the yaml default (affects every airframe, not needed); floo
 the shipped airframe would not be the flown configuration).
 Invalidates (freeze rule): G5.5 o5/o6 INDI (re-fly 3 seeds); any other P6 INDI row whose log shows thrust at the 0.12
 floor (scan before re-fly). Overturn if a re-flown row shows loss of attitude authority near the lower floor.
+
+## D-THRHOV-5IN (S318): INDI hover thrust of the reference airframe = its MPC_THR_HOVER (0.137)
+Cause (results/p6_g2_accel_z_s317/CAUSE.md, logs; fix probe results/p6_thrhov_probe_s318/README.md): airframe
+4040_gz_quad5in never set MC_INDI_THR_HOV, so it kept the 0.5 default; IndiPositionLoop converts acceleration to thrust
+with g / hover_thrust, i.e. 19.6 instead of 71.6 m/s^2 per unit thrust: vertical INDI increment x3.6 (11 dB). The 0.12
+floor masked the resulting 8.6 Hz z oscillation; with the 0.05 floor (D-THRMIN-5IN) it grows (a_z 8-12 Hz rms 1.17).
+Probe s1 with 0.137: rms 0.001, c->a peak 1.04, PM 62 deg, GM 16.5 dB. It is a physical parameter set wrong, not a gain.
+Decision: 4040 sets `param set-default MC_INDI_THR_HOV 0.137` (3f7ff4996f, pr/indi-control). Firmware default 0.5 kept;
+the docs page states MC_INDI_THR_HOV must equal the airframe's hover thrust (a 3x error makes the z loop oscillate).
+Alternatives: read MPC_THR_HOVER or hover_thrust_estimate instead of an own parameter (design change, owner directive
+item 3 wants own MC_INDI_* parameters; offered in Q50 as an outlook); set it in drivers only (rejected, as D-THRMIN-5IN).
+Invalidates: every P6 INDI row flown before 3f7ff4996f (all flew with the x3.6 z increment); scope of re-fly = Q50.
+s297 G2.ACCEL margins are floor-clipped and are not quoted. Overturn if a re-flown row shows a new z-loop problem at 0.137.
