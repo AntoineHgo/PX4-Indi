@@ -51,7 +51,7 @@ fly() {
 	timeout -k 20 $((tmo + 90)) "$RUNNER" -n "s337_$name" -t "$tmo" -e PX4_INDI_BUILD=$BIN -- \
 		python3 "$drv" "${args[@]}" > "$R/$B/run_$name.out" 2>&1
 	local rc=$?
-	local ulg=""
+	local ulg="" c
 	for c in "$W/$name/z.ulg" "$W/$name/flight.ulg"; do [ -s "$c" ] && { ulg=$c; break; }; done
 	[ -z "$ulg" ] && ulg=$(ls -S "$W/$name"/rootfs/fs/log/*/*.ulg 2>/dev/null | head -1)
 	local flat=""

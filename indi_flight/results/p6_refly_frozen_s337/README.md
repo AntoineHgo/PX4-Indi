@@ -107,3 +107,12 @@ written by hand with this reason; chain resumed. Item 7 final-set check: read th
 
 Fractions are far below the 0.1 % re-fly bound in both runs. The scorer line `hole report: pass False` is the whole-log 10 ms
 single-hole rule of the frozen reporter (S88), not the fraction. Limits and thresholds not changed. Linearity gate: still open (YAW_AMP_PRETEST.md).
+
+## S340 re-fly (chain seed naming bug)
+Bug: in chain.sh fly(), the loop variable `c` (log candidate: `for c in .../z.ulg .../flight.ulg`) was global and overwrote the caller's `for c in move fs` / `F L G` / `A B` variable after the first seed, so seeds 2-3 of N1N4 move/fs, N2 and N3 got names like `n2_<path>/flight.ulg_s2` and failed (rc=1). Fix: `local ulg="" c`. Nothing else changed (sha check kept; bench and firmware untouched).
+The 14 re-flown runs: n1n4_move2, n1n4_move3, n1n4_fs2, n1n4_fs3, n2_F_s2, n2_F_s3, n2_L_s2, n2_L_s3, n2_G_s2, n2_G_s3, n3_A_s2, n3_A_s3, n3_B_s2, n3_B_s3.
+Launched 2026-12-05 16:22:44 (est. 24 min):
+    setsid nohup indi_flight/results/p6_refly_frozen_s337/chain.sh '^(n1n4_(move|fs)[23]|n2_[FLG]_s[23]|n3_[AB]_s[23])$' >> build/p6_refly_frozen_s337/chain.log 2>&1 < /dev/null &
+Progress: tail -n 5 status.txt; tail -n 3 build/p6_refly_frozen_s337/chain.log. The old garbled lines stay in status.txt (resume only skips rc=0 ok=yes; no garbled work dirs existed); score by run name, ignore lines whose name contains "/home". The chain's final g7_all step does not rerun on a subset.
+Defaults check: see G7_ALL_S340.md (only G5.7 differs: MC_INDI_POS_TB flown 1.0, shipped 0.3).
+Original garbled lines (rc=1, kept in status.txt): 14 lines starting "N1N4 n1n4_/home/...", "N2 n2_/home/...", "N3 n3_/home/..." (names built from the seed-1 log path + "_s2"/"2").
