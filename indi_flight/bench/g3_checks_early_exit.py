@@ -37,19 +37,27 @@ def score(tt, pos, q, w, tm, cmd, rj, start_s, sp=None, wind=False, sag=False, m
     a, b = window(rj, start_s)
     exit_s = tl["exit_t_us"] * 1e-6 - start_s
     # Cut the arrays to [a, b] so item 1 (airborne span, drop, contact, NaN, excursion) sees only the window. evaluate() takes h
-    # relative to the first sample, so one on-the-ground sample (first window row, z at the rest height) is put in front: the
-    # airborne span then starts at the first real row; the drop is from the window start (t0 = a).
+    # relative to the first sample, so a ground row and an onset row are put in front (see below).
     k = (tt >= a) & (tt <= b)
     km = (tm >= a) & (tm <= b)
     if not k.any():
         raise ValueError("early-exit window [%.2f, %.2f] s holds no truth samples" % (a, b))
     z_rest = float(np.nanmedian(pos[tt <= tt[0] + 1.0, 2]))
-    row = pos[k][:1].copy()
-    row[0, 2] = z_rest
-    t2 = np.concatenate([[tt[k][0] - 1e-3], tt[k]])
-    p2 = np.concatenate([row, pos[k]])
-    q2 = np.concatenate([q[k][:1], q[k]])
-    w2 = np.concatenate([w[k][:1], w[k]])
+    # Rows put in front: a ground row (z = rest height) at a - 1 ms, then, when the first real sample is later than a, an onset row at
+    # exactly a with the true height at onset (interpolated from the full truth, so sample alignment does not matter). evaluate() takes the
+    # drop from i0 = searchsorted(tt, a), i.e. the onset row (or the first sample when it sits on a): from the true height at fault onset.
+    z_rest = float(np.nanmedian(pos[tt <= tt[0] + 1.0, 2]))
+    kf = np.isfinite(pos[:, 2])
+    pre_t, pre_p, pre_q, pre_w = [a - 1e-3], [pos[k][0].copy()], [q[k][0]], [w[k][0]]
+    pre_p[0][2] = z_rest
+    if tt[k][0] > a:
+        po = pos[k][0].copy()
+        po[2] = float(np.interp(a, tt[kf], pos[kf, 2]))
+        pre_t.append(a), pre_p.append(po), pre_q.append(q[k][0]), pre_w.append(w[k][0])
+    t2 = np.concatenate([pre_t, tt[k]])
+    p2 = np.concatenate([np.array(pre_p), pos[k]])
+    q2 = np.concatenate([np.array(pre_q), q[k]])
+    w2 = np.concatenate([np.array(pre_w), w[k]])
     r = G.evaluate(t2, p2, q2, w2, tm[km], cmd[km], None, a, b, wind, sag, mode, "none", t_land, None, sp=sp)
     nr = "NOT REACHED (exit at %.2f s, %s)" % (tl["exit_t_us"] * 1e-6, tl.get("exit_reason", "early exit"))   # PX4 clock
     out = {"early_exit": True, "window_s": [a, b], "window_rule": "item 1: [fault onset, exit + %.0f s], g3_checks limits unchanged" % TAIL_S,

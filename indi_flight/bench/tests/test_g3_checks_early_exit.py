@@ -53,6 +53,23 @@ def test_items_2_to_5_not_reached_never_pass():
     assert r["pass"] and r["items_not_reached"] and "PASS" in r["result"] and "NOT REACHED" in r["result"]
 
 
+def drop_case(offset_s, drop_m=3.0):
+    """5 m hover, drop_m fall inside the window (onset 55 ulog s), truth grid shifted by offset_s against the onset."""
+    t = np.arange(0.0, 70.0, 1 / FS) + offset_s
+    h = np.clip(t - 1.0, 0.0, 5.0)
+    h[t > 57.0] = 5.0 - drop_m
+    pos = np.stack([np.zeros_like(t), np.zeros_like(t), -h], axis=1)
+    q = np.tile([1.0, 0, 0, 0], (len(t), 1))
+    return E.score(t, pos, q, np.zeros((len(t), 3)), t, np.full((len(t), 4), 0.5), rj(), START)
+
+
+def test_drop_misaligned():
+    for off in (0.0, 0.002, 0.004, 0.0037):
+        r = drop_case(off)
+        assert r["item1_loc"]["height_drop_m"] > 2.9 and not r["item1_loc"]["pass"] and not r["pass"], (off, r["item1_loc"])
+    assert drop_case(0.002, 1.0)["item1_loc"]["pass"]     # 1 m drop is inside the limit
+
+
 def test_normal_run_not_early():
     assert E.is_early_exit(rj(True)) and not E.is_early_exit(rj(False))
     assert not E.is_early_exit({"events": []}) and not E.is_early_exit({"g3_timeline": {}})
