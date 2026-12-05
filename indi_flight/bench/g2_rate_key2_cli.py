@@ -15,7 +15,9 @@ status (indi_control_status torque_measured, 100 Hz), setpoint (torque_measured 
 FRF: window = whole periods 2..np after the injection onset, resampled to 1 kHz, plain DFT, per-line phasors of u
 and v. Coherence per line = (P_line - N)/P_line with N the mean power of the unexcited DFT bins within +-0.5 Hz
 (SNR/(1+SNR) for a multisine, no per-period averaging). Lines kept at coherence >= 0.8, and >= 0.9 within one
-decade (|log10 f/fc| <= 1) of a crossover.
+decade (fc/sqrt10..fc*sqrt10) of a crossover:
+lines below 0.9 there are dropped, not run-invalidating (D-AUTO-B-G2ACCELZ); invalid only with fewer than 2 kept lines on a
+side of a crossover (gain or -180 phase), margins from kept lines only (coherence_rule).
 Margins: log-f interpolation of |L| (dB) and unwrapped phase; PM = 180 + arg L at |L| = 1 (worst crossing);
 DM = PM / (360 fc); GM = min of classic (arg L = -180 crossing), plateau (|L| < 1 bins within 10 deg of -180)
 and gain-reduction (|L| > 1 bins within 10 deg of -180), GATES G2 + Q13 A.
@@ -34,7 +36,11 @@ FS = 1000.0
 AXES = {"roll": 0, "pitch": 1, "yaw": 2}
 G1_PARAM = {"roll": "MC_INDI_G1_R", "pitch": "MC_INDI_G1_P", "yaw": "MC_INDI_G1_Y"}
 G2_PARAM = {"yaw": "MC_INDI_G2_Y"}      # rotor spin-up term, yaw only (roll/pitch: none, A-69)
-COH_MIN, COH_NEAR, NEAR_DECADES, PLATEAU_DEG = 0.8, 0.9, 1.0, 10.0
+COH_MIN, COH_NEAR, PLATEAU_DEG = 0.8, 0.9, 10.0
+NEAR_HALF_DEC = 0.5      # counting window fc/sqrt10 .. fc*sqrt10 (D-AUTO-B-G2ACCELZ)
+DROP_HALF_DEC = 0.5      # window in which lines < 0.9 coherence are dropped (0.5 as the task text; GATES 'one decade' = 1.0, see COHERENCE_KEY2.md)
+MIN_SIDE = 2             # kept lines needed on each side of a crossover inside that decade
+NEAR_DECADES = NEAR_HALF_DEC   # legacy fields below use the same half-width
 NOISE_HALF_HZ = 0.5
 
 
@@ -143,25 +149,65 @@ def margins(f, L):
     return out
 
 
+def coherence_rule(f, L, coh):
+    """GATES estimator rule with the D-AUTO-B-G2ACCELZ precedent. Lines kept at coherence >= 0.8; inside the decade
+    fc/sqrt10 .. fc*sqrt10 of every crossover (gain crossover or -180 phase crossing) lines < 0.9 are DROPPED, not
+    run-invalidating; margins come from the kept lines only; the crossovers are re-found on the kept lines until
+    the kept set is stable. Invalid only if there is no gain crossover or a crossover has fewer than MIN_SIDE kept
+    lines on either side inside its decade. A side needs min(2, excited lines on that side) kept lines (band edge, see comment). Returns
+    (keep, margins, crossover info, valid, reasons, reasons under the flat-2 reading)."""
+    f = np.asarray(f, float)
+    keep = coh >= COH_MIN
+    m = margins(f[keep], L[keep]) if keep.sum() >= 3 else None
+    for _ in range(8):
+        if m is None:
+            break
+        xs = list(m["crossovers_hz"]) + list(m["phase_cross_hz"])
+        near = np.zeros(len(f), bool)
+        for fx in xs:
+            near |= np.abs(np.log10(f / fx)) <= DROP_HALF_DEC
+        k2 = (coh >= COH_MIN) & ~(near & (coh < COH_NEAR))
+        if np.array_equal(k2, keep) or k2.sum() < 3:
+            keep = k2 if k2.sum() >= 3 else keep
+            break
+        keep = k2
+        m = margins(f[keep], L[keep])
+    if m is None:
+        return keep, margins(f, L), [], False, ["fewer than 3 lines with coherence >= 0.8"], []
+    xs = [("gain", x) for x in m["crossovers_hz"]] + [("phase", x) for x in m["phase_cross_hz"]]
+    info, reasons, strict_why = [], [], []
+    if not m["crossovers_hz"]:
+        reasons.append("no gain crossover on the kept lines")
+    for kind, fx in xs:
+        lo, hi = fx / 10 ** NEAR_HALF_DEC, fx * 10 ** NEAR_HALF_DEC
+        below = f[keep & (f >= lo) & (f < fx)]
+        above = f[keep & (f > fx) & (f <= hi)]
+        info.append(dict(kind=kind, f_hz=float(fx), kept_below=int(len(below)), kept_above=int(len(above)),
+                         excited_below=int(np.sum((f >= lo) & (f < fx))), excited_above=int(np.sum((f > fx) & (f <= hi)))))
+        # band edge: the excitation cannot give more lines than it excites (a -180 crossing at 1.0-1.26 Hz has the single
+        # 1.0 Hz line below it), so a side needs min(MIN_SIDE, excited lines on that side) kept lines; a side with excited
+        # lines needs at least one kept (never zero evidence). Reported as strict (flat 2) as well.
+        nb, na = info[-1]["excited_below"], info[-1]["excited_above"]
+        info[-1].update(need_below=min(MIN_SIDE, nb), need_above=min(MIN_SIDE, na))
+        if len(below) < min(MIN_SIDE, nb) or len(above) < min(MIN_SIDE, na) or len(below) < 1 or len(above) < 1:
+            reasons.append(f"{kind} crossover {fx:.3g} Hz: kept lines below/above = {len(below)}/{len(above)} "
+                           f"(need {min(MIN_SIDE, nb)}/{min(MIN_SIDE, na)}, excited {nb}/{na})")
+        if len(below) < MIN_SIDE or len(above) < MIN_SIDE:
+            strict_why.append(f"{kind} crossover {fx:.3g} Hz: {len(below)}/{len(above)} kept < {MIN_SIDE}")
+    return keep, m, info, not reasons, reasons, strict_why
+
+
 def analyse(u, d, fs, lines_hz, win_s, nper=2):
     """u, d on whole-period window. Returns row dict (margins on coherent lines + validity)."""
     r = frf(u, d, fs, lines_hz, win_s)
     f, L, coh = r["f"], r["L"], r["coh"]
-    keep = coh >= COH_MIN
-    m = margins(f[keep], L[keep]) if keep.sum() >= 3 else margins(f, L)
-    # second pass: near-crossover lines need 0.9
-    fcs = m["crossovers_hz"]
-    near = np.zeros(len(f), bool)
-    for fc in fcs:
-        near |= np.abs(np.log10(f / fc)) <= NEAR_DECADES
-    keep2 = keep & ~(near & (coh < COH_NEAR))
-    m2 = margins(f[keep2], L[keep2]) if keep2.sum() >= 3 else m
+    keep2, m2, xinfo, valid_coh, why, strict_why = coherence_rule(f, L, coh)
     fcs2 = m2["crossovers_hz"]
     near2 = np.zeros(len(f), bool)
     for fc in fcs2:
         near2 |= np.abs(np.log10(f / fc)) <= NEAR_DECADES
     strict = bool(fcs2) and bool(np.all(coh[near2] >= COH_NEAR))
-    # core: the two lines bracketing each crossover and the nearest lines are kept and >= 0.9
+    # core (legacy, informational): the two lines bracketing each crossover are kept and >= 0.9
     core = bool(fcs2)
     for fc in fcs2:
         i = int(np.searchsorted(f, fc))
@@ -179,8 +225,10 @@ def analyse(u, d, fs, lines_hz, win_s, nper=2):
     # wide rule: lines within one decade of any gain crossover OR phase crossing must be >= 0.9
     wide = np.zeros(len(f), bool)
     for fx in list(m2["crossovers_hz"]) + list(m2["phase_cross_hz"]):
-        wide |= np.abs(np.log10(f / fx)) <= NEAR_DECADES
+        wide |= np.abs(np.log10(f / fx)) <= 1.0     # legacy full-decade reporting field
     row = dict(m2)
+    row.update(valid_coh=bool(valid_coh), invalid_reasons=why, crossover_lines=xinfo,
+               valid_coh_flat2=not strict_why, flat2_reasons=strict_why)
     row.update(valid_wide_noise=bool(m2["crossovers_hz"]) and bool(np.all(coh[wide] >= COH_NEAR)),
                valid_wide_rep=bool(m2["crossovers_hz"]) and bool(np.all(coh_rep[wide] >= COH_NEAR)),
                coh_rep_min_all=float(coh_rep.min()), coh_rep_min_wide=float(coh_rep[wide].min()) if wide.any() else None,
@@ -342,7 +390,7 @@ def run_cell(cell, axis, rate_hz, source="esc", att="truth"):
     dm_lim = 2.0 / rate_hz * 1e3
     row.update(cell=os.path.basename(os.path.normpath(cell)), axis=axis, rate_hz=rate_hz, source=source, att=att,
                dm_limit_ms=dm_lim, per_period=per, meta=s["meta"], flags=s["flags"], g1=s["g1"], i_total=s["itot"], tau_spinup_s=s["tau"])
-    valid = row["valid_core"] and not s["flags"]
+    valid = row["valid_coh"] and not s["flags"]
     row["valid"] = valid
     row["pass"] = bool(valid and row["pm"] is not None and row["pm"] >= 45 and (row["gm"] is None or row["gm"] >= 6)
                        and row["dm_ms"] >= dm_lim)

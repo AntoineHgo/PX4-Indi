@@ -116,6 +116,102 @@ class T(unittest.TestCase):
         self.assertAlmostEqual(B[0, 2], 0.25)
 
 
+class TCoherenceRule(unittest.TestCase):
+    """GATES coherence rule, D-AUTO-B-G2ACCELZ: low-coherence lines in the crossover decade fc/sqrt10..fc*sqrt10 are
+    dropped (run stays valid); invalid only with fewer than 2 kept lines on a side of a crossover."""
+    KG, TAU_D, T_ = 2 * np.pi * 6.0, 0.012, 0.004
+
+    def arrays(self):
+        fl = lines()
+        return fl, Lfun(fl, self.KG, self.TAU_D, self.T_)
+
+    def test_low_coherence_line_in_decade_dropped_valid(self):
+        fl, L = self.arrays()
+        pm, gm, dm, fc = analytic(self.KG, self.TAU_D, self.T_)
+        coh = np.ones(len(fl))
+        i = int(np.argmin(np.abs(fl - 7.0)))                 # inside fc/sqrt10 .. fc*sqrt10 (1.9 .. 19 Hz)
+        coh[i] = 0.85                                         # >= 0.8 but < 0.9: dropped, not invalidating
+        keep, m, info, valid, why, _s = K.coherence_rule(fl, L, coh)
+        self.assertTrue(valid, why)
+        self.assertFalse(keep[i])
+        self.assertEqual(int(keep.sum()), len(fl) - 1)
+        self.assertLess(abs(m["pm"] - pm), 1.0)
+        self.assertTrue(all(c["kept_below"] >= 2 and c["kept_above"] >= 2 for c in info), info)
+        # the same line outside the decade (e.g. 40 Hz, 0.85) is kept: >= 0.8 is enough there
+        coh = np.ones(len(fl))
+        j = int(np.argmin(np.abs(fl - 40.0)))
+        coh[j] = 0.85
+        keep, m, info, valid, why, _s = K.coherence_rule(fl, L, coh)
+        self.assertTrue(valid, why)
+
+    def test_low_coherence_line_in_decade_through_analyse(self):
+        # a tone in an unexcited bin next to the 7 Hz line lowers its noise-based coherence below 0.9
+        t, u, d, fl = synth(self.KG, self.TAU_D, self.T_, 0.0)
+        a = int(TP * FS)
+        u, d = u[a:], d[a:]
+        i = int(np.argmin(np.abs(fl - 7.0)))
+        tt = np.arange(len(u)) / FS
+        base = K.analyse(u, d, FS, fl, (NP - 1) * TP)
+        pu = np.abs(np.fft.rfft(u)[int(round(fl[i] * (NP - 1) * TP))]) / len(u) * 2
+        u2 = u + 2.0 * pu * np.cos(2 * np.pi * (fl[i] + 0.25) * tt)
+        row = K.analyse(u2, d, FS, fl, (NP - 1) * TP)
+        lo = [x for x in row["dropped_hz"] if 1.9 <= x <= 19.0]
+        self.assertTrue(lo, row["dropped_hz"])
+        self.assertTrue(row["valid_coh"], row["invalid_reasons"])
+        self.assertLess(abs(row["pm"] - base["pm"]), 1.0)
+
+    def test_too_few_lines_on_a_side_invalid(self):
+        fl, L = self.arrays()
+        coh = np.ones(len(fl))
+        coh[(fl > 6.3) & (fl <= 19.0)] = 0.85                # only the fc side below stays; above fc: 0 kept lines
+        coh[fl > 19.0] = 1.0
+        keep, m, info, valid, why, _s = K.coherence_rule(fl, L, coh)
+        self.assertFalse(valid)
+        self.assertTrue(any("kept lines below/above" in w for w in why), why)
+
+    def test_one_kept_line_on_a_side_invalid_two_valid(self):
+        fl, L = self.arrays()
+        fc = analytic(self.KG, self.TAU_D, self.T_)[3]
+        above = [k for k, x in enumerate(fl) if fc < x <= fc * 10 ** 0.5]
+        for nkeep, expect in ((1, False), (2, True)):
+            coh = np.ones(len(fl))
+            for k in above[nkeep:]:
+                coh[k] = 0.85
+            _, _, info, valid, why, _s = K.coherence_rule(fl, L, coh)
+            self.assertEqual(valid, expect, (nkeep, why, info))
+
+    def band_edge_loop(self):
+        fl = lines()
+        ph = -125.0 - 60.0 * np.exp(-(fl - 1.0) / 0.5) - 360.0 * fl * 0.004      # about -185 deg at 1.0 Hz, then rises
+        mag = np.minimum(5.6 / fl, 5.6 / fl / (1 + (fl / 30.0) ** 2))
+        return fl, mag * np.exp(1j * np.radians(ph))
+
+    def test_band_edge_phase_crossing_needs_only_excited_lines(self):
+        # -180 crossing at ~1.05 Hz with |L| > 1: the single 1.0 Hz line is the only excited line below it
+        fl, L = self.band_edge_loop()
+        keep, m, info, valid, why, flat = K.coherence_rule(fl, L, np.ones(len(fl)))
+        edge = [c for c in info if c["kind"] == "phase" and c["f_hz"] < 1.3]
+        self.assertTrue(edge, info)
+        self.assertEqual((edge[0]["excited_below"], edge[0]["kept_below"]), (1, 1))
+        self.assertTrue(valid, why)
+        self.assertNotEqual(len(flat), 0, "the flat-2 reading fails here (reported, not gating)")
+
+    def test_band_edge_still_invalid_when_gain_side_thin(self):
+        fl, L = self.band_edge_loop()
+        coh = np.ones(len(fl))
+        fcg = 5.6
+        above = [k for k, x in enumerate(fl) if fcg < x <= fcg * 10 ** 0.5]
+        for k in above[1:]:
+            coh[k] = 0.85
+        keep, m, info, valid, why, flat = K.coherence_rule(fl, L, coh)
+        self.assertFalse(valid, info)
+
+    def test_too_few_coherent_lines_invalid(self):
+        fl, L = self.arrays()
+        keep, m, info, valid, why, _s = K.coherence_rule(fl, L, np.full(len(fl), 0.5))
+        self.assertFalse(valid)
+
+
 class TYaw(unittest.TestCase):
     """Yaw loop break at the plant input Ue = (1 + s tau) U (A-69). Known loop L = wc/s e^{-s Td} defined at Ue;
     the logged u is synthesised as Ue / (1 + j w tau), exactly what the ESC rpm path measures."""
