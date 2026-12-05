@@ -6,8 +6,9 @@ peak +-2 Hz >= 5e-4, sustained = >= 3 consecutive windows). New: every 4 s windo
 ground_contact = last 0->1 edge of vehicle_land_detected.ground_contact (= first rise of the final descent, after the
 last airborne period); landed = first 0->1 edge of .landed at or after it. No such rise (flight ends airborne) -> nothing skipped.
 Run (docker, repo root):
-  indi_project/docker/run.sh -n k1s -t 900 -- python3 indi_flight/bench/g4_chatter_skip_key1.py [--extend] <out.md> <run dir>...
+  indi_project/docker/run.sh -n k1s -t 900 -- python3 indi_flight/bench/g4_chatter_skip_key1.py [--extend] [--indi-window START,END [--entry-skip-s 3.0]] <out.md> <run dir>...
 --extend: detector span runs to the last actuator_motors sample (descent and ground phase included); default = airborne span h > 1 m (as the gate, ends before touchdown)
+--indi-window: score only [START+entry-skip, END] (intersected with the span above), same time base as the log.
 Env G4_SKIP_DISABLE=1 turns the skip off (used only to break-check the self-test)."""
 import os, sys
 import numpy as np
@@ -74,12 +75,20 @@ def worst(rows, skipped):
     return max(c, key=lambda r: r[6]) if c else None
 
 
-def score_run(d, extend=False):
+def apply_window(ta, te, window, entry_skip=3.0):
+    """Optional INDI-mode window (START, END) [s]: detector span = [max(ta, START + entry_skip), min(te, END)]. None -> unchanged."""
+    if window is None:
+        return ta, te
+    return max(ta, window[0] + entry_skip), min(te, window[1])
+
+
+def score_run(d, extend=False, window=None, entry_skip=3.0):
     tt, pos, q, w, tm, cmd, ref, src, t_land, nav = k1.load(f"{d}/flight.ulg", 0, 0)
     h = -pos[:, 2]; h = h - h[0]
     up = np.flatnonzero(np.isfinite(h) & (h > k1.AIRBORNE_M)); ta, te = float(tt[up[0]]), float(tt[up[-1]])
     if extend:  # whole descent and ground phase: up to the last actuator_motors sample (the touchdown is inside)
         te = float(tm[-1])
+    ta, te = apply_window(ta, te, window, entry_skip)
     gc, ld = landing_times(f"{d}/flight.ulg"); sk = skip_interval(gc, ld)
     v, rows = scan(tm, cmd, ta, te, sk)
     v0, _ = scan(tm, cmd, ta, te, None)
@@ -106,11 +115,11 @@ def spans(fl):
     return "; ".join(f"{a:.1f}-{b:.1f} ({min(f):.1f}-{max(f):.1f} Hz, {m:.1e})" for a, b, f, m in out)
 
 
-def main(out, dirs, extend=False):
+def main(out, dirs, extend=False, window=None, entry_skip=3.0):
     L = ["| run | airborne | gc / landed | skip interval | chatter after skip | chatter no skip | worst non-skipped line (Hz, ratio, RMS, window) | flagged non-skipped windows | skipped land-window worst line (Hz, ratio, RMS, window) |",
          "|" + "---|" * 9]
     for d in dirs:
-        n = os.path.basename(d.rstrip("/")); r = score_run(d, extend)
+        n = os.path.basename(d.rstrip("/")); r = score_run(d, extend, window, entry_skip)
         gl = "no landing" if r["gc"] is None else f"{r['gc']:.2f} / " + ("none" if r["landed"] is None else f"{r['landed']:.2f}")
         si = "-" if r["skip"] is None else f"{r['skip'][0]:.2f}-{r['skip'][1]:.2f} ({r['n_skipped']}/{r['n_win']} win)"
         fl = spans(r["flagged_kept"]) or "0"
@@ -123,4 +132,12 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     ext = bool(a and a[0] == "--extend")
     a = a[1:] if ext else a
-    main(a[0], a[1:], ext)
+    win, eskip = None, 3.0
+    while a and a[0] in ("--indi-window", "--entry-skip-s"):  # optional, after --extend; --entry-skip-s only used with --indi-window
+        if a[0] == "--indi-window":
+            win = tuple(float(x) for x in a[1].split(","))
+            assert len(win) == 2 and win[1] > win[0], "--indi-window START,END"
+        else:
+            eskip = float(a[1])
+        a = a[2:]
+    main(a[0], a[1:], ext, win, eskip)

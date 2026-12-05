@@ -44,4 +44,21 @@ assert v["chatter"], v          # windows [30,34],[31,35],... [35,39] are kept: 
 # 5. a line that exists only just after the skip (42.0..48.0) still flags
 v, rows = run(42.0, 50.0)
 assert v["chatter"], v
+# 6. --indi-window: span helper, no-window path unchanged
+assert s.apply_window(5.0, 55.0, None) == (5.0, 55.0)
+assert s.apply_window(5.0, 55.0, (10.0, 30.0)) == (13.0, 30.0)
+assert s.apply_window(5.0, 55.0, (10.0, 30.0), 1.0) == (11.0, 30.0)
+assert s.apply_window(12.0, 25.0, (10.0, 30.0)) == (13.0, 25.0)
+def runw(t0, t1, win):
+    cmd = rng.normal(0, 0.001, (t.size, 4))
+    cmd[:, 1] += 0.01 * np.sin(2 * np.pi * 20.0 * t) * ((t >= t0) & (t < t1))
+    ta, te = s.apply_window(0.0, 59.9, win)
+    return s.scan(t, cmd, ta, te, None)[0]
+W = (10.0, 30.0)
+assert runw(14.0, 30.0, W)["chatter"]            # line inside window after the entry skip: detected
+assert not runw(10.0, 13.0, W)["chatter"]        # line only in first 3 s after START: ignored
+assert not runw(32.0, 50.0, W)["chatter"]        # line after END: ignored
+assert not runw(0.0, 9.5, W)["chatter"]          # line before START: ignored
+assert runw(20.0, 32.0, None)["chatter"]         # no window: whole span, as before
+assert s.scan(t, np.zeros((t.size, 4)) + 1e-3 * rng.normal(size=(t.size, 4)), 0.0, 59.9, SK)[0]["chatter"] is False
 print("ok")
