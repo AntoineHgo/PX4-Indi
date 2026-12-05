@@ -54,10 +54,12 @@ runs until answers. A batch's first cell is checked for injector output, not onl
 - S329 G2.RATE pre-test done (results/p6_g2_rate_s329/README.md, 50c1e57d73): VALID, GO, but roll 800 s1 PM 43.4 deg
   (<45 FAIL), GM 9.5 dB, DM 19.6 ms; c=command x-check PM 27.6. G1 x I_total = plant 1.000 (roll, constants only).
   Hole report crashes (OverflowError uint8, bench/ untouched).
-- S330 batch run 1 INVALID (relative OUT path, SCORES_INVALID_RUN1.md); fixed, cell 1 checked (REFLY_CHECK.md),
-  batch RE-FLYING detached (results/p6_g2_rate_s330 PROGRESS.txt/batch.log dirty while it runs;
-  resume: `bash indi_flight/results/p6_g2_rate_s330/batch.sh`). NEXT FIRST TURN: check PROGRESS.txt 15 lines, one
-  haiku-low agent scores key 1 (g2_rate_cell.py as S329). KEY 2 GAP (S332, results/p6_g2_rate_s330/KEY2_GAP.md): no
+- S332 G2.RATE batch re-fly done 15/15, key 1 scored (results/p6_g2_rate_s330/SCORES_KEY1.md): roll/pitch PM
+  43.3-44.8 deg on ALL 10 cells (800/400/267, both seeds; limit 45), GM >= 7.76 dB, DM >= 19.5 ms PASS. Yaw 4/5 INVALID
+  (coherence), yaw_800_s2 passes at ~1.2 Hz crossover (doubtful). holes.pass False on roll_400_s1, yaw_400_s2.
+  NEXT (owner rule, before any cause search): one haiku agent flies the PID reference of roll_800_s1 and pitch_800_s1
+  (same batch.sh, PID stack) and scores them with key 1; yaw INVALID = set-up (excitation too weak for coherence):
+  re-fly yaw at higher amplitude after the PID cell. If PID PM is also near/below 45: owner question (blocks row). KEY 2 GAP (S332, results/p6_g2_rate_s330/KEY2_GAP.md): no
   independent key 2 exists (S312/S315 "key 2" = code reviews; key 1 calls K.margins/PK.analyse, so margins share code).
   Next: one sonnet-high agent writes bench/g2_rate_key2_cli.py (own FRF on 1-60 Hz np=3 + own GM/PM/DM, self-test,
   no edit of existing bench files), then a haiku agent runs it on the 15 cells. Leaf not DONE before key 2 agrees.
