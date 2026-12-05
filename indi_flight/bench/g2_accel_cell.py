@@ -40,7 +40,10 @@ import g2_key2_outer_s164 as K  # noqa: E402  (frf, margins, dft: reused unchang
 
 AXES = {"x": 0, "y": 1, "z": 2}
 GM_MIN_DB, PM_MIN_DEG = 6.0, 45.0
-COH_NEAR = 0.9           # GATES G2 estimator: coherence >= 0.9 within one decade of each crossover
+COH_NEAR = 0.9           # GATES G2 estimator: coherence >= 0.9 within one decade of each crossover (lines below are dropped)
+NEAR_DECADE = 1.0        # that window: |log10(f/fc)| <= 1, as bench/margins_est.py (GATES estimator)
+COUNT_HALF_DECADE = 0.5  # D-AUTO-B-G2ACCELZ validity window fc/sqrt(10)..fc*sqrt(10)
+MIN_SIDE_LINES = 2       # coherent kept lines needed on each side of crossover inside that window
 STATUS_FIELD = "acceleration_setpoint"
 XCHK_FMAX_HZ = 3.0       # cross-check -c/a against F: bins up to here (above, ZOH/EKF lags of the real c are not modelled)
 XCHK_MAG_DB = 1.5        # tolerance on 20 log10 |(-c/a)/F|
@@ -334,19 +337,42 @@ def score_cell(t_c, c_axis, t_d, d_axis, t_a, a_axis, Tp, np_=5, rate_hz=800.0, 
     gad = gad / filter_response(f, a_filter)                    # undo the measurement filter of the logged a
     L = loop_gain(gcd, gad)
     T_est = (gad - 1.0) / (gcd - 1.0)                           # c -> a response implied by structure B
+    both = np.minimum(cc, ca)
     keep = (cc >= K.COH_MIN) & (ca >= K.COH_MIN)
     mg = K.margins(f[keep], L[keep])
+    # GATES G2 estimator ("points kept only where coherence >= 0.8, and >= 0.9 within one decade of each crossover", as in
+    # margins_est._finish: |log10(f/fc)| <= 1): lines inside that window with coherence < 0.9 are DROPPED, not a run failure
+    # (D-AUTO-B-G2ACCELZ). The crossovers move when lines are dropped, so repeat until the kept set is stable.
+    dropped = np.zeros(len(f), bool)
+    for _ in range(len(f) + 1):
+        near = np.zeros(len(f), bool)
+        for fc in list(mg["wc"]) + list(mg["wpi"]):
+            near |= np.abs(np.log10(f / fc)) <= NEAR_DECADE
+        new_drop = keep & near & (both < COH_NEAR)
+        if not new_drop.any():
+            break
+        dropped |= new_drop
+        keep = keep & ~new_drop
+        mg = K.margins(f[keep], L[keep])
     res.update(pm_deg=mg["pm"], gm_db=mg["gm"], plateau_gm_db=mg["pgm"], dm_s=mg["dm"], ms=mg["ms"],
                crossover_hz=[float(w) for w in mg["wc"]], phase_crossing_hz=[float(w) for w in mg["wpi"]],
                n_kept=int(keep.sum()), n_excited=int(len(f)), f_hz=f.tolist(), L=[[x.real, x.imag] for x in L])
-    both = np.minimum(cc, ca)
     res["coherence"] = {"min_kept": float(both[keep].min()) if keep.any() else float("nan"),
-                        "median_all": float(np.median(both)), "min_all": float(both.min())}
-    for fc in res["crossover_hz"] + res["phase_crossing_hz"]:    # GATES G2: coherence >= 0.9 within a decade of each crossover
-        near = (f >= fc / 10) & (f <= fc * 10)
-        if not near.any() or both[near].min() < COH_NEAR:
+                        "median_all": float(np.median(both)), "min_all": float(both.min()),
+                        "n_dropped_near_crossover": int(dropped.sum()), "dropped_hz": f[dropped].tolist(),
+                        "dropped_coherence": both[dropped].tolist()}
+    if dropped.any():
+        res["flags"].append(f"{int(dropped.sum())} line(s) with coherence < {COH_NEAR} within one decade of a crossover dropped "
+                            f"({', '.join(f'{x:.2f} Hz' for x in f[dropped])}); margins on the kept lines")
+    # the run is invalid only if the crossover region keeps fewer than MIN_SIDE_LINES coherent lines on either side
+    for fc in res["crossover_hz"] + res["phase_crossing_hz"]:
+        lo = keep & (f < fc) & (f >= fc / 10 ** COUNT_HALF_DECADE)
+        hi = keep & (f > fc) & (f <= fc * 10 ** COUNT_HALF_DECADE)
+        if lo.sum() < MIN_SIDE_LINES or hi.sum() < MIN_SIDE_LINES:
             res["valid"] = False
-            res["flags"].append(f"coherence < {COH_NEAR} within one decade of crossover {fc:.2f} Hz: re-fly, not a failure")
+            res["flags"].append(f"fewer than {MIN_SIDE_LINES} coherent lines on each side of crossover {fc:.2f} Hz within "
+                                f"{fc / 10 ** COUNT_HALF_DECADE:.2f}..{fc * 10 ** COUNT_HALF_DECADE:.2f} Hz "
+                                f"({int(lo.sum())} below, {int(hi.sum())} above): re-fly, not a failure")
             break
     if not keep.any() or len(f[keep]) < 2:
         res["valid"] = False; res["flags"].append("no coherent bins")
@@ -361,7 +387,7 @@ def score_cell(t_c, c_axis, t_d, d_axis, t_a, a_axis, Tp, np_=5, rate_hz=800.0, 
     else:
         ratio = (-gcd / gad) / outer_law(f, gains[0], gains[1], ctrl_delay_s)
         mag, ph = 20 * np.log10(np.abs(ratio)), np.degrees(np.angle(ratio))
-        sel = (f <= XCHK_FMAX_HZ) & (cc >= K.COH_MIN) & (ca >= K.COH_MIN)
+        sel = (f <= XCHK_FMAX_HZ) & keep                           # kept lines only (dropped lines are not judged)
         res["xcheck"] = {"bins": int(sel.sum()), "worst_mag_db": float(np.max(np.abs(mag[sel]))) if sel.any() else float("nan"),
                          "worst_phase_deg": float(np.max(np.abs(ph[sel]))) if sel.any() else float("nan"),
                          "worst_mag_db_all_bins": float(np.max(np.abs(mag))), "worst_phase_deg_all_bins": float(np.max(np.abs(ph))),

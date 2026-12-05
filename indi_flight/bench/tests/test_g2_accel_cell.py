@@ -319,6 +319,58 @@ def test_flown_mass_guard():
     assert "INVALID" in G.flown_mass_check(_run_dir({}, log="no mass here"), 1.5)
 
 
+def _excited_hz():
+    K.FMIN, K.FMAX = 0.2, 8.0
+    return np.asarray(K.schroeder(TP, amp=0.5)[0])
+
+
+def corrupt(sim, lines_hz, amp, seed=7):
+    """Add to the logged a a sinusoid at each given excited bin whose phase is random per period: coherence across periods of
+    that line drops, the other lines are untouched (known answer: the clean margins, minus that line)."""
+    t_c, c, t_a, a, d = sim
+    rng = np.random.default_rng(seed)
+    a = a.copy()
+    per = np.floor((t_a - T0) / TP).astype(int)
+    for fl in lines_hz:
+        ph = rng.uniform(0, 2 * np.pi, size=per.max() + 2)
+        a += amp * np.cos(2 * np.pi * fl * (t_a - T0) + ph[np.clip(per, 0, None)])
+    return t_c, c, t_a, a, d
+
+
+def test_low_coherence_line_in_decade_is_dropped():
+    """D-AUTO-B-G2ACCELZ / GATES G2 estimator: one excited line in the crossover decade with coherence < 0.9 is dropped, the run
+    stays valid and the margins equal the known ones (kp 1, kv 4, inner 5 Hz: crossover ~0.7 Hz) within the stated bounds."""
+    kp, kv, fi = 1.0, 4.0, 5.0
+    ra = true_margins(kp, kv, fi, 16)
+    clean = score(simulate(kp, kv, fi), kp, kv)
+    fx = _excited_hz()
+    fc = clean["crossover_hz"][0]
+    fl = float(fx[np.argmin(np.abs(fx - 1.3 * fc))])             # one line just above the crossover
+    r = score(corrupt(simulate(kp, kv, fi), [fl], 0.015), kp, kv)
+    co = r["coherence"]
+    print(f"  dropped {co['dropped_hz']} (coh {np.round(co['dropped_coherence'], 3).tolist()}), kept {r['n_kept']}/{r['n_excited']}, "
+          f"PM {r['pm_deg']:.2f} ({ra['pm']:.2f}) GM {r['gm_db']:.2f} ({ra['gm']:.2f}) DM {r['dm_s'] * 1e3:.1f} ({ra['dm'] * 1e3:.1f}) ms")
+    assert co["n_dropped_near_crossover"] == 1 and abs(co["dropped_hz"][0] - fl) < 1e-6 and co["dropped_coherence"][0] < 0.9, co
+    assert r["n_kept"] == clean["n_kept"] - 1
+    assert r["valid"] and r["pass"], r["flags"]
+    assert abs(r["pm_deg"] - ra["pm"]) <= DPM_MAX and abs(r["gm_db"] - ra["gm"]) <= DGM_MAX
+    assert abs(r["dm_s"] / ra["dm"] - 1) <= DDM_REL
+
+
+def test_one_coherent_line_on_a_side_is_invalid():
+    """Only 1 coherent line left below the crossover inside fc/sqrt10..fc*sqrt10 -> INVALID (re-fly), with the count flag."""
+    kp, kv, fi = 1.0, 4.0, 5.0
+    clean = score(simulate(kp, kv, fi), kp, kv)
+    fx = _excited_hz()
+    fc = clean["crossover_hz"][0]
+    below = fx[(fx < fc) & (fx >= fc / 10 ** 0.5)]
+    assert len(below) >= 3, below
+    r = score(corrupt(simulate(kp, kv, fi), below[1:], 0.015), kp, kv)
+    print(f"  corrupted {np.round(below[1:], 2).tolist()}, kept {r['n_kept']}/{r['n_excited']}, valid {r['valid']}, flags {r['flags']}")
+    assert not r["valid"] and not r["pass"]
+    assert any("fewer than 2 coherent lines" in f for f in r["flags"]), r["flags"]
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     only = sys.argv[1:]
