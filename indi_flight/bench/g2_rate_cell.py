@@ -26,6 +26,10 @@ Times: esc_status / actuator_motors stamps (the status sources use timestamp_sam
 
 Band 1 .. 60 Hz as v1 (fmax <= 0.4 x controller rate and <= 0.45 x the rate of c). FRFs: per scored period (2..NP) a joint least-squares fit of
 all excited bins on the c samples (not a DFT), G and coherence across periods as g2_accel_cell.frf_accel.
+Yaw (A-69, S336): the INDI law commands u plus a rotor spin-up torque (G1 + G2 s) Delta = nu - ..., and the injected d bypasses the rotor, so the
+plant-input torque is Ue = (1 + j w tau) U, tau = MC_INDI_G2_Y / MC_INDI_G1_Y (the same G1_Y that scales d; the yaw element of the
+controller's diagonal G1, [rad/s^2 per unit torque]) from the log parameters (--g2 overrides). L = -Ue/(Ue + D); both coherences use Ue.
+Roll / pitch: tau = 0, the code path is unchanged.
 Margins: PM / DM / crossovers from g2_key2_outer_s164.margins; GM as owner Q13 A (g2_plateau_key2_s175.analyse): classic GM,
 phase-plateau GM over |L| < 1 and gain-reduction margin for |L| > 1 within 10 deg of -180, worst of them >= 6 dB.
 Verdict: GM >= 6 dB, PM >= 45 deg, DM >= 2 / rate + latency. INVALID (never a pass): validity flags, no gain crossover, coherence
@@ -51,6 +55,7 @@ import g2_plateau_key2_s175 as PK  # noqa: E402  (Q13 A gain margins)
 
 AXES = {"roll": 0, "pitch": 1, "yaw": 2}
 G1_PARAM = {"roll": "MC_INDI_G1_R", "pitch": "MC_INDI_G1_P", "yaw": "MC_INDI_G1_Y"}
+G2_PARAM = {"yaw": "MC_INDI_G2_Y"}   # roll / pitch have no spin-up term in the control law: tau = 0, scorer path unchanged
 INDI_NAV_STATE = 23
 GM_MIN_DB, PM_MIN_DEG = 6.0, 45.0
 COH_NEAR = 0.9
@@ -134,6 +139,19 @@ def find_inertia(run_dir, override=None):
     if dev > INERTIA_REF_TOL:
         raise Refuse(f"inertia_total {tuple(v)} differs {dev * 100:.1f} % from the reference airframe {REF_INERTIA}: pass --inertia to confirm another airframe")
     return np.asarray(v), src
+
+
+def find_g2(params, axis, override=None):
+    """-> (G2 [rad/s^2 per unit normalised torque per s... as the controller: yaw accel = G1 (u + d) + G2 du/dt], source). Roll / pitch: 0.
+    Yaw: MC_INDI_G2_Y of the log parameters (--g2 overrides); missing or not > 0 -> Refuse, never silently the old (wrong) loop."""
+    if axis not in G2_PARAM:
+        return 0.0, "none (roll / pitch: no spin-up term)"
+    if override is not None:
+        return float(override), "--g2"
+    v = params.get(G2_PARAM[axis])
+    if v is None or not float(v) > 0:
+        raise Refuse(f"{G2_PARAM[axis]} not in the log parameters (or 0): the yaw loop break needs Ue = (1 + j w G2/G1) U, pass --g2")
+    return float(v), f"log parameter {G2_PARAM[axis]}"
 
 
 def find_g1(params, axis, override=None):
@@ -337,14 +355,18 @@ def ls_phasors(t, sigs, f, t0):
     return (cc - 1j * ss).T
 
 
-def frf_rate(t, d, c, f, Tp, np_, t0):
-    """Periods 2..np_: per-period phasors D, C, V = C + D. -> G = C/D (period average), coh_c, coh_v, D (for sizing)."""
+def frf_rate(t, d, c, f, Tp, np_, t0, tau=0.0):
+    """Periods 2..np_: per-period phasors D, C, V = C + D. -> G = C/D (period average), coh_c, coh_v, D (for sizing).
+    tau > 0 (yaw, tau = G2/G1 [s]): the break signal is the plant-input torque Ue = (1 + j w tau) U, w = 2 pi f (phasors are
+    Re(a exp(j w t)), so d/dt = j w); C is replaced by Ue per period before G, V = Ue + D and both coherences. tau = 0: no change."""
     D, C = [], []
     for p in range(1, np_):
         m = (t >= t0 + p * Tp) & (t < t0 + (p + 1) * Tp)
         a = ls_phasors(t[m], [d[m], c[m]], f, t0 + p * Tp)
         D.append(a[0]); C.append(a[1])
     D, C = np.array(D), np.array(C)
+    if tau:
+        C = C * (1.0 + 1j * 2.0 * np.pi * np.asarray(f, float) * tau)
     V = C + D
     sdd = (np.abs(D) ** 2).sum(0)
     G = (C * D.conj()).sum(0) / sdd
@@ -357,15 +379,16 @@ def loop_gain(G):
     return -G / (1.0 + G)
 
 
-def score_cell(t_c, c, t_d, d_norm, Tp, np_=3, rate_hz=800.0, latency_ms=0.0, fmin=FMIN, fmax=FMAX, flags=None, d_extra=None):
+def score_cell(t_c, c, t_d, d_norm, Tp, np_=3, rate_hz=800.0, latency_ms=0.0, fmin=FMIN, fmax=FMAX, flags=None, d_extra=None, tau=0.0):
     """One axis. t_c/c: status samples (normalised torque), t_d/d_norm: injected torque on the csv ticks normalised to the same
-    units; flags: validity failures from run_flags() (each -> INVALID). d_extra: dict of checks on d (leakage etc.) from main()."""
+    units; flags: validity failures from run_flags() (each -> INVALID). d_extra: dict of checks on d (leakage etc.) from main().
+    tau: yaw spin-up time constant G2/G1 [s] (Ue = (1 + j w tau) U break signal, A-69); 0 for roll / pitch."""
     if not (Tp and Tp > 0):
         raise Refuse("Tp (multisine period, s) is required")
     if np_ < MIN_PERIODS:
         raise Refuse(f"NP = {np_} < {MIN_PERIODS}: with one scored period the cross-period coherence is identically 1")
     res = {"Tp_s": Tp, "NP": np_, "valid": True, "flags": [], "rate_hz_dm_threshold": rate_hz, "band_hz": [fmin, fmax],
-           "dm_min_s": 2.0 / rate_hz + latency_ms * 1e-3}
+           "dm_min_s": 2.0 / rate_hz + latency_ms * 1e-3, "tau_spinup_s": float(tau)}
 
     def bad(msg):
         res["valid"] = False
@@ -412,14 +435,14 @@ def score_cell(t_c, c, t_d, d_norm, Tp, np_=3, rate_hz=800.0, latency_ms=0.0, fm
         bad(f"only {f.size} excited bins in {fmin}..{fmax} Hz")
         return res
     d = np.interp(t, t_d, d_norm)
-    G, cc, cv, D = frf_rate(t, d, cw, f, Tp, np_, t0)
+    G, cc, cv, D = frf_rate(t, d, cw, f, Tp, np_, t0, tau)
     L = loop_gain(G)
     coh = np.minimum(cc, cv)
     keep = coh >= K.COH_MIN
     mg = K.margins(f[keep], L[keep])
     res.update(pm_deg=mg["pm"], dm_s=mg["dm"], ms=mg["ms"], crossover_hz=[float(x) for x in mg["wc"]],
                phase_crossing_hz=[float(x) for x in mg["wpi"]], n_kept=int(keep.sum()), n_excited=int(f.size),
-               f_hz=f.tolist(), L=[[float(x.real), float(x.imag)] for x in L],
+               f_hz=f.tolist(), coh_bins=coh.tolist(), L=[[float(x.real), float(x.imag)] for x in L],
                g_low=[float(abs(G[0])), float(np.degrees(np.angle(G[0])))])   # |c/d| at the lowest bin: scale diagnostic (~1 with high loop gain)
     res["coherence"] = {"min_kept": float(coh[keep].min()) if keep.any() else float("nan"), "median_all": float(np.median(coh)),
                         "min_all": float(coh.min())}
@@ -506,9 +529,10 @@ def hole_summary(ulg, t0, t1):
         return {"pass": None, "error": f"{type(e).__name__}: {e}"}
 
 
-def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, latency_ms, fmin, fmax, c_source="measured", c_time="sample"):
+def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, latency_ms, fmin, fmax, c_source="measured", c_time="sample", g2=0.0):
     """All data in memory -> result dict for one axis (primary c_source plus a cross-check). Missing topic / field / parameter -> Refuse."""
     i = AXES[axis]
+    tau = g2 / g1 if g2 else 0.0     # yaw: spin-up time constant G2_Y / G1_Y (the same G1_Y that scales d); 0 for roll / pitch
     tau_b = body_torque(t_d, tau_enu, dd)
     scale = float(inertia[i]) * g1
     d = tau_b[:, i] / scale
@@ -533,12 +557,12 @@ def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, lat
         info["rpm_vs_status_torque_rel_rms"] = rel
         if rel is not None and rel > TM_CHECK_MAX:
             fl.append(f"B u(rpm) disagrees with the logged torque_measured (rel rms {rel:.2f} > {TM_CHECK_MAX}): wrong B, MC_INDI_W_MAX, motor order or axis")
-    res = score_cell(t_c, c, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra)
+    res = score_cell(t_c, c, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra, tau)
     res["c_info"] = info
     alt_src = "command" if c_source == "measured" else "measured"
     try:
         t_a, c_a, _ = commanded_torque(dd, axis, alt_src, c_time, params)
-        ra = score_cell(t_a, c_a, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra)
+        ra = score_cell(t_a, c_a, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra, tau)
         res["alt"] = {"c_source": alt_src, **{k: ra.get(k) for k in ("pm_deg", "gm_db", "dm_s", "pass", "valid")}}
     except Exception as e:  # noqa: BLE001  (cross-check only: its failure is reported in the result, never swallowed)
         res["alt"] = {"c_source": alt_src, "error": f"{type(e).__name__}: {e}"}
@@ -559,6 +583,8 @@ def block(name, axis, res, extra):
     v = verdict_of(res)
     L = [f"G2 rate cell {name}  axis {axis}  -> {v}",
          f"  c: {res.get('c_info')}  rate {extra['rate_hz']:g} Hz  d scale {extra['scale']:.4f} N m per unit (I {extra['inertia_src']}, {extra['g1_src']})"]
+    if res.get("tau_spinup_s"):
+        L.append(f"  yaw loop break at Ue = (1 + j w tau) U, tau = G2/G1 = {res['tau_spinup_s'] * 1e3:.2f} ms (A-69)")
     if "pm_deg" in res:
         L += [f"  PM {fmt(res['pm_deg'])} deg (>= {PM_MIN_DEG:g})   GM {fmt(res.get('gm_db'))} dB (>= {GM_MIN_DB:g}; classic {fmt(res.get('gm_classic_db'))}, "
               f"plateau {fmt(res.get('gm_plateau_db'))}, reduction {fmt(res.get('gm_reduction_db'))})   DM {fmt(res['dm_s'], 2, 1e3)} ms (>= {fmt(res['dm_min_s'], 2, 1e3)})",
@@ -589,6 +615,7 @@ def main(argv=None):
     ap.add_argument("--c-source", choices=SOURCES, default="measured", help="measured: B u(rpm) at the esc_status rate (primary, S315 M1)")
     ap.add_argument("--c-time", choices=("sample", "publish"), default="sample")
     ap.add_argument("--inertia", type=float, nargs=3, default=None, metavar=("IXX", "IYY", "IZZ"), help="WHOLE-BODY inertia (default: disturbance.log inertia_total)")
+    ap.add_argument("--g2", type=float, default=None, help="override MC_INDI_G2_Y of the log (yaw only; tau = G2/G1)")
     ap.add_argument("--g1", type=float, default=None, help="override MC_INDI_G1_* of the log [rad/s^2 per unit torque]")
     ap.add_argument("--nav-state", type=int, default=INDI_NAV_STATE)
     ap.add_argument("--no-holes", action="store_true")
@@ -614,7 +641,9 @@ def main(argv=None):
         dd, params = read_ulog(ulg)
         inertia, isrc = find_inertia(run_dir, a.inertia)
         g1, gsrc = find_g1(params, a.axis, a.g1)
-        res = score_run(dd, params, t_d, tau_enu, a.axis, inertia, g1, Tp, np_, a.rate_hz, a.latency_ms, a.fmin, a.fmax, a.c_source, a.c_time)
+        g2, g2src = find_g2(params, a.axis, a.g2)
+        res = score_run(dd, params, t_d, tau_enu, a.axis, inertia, g1, Tp, np_, a.rate_hz, a.latency_ms, a.fmin, a.fmax, a.c_source, a.c_time, g2)
+        res["g2"], res["g2_src"] = g2, g2src
         mv = (meta["run.json"].get("model_variant") or {}).get("scale") if isinstance(meta["run.json"].get("model_variant"), dict) else None
         res["model_variant_scale"] = mv
         extra = {"rate_hz": a.rate_hz, "scale": float(inertia[AXES[a.axis]]) * g1, "inertia_src": isrc, "g1_src": gsrc, "holes": None}
@@ -626,7 +655,7 @@ def main(argv=None):
         summary.update(verdict=verdict_of(res), **{k: res.get(k) for k in (
             "pm_deg", "gm_db", "gm_classic_db", "gm_plateau_db", "gm_reduction_db", "dm_s", "dm_min_s", "crossover_hz", "n_kept", "n_excited",
             "flags", "valid", "pass", "alt", "holes", "leak_ratio", "c_info", "periodicity_resid")}, g1=g1, inertia_kgm2=float(inertia[AXES[a.axis]]),
-            rate_hz=a.rate_hz, Tp=Tp, np=np_, band_hz=[a.fmin, a.fmax])
+            g2=g2, tau_spinup_s=res.get("tau_spinup_s"), coherence=res.get("coherence"), rate_hz=a.rate_hz, Tp=Tp, np=np_, band_hz=[a.fmin, a.fmax])
         if a.out_json:
             json.dump(res, open(a.out_json, "w"), indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
         if a.out_md:

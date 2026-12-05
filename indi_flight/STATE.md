@@ -52,8 +52,9 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- S336: yaw key-1 scorer fix (A-69, rule B) -> results/p6_g2_rate_yaw_s336/README.md; then key 2 of that diff
-  (separate agent), then the key-2 yaw scorer (g2_rate_key2_cli.py) the same way.
+- None. Next: key 2 of the yaw key-1 diff (g2_rate_cell.py, D-AUTO-B-G2RATEYAW, results/p6_g2_rate_yaw_s336), coherence
+  rule for yaw cells per precedent D-AUTO-B-G2ACCELZ (rule C) - check the rate scorer window
+  (separate agent); then the same break in g2_rate_key2_cli.py (key 2 of yaw). Yaw re-fly waits for the freeze (Q55).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S336 at 56a25bc633, sha 356c9d3a; S335 K 7 binary was be8d4a6b; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.

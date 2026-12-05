@@ -1828,3 +1828,10 @@ but passes higher -> freeze at the lowest K passing tracking, G2.RATE roll/pitch
 Consequence: D-FREEZE-S335 (K 7, bd0c93e7e0) was declared on G2.RATE alone, against this text: SUSPENDED, it is a
 candidate only. Its 10/10 roll/pitch cells stay valid evidence for K 7. Supersedes "freeze after item 4a" of
 D-OWNER-ACTC-TUNE. Overturn: only by the owner.
+
+## D-AUTO-B-G2RATEYAW (S336): G2.RATE yaw loop break at Ue (owner directive 2026-12-05 rule B (i), A-69)
+The scorer did not apply what GATES says it measures (loop gain at the plant input): the INDI yaw law adds G2_Y du/dt, so
+the break is Ue = (1 + j w G2_Y/G1_Y) U. Key 1 changed (g2_rate_cell.py, self-test, roll/pitch identical); limits unchanged.
+Before use: key 2 reviews the diff, and g2_rate_key2_cli.py gets the same break. Open: 4/5 yaw cells invalid on the
+crossover-decade coherence rule (lines >= 31.6 Hz); D-AUTO-B-G2ACCELZ is the precedent to check (rule C) next session.
+Overturn: a sim-side check that the spin-up term has the other sign, or the owner.

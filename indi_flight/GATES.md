@@ -122,6 +122,11 @@ gate is decided on the frozen final pair in stage 6 with the same tests.
   invalid only with fewer than 2 kept lines on a side of a crossover (fc/sqrt10..fc sqrt10). Limits unchanged. Commit
   b4e8fe22d1, key 2 `results/p6_g2_accel_z_s318/G2ACCEL_COHERENCE_KEY2.md` (0 BLOCKER/MAJOR). Re-score of the 4 z logs
   (`RESCORE_S335.md`): margins unchanged; seeds 1 and 3 still invalid on the 1.5 dB cross-check; z NOT PASSED as written.
+- Scorer conformance (S336, D-AUTO-B-G2RATEYAW; owner rule B (i), A-69). G2.RATE yaw: `bench/g2_rate_cell.py` broke the
+  loop at the module command U, but the INDI yaw law adds the rotor spin-up torque, so the plant input is
+  Ue = (1 + j w G2_Y/G1_Y) U; key 1 now breaks at Ue (G2_Y, G1_Y from the log), roll/pitch bit-identical. Limits unchanged.
+  Self-test `bench/tests/test_g2_rate_cell_yaw.py`; re-score `results/p6_g2_rate_yaw_s336/README.md` (PM 48.5-51.9 deg).
+  Key 2 of the diff and the same fix in `bench/g2_rate_key2_cli.py` pending; not gate evidence before both.
 - **Validity of each run.** Over the injection window: `indi_rate_status` fault == 0 and landed == 0, u = c + d
   (max error <= 1e-6), logged rate = controller rate with no gap > 3 periods except sim holes (Q2) and the result
   unchanged when windows with a hole are left out; injected d equals the generator on `timestamp_sample`.
