@@ -1,0 +1,17 @@
+hole report: build/p6_refly_frozen_s337/work/g2rate_pitch_800hz_amp0.003_s1/z.ulg  (span 106.5 s after the first second)
+topic                                 class       rate Hz holes  miss   miss %  max ms  exc ms  verdict
+sim_ground_truth                      sim           800.0    16    23   0.0270   10.00    8.75  PASS
+vehicle_attitude_groundtruth          sim-info      800.0 11468 11490  13.4896   13.75   12.50  info
+vehicle_angular_velocity_groundtruth  sim-info      800.0 11528 11550  13.5600   13.75   12.50  info
+vehicle_local_position_groundtruth    sim-info      800.0 11484 11506  13.5083   13.75   12.50  info
+sensor_gyro                           sim           800.0    18    28   0.0329   13.75   12.50  FAIL
+vehicle_angular_velocity              controller    800.0    20    22   0.0258   15.00   13.75  FAIL
+vehicle_torque_setpoint               controller    800.0    17    19   0.0406   15.00   13.75  FAIL
+actuator_motors                       controller    800.0    21    23   0.0270   13.75   12.50  FAIL
+vehicle_local_position_setpoint       controller     88.9     0     0   0.0000   17.50    6.25  PASS
+indi_control_status                   controller    100.0     0     0   0.0000    0.00    0.00  PASS
+CLASS sim        holes   18  missing 0.0270 % (limit 0.05 %)  max 13.75 ms, excess 12.50 ms (limit 10 excess)  FAIL
+CLASS controller holes   21  missing 0.0406 % (limit 0.10 %)  max 17.50 ms, excess 13.75 ms (limit 10 excess)  FAIL
+CLASS logger     holes    0  missing 0.0000 % (limit 0.10 %)  max 0.00 ms, excess 0.00 ms (limit 10 excess)  PASS
+INDI mode: 1 window(s), 48.0 s; excluded from the scan: vehicle_torque_setpoint, vehicle_local_position_setpoint; checked inside the windows: indi_control_status
+OVERALL FAIL

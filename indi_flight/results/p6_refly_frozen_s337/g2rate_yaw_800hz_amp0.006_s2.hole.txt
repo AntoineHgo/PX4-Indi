@@ -1,0 +1,17 @@
+hole report: build/p6_refly_frozen_s337/work/g2rate_yaw_800hz_amp0.006_s2/z.ulg  (span 106.3 s after the first second)
+topic                                 class       rate Hz holes  miss   miss %  max ms  exc ms  verdict
+sim_ground_truth                      sim           800.0    14    14   0.0165    2.50    1.25  PASS
+vehicle_attitude_groundtruth          sim-info      800.0 11562 11574  13.6142    3.75    2.50  info
+vehicle_angular_velocity_groundtruth  sim-info      800.0 11627 11638  13.6895    3.75    2.50  info
+vehicle_local_position_groundtruth    sim-info      800.0 11581 11593  13.6366    3.75    2.50  info
+sensor_gyro                           sim           800.0    20    21   0.0247    3.75    2.50  PASS
+vehicle_angular_velocity              controller    800.0    26    27   0.0318    3.75    2.50  PASS
+vehicle_torque_setpoint               controller    800.0    18    19   0.0408    3.75    2.50  PASS
+actuator_motors                       controller    800.0    22    22   0.0259    3.75    2.50  PASS
+vehicle_local_position_setpoint       controller     88.9     0     0   0.0000    0.00    0.00  PASS
+indi_control_status                   controller    100.0     0     0   0.0000    0.00    0.00  PASS
+CLASS sim        holes   20  missing 0.0165 % (limit 0.05 %)  max 3.75 ms, excess 2.50 ms (limit 10 excess)  PASS
+CLASS controller holes   26  missing 0.0408 % (limit 0.10 %)  max 3.75 ms, excess 2.50 ms (limit 10 excess)  PASS
+CLASS logger     holes    0  missing 0.0000 % (limit 0.10 %)  max 0.00 ms, excess 0.00 ms (limit 10 excess)  PASS
+INDI mode: 1 window(s), 48.0 s; excluded from the scan: vehicle_torque_setpoint, vehicle_local_position_setpoint; checked inside the windows: indi_control_status
+OVERALL PASS
