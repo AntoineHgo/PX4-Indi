@@ -49,9 +49,8 @@ S321 route-check request (5 sessions without DONE leaf): not re-run, route_check
 soonest leaf P6.G4.PROFILES had its batch finish 18/18 ok, scoring is the blocking step. Cut kept as in S320.
 
 ## Tasks in flight
-- S321: G4 PROFILES scoring agent (haiku) -> results/p6_g4_s320/SCORES.md + checks_*.json, g4m_*.json (dirty until
-  committed). If absent next session: rerun the README "Scoring" commands. Then mark P6.G4.PROFILES DONE/FAILED
-  with file:results/p6_g4_s320/SCORES.md (C4 needs a value; check the 3-seed rule in GATES G4).
+- None. S321: P6.G4.PROFILES DONE, PASS 18/18 (results/p6_g4_s320/SCORES.md). README scorer line: `--json` takes a
+  path (`--json <file>`), not a redirect. Next leaf: P6.G4.CHATTER (next action 1 items (i), (ii)).
 - S320: 33 Hz line agent -> results/p6_g4_pretest_s319/LINE33_S320.md (+ bench/setpoint_line_check.py if written).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
