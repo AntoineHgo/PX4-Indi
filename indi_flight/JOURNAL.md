@@ -2907,3 +2907,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
      early-exit draws still exit; two keys; closed-loop unit test with a 0.7 motor (break-checked); probe on draw 007.
   3. Same unfreeze as Q56: both fixes, then one re-fly of the P6 INDI rows on the new binary, then a new freeze, then B150.
   4. The S346 item-2 step is not part of this answer; 016/017 stay counted per D-AUTO-C-G3ITEM2.
+- S347 (2026-12-06): Q56/Q57 answered and closed; D-OWNER-Q56/Q57, D-Q56-ENTRY, D-Q57-GAP, D-Q56-ENTRY-DEFAULT. Q57 literature (design/q57_literature.md): x_weak scales command->rpm, option B corrected (divide whole command by g_i vs actuator model). Entry jerk limit 5bc955f99b on pr/indi-control, key 2 AGREES (6 MINOR, seed averaging queued); N1 probe 15.1 % -> 0.38 % at J 30, stop not longer. Gate progress: P6.FW.Q57LIT DONE; P6.G5.N1 fix shown on a log (probe), re-fly pending.

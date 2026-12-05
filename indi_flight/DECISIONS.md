@@ -1957,3 +1957,9 @@ Allocation in output space with per-motor limits [g_i u_min, g_i u_max], sent u_
 status topic; never feeds the rpm-loss exit. tau_g a parameter, default from the draw-007 probe over {0.2, 0.3, 0.5, 1.0} s
 (0.5-1 s may be too slow: 133 deg at +0.9 s). Overturn: draw 007 still LOC at the fastest tau_g, nominal g_i off 1 by
 > 3 %, or a G2.RATE margin drops below its limit.
+
+## D-Q56-ENTRY-DEFAULT (S347, 2026-12-06): MC_INDI_ENT_JERK default 30 m/s^3 kept
+N1 3 m/s entry probe, seed 1 (results/p6_entry_probe_s347/README.md, binary 4d2044ec): step 15.12 % (old) -> 0.47 / 0.38 /
+0.41 % at J 15 / 30 / 50; settle 0.42 m from entry in all (old 0.43 m); max excursion 1.59 / 1.28 / 1.29 m (old 1.37 m):
+the ramp does not lengthen the stop (owner Q56 check). J 30 = J 50 within noise, J 15 overshoots +0.3 m; 30 keeps margin
+below the 50 cap. No firmware change. Overturn: the 3-seed re-fly shows N1 > 10 % or excursion > old + 20 %.
