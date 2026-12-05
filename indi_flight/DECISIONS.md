@@ -1835,3 +1835,12 @@ the break is Ue = (1 + j w G2_Y/G1_Y) U. Key 1 changed (g2_rate_cell.py, self-te
 Before use: key 2 reviews the diff, and g2_rate_key2_cli.py gets the same break. Open: 4/5 yaw cells invalid on the
 crossover-decade coherence rule (lines >= 31.6 Hz); D-AUTO-B-G2ACCELZ is the precedent to check (rule C) next session.
 Overturn: a sim-side check that the spin-up term has the other sign, or the owner.
+
+## D-AUTO-C-G2RATECOH (S337): G2.RATE coherence rule applied as written (owner directive 2026-12-05, rule C per D-AUTO-B-G2ACCELZ)
+Same mechanism as G2.ACCEL z: the rate scorer invalidated a run on any line < 0.9 in the crossover decade, GATES says
+such lines are dropped. Both scorers now drop them; invalid only with fewer than min(2, excited lines) kept on a side
+(rule B (iii): a ~1 Hz phase wrap at the 1 Hz band edge has one excited line below it by construction). Alternatives:
+flat 2 (all 10 roll/pitch cells invalid by construction), ask the owner (same kind as Q51, so rule C). Limits
+unchanged. Key 1 48dc1b064b; key 2 in results/p6_g2_rate_yaw_s336/COHERENCE_KEY2.md. Effect: yaw 5/5 S330 cells valid,
+margins unchanged; those logs are the old config, so yaw evidence is the frozen re-fly. Overturn: key 2 shows the
+~1 Hz crossing is a real crossover that needs 2 lines, or the owner marks the digest line.

@@ -126,7 +126,12 @@ gate is decided on the frozen final pair in stage 6 with the same tests.
   loop at the module command U, but the INDI yaw law adds the rotor spin-up torque, so the plant input is
   Ue = (1 + j w G2_Y/G1_Y) U; key 1 now breaks at Ue (G2_Y, G1_Y from the log), roll/pitch bit-identical. Limits unchanged.
   Self-test `bench/tests/test_g2_rate_cell_yaw.py`; re-score `results/p6_g2_rate_yaw_s336/README.md` (PM 48.5-51.9 deg).
-  Key 2 of the diff and the same fix in `bench/g2_rate_key2_cli.py` pending; not gate evidence before both.
+  Key 2 done S337: `bench/g2_rate_key2_cli.py` breaks at Ue too, agrees with key 1 (`YAW_KEY2.md`, dea7c7f6c7).
+- Scorer conformance (S337, D-AUTO-C-G2RATECOH; rule C per D-AUTO-B-G2ACCELZ, rule B (i)+(iii)). G2.RATE: lines < 0.9
+  coherence in a crossover decade are dropped as the estimator rule says, not run-invalidating; a run is invalid with
+  fewer than min(2, excited lines) kept on a side of a crossover (the 1 Hz band edge holds one line below a ~1 Hz
+  phase wrap). Limits unchanged. Key 1 48dc1b064b (`results/p6_g2_rate_yaw_s336/COHERENCE_S337.md`): roll/pitch K 8.5
+  identical, yaw 5/5 valid, margins unchanged. Key 2 pending (`COHERENCE_KEY2.md`); not gate evidence before it.
 - **Validity of each run.** Over the injection window: `indi_rate_status` fault == 0 and landed == 0, u = c + d
   (max error <= 1e-6), logged rate = controller rate with no gap > 3 periods except sim holes (Q2) and the result
   unchanged when windows with a hole are left out; injected d equals the generator on `timestamp_sample`.

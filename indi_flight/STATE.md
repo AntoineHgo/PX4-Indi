@@ -46,15 +46,25 @@
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
-## Route check S334 (design/route_check_334.md)
-Cut: no agent per row; score Q50 rows with scripts from one haiku agent; run the no-flight re-scores (G5.7, G2.ACCEL)
-while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it in needs the owner). Root cause of the
-P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
+## Route check S337 (design/route_check_337.md)
+Stall cause: D-OWNER-Q50 (re-fly on final config) + K-RESPONSIVE tied the freeze to STEP_RP, which cannot pass by drag.
+Acted on: re-fly chain prepared now (results/p6_refly_frozen_s337), launched the moment Q55 confirms K; yaw finished by
+precedent (rule C, D-AUTO-B-G2ACCELZ) without a question; no further K work; G3 PRE/B150/PID60 batched after the
+freeze. Not acted on: declaring the freeze before Q55 (rule 4 "still ask" + Q55 blocking as written); closing
+STEP_RP FAILED (Q55 decides the row). Never-flown rows (N1, N3-N5, G5.8, G5.9, G5.11, G5.5) join the chain after
+it (second chain), each with its PID reference in the same batch. S334 cuts still stand.
 
 ## Tasks in flight
-- None. Next: key 2 of the yaw key-1 diff (g2_rate_cell.py, D-AUTO-B-G2RATEYAW, results/p6_g2_rate_yaw_s336), coherence
-  rule for yaw cells per precedent D-AUTO-B-G2ACCELZ (rule C) - check the rate scorer window
-  (separate agent); then the same break in g2_rate_key2_cli.py (key 2 of yaw). Yaw re-fly waits for the freeze (Q55).
+- S337 done: yaw Ue break keyed both (d23a18fade + dea7c7f6c7, YAW_KEY2.md AGREES); re-fly chain prepared
+  (results/p6_refly_frozen_s337, 112 flights ~3.7 h, d4a2ee86f8): launch per its README the moment Q55 confirms K
+  (if another K: rebuild, change SHA_PREFIX). G5.7 S327 params forced K 20/ACT_TC 0.033 (flown != shipped; chain
+  uses a stripped copy, final defaults check covers the rest). Not in chain: STEP_RP (Q55), chatter 50 Hz probe
+  (item 5), FW.KILL, PID cells.
+- S337: coherence conformance key 1 48dc1b064b (D-AUTO-C-G2RATECOH; yaw 5/5 valid, roll/pitch identical). Key 2 in
+  flight -> results/p6_g2_rate_yaw_s336/COHERENCE_KEY2.md (if cut: relaunch per D-AUTO-C-G2RATECOH, sonnet high).
+  Yaw amp pre-test (3ec12770f9): 0.003/0.006 both fly, PM 49.6/49.9 valid; per-line linearity unverified (scorer has
+  no per-line L: chain yaw cells can be checked once a scorer writes it); hole report OverflowError on yaw: it is a GATES
+  validity check (hole windows), so fix it (rule B, two keys) before yaw cells count as evidence; next session.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S336 at 56a25bc633, sha 356c9d3a; S335 K 7 binary was be8d4a6b; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
