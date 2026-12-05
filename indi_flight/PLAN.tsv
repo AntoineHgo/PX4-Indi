@@ -55,7 +55,7 @@ P6.G5.5	G5.5 offboard trajectories o1-o7 and velocity step	DONE	file:results/p6_
 P6.G5.7	G5.7 mode-switch edge sequence	DONE	file:results/p6_g5_7_s327/SCORES_S334.md; file:results/p6_g5_7_s327/G57_CONFORMANCE_KEY2.md	PASS 4/4 both keys after rule B conformance (D-AUTO-B-G57): worst P>I tilt jump 1.05 deg, thrust 8.6 % hover; fixed binary 57625a30 (THR_HOV 0.137)
 P6.G5.8	G5.8 RC loss and link loss from INDI	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md;q:Q48	frozen re-fly: rc PASS 3/3; link PASS 3/3 on the Q48 reference (hold 0.010 s after gcs_connection_lost); old last-hb reference 1/3 kept as information
 P6.FW.KILL	mc_indi_control kill/disarm stop and reset, restart as entry (two keys)	DONE	commit:e544a526e2@pr/indi-control; file:results/p6_fw_kill_s302/KEY2.md	Q45 B; b4d7e0a981 + fix e544a526e2, key 2 APPROVE; merge into pr/indi-control before 9K/9R
-P6.FW.ENTRY	Rate-limited acceleration demand at mode entry (Q56 B, two keys)	ACTIVE		5bc955f99b key 2 AGREES; probe J 30 kept (0.38 %); seed-averaging follow-up then DONE
+P6.FW.ENTRY	Rate-limited acceleration demand at mode entry (Q56 B, two keys)	DONE	commit:d56ef37328@pr/indi-control; file:results/p6_fw_entry_s347/SEED_KEY2.md	5bc955f99b + seed follow-up d56ef37328, both key 2 AGREES; J 30 kept
 P6.FW.Q57LIT	Literature: incremental allocation with an actuator that misses its command (Q57 step 1)	DONE	file:design/q57_literature.md	design/q57_literature.md
 P6.FW.GAP	Allocator command/output gap remover (Q57 step 2, two keys, 0.7 motor test, probe draw 007)	TODO		method from P6.FW.Q57LIT, else Q57 option B
 P6.REFLY2	One re-fly of the P6 INDI rows on the Q56+Q57 binary, then a new freeze	TODO		Q57 item 3; before B150
