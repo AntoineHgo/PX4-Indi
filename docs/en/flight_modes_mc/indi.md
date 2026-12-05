@@ -199,7 +199,7 @@ The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
 | `MC_INDI_VMAX_UP` | INDI maximum ascent velocity. Limit of the upward velocity setpoint of the position loop. | 3.0 m/s |
 | `MC_INDI_VMAX_DN` | INDI maximum descent velocity. Limit of the downward velocity setpoint of the position loop. | 1.5 m/s |
 | `MC_INDI_TILT_MAX` | INDI maximum tilt. Maximum angle between the thrust vector and the vertical. | 45.0 deg |
-| `MC_INDI_THR_MIN` | INDI minimum collective thrust. Minimum normalised collective thrust in the mode. Has to be below MC_INDI_THR_HOV. | 0.12 |
+| `MC_INDI_THR_MIN` | INDI minimum collective thrust. Minimum normalised collective thrust in the mode. Has to be below MC_INDI_THR_HOV. Set it like `MPC_THR_MIN` on airframes that hover at low thrust. | 0.12 |
 | `MC_INDI_THR_HOV` | INDI hover thrust. Normalised collective thrust that balances gravity at level attitude. Converts the measured acceleration to thrust. | 0.5 |
 | `MC_INDI_POS_LPF` | INDI acceleration and thrust filter cutoff. Cutoff of the identical second order low-pass filters on the accelerometer and on the measured mean rotor thrust. Set to 0 to disable both. | 10.0 Hz |
 | `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm in position loop cycles, to match its latency to that of the accelerometer. | 1 |
