@@ -11,12 +11,6 @@
   MC_INDI_THR_HOV 0.5), Q51 (G2.ACCEL z validity window), Q52 (G4 cruise chatter 33.3 Hz). Unblocked leaves: G5.7,
   G2.RATE.
 
-## Route check S320 (design/route_check_320.md; acted on)
-Root of the stall: 4040 never set MC_INDI_THR_HOV (Q50/Q51 follow). Soonest DONE leaf: P6.G4.PROFILES.
-Cut: G4 split, PROFILES batch flies now (S320, no chatter scorer needed); prerequisite (iii) R20 note is report text,
-not a batch input; 33 Hz check runs beside the batch. Kept from S318/S319: no new hover-thrust work; no xy G2.ACCEL
-before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, then G5.7, then G2.RATE; G3 last.
-
 ## Next actions (open work only; leaves in PLAN.tsv)
 1. P6.G4.CHATTER cruise: after Q52 only (no re-score or notes before).
 2. P6.G5.7: flown S327 (results/p6_g5_7_s327/SCORES.md, scenario mode_switch10_indi 821997fdce, binary sha in README):
@@ -46,11 +40,6 @@ before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, the
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
-## Route check S324 (design/route_check_324.md): stall = brief too big for a $1.24 session, not design.
-Cut: P6.G4.CHATTER item (i) split in 3 one-agent sessions, each agent (sonnet medium; (c) haiku low) launched right
-after the startup reads, no other turn first: (a) key1 `--indi-window` + 3 s entry skip + self-test; (b) key2 same,
-written without reading (a); (c) score the 18 S320 logs both keys + PID guard 33.3 Hz, SCORES, mark leaf. Next: (a).
-
 ## Route check S328 (design/route_check_328.md; acted on)
 Stall cause: scorers/validity rules fixed before real INDI flights (Q49-Q52 and G5.7 are misfits). Only P6.G2.RATE can
 reach DONE without an owner answer. Cut: next session launches G2.RATE (pre-test 1 cell, then the batch) as its first
@@ -58,14 +47,16 @@ turn; G5.7 = metric check (S328) + PID P->Hold reference flight, then Q53 if the
 mode. Dropped: exit-edge NaN thrust cause search; any G4/G2.ACCEL re-score until Q51/Q52 answers. No WAIT_OWNER.
 P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
 
-S329 supervisor route-check request (7 sessions, no DONE leaf): answered by route check S328 one session old; no new
-check. Blocker of every other leaf = open Q49-Q53 (owner). Cut stands: only P6.G2.RATE runs until answers arrive.
+S330 route-check request (8 sessions, no DONE leaf): S328 check stands (Q49-Q53 block all other leaves). Cut: only
+P6.G2.RATE runs until answers; batch is launched detached as the first agent turn, scoring in the next session.
 
 ## Tasks in flight
 - S329 G2.RATE pre-test done (results/p6_g2_rate_s329/README.md, 50c1e57d73): VALID, GO, but roll 800 s1 PM 43.4 deg
   (<45 FAIL), GM 9.5 dB, DM 19.6 ms; c=command x-check PM 27.6. G1 x I_total = plant 1.000 (roll, constants only).
-  Hole report crashes (OverflowError uint8, bench/ untouched). NEXT FIRST TURN: batch 3 axes x {800,400} x 2 seeds
-  + 267 Hz with results/p6_g2_rate_s329/drive.py. If PM < 45 repeats: PID reference cell first, then the decision.
+  Hole report crashes (OverflowError uint8, bench/ untouched).
+- S330 G2.RATE batch (12 cells + 3 at 267 Hz) launched detached: results/p6_g2_rate_s330/{batch.sh,PROGRESS.txt,
+  README.md}. NEXT FIRST TURN: check PROGRESS.txt (resume per README if stopped), then one haiku-low agent scores all
+  cells with the S329 scorer, both keys. If PM < 45 repeats: PID reference cell first, then the decision.
 - S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
   P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
