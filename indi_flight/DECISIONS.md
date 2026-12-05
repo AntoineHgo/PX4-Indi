@@ -1865,3 +1865,11 @@ key 2 AGREES, 0 findings (287c4808d9, results/p6_refly_frozen_s337/HOLE_FIX_KEY2
 logic changed; the script now applies the GATES clause it claims to. Yaw pre-test re-score: margins unchanged; amp
 0.003 holes outside the window (valid), amp 0.006 has 3 holes in the window -> needs the GATES leave-out check.
 Overturned by: a log where the int64 cast changes a window for in-range nav_state values.
+
+## D-FREEZE-K85 (S340, 2026-12-05): freeze declared at K_R = K_P 8.5 (owner Q55 answer)
+Binary: pr/indi-control 56a25bc633, SITL sha256 356c9d3a (K_R=K_P 8.5, ACT_TC 0.033, W_MAX 2700, THR_HOV 0.137).
+Supersedes the suspended D-FREEZE-S335. D-REFLY-PROVISIONAL accepted by the owner: the chain
+results/p6_refly_frozen_s337 counts as P6 evidence (finished 16:16, 98/112 ok; 14 N1N4/N2/N3 seed 2-3 runs failed on a
+chain.sh naming bug, re-flown on the same binary). G2.STEP_RP scored per Q55 A (truth horizontal acceleration vs
+setpoint, overshoot <= 5 %, settle <= 450 ms in a 2 % band; tilt reported). Firmware changes from here follow freeze
+discipline. Overturned by: a gate failure with a cause shown on a log that needs a firmware fix.
