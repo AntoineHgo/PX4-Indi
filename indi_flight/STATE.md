@@ -27,8 +27,8 @@ check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP sco
    numpy-2 uint8 crash fixed S338 (e7ab756da0, all axes; key 2 HOLE_FIX_KEY2.md). Hole windows: a single hole > 10 ms
    inside the analysis window needs the GATES "result unchanged without it" check; no leave-out re-score exists
    (yaw amp 0.006 pre-test UNRESOLVED, HOLE_FIX_S338.md): apply per GATES on chain cells (rule B if a script is needed).
-5. P6.G5.11 xy (D-OWNER-Q49): frozen chain xy FAIL 3/3 (tilt 8.4-9.3 deg, 1.05 m) on the old reset driver; fly the
-   Q49 driver (param3 ~0.05 m), pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B. Yaw PASS 3/3 frozen.
+5. P6.G5.11 FAILED S342 (D-Q49-FALLBACK-B). Cheap check if budget allows: read param3 0.05 back from the
+   build/p6_g5_11_q49_s342 logs (overturn of that decision); report limit for v2 (INDI holds the reset frame).
 6. Then G2.STEP_RP/YAW (g2_step_metrics.py), G3 PRE/B150/PID60 (g3_run.py, g3_chain.sh: check option B wind first).
 7. P6.G5.10 SKIPPED S311 (covered by G3 C3): when the P6 G3 leaves run, check option B keeps a saturation corner.
 8. PR #2, #3 open: triage owner comments per TRIAGE.tsv when they come.
@@ -43,8 +43,6 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S342: sonnet agent, G5.11 xy Q49 pre-test (small-reset driver, 1 INDI + 1 stock Hold) ->
-  results/p6_g5_11_q49_s342/README.md (raw build/p6_g5_11_q49_s342). If cut: read README, finish missing cell.
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
   Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
   done (next action 0c; raw build/p6_g2_accel_xy_s341).

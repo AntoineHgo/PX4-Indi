@@ -1880,3 +1880,11 @@ found g57_s1-s3 flew MC_INDI_POS_TB 1.0 (a line of the S327 params file) against
 shipped. Flown != shipped is a class (ii) mismatch, so the 3 cells are not evidence: chain.sh strips that line too and
 G5.7 is re-flown (3 flights, same binary). Alternative rejected: accept with a note (the row would not test the shipped
 default). No firmware change.
+
+## D-Q49-FALLBACK-B (S342, 2026-12-05): G5.11 xy closed FAILED as written (D-OWNER-Q49 fallback B)
+Pre-test with the 43003 reset at param3 0.05 m (driver copies in results/p6_g5_11_q49_s342, bench untouched), seed 1,
+frozen binary 356c9d3a. The estimate-minus-truth offset falls from ~(0.6, 0.8) m to ~(0.07, 0.15) m within 5 s with one
+counted reset only, in both stacks: the D-OWNER-Q49 overturn condition, so B applies as the owner pre-decided (no
+question). Both stacks fail the 0.5 m limit (INDI 0.771 m, tilt 1.14 deg; stock Hold 0.530 m, tilt 9.80 deg). After the
+reset INDI holds the new frame, Hold flies back. Unverified: param3 0.05 not read back from the log (one seed per
+stack). Overturn: the log shows param3 was not applied (then re-fly with the value applied).

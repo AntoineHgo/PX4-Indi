@@ -58,7 +58,7 @@ P6.FW.KILL	mc_indi_control kill/disarm stop and reset, restart as entry (two key
 P6.G5.9K	G5.9 kill in flight	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 3/3 score.py + check_k.py; g5_rows_key2 NOT-COMPUTED (v1 topic), as the original P6 run
 P6.G5.9R	G5.9 re-arm	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: re-arm PASS 3/3, same scorer pair as G5.9K
 P6.G5.10	G5.10 saturation part	SKIPPED	file:results/p6_g5_10_s311/README.md	INVALID both stacks at pre-test (all motors >= 0.99 for 0.054 s INDI, 0 s PID, need 1 s); amendment row: covered by G3 C3 (check option B G3 keeps a saturation corner)
-P6.G5.11	G5.11 EKF reset in hold	TODO		yaw PASS 3/3 on 0.5 binary (re-fly, Q50 A); xy re-fly with persistent reset (Q49 A)
+P6.G5.11	G5.11 EKF reset in hold	FAILED	file:results/p6_g5_11_q49_s342/README.md	frozen K 8.5: yaw PASS 3/3; xy D-OWNER-Q49 fallback B (estimate returns without a counted reset, both stacks): FAILED as written, test defect; seed 1 INDI 0.771 m / tilt 1.14 deg, stock Hold 0.530 m / 9.80 deg (limit 0.5 m); param3 0.05 in log unverified
 P6.G5.N1	N1 bumpless entry	WAITING OWNER		Q56: frozen moving entry 14.9-15.1 % > 10 % (real step, N1_CAUSE_S341.md); hover entries pass
 P6.G5.N2	N2 entry refused	DONE	file:results/p6_g5_n2_s297/README.md; q:Q41	frozen case = while commands vary (Q41 A); calm hover a stated limit
 P6.G5.N3	N3 stale setpoint hold	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 6/6

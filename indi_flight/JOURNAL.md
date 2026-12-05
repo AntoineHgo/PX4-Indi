@@ -2813,3 +2813,7 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   (SCORES_G5_N.md); leaves DONE: G5.2 (3.06 s, was FAILED), G5.5, G5.8 (Q48 ref), G5.9K, G5.9R, N3, N5, N4 (3 hole
   re-flights); N1 moving entry real step 15 % -> Q56; G5.11 xy needs the Q49 driver; G2.ATT xy pre-test launched.
   Gate progress: P6 14 -> 22/32 verified leaves (G5.2, G5.5, G5.8, G5.9K, G5.9R, N3, N4, N5).
+- S342 (2026-12-05): route check skipped (S341 one acted on, supervisor count stale). G2 accel xy set flown on the
+  frozen binary: PM 30.5-33.9 deg on 4 valid cells -> P6.G2.ATT FAILED, G2.ACCEL xy evidence. G5.11 xy Q49 pre-test:
+  estimate returns without a counted reset in both stacks -> fallback B, P6.G5.11 FAILED (D-Q49-FALLBACK-B).
+  Gate progress: P6.G2.ATT and P6.G5.11 FAILED (verified leaves), G2.ACCEL xy scored.
