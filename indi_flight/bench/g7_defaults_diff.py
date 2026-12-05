@@ -5,7 +5,12 @@ Reads every MC_INDI_* default from the module yaml files, the validated params f
 airframe (param set-default lines), prints the table and the mismatches, exits 1 if a class (i) mismatch exists.
 Classes: i gain/default to align, ii physical per-airframe, iii enable switch / bench-only. An unclassified
 mismatch counts as class (i).
-Usage: python3 -I g7_defaults_diff.py [--yaml F ...] [--params F] [--airframe F]
+--flown-ulg F: every MC_INDI_* initial parameter of a flown log must equal the shipped value (airframe
+set-default, else yaml default); a difference is a class (ii) "flown != shipped" mismatch and exits 1, except
+names in --allow NAME[,NAME] (deliberate probe overrides, printed). Needs pyulog; on a host without it run
+via indi_flight/bench/run_wt_control.sh.
+Usage: python3 -I g7_defaults_diff.py [--repo-root D] [--yaml F ...] [--params F] [--airframe F]
+                                      [--flown-ulg F [--allow N,N]]
 """
 import argparse
 import os
@@ -13,16 +18,15 @@ import re
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-YAMLS = ["src/modules/mc_indi_rate_control/mc_indi_rate_control_params.yaml",
-         "src/modules/mc_indi_pos_control/mc_indi_pos_control_params.yaml"]
+FW_REPO = "/tmp/indi_pr_control"   # firmware worktree (pr/indi-control); override with --repo-root
+YAMLS = ["src/modules/mc_indi_control/mc_indi_control_params.yaml"]
 PARAMS = "indi_flight/results/g5_freeze_s157/params.params"
 AIRFRAME = "ROMFS/px4fmu_common/init.d-posix/airframes/4040_gz_quad5in"
 
 # class of a parameter when it mismatches (see DEFAULTS_DIFF.md for the reasoning)
 CLASS = {
-    "MC_INDI_EN": "iii", "MC_INDI_POS_EN": "iii",             # enable switches
+    "MC_INDI_EN": "iii",                                      # enable switch
     "MC_INDI_W_MAX": "ii", "MC_INDI_ACT_TC": "ii",            # physical, per airframe
-    "MC_INDI_ID_OK": "ii",                                    # identification attestation, per airframe
 }
 
 
@@ -99,13 +103,58 @@ def compute(yamls, params, airframe):
     return rows, extra
 
 
+def shipped_values(yamls, airframe):
+    fw = {}
+    for y in yamls:
+        fw.update({k: v for k, v in yaml_defaults(y).items() if k.startswith("MC_INDI_")})
+    af = airframe_defaults(airframe) if airframe and os.path.exists(airframe) else {}
+    fw.update(af)
+    return fw
+
+
+def ulg_initial_params(path):
+    from pyulog import ULog
+    return dict(ULog(path).initial_parameters)
+
+
+def flown_check(shipped, flown, allow=()):
+    """list of (name, shipped, flown, allowed) for every MC_INDI_* flown param that differs from shipped."""
+    out = []
+    for k in sorted(n for n in flown if n.startswith("MC_INDI_")):
+        sv = shipped.get(k)
+        nv, nf = num(sv), num(flown[k])
+        close = nv is not None and nf is not None and abs(nv - nf) <= 1e-6 * max(1.0, abs(nv))  # float32 in logs
+        if sv is None or not (close or same(sv, flown[k])):
+            out.append((k, sv, flown[k], k in allow))
+    return out
+
+
+def report_flown(shipped, flown, allow):
+    diffs = flown_check(shipped, flown, allow)
+    n = sum(1 for d in diffs if not d[3])
+    print("\nflown vs shipped (class ii: flown != shipped), %d MC_INDI_* params in log" %
+          sum(1 for k in flown if k.startswith("MC_INDI_")))
+    print("| param | shipped | flown | status |")
+    print("|---|---|---|---|")
+    for k, sv, fv, al in diffs:
+        print("| %s | %s | %s | %s |" % (k, sv if sv is not None else "not shipped", fv, "allowed" if al else "MISMATCH"))
+    if allow:
+        print("allowed overrides: %s" % ", ".join(sorted(allow)))
+    print("flown check %s" % ("fails on %d mismatches" % n if n else "ok"))
+    return n
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
+    ap.add_argument("--repo-root", default=FW_REPO, help="firmware tree holding the yaml and airframe")
     ap.add_argument("--yaml", action="append")
     ap.add_argument("--params", default=os.path.join(REPO, PARAMS))
-    ap.add_argument("--airframe", default=os.path.join(REPO, AIRFRAME))
+    ap.add_argument("--airframe")
+    ap.add_argument("--flown-ulg")
+    ap.add_argument("--allow", default="")
     a = ap.parse_args(argv)
-    yamls = a.yaml or [os.path.join(REPO, y) for y in YAMLS]
+    yamls = a.yaml or [os.path.join(a.repo_root, y) for y in YAMLS]
+    a.airframe = a.airframe or os.path.join(a.repo_root, AIRFRAME)
     rows, extra = compute(yamls, a.params, a.airframe)
     print("| param | firmware default | validated | airframe set-default | equal | equal with airframe | class |")
     print("|---|---|---|---|---|---|---|")
@@ -120,7 +169,16 @@ def main(argv=None):
     print("\nmismatches: %d (%s)" % (len(bad), ", ".join("%s:%s" % (r["name"], r["cls"]) for r in bad) or "none"))
     n1 = sum(1 for r in bad if r["cls"] == "i") + len(extra)
     print("G7(c) %s" % ("fails on %d class (i) mismatches" % n1 if n1 else "would pass (0 class (i) mismatches)"))
-    return 1 if n1 else 0
+    nf = 0
+    if a.flown_ulg:
+        try:
+            flown = ulg_initial_params(a.flown_ulg)
+        except ImportError:
+            print("pyulog missing: run via indi_flight/bench/run_wt_control.sh", file=sys.stderr)
+            return 2
+        allow = {x for x in a.allow.split(",") if x}
+        nf = report_flown(shipped_values(yamls, a.airframe), flown, allow)
+    return 1 if (n1 or nf) else 0
 
 
 if __name__ == "__main__":

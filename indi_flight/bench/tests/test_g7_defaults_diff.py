@@ -19,9 +19,9 @@ parameters:
     MC_INDI_ACT_TC:
       type: float
       default: 0.05
-    MC_INDI_ID_OK:
-      type: int32
-      default: 0
+    MC_INDI_W_MAX:
+      type: float
+      default: 0.0
     MC_INDI_SAME:
       type: int32
       default: 1
@@ -41,10 +41,10 @@ def run(params_txt):
 
 
 def main():
-    # class ii mismatches only (ACT_TC, ID_OK), K_R equal as 20 vs 20.0 -> exit 0
-    rc, out = run("MC_INDI_K_R 20\nMC_INDI_ACT_TC 0.033\nMC_INDI_ID_OK 1\n")
+    # class ii mismatches only (ACT_TC, W_MAX), K_R equal as 20 vs 20.0 -> exit 0
+    rc, out = run("MC_INDI_K_R 20\nMC_INDI_ACT_TC 0.033\nMC_INDI_W_MAX 2700\n")
     assert rc == 0, out
-    assert "mismatches: 2 (MC_INDI_ACT_TC:ii, MC_INDI_ID_OK:ii)" in out, out
+    assert "mismatches: 2 (MC_INDI_ACT_TC:ii, MC_INDI_W_MAX:ii)" in out, out
     assert "| MC_INDI_SAME | 1 | not set -> fw default" in out, out
     # a gain mismatch is class i -> exit 1
     rc, out = run("MC_INDI_K_R 25\n")
