@@ -441,6 +441,10 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
    the new rate, report it as the setpoint stream passed through (cause shown on a log); the verdict stays as
    written (NOT PASSED if still flagged), with the PID value. No firmware change from this probe.
 6. Digest lines for items 2-5; the D-AUTO-A-G2RATE entry is superseded if roll/pitch pass.
+6b. **Item 4 also covers FAILED rows flown on the old config** (owner, 2026-12-05): re-fly P6.G2.ACCEL z (3 seeds,
+   same scorer as keyed S335) and P6.G5.2 on the frozen config; the accel loop sits on the rate loop, so K and ACT_TC
+   change its margins. Then decide G2.ACCEL xy and G2.ATT from those cells. Every gate verdict in v2 must come from
+   the frozen config; rows not re-flown are listed with the reason (G3.WIND_PID: PID only; G5.10: skipped).
 7. **Stop this from recurring.** bench/g7_defaults_diff.py (the v1 G7(c) check) still reads the removed v1 module
    yamls, so it never ran on P6. Point it at mc_indi_control_params.yaml and the P6 4040 file, and extend it to compare
    the initial parameters of a flown log against the shipped airframe (flown != shipped is a class (ii) mismatch).
