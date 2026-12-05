@@ -114,6 +114,77 @@ def test_key2_nan_when_window_empty():
     assert np.isnan(s2) and np.isfinite(t2)
 
 
+# ---- S334 MAJOR closure: key 2 g57() end to end on a synthetic log (load() is patched, run.json is real)
+
+def _k2_g57(speed=3.0, speeds=None, seq=None, no_motors=False, mot_step_at=None, mot_step=0.0):
+    import json
+    seq = seq or SEQ
+    n = len(T)
+    us = (T * 1e6).astype(np.uint64)
+    v = np.full(n, speed)
+    for i, s_ in (speeds or {}).items():
+        v[(T >= T_E[i] - 0.5) & (T < T_E[i] + 0.5)] = s_
+    nav = np.full(n, 2)
+    for e, s_ in zip(T_E, seq):
+        nav[T >= e] = s_
+    in_indi = nav == 23
+    mc = np.full(n, 0.5)
+    if mot_step_at is not None:
+        mc[T >= T_E[mot_step_at]] += mot_step
+        mc[T >= T_E[mot_step_at] + 1.0] -= mot_step
+    L = {
+        "vehicle_local_position_groundtruth": {"timestamp": us, "x": np.cumsum(v) * DT, "y": np.zeros(n), "z": np.full(n, -10.0),
+                                               "vx": v, "vy": np.zeros(n), "vz": np.zeros(n)},
+        "vehicle_attitude_groundtruth": {"timestamp": us, **{"q[%d]" % i: np.full(n, float(i == 0)) for i in range(4)}},
+        "vehicle_status": {"timestamp": us, "nav_state": nav, "arming_state": np.full(n, 2)},
+        "vehicle_thrust_setpoint": {"timestamp": us[~in_indi], "xyz[2]": np.full((~in_indi).sum(), -0.5)},
+        "vehicle_attitude_setpoint": {"timestamp": us, **{"q_d[%d]" % i: np.full(n, float(i == 0)) for i in range(4)}},
+    }
+    if not no_motors:
+        L["actuator_motors"] = {"timestamp": us, **{"control[%d]" % i: mc for i in range(4)}}
+    import tempfile
+    old = k2.load
+    k2.load = lambda d: L
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "run.json"), "w") as f:
+                json.dump({"t_window_start_us": 3_000_000, "t_window_end_us": 27_000_000, "hover_thr_used": 0.5}, f)
+            return k2.g57(d)
+    finally:
+        k2.load = old
+
+
+def test_key2_g57_clean_indi_pass():
+    ok, out = _k2_g57()
+    txt = "\n".join(out)
+    assert ok, txt
+    assert "INDI sequence" in txt and txt.count("J\n") + txt.endswith("J") >= 10 and "VALID" in txt and "INVALID" not in txt
+
+
+def test_key2_g57_sequence_without_23_fails():
+    ok, out = _k2_g57(seq=SEQ[:-1] + [4])
+    assert not ok and any("MISMATCH" in o for o in out)
+
+
+def test_key2_g57_nan_thrust_counts_as_fail():
+    ok, out = _k2_g57(no_motors=True)
+    txt = "\n".join(out)
+    assert not ok and "NOT COMPUTED" in txt and "max thrust step / hover" in txt
+    assert [o for o in out if "max thrust step" in o][0].endswith("FAIL")
+
+
+def test_key2_g57_thrust_step_fails():
+    ok, out = _k2_g57(mot_step_at=3, mot_step=0.15)
+    assert not ok and [o for o in out if "max thrust step" in o][0].endswith("FAIL")
+
+
+def test_key2_g57_speed_rule_only_p_m():
+    ok, out = _k2_g57(speeds={4: 0.0, 6: 0.0, 8: 0.0, 1: 0.0})   # H>I, A>I, S>I, I>P at rest: still VALID
+    assert ok, "\n".join(out)
+    ok, out = _k2_g57(speeds={2: 0.5})                              # P>I slow: INVALID
+    assert not ok and any(o.strip().endswith("INVALID") for o in out)
+
+
 if __name__ == "__main__":
     for n, f in sorted(globals().items()):
         if n.startswith("test_"):

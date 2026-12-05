@@ -34,3 +34,10 @@ Did not read SCORES_S334.md / CONFORMANCE_DIFF_S334.md.
 - MINOR 3: g57_check.py evaluate(): `(lambda x: (x[0], x[1]))(...)` and per-call sys.path.insert in _n1n4() are clumsy; harmless. sp_step_deg and
   rise_peak_err_deg stay setpoint-based on INDI edges (info only, not gated), label them in the report.
 - MINOR 4: the "validity" argument is ignored when the sequence is INDI (both keys); intended, but the printed rule says so only in key 2.
+
+## MAJOR closure (S334)
+Added to bench/tests/test_g57_indi_conformance.py (scorer code untouched): key 2 `g57()` runs end to end on a synthetic in-memory log (`load()` patched, real run.json):
+`test_key2_g57_clean_indi_pass` (INDI routing, 23 sequence accepted, all 10 edges via INDI metrics), `test_key2_g57_sequence_without_23_fails` (expected order),
+`test_key2_g57_nan_thrust_counts_as_fail` (no actuator_motors -> NOT COMPUTED, FAIL), `test_key2_g57_thrust_step_fails` (30 % motor step), `test_key2_g57_speed_rule_only_p_m` (H/A/S/I-source edges at rest stay VALID, slow P>I INVALID).
+Break-check on a temp copy (tracked files untouched): INDI_NAV changed -> test fails; speed rule `okv = True` -> fails; `ok1 = True` -> fails; unmutated copy passes.
+Whole file plus test_g55_g57_key2, test_g57_check, test_n1n4_edges all pass. MAJOR closed.
