@@ -36,7 +36,7 @@ while read -r axis rate seed; do
   echo "$(date -Is) start $cell" 
   t0=$(date +%s)
   "$RUNNER" -n "s330_${cell}" -t "$TMO" -e PX4_INDI_BUILD="$BUILD" -- \
-    python3 "$DRIVE" "$SPEED" "$OUT" "$seed" "$axis" "$TP" "$AMP" "$rate" \
+    python3 "$DRIVE" "$SPEED" "$REPO/$OUT" "$seed" "$axis" "$TP" "$AMP" "$rate" \
     > "$REPO/$OUT/batch_stdout.log" 2>&1
   rc=$?
   wall=$(( $(date +%s) - t0 ))

@@ -1,0 +1,3 @@
+- Cell 1 (roll_800_s1) injector fired: disturbance_summary.json updates=24001, no doubled build/build path; pitch_800_s1 also shows updates=24001.
+- disturbance.csv has 24001 data rows (24002 lines incl. header); both cells exit=0, wall 44-45 s.
+- Launched: `nohup bash batch.sh > batch.log` detached from the agent (log in p6_g2_rate_s330/batch.log); RESUME-safe, PROGRESS.txt is the status source; invalid run kept as PROGRESS_s330_invalid.txt.
