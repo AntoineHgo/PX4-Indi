@@ -109,6 +109,7 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 	config.measurement_cutoff_hz = _param_pos_lpf.get();
 	config.measurement_delay_samples = _param_pos_dly.get();
 	config.blend_time_constant_s = _param_pos_tb.get();
+	config.entry_jerk_limit_m_s3 = _param_ent_jerk.get();
 	return config;
 }
 

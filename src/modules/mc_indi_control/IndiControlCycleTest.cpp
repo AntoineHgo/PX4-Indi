@@ -101,7 +101,10 @@ public:
 	{
 		QuadEffectiveness effectiveness;
 		ASSERT_TRUE(cycle.allocator().configure(effectiveness, 0));
-		ASSERT_TRUE(cycle.setPositionConfig(IndiPositionLoop::Config()));
+		// the entry jerk limit is out of reach, the position loop is tested on its own
+		IndiPositionLoop::Config position_config;
+		position_config.entry_jerk_limit_m_s3 = 1e6f;
+		ASSERT_TRUE(cycle.setPositionConfig(position_config));
 		cycle.setRateConfig(IndiRateLoop::Config());
 
 		// motor state at which the collective thrust is the hover thrust of the default configuration
@@ -527,5 +530,13 @@ TEST(IndiControlCycleConfigTest, DefaultsAreValidAndBadValuesAreNot)
 
 	config = IndiPositionLoop::Config();
 	config.position_p_gain(1) = -1.f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.entry_jerk_limit_m_s3 = 0.f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.entry_jerk_limit_m_s3 = NAN;
 	EXPECT_FALSE(isValidPositionConfig(config));
 }

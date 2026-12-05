@@ -64,6 +64,7 @@ constexpr float kHoverThrust = 0.5f;
 constexpr float kNaN = NAN;
 
 // Measurement filter, delay and blend off, so that the acceleration setpoint and the measurement act directly.
+// The entry jerk limit is out of reach, so that the loop acts on the first cycle.
 // Different gains per axis, so that a swapped axis shows.
 IndiPositionLoop::Config plainConfig()
 {
@@ -74,6 +75,7 @@ IndiPositionLoop::Config plainConfig()
 	config.measurement_cutoff_hz = 0.f;
 	config.measurement_delay_samples = 0;
 	config.blend_time_constant_s = 0.f;
+	config.entry_jerk_limit_m_s3 = 1e6f;
 	return config;
 }
 
@@ -1030,4 +1032,130 @@ TEST(IndiPositionLoopTest, ClosedLoopOnAPointMassReachesTheSetpoint)
 		EXPECT_NEAR(mass.velocity.norm(), 0.f, 0.02f);
 		EXPECT_NEAR(mass.thrust, kHoverThrust, 0.01f);
 	}
+}
+
+namespace
+{
+
+constexpr float kEntryJerk_m_s3 = 30.f;
+constexpr float kEntrySpeed_m_s = 3.f;
+constexpr float kEntryAccel_m_s2 = 1.5f;   // measured at entry, along x
+constexpr float kFloatTolerance = 1e-4f;
+
+IndiPositionLoop::Config entryConfig()
+{
+	IndiPositionLoop::Config config = plainConfig();
+	config.entry_jerk_limit_m_s3 = kEntryJerk_m_s3;
+	return config;
+}
+
+IndiPositionLoop::MeasuredState entryState()
+{
+	IndiPositionLoop::MeasuredState state = hoverState();
+	state.specific_force_body_m_s2 = Vector3f(kEntryAccel_m_s2, 0.f, -kG);
+	return state;
+}
+
+// Flying at 3 m/s along x with the hold setpoint: the position and velocity loop asks for a braking step
+IndiPositionLoop::Input entryInput()
+{
+	IndiPositionLoop::Input input = hoverInput();
+	input.velocity_m_s = Vector3f(kEntrySpeed_m_s, 0.f, 0.f);
+	input.specific_force_body_m_s2 = entryState().specific_force_body_m_s2;
+	input.setpoint.velocity_m_s = Vector3f();
+	return input;
+}
+
+// Braking demand of the velocity loop along x
+constexpr float kBrakingDemand_m_s2 = -2.4f * kEntrySpeed_m_s;
+
+} // namespace
+
+TEST(IndiPositionLoopTest, EntryDemandStartsAtTheMeasuredAccelerationAndChangesByAtMostTheJerkLimit)
+{
+	IndiPositionLoop loop;
+	loop.setConfig(entryConfig());
+	loop.reset(entryState());
+
+	const IndiPositionLoop::Input input = entryInput();
+	Vector3f previous(kEntryAccel_m_s2, 0.f, 0.f);
+
+	for (int i = 0; i < 10; i++) {
+		const IndiPositionLoop::Output output = loop.update(input);
+		ASSERT_FALSE(output.held);
+		const Vector3f step = output.acceleration_setpoint_m_s2 - previous;
+		EXPECT_LE(step.norm(), kEntryJerk_m_s3 * kDt_s + kFloatTolerance) << "cycle " << i;
+		EXPECT_NEAR(step.norm(), kEntryJerk_m_s3 * kDt_s, kFloatTolerance) << "cycle " << i;
+		previous = output.acceleration_setpoint_m_s2;
+	}
+
+	// ten steps of J dt from the measured acceleration towards the braking demand
+	EXPECT_NEAR(previous(0), kEntryAccel_m_s2 - 10.f * kEntryJerk_m_s3 * kDt_s, kFloatTolerance);
+	EXPECT_NEAR(previous(1), 0.f, kFloatTolerance);
+	EXPECT_NEAR(previous(2), 0.f, kFloatTolerance);
+}
+
+TEST(IndiPositionLoopTest, EntryRateFeedforwardFollowsTheLimitedDemandAndEndsWithIt)
+{
+	IndiPositionLoop loop;
+	loop.setConfig(entryConfig());
+	loop.reset(entryState());
+
+	const IndiPositionLoop::Input input = entryInput();
+	const IndiPositionLoop::Output limited = loop.update(input);
+
+	// braking jerk along -x tilts the thrust vector nose down: positive pitch rate
+	EXPECT_GT(limited.rate_feedforward_rad_s(1), 1.f);
+
+	const IndiPositionLoop::Output caught_up = run(loop, input, 40);
+	EXPECT_NEAR(caught_up.acceleration_setpoint_m_s2(0), kBrakingDemand_m_s2, kFloatTolerance);
+	EXPECT_NEAR(caught_up.rate_feedforward_rad_s.norm(), 0.f, kFloatTolerance);
+}
+
+TEST(IndiPositionLoopTest, EntryLimitReleasesOnceCaughtUpAndLaterStepsPassUnlimited)
+{
+	IndiPositionLoop loop;
+	loop.setConfig(entryConfig());
+	loop.reset(entryState());
+
+	IndiPositionLoop::Input input = entryInput();
+	IndiPositionLoop::Output output = run(loop, input, 40);
+	EXPECT_NEAR(output.acceleration_setpoint_m_s2(0), kBrakingDemand_m_s2, kFloatTolerance);
+
+	// a step of the velocity setpoint of 2 m/s asks 4.8 m/s^2 more at once, 16 times the limit per cycle
+	input.setpoint.velocity_m_s = Vector3f(2.f, 0.f, 0.f);
+	output = loop.update(input);
+	EXPECT_NEAR(output.acceleration_setpoint_m_s2(0), kBrakingDemand_m_s2 + 2.4f * 2.f, kFloatTolerance);
+}
+
+TEST(IndiPositionLoopTest, NewEntryRearmsTheJerkLimit)
+{
+	IndiPositionLoop loop;
+	loop.setConfig(entryConfig());
+	loop.reset(entryState());
+
+	const IndiPositionLoop::Input input = entryInput();
+	run(loop, input, 40);
+
+	loop.reset(entryState());
+	const IndiPositionLoop::Output output = loop.update(input);
+	EXPECT_NEAR(output.acceleration_setpoint_m_s2(0), kEntryAccel_m_s2 - kEntryJerk_m_s3 * kDt_s, kFloatTolerance);
+}
+
+TEST(IndiPositionLoopTest, RejectedCyclesDoNotAdvanceTheEntryLimit)
+{
+	IndiPositionLoop loop;
+	loop.setConfig(entryConfig());
+	loop.reset(entryState());
+
+	IndiPositionLoop::Input input = entryInput();
+	const IndiPositionLoop::Output first = loop.update(input);
+
+	input.dt_s = NAN;
+	EXPECT_TRUE(loop.update(input).held);
+
+	input.dt_s = kDt_s;
+	const IndiPositionLoop::Output second = loop.update(input);
+	EXPECT_NEAR(first.acceleration_setpoint_m_s2(0) - second.acceleration_setpoint_m_s2(0), kEntryJerk_m_s3 * kDt_s,
+		    kFloatTolerance);
 }

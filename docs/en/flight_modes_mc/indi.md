@@ -86,6 +86,7 @@ If the mode is not available, the module sends a warning (repeated at most every
 - Missing or invalid rpm telemetry only prevents entering the mode (reason code 3), it does not prevent arming.
 - Entry is bumpless.
   All controller states are initialised from the measured vehicle state at the moment the mode becomes active, and the setpoint is the vehicle's current position and yaw until a trajectory setpoint arrives.
+  The acceleration demand of the position loop starts at the measured acceleration and changes by at most `MC_INDI_ENT_JERK` per second until it has caught up with the demand of the position and velocity controller, so entering at speed does not produce a step in tilt and thrust.
 - The mode publishes motor commands only while it is the active mode.
   The stock multicopter controllers and the control allocator do not publish motor commands during that time.
 
@@ -204,6 +205,7 @@ The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
 | `MC_INDI_POS_LPF` | INDI acceleration and thrust filter cutoff. Cutoff of the identical second order low-pass filters on the accelerometer and on the measured mean rotor thrust. Set to 0 to disable both. | 10.0 Hz |
 | `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm in position loop cycles, to match its latency to that of the accelerometer. | 1 |
 | `MC_INDI_POS_TB` | INDI collective blend time constant. Time constant of the blend that restores the thrust model at low frequency, so that a thrust gap (weak motor, battery sag) is removed. Set to 0 to disable. | 0.3 s |
+| `MC_INDI_ENT_JERK` | INDI jerk limit after mode entry. After entering the mode, the acceleration demand of the position loop starts at the measured acceleration and changes by at most this per second, until it has caught up. | 30.0 m/s^3 |
 
 ## Logging
 

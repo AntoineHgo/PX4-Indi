@@ -69,6 +69,7 @@ void IndiPositionLoop::setConfig(const Config &config)
 	_accel_control.setMeasurementDelay(config.measurement_delay_samples);
 	_accel_control.setBlendTimeConstant(config.blend_time_constant_s);
 	_accel_control.setFeedforward(config.jerk_feedforward);
+	_entry_jerk_limit_m_s3 = config.entry_jerk_limit_m_s3;
 }
 
 IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
@@ -80,6 +81,10 @@ IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
 
 	_output = Output();
 	_output.q_d = (state.q.isAllFinite() && state.q.norm() > 0.5f) ? state.q.normalized() : Quatf();
+
+	// accelerometer: specific force = acceleration - gravity
+	_demand_m_s2 = Dcmf(_output.q_d) * state.specific_force_body_m_s2 + Vector3f(0.f, 0.f, IndiAccelControl::kGravity);
+	_entry_limit_active = _demand_m_s2.isAllFinite();
 	_output.thrust = collective_thrust;
 	return _output;
 }
@@ -89,6 +94,21 @@ IndiPositionLoop::Output IndiPositionLoop::holdOutput()
 	Output output = _output;
 	output.held = true;
 	return output;
+}
+
+bool IndiPositionLoop::limitDemand(Vector3f &demand_m_s2, Vector3f &jerk_m_s3, float dt_s) const
+{
+	const Vector3f step_m_s2 = demand_m_s2 - _demand_m_s2;
+	const float max_step_m_s2 = _entry_jerk_limit_m_s3 * dt_s;
+	const float step_m_s2_norm = step_m_s2.norm();
+	const bool caught_up = !(step_m_s2_norm > max_step_m_s2);
+
+	if (!caught_up) {
+		demand_m_s2 = _demand_m_s2 + step_m_s2 * (max_step_m_s2 / step_m_s2_norm);
+		jerk_m_s3 = (demand_m_s2 - _demand_m_s2) / dt_s;
+	}
+
+	return !caught_up;
 }
 
 IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
@@ -128,6 +148,15 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	vehicle_local_position_setpoint_s local_setpoint{};
 	_position_control.getLocalPositionSetpoint(local_setpoint);
 
+	Vector3f demand_m_s2(local_setpoint.acceleration);
+	Vector3f jerk_m_s3 = input.setpoint.jerk_m_s3;
+	bool still_limited = false;
+
+	if (_entry_limit_active) {
+		// the feedforward follows the demand that is actually commanded
+		still_limited = limitDemand(demand_m_s2, jerk_m_s3, input.dt_s);
+	}
+
 	IndiAccelControl::Input accel_input;
 	accel_input.accel_only = true;
 	accel_input.q = q;
@@ -136,10 +165,10 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	accel_input.mean_u = input.mean_u;
 	accel_input.mean_u_valid = input.mean_u_valid;
 	accel_input.alloc_saturated = input.allocator_saturated;
-	accel_input.a_ref = Vector3f(local_setpoint.acceleration);
+	accel_input.a_ref = demand_m_s2;
 	// the jerk is derived from the feedforward alone, the feedback part of the acceleration must not enter it
 	accel_input.a_ff = input.setpoint.acceleration_m_s2;
-	accel_input.j_ref = input.setpoint.jerk_m_s3;
+	accel_input.j_ref = jerk_m_s3;
 	accel_input.yaw_ref = local_setpoint.yaw;
 	accel_input.yawspeed_ref = local_setpoint.yawspeed;
 	accel_input.dt = input.dt_s;
@@ -149,6 +178,9 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	if (!_accel_control.update(accel_input, accel_output)) {
 		return holdOutput();
 	}
+
+	_demand_m_s2 = demand_m_s2;
+	_entry_limit_active = still_limited;
 
 	_output.q_d = accel_output.q_d;
 	_output.yawspeed_rad_s = accel_output.yawspeed_ff;

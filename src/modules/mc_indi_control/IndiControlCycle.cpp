@@ -45,7 +45,8 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 			    && PX4_ISFINITE(config.velocity_down_max_m_s) && PX4_ISFINITE(config.tilt_max_rad)
 			    && PX4_ISFINITE(config.thrust_min) && PX4_ISFINITE(config.thrust_max)
 			    && PX4_ISFINITE(config.hover_thrust) && PX4_ISFINITE(config.sample_rate_hz)
-			    && PX4_ISFINITE(config.measurement_cutoff_hz) && PX4_ISFINITE(config.blend_time_constant_s);
+			    && PX4_ISFINITE(config.measurement_cutoff_hz) && PX4_ISFINITE(config.blend_time_constant_s)
+			    && PX4_ISFINITE(config.entry_jerk_limit_m_s3);
 
 	if (!finite) {
 		return false;
@@ -58,7 +59,7 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 	       && (config.thrust_min >= 0.f) && (config.thrust_min < config.hover_thrust)
 	       && (config.hover_thrust < config.thrust_max) && (config.thrust_max <= 1.f)
 	       && (config.sample_rate_hz > 0.f) && (config.measurement_cutoff_hz >= 0.f)
-	       && (config.blend_time_constant_s >= 0.f);
+	       && (config.blend_time_constant_s >= 0.f) && (config.entry_jerk_limit_m_s3 > 0.f);
 }
 
 bool entryEstimatesUsable(const EntryEstimates &estimates)

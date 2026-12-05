@@ -391,3 +391,15 @@ parameters:
       min: 0
       max: 5
       decimal: 2
+    MC_INDI_ENT_JERK:
+      description:
+        short: INDI jerk limit after mode entry
+        long: >-
+          After entering the mode, the acceleration demand of the position loop starts at the measured
+          acceleration and changes by at most this per second, until it has caught up.
+      type: float
+      default: 30.0
+      unit: m/s^3
+      min: 1
+      max: 50
+      decimal: 1

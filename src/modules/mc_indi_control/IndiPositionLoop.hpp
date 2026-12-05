@@ -75,6 +75,9 @@ public:
 		int measurement_delay_samples{1};                                   ///< delay of the measured collective thrust
 		float blend_time_constant_s{0.3f};                                  ///< 0 = measured collective thrust only
 		bool jerk_feedforward{true};
+
+		/// After a reset the acceleration demand starts at the measured acceleration and changes by at most this per second
+		float entry_jerk_limit_m_s3{30.f};
 	};
 
 	/// Setpoint of the stock position controller: NaN in a field means not set
@@ -127,7 +130,9 @@ public:
 	/**
 	 * Start every state from the measured state: the attitude setpoint of the returned output is q and its
 	 * thrust is collective_thrust, the measurement filters and the delay line start at the measured force and
-	 * mean_u, the blend and the jerk history are cleared. The first accepted update() already thrusts from the
+	 * mean_u, the blend and the jerk history are cleared. The acceleration demand of the following updates starts
+	 * at the measured acceleration of the state and is jerk limited until it has caught up with the unlimited
+	 * demand. The first accepted update() already thrusts from the
 	 * delayed measurement (mean_u), so its thrust can differ from the returned one.
 	 * @return the output that is held until the first accepted update()
 	 */
@@ -142,7 +147,14 @@ public:
 private:
 	Output holdOutput();
 
+	/// Limits the change of the demand since the previous cycle; true while the limit is still active
+	bool limitDemand(matrix::Vector3f &demand_m_s2, matrix::Vector3f &jerk_m_s3, float dt_s) const;
+
 	PositionControl _position_control;
 	IndiAccelControl _accel_control;
 	Output _output;
+
+	float _entry_jerk_limit_m_s3{30.f};
+	bool _entry_limit_active{false};                                        ///< from a reset until the demand has caught up
+	matrix::Vector3f _demand_m_s2;                                          ///< acceleration demand of the previous accepted cycle
 };
