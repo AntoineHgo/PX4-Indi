@@ -14,6 +14,8 @@
 Scoring done, 7 leaves closed S341 (P6 21/32). Adopted: close leaves straight from frozen scores; size G3 from PRE.
 Rejected: its "close G2.ATT as xy not flown by rule C" (dropping a row needs the owner, directive item 4): fly the xy
 accel cells or ask. Cut kept: no v2 drafting until P6 leaves are closed.
+S342: supervisor "no DONE leaf for 7 sessions" is stale (S341 closed 7 verified leaves, plan 22/32); no new route
+check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP scorer, G5.11, G3 PRE); nothing else.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
@@ -43,6 +45,8 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
+- S342: haiku agent flies G2 accel xy set (x s2-s3, y s1-s3, x amp 2.0, PID x s1) -> appends "## Set S342" table to
+  results/p6_g2_accel_xy_s341/README.md (raw build/p6_g2_accel_xy_s341). If cut: check the table, fly missing cells.
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
   Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
   done (next action 0c; raw build/p6_g2_accel_xy_s341).
