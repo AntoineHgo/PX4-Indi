@@ -47,6 +47,8 @@ turn; G5.7 = metric check (S328) + PID P->Hold reference flight, then Q53 if the
 mode. Dropped: exit-edge NaN thrust cause search; any G4/G2.ACCEL re-score until Q51/Q52 answers. No WAIT_OWNER.
 P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
 
+S331 route-check request (9 sessions): S328 check stands; blocker of the next leaf (P6.G2.RATE) was a batch set-up
+fault, fixed and re-flying; rule: a batch's first cell is checked for injector output, not only exit code.
 S330 route-check request (8 sessions, no DONE leaf): S328 check stands (Q49-Q53 block all other leaves). Cut: only
 P6.G2.RATE runs until answers; batch is launched detached as the first agent turn, scoring in the next session.
 
@@ -54,9 +56,14 @@ P6.G2.RATE runs until answers; batch is launched detached as the first agent tur
 - S329 G2.RATE pre-test done (results/p6_g2_rate_s329/README.md, 50c1e57d73): VALID, GO, but roll 800 s1 PM 43.4 deg
   (<45 FAIL), GM 9.5 dB, DM 19.6 ms; c=command x-check PM 27.6. G1 x I_total = plant 1.000 (roll, constants only).
   Hole report crashes (OverflowError uint8, bench/ untouched).
-- S330 G2.RATE batch (12 cells + 3 at 267 Hz) launched detached: results/p6_g2_rate_s330/{batch.sh,PROGRESS.txt,
-  README.md}. NEXT FIRST TURN: check PROGRESS.txt (resume per README if stopped), then one haiku-low agent scores all
-  cells with the S329 scorer, both keys. If PM < 45 repeats: PID reference cell first, then the decision.
+- S331: S330 batch run 1 INVALID (set-up fault: relative OUT path -> injector 0 updates, all 15 cells;
+  SCORES_INVALID_RUN1.md). batch.sh line 39 fixed (absolute path), re-fly checked on cell 1 (24001 updates,
+  REFLY_CHECK.md), batch RE-FLYING detached (results/p6_g2_rate_s330 PROGRESS.txt/batch.log dirty while it runs;
+  resume: `bash indi_flight/results/p6_g2_rate_s330/batch.sh`). NEXT FIRST TURN: check PROGRESS.txt 15 lines, one
+  haiku-low agent scores key 1 (g2_rate_cell.py as S329). KEY 2 GAP: S331 scorer agent found no standalone key-2 CLI
+  (key-2 margin functions only called inside key 1): one sonnet-medium agent checks
+  results/p6_g2_rate_tool_s312/G2_RATE_KEY2_RECHECK.md for what key 2 is before scores count as two-keyed.
+  If PM < 45 repeats: PID reference cell first, then the decision.
 - S328: G5.7 attitude metric is truth minus a stale vehicle_attitude_setpoint (module publishes none) -> Q53 asked;
   P6.G5.7 blocked on Q53 (no re-score, PID reference or notes before the answer). Open questions now Q49-Q53.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
