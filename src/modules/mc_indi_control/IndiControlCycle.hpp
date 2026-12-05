@@ -1,0 +1,167 @@
+/****************************************************************************
+*
+*   Copyright (c) 2026 PX4 Development Team. All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions
+* are met:
+*
+* 1. Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+* 2. Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in
+*    the documentation and/or other materials provided with the
+*    distribution.
+* 3. Neither the name PX4 nor the names of its contributors may be
+*    used to endorse or promote products derived from this software
+*    without specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+* "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+* LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+* FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+* COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+* INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+* BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+* OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+* AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+* LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+* ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+* POSSIBILITY OF SUCH DAMAGE.
+*
+****************************************************************************/
+
+
+/**
+ * @file IndiControlCycle.hpp
+ *
+ * Control chain of the INDI control mode between the sensors and the motor command: setpoint selection,
+ * position loop, rate loop and allocator, with the entry from the measured state and the attitude reset.
+ *
+ * No uORB: the caller passes plain structs. The position loop runs on its own cadence (updatePosition), the
+ * rate loop and the allocator on every gyro cycle (updateRate).
+ */
+
+#pragma once
+
+#include <stdint.h>
+
+#include <matrix/matrix/math.hpp>
+
+#include "IndiAllocator.hpp"
+#include "IndiPositionLoop.hpp"
+#include "IndiRateLoop.hpp"
+#include "SetpointHold.hpp"
+
+/// Whether the limits and gains of a position loop configuration can be used
+bool isValidPositionConfig(const IndiPositionLoop::Config &config);
+
+/// Estimates the mode needs at the entry, with the time they were published
+struct EntryEstimates {
+	uint64_t now_us{0};
+	uint64_t acceleration_timestamp_us{0};
+	matrix::Vector3f specific_force_body_m_s2;
+	uint64_t attitude_timestamp_us{0};
+	matrix::Quatf q;
+	bool xy_valid{false};
+	bool z_valid{false};
+	bool v_xy_valid{false};
+	bool v_z_valid{false};
+};
+
+/// Whether the estimates are recent and finite enough to start every state of the mode from them
+bool entryEstimatesUsable(const EntryEstimates &estimates);
+
+class IndiControlCycle
+{
+public:
+	struct EntryState {
+		uint64_t now_us{0};
+		matrix::Quatf q;
+		matrix::Vector3f omega_rad_s;
+		matrix::Vector3f position_m;
+		matrix::Vector3f specific_force_body_m_s2;
+		IndiAllocator::Vector4f u_meas;         ///< measured motor state, normalised thrust
+		float dt_s{0.002f};
+	};
+
+	struct RateInput {
+		matrix::Quatf q;
+		matrix::Vector3f omega_rad_s;
+		matrix::Vector3f omega_dot_rad_s2;
+		IndiAllocator::Vector4f u_meas;         ///< measured motor state, normalised thrust
+		bool u_meas_valid{false};               ///< false: the previous command stands in for the measurement
+		float dt_s{0.002f};
+		bool landed{false};
+		bool maybe_landed{false};
+	};
+
+	struct RateOutput {
+		IndiAllocator::Output allocation;
+		IndiRateLoop::Output rate;
+		float thrust_z_increment{0.f};
+	};
+
+	struct PositionInput {
+		uint64_t now_us{0};
+		matrix::Vector3f position_m{NAN, NAN, NAN};
+		matrix::Vector3f velocity_m_s{NAN, NAN, NAN};
+		matrix::Quatf q;
+		matrix::Vector3f specific_force_body_m_s2;
+		bool specific_force_valid{true};
+		float dt_s{0.01f};
+		SetpointHold::Trajectory trajectory;
+	};
+
+	IndiAllocator &allocator() { return _allocator; }
+	const IndiAllocator &allocator() const { return _allocator; }
+
+	void setRateConfig(const IndiRateLoop::Config &config) { _rate_loop.setConfig(config); }
+
+	/** @return false if the configuration is not usable, the previous one is kept */
+	bool setPositionConfig(const IndiPositionLoop::Config &config);
+
+	/** Start every state from the measured state, so that the first command equals the measured motor state. */
+	void enter(const EntryState &state);
+
+	/** Return every state to the one of enter() without a measurement: zero motor state and an identity attitude. */
+	void reset() { enter(EntryState()); }
+
+	/** Position loop cycle: selects the setpoint (fresh trajectory or hold) and updates attitude setpoint and thrust. */
+	IndiPositionLoop::Output updatePosition(const PositionInput &input);
+
+	/** Rate loop and allocation cycle, returns the motor command. */
+	RateOutput updateRate(const RateInput &input);
+
+	/**
+	 * The attitude estimate was reset by delta_q (world frame). The held attitude setpoint follows it unless it was
+	 * generated after the estimate, as the stock attitude controller does. A heading reset also needs
+	 * onLocalPositionReset, otherwise the next position cycle rebuilds the setpoint from the old yaw.
+	 */
+	void onAttitudeReset(const matrix::Quatf &delta_q, uint64_t attitude_timestamp_us);
+
+	/** The position estimate was reset: the held position and yaw move with it, so that the hold stays at the same place. */
+	void onLocalPositionReset(const SetpointHold::Reset &reset) { _setpoint_hold.rebase(reset); }
+
+	const IndiAllocator::Vector4f &lastCommand() const { return _u_prev; }
+	bool holdingSetpoint() const { return _setpoint_hold.holding(); }
+
+	/** Commanded acceleration of the last accepted position cycle, NED frame, NaN until there was one since enter(). */
+	matrix::Vector3f accelerationSetpoint() const;
+
+private:
+	matrix::Vector3f torqueOf(const IndiAllocator::Vector4f &u) const;
+
+	IndiAllocator _allocator;
+	IndiRateLoop _rate_loop;
+	IndiPositionLoop _position_loop;
+	SetpointHold _setpoint_hold;
+
+	IndiAllocator::Vector4f _u_prev;
+	IndiPositionLoop::Output _position_output;
+	uint64_t _position_output_time_us{0};
+	bool _position_accepted{false};
+	float _mean_u{NAN};
+	bool _mean_u_valid{false};
+	bool _allocator_saturated{false};
+};

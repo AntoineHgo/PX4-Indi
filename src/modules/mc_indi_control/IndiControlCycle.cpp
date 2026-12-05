@@ -1,0 +1,203 @@
+/****************************************************************************
+*
+*   Copyright (c) 2026 PX4 Development Team. All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions
+* are met:
+*
+* 1. Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+* 2. Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in
+*    the documentation and/or other materials provided with the
+*    distribution.
+* 3. Neither the name PX4 nor the names of its contributors may be
+*    used to endorse or promote products derived from this software
+*    without specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+* "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+* LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+* FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+* COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+* INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+* BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+* OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+* AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+* LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+* ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+* POSSIBILITY OF SUCH DAMAGE.
+*
+****************************************************************************/
+
+
+#include "IndiControlCycle.hpp"
+
+using matrix::Eulerf;
+using matrix::Quatf;
+using matrix::Vector3f;
+
+bool isValidPositionConfig(const IndiPositionLoop::Config &config)
+{
+	const bool finite = config.position_p_gain.isAllFinite() && config.velocity_p_gain.isAllFinite()
+			    && PX4_ISFINITE(config.velocity_xy_max_m_s) && PX4_ISFINITE(config.velocity_up_max_m_s)
+			    && PX4_ISFINITE(config.velocity_down_max_m_s) && PX4_ISFINITE(config.tilt_max_rad)
+			    && PX4_ISFINITE(config.thrust_min) && PX4_ISFINITE(config.thrust_max)
+			    && PX4_ISFINITE(config.hover_thrust) && PX4_ISFINITE(config.sample_rate_hz)
+			    && PX4_ISFINITE(config.measurement_cutoff_hz) && PX4_ISFINITE(config.blend_time_constant_s);
+
+	if (!finite) {
+		return false;
+	}
+
+	return (config.position_p_gain.min() >= 0.f) && (config.velocity_p_gain.min() >= 0.f)
+	       && (config.velocity_xy_max_m_s > 0.f) && (config.velocity_up_max_m_s > 0.f)
+	       && (config.velocity_down_max_m_s > 0.f)
+	       && (config.tilt_max_rad > 0.f) && (config.tilt_max_rad < M_PI_2_F)
+	       && (config.thrust_min >= 0.f) && (config.thrust_min < config.hover_thrust)
+	       && (config.hover_thrust < config.thrust_max) && (config.thrust_max <= 1.f)
+	       && (config.sample_rate_hz > 0.f) && (config.measurement_cutoff_hz >= 0.f)
+	       && (config.blend_time_constant_s >= 0.f);
+}
+
+bool entryEstimatesUsable(const EntryEstimates &estimates)
+{
+	constexpr uint64_t kMaxAge_us = 100000;
+	const auto recent = [&](uint64_t timestamp_us) {
+		return (timestamp_us != 0) && (estimates.now_us >= timestamp_us) && (estimates.now_us - timestamp_us < kMaxAge_us);
+	};
+
+	return recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
+	       && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
+	       && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid;
+}
+
+bool IndiControlCycle::setPositionConfig(const IndiPositionLoop::Config &config)
+{
+	if (!isValidPositionConfig(config)) {
+		return false;
+	}
+
+	_position_loop.setConfig(config);
+	return true;
+}
+
+Vector3f IndiControlCycle::torqueOf(const IndiAllocator::Vector4f &u) const
+{
+	const IndiAllocator::Vector4f control = _allocator.effectiveness() * u;
+	return Vector3f(control(0), control(1), control(2));
+}
+
+void IndiControlCycle::enter(const EntryState &state)
+{
+	_u_prev = state.u_meas;
+	_allocator_saturated = false;
+	_mean_u = (state.u_meas(0) + state.u_meas(1) + state.u_meas(2) + state.u_meas(3)) * 0.25f;
+	_mean_u_valid = true;
+
+	const Vector3f torque = torqueOf(state.u_meas);
+
+	IndiRateLoop::Input rate_input;
+	rate_input.q = state.q;
+	rate_input.q_d = state.q;
+	rate_input.omega_rad_s = state.omega_rad_s;
+	rate_input.torque_meas = torque;
+	rate_input.torque_meas_valid = true;
+	rate_input.torque_allocated_prev = torque;
+	rate_input.dt_s = state.dt_s;
+	_rate_loop.reset(rate_input);
+
+	IndiPositionLoop::MeasuredState measured;
+	measured.q = state.q;
+	measured.specific_force_body_m_s2 = state.specific_force_body_m_s2;
+	// thrust z is negative up
+	const IndiAllocator::Vector4f control_meas = _allocator.effectiveness() * state.u_meas;
+	measured.collective_thrust = -control_meas(3);
+	measured.mean_u = _mean_u;
+	_position_output = _position_loop.reset(measured);
+	_position_output_time_us = state.now_us;
+	_position_accepted = false;
+
+	_setpoint_hold.reset(state.position_m, Eulerf(state.q).psi(), state.now_us);
+}
+
+IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &input)
+{
+	IndiPositionLoop::Input loop_input;
+	loop_input.position_m = input.position_m;
+	loop_input.velocity_m_s = input.velocity_m_s;
+	loop_input.q = input.q;
+	loop_input.specific_force_body_m_s2 = input.specific_force_body_m_s2;
+	loop_input.specific_force_valid = input.specific_force_valid;
+	loop_input.mean_u = _mean_u;
+	loop_input.mean_u_valid = _mean_u_valid;
+	loop_input.allocator_saturated = _allocator_saturated;
+	loop_input.setpoint = _setpoint_hold.select(input.now_us, input.trajectory, input.position_m, Eulerf(input.q).psi());
+	loop_input.dt_s = input.dt_s;
+
+	_position_output = _position_loop.update(loop_input);
+	_position_output_time_us = input.now_us;
+	_position_accepted = _position_accepted || !_position_output.held;
+	return _position_output;
+}
+
+Vector3f IndiControlCycle::accelerationSetpoint() const
+{
+	return _position_accepted ? _position_output.acceleration_setpoint_m_s2 : Vector3f(NAN, NAN, NAN);
+}
+
+IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input)
+{
+	RateOutput output;
+
+	// without a valid measurement the previous command stands in for the motor state
+	const IndiAllocator::Vector4f u_state = input.u_meas_valid ? input.u_meas : _u_prev;
+	const Vector3f torque_meas = torqueOf(u_state);
+	const IndiAllocator::Vector4f control_meas = _allocator.effectiveness() * u_state;
+	const float thrust_z_meas = control_meas(3);
+
+	_mean_u = (u_state(0) + u_state(1) + u_state(2) + u_state(3)) * 0.25f;
+	_mean_u_valid = input.u_meas_valid;
+
+	IndiRateLoop::Input rate_input;
+	rate_input.q = input.q;
+	rate_input.q_d = _position_output.q_d;
+	rate_input.yawspeed_setpoint_rad_s = _position_output.yawspeed_rad_s;
+	rate_input.rate_feedforward_rad_s = _position_output.rate_feedforward_rad_s;
+	rate_input.omega_rad_s = input.omega_rad_s;
+	rate_input.omega_dot_rad_s2 = input.omega_dot_rad_s2;
+	rate_input.torque_meas = torque_meas;
+	rate_input.torque_meas_valid = input.u_meas_valid;
+	rate_input.torque_allocated_prev = torqueOf(_u_prev);
+	rate_input.dt_s = input.dt_s;
+	rate_input.landed = input.landed;
+	rate_input.maybe_landed = input.maybe_landed;
+	output.rate = _rate_loop.update(rate_input);
+
+	IndiAllocator::Input allocator_input;
+	allocator_input.u_meas = u_state;
+	allocator_input.u_meas_valid = input.u_meas_valid;
+
+	for (int i = 0; i < 3; i++) {
+		allocator_input.torque_increment[i] = output.rate.torque_increment(i);
+	}
+
+	// the thrust of the position loop is a magnitude, thrust z is negative up
+	output.thrust_z_increment = -_position_output.thrust - thrust_z_meas;
+	allocator_input.thrust_z_increment = output.thrust_z_increment;
+	output.allocation = _allocator.allocate(allocator_input);
+
+	_allocator_saturated = output.allocation.saturated;
+	_u_prev = output.allocation.u_cmd;
+	return output;
+}
+
+void IndiControlCycle::onAttitudeReset(const Quatf &delta_q, uint64_t attitude_timestamp_us)
+{
+	if (attitude_timestamp_us > _position_output_time_us) {
+		// the reference of the attitude loop and the held setpoint both follow the new frame
+		_rate_loop.adaptAttitudeSetpoint(delta_q);
+		_position_output.q_d = (delta_q * _position_output.q_d).normalized();
+	}
+}
