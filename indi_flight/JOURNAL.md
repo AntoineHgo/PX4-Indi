@@ -2834,3 +2834,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   on a 0.7 motor (LOC007_CAUSE.md) -> Q57 (firmware after freeze). Tel-loss exits: runner timeline + checker wrapper
   (rule B (iii), D-AUTO-B-G3EXIT), key 2 DISAGREES (1 MAJOR, drop reference). Gate progress: P6.G3.PRE DONE (evidence
   results/p6_g3_pre/README.md); B150 waits Q57.
+- S346 (2026-12-05): no new owner answer. Key 2 of the G3 early-exit wrapper fix 1877c78f19 AGREES (CHECKER_EXIT_FIX_KEY2.md). 016/017 item 2 cause search (OSC016_017_CAUSE.md): 2 Hz band-edge flags, INDI-only (016 lemniscate content, 017 1.5 Hz hold cycle amplified x5.5); counted as failures per D-AUTO-C-G3ITEM2, Q57 addendum. G4 chatter 50 Hz probe: INDI line follows the setpoint stream, verdict stands (results/p6_g4_chatter50_s346). All open leaves wait on Q56/Q57: WAIT_OWNER. Gate progress: P6.G3 wrapper keyed for B150 use; P6.G4.CHATTER cause shown (verdict unchanged).
