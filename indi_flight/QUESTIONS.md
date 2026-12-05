@@ -393,9 +393,25 @@ pr/indi-control does not set it (same class of omission as MC_INDI_THR_HOV, Q50)
 so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (results/q26_actc_s207).
 1. **Firmware freeze lifted for the INDI rate/attitude tuning only** (airframe 4040 parameter defaults; no code
    change, no new parameter). A new freeze is declared when roll/pitch G2.RATE pass both keys; record the binary.
-2. **Step 1, the omission.** Set MC_INDI_ACT_TC to the identified tau (0.033, or the D-ACTC-IDENT value if it
-   differs) in 4040. Pre-test roll_800_s1 and pitch_800_s1 (2 flights). If PM >= 46 deg on both, GM >= 6 dB, DM
-   passes: go to item 4. This is a fix, not a tune: say so in the report.
+2. **Step 1, the omission (amended after the owner's full parameter audit, same evening).** The P6 refactor removed
+   MC_INDI_ID_OK and halved the K defaults, "INDI values in the INDI airframe" (DECISIONS, P6 refactor entry), but
+   4040 never got them, and run_scenario.py's `setdefault("MC_INDI_ID_OK", "1")` is a no-op on the P6 build. So
+   every P6 INDI flight ran the un-identified set. Flown P6 vs v1 (build/g2_rate_s330/roll_800_s1/z.ulg vs
+   results/g3_pretest_s227/run_000 and g2_outer_freeze_s163):
+   | param | P6 flown | v1 flown / identified | note |
+   |---|---|---|---|
+   | MC_INDI_ACT_TC | 0.05 | 0.033 | D-ACTC-RULE |
+   | MC_INDI_K_R / K_P / K_Y | 10 / 10 / 10 | 20 / 20 / 20 (ID_OK 1) | halved, un-identified |
+   | MC_INDI_ROLL_P / PITCH_P | 6.5 / 6.5 | 8.0 / 8.0 (v1 flew stock MC_ROLL_P/PITCH_P of 4040) | stock default, not 4040's |
+   | MC_INDI_YAW_P | 2.8 | 3.0 (stock MC_YAW_P of 4040) | stock default, not 4040's |
+   | MC_INDI_W_MAX | 2700, only from bench/params/quad5in_indi_g1.params | 2700 in the v1 4040 file | shipped 4040 has 0: flown != shipped |
+   Fine as is: G1/G2_Y (firmware defaults = quad5in values), THR_HOV/THR_MIN, Z gains, speed/tilt limits (= stock),
+   XY_P/XY_VP (v1 values), LEAD, DELAY, ERPM_DLY, ACT_BLD, YAW_WT, YAW_CUT.
+   Action: put all five rows in 4040 with the v1 values (ACT_TC from D-ACTC-IDENT if it differs from 0.033), with a
+   comment citing the source of each. Pre-test roll_800_s1 and pitch_800_s1 (2 flights). If PM >= 46 deg on both,
+   GM >= 6 dB, DM passes: go to item 4. This restores the identified configuration v1 passed G2 with; it is a fix,
+   not a tune, so say so in the report. If the full set fails where ACT_TC alone might not, one extra pre-test pair
+   isolating the K and attitude rows is allowed before step 2.
 3. **Step 2, only if step 1 is not enough.** Bounded tuning grid, at most about 12 pre-test flights on roll_800_s1:
    MC_INDI_LEAD, MC_INDI_K_R/K_P, MC_INDI_ROLL_P/PITCH_P, each within +-30 % of its shipped value, one or two at a
    time. Target PM >= 46 deg (1 deg headroom) with GM >= 6 dB on all three rates. Stop after the budget and write a
@@ -410,3 +426,9 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
    the new rate, report it as the setpoint stream passed through (cause shown on a log); the verdict stays as
    written (NOT PASSED if still flagged), with the PID value. No firmware change from this probe.
 6. Digest lines for items 2-5; the D-AUTO-A-G2RATE entry is superseded if roll/pitch pass.
+7. **Stop this from recurring.** bench/g7_defaults_diff.py (the v1 G7(c) check) still reads the removed v1 module
+   yamls, so it never ran on P6. Point it at mc_indi_control_params.yaml and the P6 4040 file, and extend it to compare
+   the initial parameters of a flown log against the shipped airframe (flown != shipped is a class (ii) mismatch).
+   Run it on the first log of the new frozen config before the re-fly starts, and on the final evidence set. Also
+   drop the dead MC_INDI_ID_OK setdefault in run_scenario.py and stop injecting W_MAX from the bench file once 4040
+   sets it (no bench-only value may hide a shipped default).
