@@ -1,0 +1,44 @@
+{
+ "scenario": "hover",
+ "profile": "typical",
+ "imu_nsc": 4.0,
+ "vib_acc": 10.0,
+ "seed": 1,
+ "controller": "indi",
+ "events": [
+  {
+   "name": "settle",
+   "t_us": 65706000,
+   "dur_s": 3.0,
+   "mode": "position",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "hold",
+   "t_us": 68706000,
+   "dur_s": 60.0,
+   "mode": "position",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  }
+ ],
+ "exit_status": "ok",
+ "error": null,
+ "physics_step_s": 0.00125,
+ "driver": "p6_g4_pretest_s319/drive.py",
+ "nav_state_expected": 23,
+ "hold_pos_ned": [
+  -0.014044802635908127,
+  -0.031467609107494354,
+  -4.942962646484375
+ ],
+ "hold_yaw_rad": 1.5838332176208496,
+ "t_entry_us": 62706000,
+ "t_window_start_us": 65706000,
+ "t_end_us": 128713000
+}

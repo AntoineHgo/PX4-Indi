@@ -1,0 +1,64 @@
+{
+ "scenario": "cruise",
+ "profile": "harsh",
+ "imu_nsc": 4.0,
+ "vib_acc": 27.0,
+ "seed": 1,
+ "controller": "indi",
+ "events": [
+  {
+   "name": "settle",
+   "t_us": 65783000,
+   "dur_s": 3.0,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "traj",
+   "t_us": 68783000,
+   "dur_s": 32.619209793861216,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  },
+  {
+   "name": "hold",
+   "t_us": 101405000,
+   "dur_s": 3.0,
+   "mode": "trajectory",
+   "axis": null,
+   "value": 0.0,
+   "prev": 0.0,
+   "step": false
+  }
+ ],
+ "exit_status": "ok",
+ "error": null,
+ "physics_step_s": 0.00125,
+ "driver": "p6_g4_pretest_s319/drive.py",
+ "nav_state_expected": 23,
+ "hold_pos_ned": [
+  0.030646830797195435,
+  -0.04336092248558998,
+  -4.918182373046875
+ ],
+ "hold_yaw_rad": 1.589248538017273,
+ "t_entry_us": 62783000,
+ "t_window_start_us": 65783000,
+ "trajectory": {
+  "shape": "lemniscate",
+  "ax": 5.0,
+  "ay": 2.5,
+  "w": 0.848528137423857,
+  "laps": 4,
+  "ramp_s": 3.0,
+  "t0_us": 68783000,
+  "dur_s": 32.619209793861216
+ },
+ "t_end_us": 104405000
+}
