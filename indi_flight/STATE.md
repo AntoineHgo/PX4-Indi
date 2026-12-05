@@ -7,27 +7,26 @@
   zero diff, stacked PRs #2 pr/indi-sim, #3 pr/indi-control. P6 = retest, option B (D-OWNER-Q40: wind 0-8, gust <= 12).
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
-- No open question. FREEZE declared S340 (D-FREEZE-K85): pr/indi-control 56a25bc633, sha 356c9d3a, K 8.5.
+- Open: Q56 (N1 only, not blocked overall). FREEZE declared S340 (D-FREEZE-K85): pr/indi-control 56a25bc633, sha 356c9d3a, K 8.5.
   Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
-## Route check S340 (supervisor, 5 sessions without a DONE leaf): design/route_check_339.md stands
-Blocker was Q55, answered. Its adopted plan now runs: one scripted scoring pass over the chain, no per-row agents,
-no new probes. Cut: nothing new starts (no v2 drafting, no G3) until the chain rows are scored and the leaves closed.
+## Route check S341: design/route_check_341.md (acted on)
+Scoring done, 7 leaves closed S341 (P6 21/32). Adopted: close leaves straight from frozen scores; size G3 from PRE.
+Rejected: its "close G2.ATT as xy not flown by rule C" (dropping a row needs the owner, directive item 4): fly the xy
+accel cells or ask. Cut kept: no v2 drafting until P6 leaves are closed.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. Score chain p6_refly_frozen_s337 per its README "Scoring": G2/G4 (S340 agent -> SCORES_G2_G4.md), then G5+N rows
-   (next agent -> SCORES_G5_N.md). Close the P6 leaves from those files (DONE/FAILED with file: evidence).
+0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
+   P6.G5.N4: exit edges PASS 9/9; close from the S341 hole re-fly (SCORES_G5_N.md "S341 N4 re-fly").
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
 0b. G2.STEP_RP per Q55 A: accel-vs-setpoint scorer (new metric -> two keys), 3 seeds on the frozen binary.
+0c. P6.G2.ATT: needs the xy accel cells (g2_accel_cell.py xy: check flat-2 MINOR first); P6.G2.ACCEL stays FAILED.
 1. P6.G2.RATE: roll/pitch/yaw scorers keyed (Ue break, coherence); leaf closes from the chain cells. hole_report.py
    numpy-2 uint8 crash fixed S338 (e7ab756da0, all axes; key 2 HOLE_FIX_KEY2.md). Hole windows: a single hole > 10 ms
    inside the analysis window needs the GATES "result unchanged without it" check; no leave-out re-score exists
    (yaw amp 0.006 pre-test UNRESOLVED, HOLE_FIX_S338.md): apply per GATES on chain cells (rule B if a script is needed).
-3. P6.G5.7 DONE S334 (key-2 MINORs in results/p6_g5_7_s327/G57_CONFORMANCE_KEY2.md, report only).
-4. P6.G2.ACCEL z closed S335 (rule B, keyed, NOT PASSED as written). Decide P6.G2.ATT leaf state (xy not flown).
-5. P6.G5.11 xy (D-OWNER-Q49): driver param3 ~0.05 m, pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B.
-   Yaw half re-flown in the Q50 chain.
-   Unverified: 12 lemniscate logs (G5.5 o1/o3/o4) not floor-scanned (script ZeroDivision on zero z amplitude).
+5. P6.G5.11 xy (D-OWNER-Q49): frozen chain xy FAIL 3/3 (tilt 8.4-9.3 deg, 1.05 m) on the old reset driver; fly the
+   Q49 driver (param3 ~0.05 m), pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B. Yaw PASS 3/3 frozen.
 6. Then G2.STEP_RP/YAW (g2_step_metrics.py), G3 PRE/B150/PID60 (g3_run.py, g3_chain.sh: check option B wind first).
 7. P6.G5.10 SKIPPED S311 (covered by G3 C3): when the P6 G3 leaves run, check option B keeps a saturation corner.
 8. PR #2, #3 open: triage owner comments per TRIAGE.tsv when they come.
@@ -42,9 +41,11 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- Chain p6_refly_frozen_s337 finished 16:16 (98/112 ok). S340: 14 N1N4/N2/N3 seed 2-3 runs (chain.sh naming bug)
-  re-flown on the same binary (README "S340 re-fly"; status.txt dirty until done); G2/G4 scoring agent ->
-  SCORES_G2_G4.md; defaults check summary G7_ALL_S340.md. Not in chain: STEP_RP, chatter 50 Hz probe (item 5),
+- S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
+  N4 hole re-fly of n1n4_move3/fs2/fs3 (README "S341 N4 re-fly"; status.txt dirty until done); G2.ATT xy pre-test
+  (1 cell, axis x) -> results/p6_g2_accel_xy_s341/README.md (raw build/p6_g2_accel_xy_s341).
+- Chain p6_refly_frozen_s337 finished and committed (c3b99bd198), incl. the 14 S340 re-flights and G5.7 (POS_TB 0.3);
+  G2/G4 scores SCORES_G2_G4.md; defaults check G7_ALL_S340.md. Not in chain: STEP_RP, chatter 50 Hz probe (item 5),
   FW.KILL, PID cells. Open MINORs: coherence drop window differs
   between keys (no effect); g2_accel_cell.py flat-2 (harmless on z); yaw per-line linearity unverified.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
