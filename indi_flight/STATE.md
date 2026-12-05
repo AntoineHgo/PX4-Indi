@@ -9,11 +9,13 @@
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 - Open owner question Q49 (S311): G5.11 xy test defect, blocking for that row only; other leaves continue.
 
-## Route check (S315; RC104 design/route_check_313.md stands)
-Supervisor: 4 sessions without a verified leaf. The blocker was the G5.5 batch; it ended, S315 declared P6.G5.5 FAILED.
-Next leaf: none can be DONE cheaply; G5.5 o5/o6 is an INDI-only gate failure -> one session of cause search (rule),
-then re-open the decision it depends on or ask the owner. Order after it: G4 -> G2.RATE -> G3 last.
-Cut: G5.7 deferred (needs P6.S1, no leaf ready); G2.STEP_* wait for G2.RATE tooling. Parked: G2.ATT, G5.11 xy (Q49).
+## Route check (S318, design/route_check_318.md; acted on)
+Cause of the stall: thrust floor fix (D-THRMIN-5IN) + freeze rule invalidated G2.ACCEL z / G5.2 evidence.
+Next leaves, one session each: (a) P6.G5.7 (P6.S1 is DONE, so the old "needs P6.S1" deferral is void);
+(b) s309 floor scan, no flight (S318 running: results/p6_g5_shaped_ff_s309/THRFLOOR_SCAN.md); clean -> G5.2/G5.3M stand;
+(c) G4.PROFILES + CHATTER (1 seed per profile pre-test first). Then G2.RATE, G3 last.
+Cut: A-68 capped at the one S318 investigation: set-up fault -> re-fly z once; else declare z on existing evidence.
+Deferred: G2.ATT, G2.STEP_*. Parked: G5.11 xy (Q49).
 
 ## Next actions (P6, option B per D-OWNER-Q40: wind 0-8 m/s, gust <= 12 m/s; leaves in PLAN.tsv)
 1. Thrust floor fix 239324bec3 (D-THRMIN-5IN, pushed to PR #3; binary rebuilt sha256 17c0d962...): P6.G5.5 DONE S316.
@@ -48,8 +50,8 @@ rpm not observable (Q41); G2 accel z NOT PASSED; link loss 5.27 s last heartbeat
 
 ## Tasks in flight
 - S317 G2.ACCEL z re-fly done (a5dc516672, results/p6_g2_accel_z_s317): 3/3 INVALID, no crossover, c->a peak ~4.6
-  (A-68). NEXT session first: one sonnet/high investigation of A-68 (s297 vs s317 logs; set-up fault or real loop
-  change), output results/p6_g2_accel_z_s317/CAUSE.md. Binary path for the sha check: .../px4_sitl_indi/bin/px4.
+  (A-68). S318: sonnet/high investigation of A-68 launched (s297 vs s317 logs; set-up fault or real loop
+  change), output results/p6_g2_accel_z_s317/CAUSE.md. S318 route check -> design/route_check_318.md. Binary path for the sha check: .../px4_sitl_indi/bin/px4.
   G5.2: current evidence is p6_g5_shaped_ff_s309, which the S316 scan did not cover (it flagged the superseded
   s299): scan s309 before re-flying G5.2.
 - S315 cause search done (CAUSE_S315.md, committed 8c50ba0205).
