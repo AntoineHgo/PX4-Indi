@@ -42,6 +42,8 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
+- S343: G2.STEP_RP per GATES "Owner amendment Q55": key 1 scorer bench/g2_step_rp_accel.py + 6 flights (roll/pitch
+  s1-3, frozen binary) -> results/p6_g2_step_rp_s343/README.md (raw build/p6_g2_step_rp_s343); key 2 after it.
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
   Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
   done (next action 0c; raw build/p6_g2_accel_xy_s341).

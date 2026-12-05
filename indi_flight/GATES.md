@@ -1049,3 +1049,13 @@ Verdicts of G1-G8 above stand as history for the old architecture; new verdicts 
 - Kept next to it: 0/3 under the old reference (last hb sample + 3 s), misses 15-19 ms, INDI = PID (S304).
 - Stock behaviour, outside this row's limit (docs page, v2): 5.26-5.27 s last-hb-sent -> flag (COM_DL_LOSS_T 3 s),
   ~1 Hz telemetry_status. Caveat: one hover case, hold action only, 3 seeds.
+
+## Owner amendment Q55 (S340/S343, 2026-12-05): G2-STEP roll/pitch scored on acceleration (D-FREEZE-K85)
+Owner answer A to Q55. Same flight as the S336 pre-test (INDI mode, `trajectory_setpoint` x/y acceleration
+g tan 15 deg = 2.6277 m/s^2 along the body roll or pitch axis, x/y position and velocity NaN, z held, 1.5 s hold).
+Metric: simulator ground-truth horizontal acceleration projected on the setpoint direction, against the setpoint
+(not a final value). Overshoot = (max - a_sp) / a_sp <= 5 %; settle = time from the setpoint edge after which the
+signal stays inside a_sp +- 2 % until the end of the hold, <= 450 ms (never inside: FAIL). Limits unchanged. Truth
+signal low-passed zero-phase (2nd-order Butterworth, 10 Hz) before scoring; unfiltered values reported alongside.
+Tilt reported only. Cells: roll and pitch, seeds 1-3, frozen binary (D-FREEZE-K85), shipped parameters. A fail on the
+steady acceleration gap under drag is reported as a real INDI finding (owner), not a test defect. New scorer: two keys.
