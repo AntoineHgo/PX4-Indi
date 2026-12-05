@@ -47,6 +47,9 @@ GLOBAL_INT setpoints OFFBOARD-only; no offboard-loss failsafe in the mode, 200 m
 rpm not observable (Q41); G2 accel z NOT PASSED; link loss 5.27 s last heartbeat -> flag in both stacks (Q47).
 
 ## Tasks in flight
+- S317 (cap $1.31): haiku agent re-flies P6.G2.ACCEL z (3 seeds, same command as results/p6_g2_accel_s297 README,
+  new binary 239324bec3) into results/p6_g2_accel_z_s317/README.md. G5.2: current evidence is p6_g5_shaped_ff_s309,
+  which the S316 scan did not cover (it flagged the superseded s299): scan s309 before re-flying G5.2.
 - S315 cause search done (CAUSE_S315.md, committed 8c50ba0205).
 - S315 G2.RATE key-2 re-check: B1, M1 CLOSED, READY (G2_RATE_KEY2_RECHECK.md); minor: ESC rpm latency kept in u
   (pessimistic margins). Next: pre-test 1 cell, after the G5.5 re-fly (one sim batch at a time).
