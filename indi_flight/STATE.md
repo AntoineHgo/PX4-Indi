@@ -18,12 +18,7 @@ not a batch input; 33 Hz check runs beside the batch. Kept from S318/S319: no ne
 before z is scored; G2.ATT, G2.STEP_* deferred; one sim batch at a time: G4, then G5.7, then G2.RATE; G3 last.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-1. P6.G4.PROFILES/CHATTER (next leaf). Pre-test DONE (results/p6_g4_pretest_s319/README.md, driver drive.py sets
-   PX4_PARAM_SIM_GZ_* noise env; cruise = o1 lemniscate 4 laps): R20/R4/C20/clip pass by 1-3 orders. Before the 18-run
-   batch: (i) chatter scorer needs an INDI-window arg + 3 s entry-edge skip: extend g4_chatter_skip_key1/2 with
-   self-test, second key before gate use (sonnet high); (ii) DONE S322: 33 Hz line is in the PID guard too (PID 2.8e-4
-   vs INDI 4.3e-4 at 33.3 Hz; LINE33_PID_S322.md): driver-stream fact, not INDI work (owner note pt 1); report both
-   values, the chatter scorer must not count it as INDI chatter. Time base: README times = .ulg time - 13.65 s.
+1. P6.G4.CHATTER cruise: after Q52 only (no re-score or notes before).
 2. P6.G5.7: fly fresh on the fixed binary (MC_INDI_THR_HOV 0.137); P6.S1 is DONE, the old deferral is void.
 3. P6.G2.RATE: tooling READY (results/p6_g2_rate_tool_s312/, G2_RATE_KEY2_RECHECK.md). Pre-test 1 cell (G1 x I_total vs
    real N m per unit torque, injector rotation/timing in gz), then 3 axes x {800, 400} x 2 seeds + 267 Hz reported. Rate
@@ -50,25 +45,12 @@ Cut: P6.G4.CHATTER item (i) split in 3 one-agent sessions, each agent (sonnet me
 after the startup reads, no other turn first: (a) key1 `--indi-window` + 3 s entry skip + self-test; (b) key2 same,
 written without reading (a); (c) score the 18 S320 logs both keys + PID guard 33.3 Hz, SCORES, mark leaf. Next: (a).
 
-S325 (supervisor asked route check, 3 sessions no DONE leaf): route check 324 is one session old and its cut is
-being executed ((a) done S324); a new check would repeat the stall cause (session size). Acted on it: (b) launched.
-S326 (supervisor asked again, 4 sessions): same answer, cut 324 step (b) done S325; blocker of the next leaf is only
-step (c), launched as first act (haiku low) -> results/p6_g4_s320/CHATTER_SCORES.md. No other work started. Q49-Q51
-still unanswered (no change).
+S327 route check (supervisor, 5 sessions no DONE leaf): not re-run. Blocker is structural: Q49-Q52 block G5.11 xy,
+the 12 Q50 re-fly rows, G2.ACCEL z and G4 cruise chatter; the only unblocked leaves are P6.G5.7 and P6.G2.RATE, so
+the shortest path is to fly them, one per session, agent launched first. Cut: nothing else runs until both are scored.
+P6.G4.CHATTER: hover 9/9 PASS, cruise waits Q52 (results/p6_g4_s320/CHATTER_SCORES.md; key2 33.3 Hz exclusion unchecked).
 
 ## Tasks in flight
-- S326 task (c) DONE: results/p6_g4_s320/CHATTER_SCORES.md, keys agree 18/18: hover 9/9 PASS, cruise 0/9 strict (33.3 Hz
-  line, INDI 6.9-8.1e-4 vs PID 5.0e-4). Q52 asked (blocks cruise chatter rows only; leaf stays TODO). Unverified: key2
-  per-window freq for a 33.3 Hz exclusion. Next session: P6.G5.7 fresh fly (one agent, first turn).
-- S325 task (b) DONE 6f3d794a40: key2 `--indi-window START,END` (log time) `--entry-skip-s`, self-test 18/0, break
-  ok (results/p6_g4_s320/CHATTER_KEY2_EXT.md); same flag format as key1 (checked). Next: (c) haiku low, first
-  launch turn: derive the INDI window per log from vehicle_status, run both keys on the 18 S320 logs + PID guard
-  33.3 Hz, write SCORES, mark P6.G4.CHATTER. Unverified: neither key run yet on a real .ulg.
-- S324 cut task (a) DONE: key1 `--indi-window`/`--entry-skip-s`, self-test ok + break check
-  (results/p6_g4_s320/CHATTER_KEY1_EXT.md; run with indi_interval/.venv/bin/python, system python3 lacks scipy).
-  Unverified: CLI on a real .ulg (no pyulog in that venv): (c) runs it first. Next: (b) key2, same brief, no key1 read. S321: P6.G4.PROFILES DONE, PASS 18/18 (results/p6_g4_s320/SCORES.md). README scorer line: `--json` takes a
-  path (`--json <file>`), not a redirect. Next leaf: P6.G4.CHATTER (next action 1 items (i), (ii)).
-- S320: 33 Hz line agent -> results/p6_g4_pretest_s319/LINE33_S320.md (+ bench/setpoint_line_check.py if written).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
