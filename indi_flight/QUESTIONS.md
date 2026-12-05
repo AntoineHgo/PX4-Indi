@@ -452,3 +452,24 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
    Run it on the first log of the new frozen config before the re-fly starts, and on the final evidence set. Also
    drop the dead MC_INDI_ID_OK setdefault in run_scenario.py and stop injecting W_MAX from the bench file once 4040
    sets it (no bench-only value may hide a shipped default).
+
+## Q55 (2026-12-05, S336): G2.STEP_RP test definition under drag, and the freeze at K 8.5 (BLOCKING for P6.G2.STEP_RP; the re-fly waits)
+Context (D-OWNER-K-RESPONSIVE tree, results/p6_k_resp_s336/):
+- Highest K meeting PM >= 45: K_R=K_P 8.5, 10/10 roll/pitch cells both keys, PM 46.18-46.80 (MARGINS_K85.md). K 10 gave 44.1.
+- G5.2 seed 1 (failed S334 at 4.20 s): PASS both keys at K 7, 8.5, 10 (G52_TRACKING.md).
+- G2.STEP_RP pre-test (new driver, roll, accel-only setpoint g tan 15 deg held 1.5 s, truth tilt vs final value;
+  STEP_RP_PRETEST.md): FAIL at every K. K 7 / 8.5 / 10: overshoot 7.7 / 7.5 / 5.7 %, never in the 2 % band.
+  Cause shown on the logs (STEP_CREEP_CAUSE.md): air drag d = c v, c 0.45-0.50 1/s, R^2 0.93-0.96, same at every K.
+  The loop holds acceleration (truth 2.47 vs 2.63 m/s^2), so tilt must climb from 15 to 21 deg as speed grows: the
+  tilt has no final value. Early-plateau reading (final = 0.6-0.8 s): overshoot 0.2-1.3 %, settle 520-547 ms at every K.
+  So the row as amended does not discriminate K and cannot pass by construction. K 20 not flown (PM well below 45).
+Options:
+- A (recommended): score the same flight on the controlled quantity: truth horizontal acceleration vs the setpoint
+  (overshoot <= 5 %, settle <= 450 ms into a 2 % band of the setpoint, limits unchanged), tilt reported only. It may
+  fail on the 6 % steady acceleration gap (ramp-like drag disturbance); that would then be a real INDI finding.
+- B: keep tilt, final value from a short plateau window (0.6-0.8 s): fails 450 ms at every K (520-547 ms).
+- C: shorter hold (e.g. 0.6 s step then back to 0), tilt metric over the step only: less drag, weaker test.
+Freeze: I recommend the freeze at K 8.5 (pr/indi-control 56a25bc633, also ships MC_INDI_W_MAX 2700): it meets PM 45
+on all cells and passes G5.2; STEP_RP fails the same at every K, so it cannot choose K. Confirm, or name another K.
+Meanwhile (not blocked): yaw scorer fix A-69 (rule B, two keys), the defaults check (item 7). The item 4b re-fly and
+any STEP_RP scoring wait for this answer.
