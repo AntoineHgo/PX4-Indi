@@ -2760,3 +2760,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
     C. A, plus one bounded probe of the INDI attitude/rate delay budget to show where the missing 1-2 deg go (no firmware
       change before a probe shows the cause).
     Meanwhile: none. Every other P6 leaf waits on Q49-Q53, so WAIT_OWNER is set.
+- S334 2026-12-05: Q49-Q54 closed (owner answers + directive 2026-12-05); route check 334; Q50 re-fly chain of 63 INDI flights started (results/p6_q50_refly_s334); G2.RATE key 2 agrees 16/17 -> FAILED (PM < 45 both stacks); G4.CHATTER FAILED (cruise); G5.7 scorer conformance, re-score PASS 4/4 both keys, key-2 test gap closing. Gate progress: P6.G2.RATE FAILED, P6.G4.CHATTER FAILED (verified leaves); 11 leaves back to TODO per Q50 A.

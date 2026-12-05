@@ -16,9 +16,7 @@
 2. P6.G2.RATE FAILED S334 (keys agree 16/17; pitch_400_s2 GM edge, verdict same). Yaw still to report: re-fly at
    higher amplitude, both keys, after closing A-69 (yaw u lacks the G2 term?); coherence "crossover" reading in
    G2_RATE_KEY2.md (key 1 counts the 8.5 Hz phase crossing).
-3. P6.G5.7 (D-AUTO-B-G57): scorer change in g57_check.py and its key 2 (N1 tilt jump for INDI edges, nav_state 23,
-   speed rule only for P/M sources), self-test, second key on the diff, re-score S327 logs (results/p6_g5_7_s327/),
-   exit-edge thrust NaN cause found (not dropped), GATES "Scorer conformance" note. No flight.
+3. P6.G5.7: see Tasks in flight (only the MAJOR test closure left).
 4. P6.G2.ACCEL z (D-AUTO-B-G2ACCELZ): g2_accel_cell.py coherence rule as written, second key, self-test, re-score the
    4 logs of results/p6_g2_accel_z_s318/, GATES note; then decide P6.G2.ACCEL / G2.ATT leaf states (xy not flown).
 5. P6.G5.11 xy (D-OWNER-Q49): driver param3 ~0.05 m, pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B.
@@ -43,8 +41,10 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- G5.7 conformance agent S334 (D-AUTO-B-G57): scorers edited, output results/p6_g5_7_s327/SCORES_S334.md and
-  CONFORMANCE_DIFF_S334.md, GATES note; uncommitted until checked; then one second-key agent on the diff + self-test.
+- G5.7 (D-AUTO-B-G57): scorers committed 9b4bda25e0, re-score PASS 4/4 both keys (results/p6_g5_7_s327/SCORES_S334.md),
+  key 2 APPROVE WITH MINORS (G57_CONFORMANCE_KEY2.md). Open MAJOR: test of key 2 g57() wiring; agent S334 adds it to
+  bench/tests/test_g57_indi_conformance.py ("MAJOR closure" section). When closed: mark P6.G5.7 DONE with
+  file:results/p6_g5_7_s327/SCORES_S334.md, add the digest line verdict. MINORs recorded in the key-2 file.
 - Q50 chain S334: results/p6_q50_refly_s334/README.md (resume command there).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
