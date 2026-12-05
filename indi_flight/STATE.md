@@ -29,14 +29,12 @@ Cut: G5.7 deferred (needs P6.S1, no leaf ready); G2.STEP_* wait for G2.RATE tool
 4a. P6.G4.PROFILES/CHATTER: no P6 log reusable (results/p6_g4_reuse_s313/README.md): fly hover 60 s + lemniscate
    cruise x 3 profiles x 3 seeds (18 INDI) + matching PID guard runs (one sim batch at a time).
    Confirm quiet/harsh flags in design/noise_profiles.md first; pre-test 1-2 flights.
-4b. P6.G2.RATE: tooling 9ceb3b93ec (torque_multisine in bench/disturbance.py, key-1 bench/g2_rate_cell.py, self-test
-   11/11; results/p6_g2_rate_tool_s312/). Key 2 (G2_RATE_KEY2.md there): NOT READY, 1 BLOCKER 3 MAJOR. NEXT (one
-   sonnet-high fix agent, ~$1.3): B1 normalise d by whole-body inertia (1.4e-3/1.5e-3/2.7e-3, not base_link), M1
-   primary c = torque_measured (d enters after the actuators), M3 any read error -> INVALID; self-test gains a case
-   with d after a motor lag and an inertia check. M2 band 1-40 Hz vs v1 1-60 is a test change: first try 1-60 with
-   torque_measured per step (esc_status / actuator_motors at full rate with the B matrix); if impossible, owner
-   question (blocking for G2.RATE). Then targeted key-2 re-check of B1/M1, pre-test 1 cell, then 3 axes x {800, 400}
-   x 2 seeds + 267 Hz reported. Rate via --rate-hz / IMU_GYRO_RATEMAX; d in N m world frame -> body, d/(I G1).
+4b. P6.G2.RATE: tooling 9ceb3b93ec + fixes 92ef47f2b4 (S315: B1 whole-body inertia from the sdf, M1 u = torque_measured
+   from 800 Hz rpm x B, band 1-60 Hz kept (no owner question), M3 INVALID on any read error; self-test 17/17; README
+   "S315 fixes" in results/p6_g2_rate_tool_s312/). Key-2 re-check of B1/M1 -> G2_RATE_KEY2_RECHECK.md there.
+   If READY: pre-test 1 cell (check G1 x I_total vs the real N m per unit torque, injector rotation/timing in gz),
+   then 3 axes x {800, 400} x 2 seeds + 267 Hz reported. Rate via --rate-hz / IMU_GYRO_RATEMAX. disturbance.py sha
+   now d57d072e (re-pin if a chain starts). Open MINOR m1: model-variant runs not refused.
    test_disturbance_multisine.py 6/8 (2 old failures: g2_accel_cell.lagint missing). G2.ATT follows G2.ACCEL xy.
 5. Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
    NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
@@ -50,8 +48,8 @@ rpm not observable (Q41); G2 accel z NOT PASSED; link loss 5.27 s last heartbeat
 
 ## Tasks in flight
 - S315 cause search done (CAUSE_S315.md, committed 8c50ba0205).
-- S315 P6.G2.RATE scorer fix agent (B1, M1, M3, M2 try) -> results/p6_g2_rate_tool_s312/README.md "S315 fixes";
-  then targeted key-2 re-check of B1/M1 only.
+- S315 P6.G2.RATE key-2 re-check agent -> results/p6_g2_rate_tool_s312/G2_RATE_KEY2_RECHECK.md;
+  if NOT READY, one fix pass on the open finding only.
 - Worktree /tmp/indi_pr_control (pr/indi-control) at e544a526e2, runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi (rebuilt S303, sha256 b4c90f94f5b9...); unit-test build
   /tmp/indi_pr_control_build_s293. G5.5 driver/batch: results/p6_g5_5_s311/ (drive.py, batch_g55.sh, score_g55.py path in README).
