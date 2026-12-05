@@ -19,11 +19,13 @@ S342: supervisor "no DONE leaf for 7 sessions" is stale (S341 closed 7 verified 
 check. Cut: one task per session on the gate leaves (G2.ATT xy, then STEP_RP scorer, G5.11, G3 PRE); nothing else.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. P6.FW.ENTRY (Q56 B, D-Q56-ENTRY): code+tests by agent S347 -> results/p6_fw_entry_s347/README.md (commit on
-   pr/indi-control, not pushed). Next: key 2 of the commit; N1 3 m/s probe to pick the MC_INDI_ENT_JERK default
-   (largest value with step < 10 % with margin), stopping distance before/after (owner asked).
-0a. P6.FW.Q57LIT: agent S347 -> design/q57_literature.md (incl. which map x_weak changes). Next: choose the method
-   (DECISIONS), then P6.FW.GAP: code, 0.7-motor closed-loop test break-checked, two keys, probe on draw 007.
+0. P6.FW.ENTRY (Q56 B, D-Q56-ENTRY): 5bc955f99b on pr/indi-control (not pushed; MC_INDI_ENT_JERK default 30
+   placeholder, 42+15 tests, break-checked), results/p6_fw_entry_s347/README.md. Key 2 -> ENTRY_KEY2.md; N1 probe J 15/30/50
+   + stop distance -> results/p6_entry_probe_s347/README.md. Then set the default (largest J with step < 10 % with margin).
+   Unit-test build: /tmp/indi_pr_control_build_s293 with PYTHONPATH=/tmp/indi_pr_pydeps ninja.
+0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
+   output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic; 0.7-motor
+   closed-loop test break-checked; then key 2; then draw-007 probe over tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
 0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);
    016/017 item 2 counted INDI failures (D-AUTO-C-G3ITEM2, OSC016_017_CAUSE.md); 018 fails both -> rule A at verdict.
@@ -50,8 +52,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S347 agents: Q57 literature (design/q57_literature.md); Q56 entry jerk limit in /tmp/indi_pr_control
-  (results/p6_fw_entry_s347/README.md). If cut: check the files and `git -C /tmp/indi_pr_control log --oneline -3`.
+- S347 agents: key 2 of 5bc955f99b (results/p6_fw_entry_s347/ENTRY_KEY2.md); N1 entry probe (results/p6_entry_probe_s347/,
+  raw build/p6_entry_probe_s347/). If cut: check those files, `git -C /tmp/indi_pr_control status --short` (must be
+  clean at 5bc955f99b; key 2 mutates files) and `git log --oneline -3`.
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
   pass. S345 closed a)-c) (A70_FIX.md, PID_REF.md, TELLOSS_EXIT.md, LOC007_CAUSE.md, CHECKER_EXIT.md); runner has
   `--stack pid` and the early-exit timeline. Nothing in flight.
