@@ -8,7 +8,8 @@
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
 - Open owner questions, each blocking only its rows: Q49 (G5.11 xy), Q50 (re-fly scope of the P6 INDI rows flown with
-  MC_INDI_THR_HOV 0.5), Q51 (G2.ACCEL z validity window). Unblocked leaves: G4, G5.7, G2.RATE.
+  MC_INDI_THR_HOV 0.5), Q51 (G2.ACCEL z validity window), Q52 (G4 cruise chatter 33.3 Hz). Unblocked leaves: G5.7,
+  G2.RATE.
 
 ## Route check S320 (design/route_check_320.md; acted on)
 Root of the stall: 4040 never set MC_INDI_THR_HOV (Q50/Q51 follow). Soonest DONE leaf: P6.G4.PROFILES.
@@ -56,6 +57,9 @@ step (c), launched as first act (haiku low) -> results/p6_g4_s320/CHATTER_SCORES
 still unanswered (no change).
 
 ## Tasks in flight
+- S326 task (c) DONE: results/p6_g4_s320/CHATTER_SCORES.md, keys agree 18/18: hover 9/9 PASS, cruise 0/9 strict (33.3 Hz
+  line, INDI 6.9-8.1e-4 vs PID 5.0e-4). Q52 asked (blocks cruise chatter rows only; leaf stays TODO). Unverified: key2
+  per-window freq for a 33.3 Hz exclusion. Next session: P6.G5.7 fresh fly (one agent, first turn).
 - S325 task (b) DONE 6f3d794a40: key2 `--indi-window START,END` (log time) `--entry-skip-s`, self-test 18/0, break
   ok (results/p6_g4_s320/CHATTER_KEY2_EXT.md); same flag format as key1 (checked). Next: (c) haiku low, first
   launch turn: derive the INDI window per log from vehicle_status, run both keys on the 18 S320 logs + PID guard

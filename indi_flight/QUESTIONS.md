@@ -397,3 +397,19 @@ B. Keep the scorer; extend the excitation down (Tp 20-40 s, lines from 0.05 Hz) 
   limited by the loop's own rejection, so validity is likely still unreachable; 1-2 sessions.
 C. Close z as "not measurable as written" with the margins reported as information.
 Meanwhile: G4 pre-test, G5.7, G2.RATE (not decided by this question). Not blocked overall.
+
+## Q52 (S326, 2026-12-05): G4 command chatter, 33.3 Hz line in cruise (BLOCKING for P6.G4.CHATTER cruise rows only)
+Context: results/p6_g4_s320/CHATTER_SCORES.md, both keys agree on all 18 logs, no errors.
+- Hover 9/9 PASS. Cruise (o1 lemniscate) 0/9 under the GATES rule (line 553: peak > 20 x median and RMS >= 5e-4):
+  every cruise log flags 33.3 Hz on all 4 motors, RMS 6.9e-4 to 8.1e-4, all profiles (quiet as well as harsh).
+- PID guard (same scenario, cruise_harsh_s1, whole flight): flags 33.3 Hz too, at 5.0-5.1e-4 (at the floor), plus a
+  20 Hz line at 5.8e-4. So the line exists in both stacks; INDI carries about 1.4-1.6x PID's amplitude.
+- Likely source (not shown): the ~33 Hz setpoint/stick stream (GATES line 425, LINE33_PID_S322.md), which INDI passes
+  through to the command more than PID does. Unaffected by noise profile, so it is not sensor noise.
+- GATES has no 33.3 Hz exclusion; the S183 PID guard rule only covers skipped transition windows.
+Options: A) count it: G4 chatter NOT PASSED in cruise, reported with the PID value. B) declare the 33.3 Hz line a test
+artefact (present in PID) and exclude +-1 Hz: 18/18 PASS on key1 (key2 exclusion still to be checked). C) extend the
+PID guard to whole windows: FAIL only if INDI line > PID line, same scenario and seed: still FAIL (7e-4 > 5e-4).
+D) A, plus one bounded probe (one flight, setpoint stream at a different rate) to show the source before any change.
+Recommendation: D (honest record now, cause shown on a log before any firmware change, freeze discipline).
+Meanwhile: no re-score or notes on the cruise chatter rows; next unblocked leaf P6.G5.7, then P6.G2.RATE. Not blocked.
