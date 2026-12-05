@@ -3,29 +3,36 @@
 
 Loop definition (MODE_GATE_AMENDMENTS.md G2 rate row; the v1 M3a torque-setpoint break and MC_INDI_INJ_* are gone):
     d = sim PHYSICAL torque disturbance at the plant (bench/disturbance.py --profile torque_multisine, gz world frame, applied
-        within one sim step), rotated here to the FRD body frame with the logged vehicle_attitude and normalised,
-    c = module torque from indi_control_status (normalised torque, body FRD),
-    v = c + d,   L = -c / v   per excited bin (G = C/D period-averaged, L = -G / (1 + G)).
+        within one sim step, i.e. AFTER the actuators), rotated here to the FRD body frame with the logged vehicle_attitude and normalised,
+    u = torque_measured = the torque the actuators actually deliver (S315 key-2 M1), v = u + d is the plant-input torque,
+    L = -u / v   per excited bin (G = U/D period-averaged, L = -G / (1 + G)).
+    Why torque_measured and not the module setpoint: with d entering after the motor lag A(s), the signal fed back across the break is
+    A c, not c; -c/(c + d) = C P / (1 + C P (A - 1)) equals L only for A = 1. (Key-2 experiment: tau 50 ms, setpoint c gives PM 44.6 vs
+    true 48.8 and GM +5 dB optimistic; measured is exact.) The module setpoint stays as a reported cross-check (--c-source).
 Conversion chain (units): d [N m, gz ENU world] -> NED (N = ty, E = tx, D = -tz) -> body FRD with R(q)^T, q = vehicle_attitude
 (FRD -> NED) lerped onto the csv ticks -> axis component -> d_n = d / (I_axis * G1_axis) [-]  with
-    I_axis = base_link inertia of the BASE SDF from disturbance.log ("inertia (ixx, iyy, izz)"), deliberately NOT scaled by a
-             run.json model_variant: the normalisation is the controller's view (nominal plant), a variant is a plant mismatch;
+    I_axis = WHOLE-BODY inertia of the flown airframe (base_link + 4 rotor links about the common CoM; reference quad5in
+             1.4e-3 / 1.5e-3 / 2.7e-3 kg m^2, design/ref_airframe_data.md row 2, = bench/disturbance.parse_sdf_total_inertia of
+             sim/models/quad5in_base/model.sdf) from the 'inertia_total (...)' line of disturbance.log. The torque is applied to the
+             base link but the rotor links ride along, so the plant inertia is the total, not base_link (S315 key-2 B1: base_link only
+             overstated d by 1.34-1.39x). Not scaled by a run.json variant (a variant is a plant mismatch);
     G1_axis = MC_INDI_G1_R / _P / _Y from the log parameters [rad/s^2 per unit normalised torque].
-c = torque_measured + torque_increment (the module torque setpoint, --c-source setpoint, key-1 definition) or torque_measured alone
-(--c-source measured: torque the actuators actually produce, the exact series-injection signal when d enters after the actuator;
-reported next to the primary as a cross-check, never used for the verdict unless selected). c is stamped timestamp_sample (the
-gyro sample the status is based on, --c-time sample) or the publish time (--c-time publish).
+c / u sources (--c-source): measured (default) = B u(rpm) at the full esc_status rate (800 Hz): u_i = clip((|rpm_i| 2 pi/60 / MC_INDI_W_MAX)^2, 0, 1)
+(MeasuredRotor), B = the allocator normalised effectiveness of the CA_ROTORi_* geometry (IndiAllocator::setEffectiveness), roll/pitch/yaw
+rows. command = B x actuator_motors (800 Hz, clipped command, cross-check). status_measured / status_setpoint = the 100 Hz fields of
+indi_control_status (torque_measured, torque_measured + torque_increment), kept for 100 Hz logs; a plain 100 Hz sample limits the band to
+0.45 x 100 Hz. The measured path is checked against the logged status torque_measured (rms difference must be < 30 % of its rms).
+Times: esc_status / actuator_motors stamps (the status sources use timestamp_sample, --c-time publish for the publish time).
 
-c is a PLAIN 100 Hz sample (status publish interval 10 ms, no anti-alias), so the band is 1 .. 40 Hz (fmax <= 0.45 x status rate and
-<= 0.4 x controller rate). FRFs: per scored period (2..NP) a joint least-squares fit of all excited bins on the status samples
-(not a DFT: at 2.5 samples per cycle the trapezoid DFT leaks), G and coherence across periods as g2_accel_cell.frf_accel.
+Band 1 .. 60 Hz as v1 (fmax <= 0.4 x controller rate and <= 0.45 x the rate of c). FRFs: per scored period (2..NP) a joint least-squares fit of
+all excited bins on the c samples (not a DFT), G and coherence across periods as g2_accel_cell.frf_accel.
 Margins: PM / DM / crossovers from g2_key2_outer_s164.margins; GM as owner Q13 A (g2_plateau_key2_s175.analyse): classic GM,
 phase-plateau GM over |L| < 1 and gain-reduction margin for |L| > 1 within 10 deg of -180, worst of them >= 6 dB.
 Verdict: GM >= 6 dB, PM >= 45 deg, DM >= 2 / rate + latency. INVALID (never a pass): validity flags, no gain crossover, coherence
 < 0.9 within a decade of a crossover, c gap > 3 status periods, d not periodic / leaking to another axis, nav_state != 23 in the window.
 Exit 0 PASS, 1 FAIL, 2 INVALID (also any refusal). Last stdout line: one JSON object.
-Usage: g2_rate_cell.py RUN_DIR|run.ulg --axis roll|pitch|yaw [--rate-hz 800 --latency-ms 0 --Tp 10 --np 3 --fmin 1 --fmax 40
-       --c-source setpoint|measured --c-time sample|publish --out-json F --out-md F --no-holes]
+Usage: g2_rate_cell.py RUN_DIR|run.ulg --axis roll|pitch|yaw [--rate-hz 800 --latency-ms 0 --Tp 10 --np 3 --fmin 1 --fmax 60
+       --c-source measured|command|status_measured|status_setpoint --c-time sample|publish --out-json F --out-md F --no-holes]
 """
 import argparse
 import glob
@@ -48,12 +55,17 @@ INDI_NAV_STATE = 23
 GM_MIN_DB, PM_MIN_DEG = 6.0, 45.0
 COH_NEAR = 0.9
 MIN_PERIODS = 3
-FMIN, FMAX = 1.0, 40.0
+FMIN, FMAX = 1.0, 60.0
 FMAX_OVER_STATUS = 0.45      # fmax <= this x the status rate (Nyquist 0.5, plain sample)
 FMAX_OVER_CTRL = 0.4         # GATES G2: FMAX <= 0.4 x controller rate
 LEAK_MAX = 0.1               # rms of the other two body components of d over rms of the excited one
 PERIOD_RES_MAX = 0.05
-GAP_PERIODS_MAX = 3.0
+GAP_MAX_S = 0.03             # c may not have a hole longer than 3 periods of the 100 Hz status (any source)
+REF_INERTIA = (1.4e-3, 1.5e-3, 2.7e-3)   # whole-body reference airframe (design/ref_airframe_data.md row 2)
+INERTIA_REF_TOL = 0.03
+SOURCES = ("measured", "command", "status_measured", "status_setpoint")
+TM_CHECK_MAX = 0.3           # rms(B u(rpm) - logged torque_measured) / rms(logged torque_measured - mean)
+Q_MIN_SPEED_RATIO = 1.5      # MeasuredRotor: a speed above this x W_MAX is implausible
 MIN_BINS = 6
 
 
@@ -99,18 +111,29 @@ def body_torque(t_d, tau_enu, dd):
 
 
 def find_inertia(run_dir, override=None):
-    """-> (I [3] kg m^2 (ixx, iyy, izz), source). --inertia, else the 'inertia (a, b, c)' line of disturbance.log (base SDF)."""
+    """-> (I [3] kg m^2 (ixx, iyy, izz) WHOLE BODY, source). --inertia, else the 'inertia_total (a, b, c)' line of disturbance.log, else
+    inertia_total of disturbance_summary.json. The base_link-only 'inertia (...)' line is never used (S315 B1). A value more than
+    INERTIA_REF_TOL from the reference airframe (REF_INERTIA) is refused unless given with --inertia."""
     if override:
         return np.asarray(override, float), "--inertia"
-    p = os.path.join(run_dir, "disturbance.log")
+    v, src = None, None
     try:
-        m = re.search(r"inertia \(([^)]*)\)", open(p).read())
-        v = [float(x) for x in m.group(1).split(",")]
-        if len(v) == 3 and all(x > 0 for x in v):
-            return np.asarray(v), "disturbance.log (base SDF)"
+        m = re.search(r"inertia_total \(([^)]*)\)", open(os.path.join(run_dir, "disturbance.log")).read())
+        v, src = [float(x) for x in m.group(1).split(",")], "disturbance.log inertia_total (whole body)"
     except (OSError, AttributeError, ValueError):
         pass
-    raise Refuse("inertia not found: pass --inertia IXX IYY IZZ (disturbance.log has no 'inertia (...)' line)")
+    if v is None:
+        try:
+            v, src = [float(x) for x in json.load(open(os.path.join(run_dir, "disturbance_summary.json")))["inertia_total"]], "disturbance_summary.json inertia_total (whole body)"
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    if v is None or len(v) != 3 or not all(x > 0 for x in v):
+        raise Refuse("whole-body inertia not found: disturbance.log has no 'inertia_total (...)' line (the base_link 'inertia (...)' value would "
+                     "overstate d by 1.34-1.39x); pass --inertia IXX IYY IZZ")
+    dev = max(abs(a / b - 1) for a, b in zip(v, REF_INERTIA))
+    if dev > INERTIA_REF_TOL:
+        raise Refuse(f"inertia_total {tuple(v)} differs {dev * 100:.1f} % from the reference airframe {REF_INERTIA}: pass --inertia to confirm another airframe")
+    return np.asarray(v), src
 
 
 def find_g1(params, axis, override=None):
@@ -123,12 +146,113 @@ def find_g1(params, axis, override=None):
     return float(v), f"log parameter {name}"
 
 
-# ------------------------------------------------------------------ commanded torque c
-def commanded_torque(dd, axis, c_source="setpoint", c_time="sample"):
-    """-> (t [s], c [N], info). c normalised torque of `axis` from indi_control_status (fields torque_measured / torque_increment)."""
+# ------------------------------------------------------------------ torque signals (u / c)
+def allocator_B(params):
+    """4x4 normalised effectiveness B (rows roll, pitch, yaw, thrust z; columns motors) of the CA_ROTORi_* geometry, as
+    IndiAllocator::setEffectiveness: e = [ct p x a - ct km a ; ct a_z], B = scale e with the ControlAllocationPseudoInverse scales."""
+    n = params.get("CA_ROTOR_COUNT")
+    if n is None or int(n) != 4:
+        raise Refuse(f"CA_ROTOR_COUNT {n} in the log parameters: the B matrix is built for a 4 motor quad")
+    e = np.zeros((4, 4))
+    for i in range(4):
+        try:
+            g = {k: float(params[f"CA_ROTOR{i}_{k}"]) for k in ("PX", "PY", "PZ", "AX", "AY", "AZ", "CT", "KM")}
+        except KeyError as k:
+            raise Refuse(f"{k.args[0]} not in the log parameters: B matrix not computable")
+        pos, ax = np.array([g["PX"], g["PY"], g["PZ"]]), np.array([g["AX"], g["AY"], g["AZ"]])
+        mom = g["CT"] * np.cross(pos, ax) - g["CT"] * g["KM"] * ax
+        e[:3, i], e[3, i] = mom, g["CT"] * ax[2]
+    try:
+        mix = np.linalg.inv(e)
+    except np.linalg.LinAlgError:
+        raise Refuse("CA_ROTOR geometry gives a singular effectiveness matrix")
+    nr, npi = int(np.sum(np.abs(mix[:, 0]) > 1e-3)), int(np.sum(np.abs(mix[:, 1]) > 1e-3))
+    rs = np.sqrt(np.sum(mix[:, 0] ** 2) / (nr / 2.0)) if nr else 1.0
+    ps = np.sqrt(np.sum(mix[:, 1] ** 2) / (npi / 2.0)) if npi else 1.0
+    nt = int(np.sum(np.abs(mix[:, 3]) > 1e-9))
+    scale = np.array([max(rs, ps), max(rs, ps), mix[:, 2].max(), np.sum(np.abs(mix[:, 3])) / nt if nt else 0.0])
+    B = scale[:, None] * e
+    if not np.all(np.isfinite(B)) or np.any(scale <= 1e-12):
+        raise Refuse("B matrix not finite")
+    return B
+
+
+def _need(dd, topic, fields):
+    x = dd.get(topic)
+    if x is None:
+        raise Refuse(f"topic {topic} missing in the log")
+    miss = [f for f in fields if f not in x]
+    if miss:
+        raise Refuse(f"{topic} has no field(s) {', '.join(miss)}")
+    return x
+
+
+def measured_torque(dd, params, axis):
+    """torque_measured of `axis` at the esc_status rate: B u(rpm), u = clip((|rpm| 2 pi / 60 / MC_INDI_W_MAX)^2, 0, 1) (MeasuredRotor +
+    IndiAllocator::allocate). -> (t [s], u [N], info). info['bad_t'] = stamps of samples with an offline ESC, a failed frame (error
+    count change) or an implausible speed (> 1.5 W_MAX)."""
+    i = AXES[axis]
+    wmax = params.get("MC_INDI_W_MAX")
+    if wmax is None or not float(wmax) > 0:
+        raise Refuse("MC_INDI_W_MAX not in the log parameters (or <= 0): rotor speed cannot be normalised")
+    B = allocator_B(params)
+    fields = ["timestamp", "esc_online_flags"] + [f"esc[{j}].{k}" for j in range(4) for k in ("esc_rpm", "esc_errorcount", "actuator_function")]
+    x = _need(dd, "esc_status", fields)
+    x = dict(x)
+    t = np.asarray(x["timestamp"], float) * 1e-6
+    if t.size < 50 or np.any(np.diff(t) < 0):
+        raise Refuse("esc_status empty or timestamps going backwards")
+    keep = np.concatenate([[True], np.diff(t) > 0])             # a repeated publish of the same stamp (seen in the sim logs) is dropped
+    if not keep.all():
+        x = {k: np.asarray(v)[keep] for k, v in x.items()}
+        t = t[keep]
+    rpm, err, order = [], [], []
+    for j in range(4):
+        fn = np.asarray(x[f"esc[{j}].actuator_function"])
+        m = int(fn[0]) - 101                                       # ACTUATOR_FUNCTION_MOTOR1 = 101
+        if not (0 <= m < 4) or np.any(fn != fn[0]) or m in order:
+            raise Refuse("esc_status actuator_function does not map esc[0..3] to motors 1..4 one to one")
+        order.append(m)
+        rpm.append((m, np.asarray(x[f"esc[{j}].esc_rpm"], float))); err.append(np.asarray(x[f"esc[{j}].esc_errorcount"], float))
+    w = np.empty((t.size, 4))
+    for m, r in rpm:
+        w[:, m] = np.abs(r) * (2 * np.pi / 60.0)
+    ratio = w / float(wmax)
+    u = np.clip(ratio ** 2, 0.0, 1.0)
+    failed = np.zeros(t.size, bool)
+    for e_ in err:
+        failed[1:] |= np.diff(e_) > 0
+    bad = failed | np.any(ratio > Q_MIN_SPEED_RATIO, axis=1) | (np.asarray(x["esc_online_flags"]).astype(int) & 15 != 15)
+    return t, (u @ B[i].T).astype(float), {"c_source": "measured", "fields": "esc_status rpm x B", "c_time": "esc_status timestamp",
+                                           "bad_t": t[bad], "W_MAX": float(wmax), "B_row": B[i].tolist()}
+
+
+def command_torque(dd, params, axis):
+    """B x actuator_motors.control[0..3] (the clipped command, before the motor lag) at the actuator_motors rate."""
+    i = AXES[axis]
+    x = _need(dd, "actuator_motors", ["timestamp"] + [f"control[{j}]" for j in range(4)])
+    B = allocator_B(params)
+    tp = np.asarray(x["timestamp"], float) * 1e-6
+    t = tp
+    if "timestamp_sample" in x:
+        ts = np.asarray(x["timestamp_sample"], float) * 1e-6
+        if np.all(ts > 0) and np.all(np.diff(ts) > 0) and np.all(tp - ts >= -1e-9) and np.all(tp - ts < 0.02):
+            t = ts
+    u = np.column_stack([np.asarray(x[f"control[{j}]"], float) for j in range(4)])
+    return t, u @ B[i], {"c_source": "command", "fields": "actuator_motors x B", "c_time": "actuator_motors timestamp"}
+
+
+def commanded_torque(dd, axis, c_source="measured", c_time="sample", params=None):
+    """-> (t [s], c [-], info): the torque signal of `axis` for c_source (see the module doc). status_* read indi_control_status."""
+    if c_source == "measured":
+        return measured_torque(dd, params or {}, axis)
+    if c_source == "command":
+        return command_torque(dd, params or {}, axis)
+    if c_source not in ("status_measured", "status_setpoint"):
+        raise Refuse(f"unknown c source {c_source}")
     st = dd.get("indi_control_status")
     i = AXES[axis]
-    need = [f"torque_measured[{i}]"] + ([f"torque_increment[{i}]"] if c_source == "setpoint" else [])
+    need = [f"torque_measured[{i}]"] + ([f"torque_increment[{i}]"] if c_source == "status_setpoint" else [])
     if st is None or any(n not in st for n in need):
         raise Refuse(f"indi_control_status with {' and '.join(need)} missing in the log")
     tp = np.asarray(st["timestamp"], float) * 1e-6
@@ -141,9 +265,25 @@ def commanded_torque(dd, axis, c_source="setpoint", c_time="sample"):
         else:
             used = "publish (timestamp_sample implausible: not within 20 ms before publish / not monotonic)"
     c = np.asarray(st[need[0]], float)
-    if c_source == "setpoint":
+    if c_source == "status_setpoint":
         c = c + np.asarray(st[need[1]], float)
     return t, c, {"c_source": c_source, "fields": need, "c_time": used}
+
+
+def measured_vs_status(t, u, dd, axis, t0, t1):
+    """B u(rpm) (zero-order hold at the status sample stamps) against the logged torque_measured: -> rms(diff) / rms(logged - mean) in
+    [t0, t1), or None when the status carries no torque_measured. Catches a wrong B, W_MAX, motor order or axis."""
+    st = dd.get("indi_control_status")
+    k = f"torque_measured[{AXES[axis]}]"
+    if st is None or k not in st:
+        return None
+    ts = np.asarray(st.get("timestamp_sample", st["timestamp"]), float) * 1e-6
+    m = (ts >= t0) & (ts < t1)
+    if m.sum() < 20:
+        return None
+    ref = np.asarray(st[k], float)[m]
+    rec = u[np.clip(np.searchsorted(t, ts[m], side="right") - 1, 0, t.size - 1)]
+    return float(np.sqrt(np.mean((rec - ref) ** 2)) / max(np.sqrt(np.mean((ref - ref.mean()) ** 2)), 1e-12))
 
 
 # ------------------------------------------------------------------ run validity
@@ -259,8 +399,10 @@ def score_cell(t_c, c, t_d, d_norm, Tp, np_=3, rate_hz=800.0, latency_ms=0.0, fm
     dt = np.diff(t)
     med = float(np.median(dt))
     res["c_rate_hz"], res["c_max_gap_s"] = 1.0 / med, float(dt.max())
-    if dt.max() > GAP_PERIODS_MAX * med:
-        bad(f"gap {dt.max() * 1e3:.1f} ms > {GAP_PERIODS_MAX:g} status periods in c")
+    if dt.max() > GAP_MAX_S:
+        bad(f"gap {dt.max() * 1e3:.1f} ms > {GAP_MAX_S * 1e3:g} ms (3 status periods) in c")
+    if t[0] > t0 + 0.05 or t[-1] < t0 + np_ * Tp - 0.05:
+        bad(f"c covers only {t[0] - t0:.2f}..{t[-1] - t0:.2f} s of the {np_ * Tp:g} s window (log ends early or c starts late)")
     if fmax > FMAX_OVER_STATUS * res["c_rate_hz"]:
         bad(f"fmax {fmax:g} Hz > {FMAX_OVER_STATUS} x status rate {res['c_rate_hz']:.1f} Hz (plain sample, aliasing)")
     if fmax > FMAX_OVER_CTRL * rate_hz:
@@ -329,13 +471,26 @@ def find_ulg(path):
     return path
 
 
+TOPICS = ["indi_control_status", "vehicle_attitude", "vehicle_status", "vehicle_land_detected", "esc_status", "actuator_motors"]
+
+
 def read_ulog(path):
-    from pyulog import ULog
-    ul = ULog(path, ["indi_control_status", "vehicle_attitude", "vehicle_status", "vehicle_land_detected"])
-    dd = {d.name: d.data for d in ul.data_list if d.multi_id == 0}
-    params = dict(ul.initial_parameters)
-    for ch in ul.changed_parameters:
-        params[ch[1]] = ch[2]
+    """ulog -> (topics of instance 0, parameters). Any read problem (corrupt / truncated file, no data) -> Refuse (INVALID)."""
+    try:
+        from pyulog import ULog
+        ul = ULog(path, TOPICS)
+        dd = {d.name: d.data for d in ul.data_list if d.multi_id == 0}
+        params = dict(ul.initial_parameters)
+        for ch in ul.changed_parameters:
+            params[ch[1]] = ch[2]
+    except Refuse:
+        raise
+    except Exception as e:  # noqa: BLE001  (pyulog raises TypeError / ValueError / struct.error ... on a bad file)
+        raise Refuse(f"log unreadable ({path}): {type(e).__name__}: {e}")
+    if not dd:
+        raise Refuse(f"log {path} holds none of the scorer's topics ({', '.join(TOPICS)})")
+    if getattr(ul, "file_corruption", False):
+        dd["_file_corruption"] = True
     return dd, params
 
 
@@ -351,8 +506,8 @@ def hole_summary(ulg, t0, t1):
         return {"pass": None, "error": f"{type(e).__name__}: {e}"}
 
 
-def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, latency_ms, fmin, fmax, c_source, c_time):
-    """All data in memory -> result dict for one axis (primary c_source plus the other one as a cross-check)."""
+def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, latency_ms, fmin, fmax, c_source="measured", c_time="sample"):
+    """All data in memory -> result dict for one axis (primary c_source plus a cross-check). Missing topic / field / parameter -> Refuse."""
     i = AXES[axis]
     tau_b = body_torque(t_d, tau_enu, dd)
     scale = float(inertia[i]) * g1
@@ -362,20 +517,31 @@ def score_run(dd, params, t_d, tau_enu, axis, inertia, g1, Tp, np_, rate_hz, lat
     leak = float(np.sqrt(np.mean(others[nz] ** 2)) / max(np.sqrt(np.mean(d[nz] ** 2)), 1e-12)) if nz.any() else float("nan")
     d_extra = {"leak_ratio": leak, "d_rms_norm": float(np.sqrt(np.mean(d[nz] ** 2))) if nz.any() else float("nan"),
                "d_scale_nm_per_unit": scale}
-    t_c, c, info = commanded_torque(dd, axis, c_source, c_time)
+    t_c, c, info = commanded_torque(dd, axis, c_source, c_time, params)
+    info["log_file_corruption"] = bool(dd.get("_file_corruption", False))
     t0, t1 = AC.window_of(t_d, d) if nz.sum() >= 10 else (None, None)
     if t0 is None:
         raise Refuse("no torque disturbance on this axis in disturbance.csv")
     fl = run_flags(dd, t0, t0 + np_ * Tp)
+    bad_t = info.pop("bad_t", None)
+    if bad_t is not None:
+        nb = int(np.sum((bad_t >= t0) & (bad_t < t0 + np_ * Tp)))
+        info["esc_bad_samples_in_window"] = nb
+        if nb:
+            fl.append(f"esc_status: {nb} sample(s) with an offline ESC, a failed frame (error count) or an implausible speed in the window")
+        rel = measured_vs_status(t_c, c, dd, axis, t0, t0 + np_ * Tp)
+        info["rpm_vs_status_torque_rel_rms"] = rel
+        if rel is not None and rel > TM_CHECK_MAX:
+            fl.append(f"B u(rpm) disagrees with the logged torque_measured (rel rms {rel:.2f} > {TM_CHECK_MAX}): wrong B, MC_INDI_W_MAX, motor order or axis")
     res = score_cell(t_c, c, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra)
     res["c_info"] = info
-    alt_src = "measured" if c_source == "setpoint" else "setpoint"
+    alt_src = "command" if c_source == "measured" else "measured"
     try:
-        t_a, c_a, _ = commanded_torque(dd, axis, alt_src, c_time)
+        t_a, c_a, _ = commanded_torque(dd, axis, alt_src, c_time, params)
         ra = score_cell(t_a, c_a, t_d, d, Tp, np_, rate_hz, latency_ms, fmin, fmax, fl, d_extra)
         res["alt"] = {"c_source": alt_src, **{k: ra.get(k) for k in ("pm_deg", "gm_db", "dm_s", "pass", "valid")}}
-    except Refuse as e:
-        res["alt"] = {"c_source": alt_src, "error": str(e)}
+    except Exception as e:  # noqa: BLE001  (cross-check only: its failure is reported in the result, never swallowed)
+        res["alt"] = {"c_source": alt_src, "error": f"{type(e).__name__}: {e}"}
     return res
 
 
@@ -420,9 +586,9 @@ def main(argv=None):
     ap.add_argument("--fmax", type=float, default=FMAX)
     ap.add_argument("--rate-hz", type=float, default=800.0, help="controller rate: DM threshold 2 periods and fmax <= 0.4 x rate")
     ap.add_argument("--latency-ms", type=float, default=0.0, help="telemetry latency added to the DM threshold")
-    ap.add_argument("--c-source", choices=("setpoint", "measured"), default="setpoint")
+    ap.add_argument("--c-source", choices=SOURCES, default="measured", help="measured: B u(rpm) at the esc_status rate (primary, S315 M1)")
     ap.add_argument("--c-time", choices=("sample", "publish"), default="sample")
-    ap.add_argument("--inertia", type=float, nargs=3, default=None, metavar=("IXX", "IYY", "IZZ"))
+    ap.add_argument("--inertia", type=float, nargs=3, default=None, metavar=("IXX", "IYY", "IZZ"), help="WHOLE-BODY inertia (default: disturbance.log inertia_total)")
     ap.add_argument("--g1", type=float, default=None, help="override MC_INDI_G1_* of the log [rad/s^2 per unit torque]")
     ap.add_argument("--nav-state", type=int, default=INDI_NAV_STATE)
     ap.add_argument("--no-holes", action="store_true")
@@ -468,6 +634,10 @@ def main(argv=None):
     except Refuse as e:
         out = f"G2 rate cell {a.run}  axis {a.axis} -> INVALID\n  refused: {e}"
         summary["flags"] = [f"refused: {e}"]
+    except (Exception, SystemExit) as e:  # noqa: BLE001  S315 M3: a crash or a helper's sys.exit is INVALID with its reason, never exit 1 (= FAIL)
+        msg = f"{type(e).__name__}: {e}"
+        out = f"G2 rate cell {a.run}  axis {a.axis} -> INVALID\n  tool error: {msg}"
+        summary["verdict"], summary["flags"] = "INVALID", [f"tool error: {msg}"]
     print(out)
     print(json.dumps(summary, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
     return {"PASS": 0, "FAIL": 1}.get(summary["verdict"], 2)

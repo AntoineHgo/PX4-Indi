@@ -86,6 +86,52 @@ def parse_sdf(path):
     return mass, inertia
 
 
+def parse_sdf_total_inertia(path):
+    """Whole-body (all links, about the combined CoM) diagonal inertia (ixx, iyy, izz) of a model SDF: the rigid-body inertia the
+    plant responds with to a torque applied to one link (S315: the torque drags the rotor links too). Link and inertial poses are
+    read (xyz; a non-zero rotation is refused), parallel axis theorem about the mass centre. Products of inertia are ignored (the
+    quad5in SDF has none and a symmetric layout)."""
+    import xml.etree.ElementTree as ET
+
+    def xyz_rpy(el):
+        v = [float(x) for x in (el.text.split() if el is not None and el.text else [])] or [0.0] * 6
+        if len(v) != 6 or any(abs(a) > 1e-9 for a in v[3:]):
+            raise ValueError("link / inertial pose with a rotation is not supported")
+        return v[:3]
+
+    root = ET.parse(path).getroot()
+    parts = []                       # (mass, centre xyz, diag inertia about its own centre)
+    for link in root.iter("link"):
+        i = link.find("inertial/inertia")
+        m = link.find("inertial/mass")
+        if i is None or m is None:
+            continue
+        lp = xyz_rpy(link.find("pose"))
+        ip = xyz_rpy(link.find("inertial/pose"))
+        parts.append((float(m.text), [a + b for a, b in zip(lp, ip)], [float(i.find(k).text) for k in ("ixx", "iyy", "izz")]))
+    mass = sum(p[0] for p in parts)
+    if not parts or mass <= 0:
+        raise ValueError("no inertial links in SDF")
+    com = [sum(p[0] * p[1][k] for p in parts) / mass for k in range(3)]
+    out = [0.0, 0.0, 0.0]
+    for m, c, ii in parts:
+        r = [c[k] - com[k] for k in range(3)]
+        out[0] += ii[0] + m * (r[1] ** 2 + r[2] ** 2)
+        out[1] += ii[1] + m * (r[0] ** 2 + r[2] ** 2)
+        out[2] += ii[2] + m * (r[0] ** 2 + r[1] ** 2)
+    return tuple(out)
+
+
+def inertia_total_line(af):
+    """The disturbance.log line the G2 rate scorer reads for the whole-body inertia (bench/g2_rate_cell.find_inertia)."""
+    return f"inertia_total ({', '.join(f'{x:.6g}' for x in af.inertia_total)}) kg m^2 whole body, source {af.inertia_total_src}"
+
+
+# Whole-body inertia of the reference 5-inch airframe, design/ref_airframe_data.md row 2 (chosen 1.4e-3 / 1.5e-3 / 2.7e-3 kg m^2) =
+# base_link + 4 rotor links of sim/models/quad5in_base/model.sdf (parse_sdf_total_inertia gives 1.4001 / 1.5001 / 2.7000 e-3).
+QUAD5IN_TOTAL_INERTIA = (1.4e-3, 1.5e-3, 2.7e-3)
+
+
 def load_airframe(name, sdf=None):
     spec = AIRFRAMES[name]
     path = sdf or os.path.join(os.path.dirname(os.path.abspath(__file__)), *spec["sdf"])
@@ -97,7 +143,12 @@ def load_airframe(name, sdf=None):
     except (OSError, ValueError, TypeError, AttributeError, SyntaxError):  # ParseError is a SyntaxError
         mass, inertia = spec["fallback"]
         src = "fallback constants (SDF not readable: %s)" % path
-    return Airframe(name, mass, inertia, spec["cda"], spec["cop_z"], src)
+    af = Airframe(name, mass, inertia, spec["cda"], spec["cop_z"], src)
+    try:                              # S315: whole-body inertia (new attribute, `inertia` is unchanged)
+        af.inertia_total, af.inertia_total_src = parse_sdf_total_inertia(path), path
+    except (OSError, ValueError, TypeError, AttributeError, SyntaxError):
+        af.inertia_total, af.inertia_total_src = (QUAD5IN_TOTAL_INERTIA, "reference constants (SDF not readable)") if name == "quad5in" else (None, "unavailable")
+    return af
 
 
 def airframe_from_model(model):
@@ -268,14 +319,15 @@ def make_force_multisine(axis="z", Tp=None, np_=MS_NP, amp=MS_AMP):
 # on the 1/Tp grid = margins_est.log_bins, equal-power Schroeder phases, AMP = amplitude of EACH sine in normalised torque, Tp 10 s,
 # NP 3, first period discarded) as a physical BODY-axis torque: tau = amp * I_axis * G1_axis * sum_k cos(2 pi f_k t + phi_k) [N m] about
 # the FRD body axis roll / pitch / yaw (positive = right wing down / nose up / clockwise seen from above, the sign of the logged torque).
-# FMAX 40 Hz: indi_control_status (the scored c) is a plain 100 Hz sample, no anti-alias, so the band stops below 0.8 Nyquist.
+# FMAX 60 Hz (v1 band; S315): the scorer builds c at the 800 Hz esc_status rate (torque_measured = B u(rpm)), not from the 100 Hz status.
+# Amplitude is sized with the WHOLE-BODY inertia (af.inertia_total, falls back to base_link), so amp is the true normalised amplitude.
 # Frame: gz applies the wrench in the WORLD frame, so main() rotates the body torque (FRD -> FLU = (x, -y, -z), then the pose
 # orientation of the model, body FLU -> world ENU) at every clock tick; disturbance.csv holds the applied WORLD torque and the scorer
 # rotates it back with the logged vehicle_attitude. G1 [rad/s^2 per unit torque] only sizes the amplitude (default: quad5in, the
 # MC_INDI_G1_* defaults); the scorer reads G1 and the inertia from the log and the SDF, not from here.
 TQMS_AXES = {"roll": 0, "pitch": 1, "yaw": 2}
 TQMS_G1 = {"roll": 1757.0, "pitch": 1640.0, "yaw": 205.0}
-TQMS_AMP, TQMS_NP, TQMS_TP, TQMS_FMIN, TQMS_FMAX = 0.003, 3, 10.0, 1.0, 40.0
+TQMS_AMP, TQMS_NP, TQMS_TP, TQMS_FMIN, TQMS_FMAX = 0.003, 3, 10.0, 1.0, 60.0
 BODY_PROFILES = ("torque_multisine",)     # fn returns a BODY (FLU) wrench, main() rotates it to the world frame
 
 
@@ -311,7 +363,7 @@ def make_torque_multisine(axis="roll", Tp=None, np_=TQMS_NP, amp=TQMS_AMP, fmin=
     i_ax, sign = TQMS_AXES[axis], (1.0, -1.0, -1.0)[TQMS_AXES[axis]]   # FRD -> FLU: roll +, pitch -, yaw -
 
     def fn(t, af):
-        tq = amp * af.inertia[i_ax] * g1 * sum(math.cos(wi * t + pi) for wi, pi in zip(w, ph))
+        tq = amp * (getattr(af, "inertia_total", None) or af.inertia)[i_ax] * g1 * sum(math.cos(wi * t + pi) for wi, pi in zip(w, ph))
         out = [0.0, 0.0, 0.0]
         out[i_ax] = sign * tq
         return (0.0, 0.0, 0.0, out[0], out[1], out[2])
@@ -366,7 +418,7 @@ def main():
                     help="torque_multisine only: FRD body axis of the torque (required); --Tp (default 10) and --np (default 3) as above")
     ap.add_argument("--tq-amp", type=float, default=None,
                     help=f"torque_multisine only: amplitude of EACH sine in normalised torque (v1 MC_INDI_INJ_AMP, default {TQMS_AMP}); "
-                         "N m = amp x base_link inertia x G1")
+                         "N m = amp x whole-body inertia x G1")
     ap.add_argument("--tq-g1", type=float, default=None, help="torque_multisine only: G1 [rad/s^2 per unit torque] for sizing (default quad5in)")
     ap.add_argument("--fmin", type=float, default=None, help=f"torque_multisine only: lowest bin Hz (default {TQMS_FMIN})")
     ap.add_argument("--fmax", type=float, default=None, help=f"torque_multisine only: highest bin Hz (default {TQMS_FMAX})")
@@ -425,7 +477,8 @@ def main():
     def write_summary():
         # read by run_scenario.py into run.json["disturbance"]["injector"]: a gust_x run with vel-None ticks is marked
         if a.profile == "torque_multisine":
-            json.dump({"profile": a.profile, "inertia": list(af.inertia), "att_none_ticks": state["att_none"], "updates": state["n"],
+            json.dump({"profile": a.profile, "inertia": list(af.inertia),
+                       "inertia_total": list(getattr(af, "inertia_total", None) or []), "att_none_ticks": state["att_none"], "updates": state["n"],
                        **{k: v for k, v in ms_info.items() if k != "bins"}}, open(os.path.join(a.out, "disturbance_summary.json"), "w"))
         if a.profile == "gust_x":
             json.dump({"profile": a.profile, "vel_none_ticks": state["vel_none"], "updates": state["n"],
@@ -565,13 +618,15 @@ def main():
         say("subscribe to clock failed")
         return 3
     say(f"airframe {af.name}: mass {af.mass:.4f} kg, inertia {af.inertia}, CdA {af.cda}, cop_z {af.cop_z}, source {af.source}")
+    if getattr(af, "inertia_total", None):
+        say(inertia_total_line(af))
     if ms_info is not None and a.profile == "force_multisine":
         say(f"force_multisine: axis {ms_info['axis']} (NED) Tp {ms_info['Tp']} s np {ms_info['np']} rms {ms_info['amp_rms']} m/s^2 "
             f"= force rms {ms_info['amp_rms'] * af.mass:.5f} N; bins {ms_info['bins']}")
     if a.profile == "torque_multisine":
         i_ax = TQMS_AXES[ms_info["axis"]]
         say(f"torque_multisine: axis {ms_info['axis']} (FRD body) Tp {ms_info['Tp']} s np {ms_info['np']} amp {ms_info['amp_norm']} per sine "
-            f"(normalised torque) G1 {ms_info['g1']} I {af.inertia[i_ax]} -> {ms_info['amp_norm'] * ms_info['g1'] * af.inertia[i_ax]:.5f} N m per sine; "
+            f"(normalised torque) G1 {ms_info['g1']} I {(getattr(af, 'inertia_total', None) or af.inertia)[i_ax]} -> {ms_info['amp_norm'] * ms_info['g1'] * (getattr(af, 'inertia_total', None) or af.inertia)[i_ax]:.5f} N m per sine; "
             f"{len(ms_info['bins'])} bins {ms_info['freqs_hz'][0]}..{ms_info['freqs_hz'][-1]} Hz")
     say(f"profile {a.profile}, duration {dur} s; waiting for trigger {trigger}")
     signal.signal(signal.SIGTERM, lambda *_: state.update(stop=True))
