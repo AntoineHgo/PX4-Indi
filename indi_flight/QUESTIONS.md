@@ -414,10 +414,17 @@ so the lead is 1.5x the designed value, and Q26 already failed at ACT_TC x1.5 (r
    shows PM rises as K falls (ACT_TC 0.033: K 10 -> 44.1, K 8.5 -> 46.2, K 7 -> ~49 deg), so v1's K 20 is NOT to be
    restored for G2. Instead:
    a) W_MAX: set MC_INDI_W_MAX 2700 in 4040 (shipped = flown). ACT_TC 0.033 already done (715240e744).
-   b) K is a trade-off, not an omission any more: K 7 is a 1.1 Hz rate bandwidth (v1 flew 20). Before the freeze,
-      fly the candidate K on one G2.STEP_RP pre-test and one G5.2 seed. If both pass, freeze at the candidate (record
-      K 20 / 10 / candidate PM values as information). If tracking fails, stop and write an owner question with the
-      PM-vs-tracking table (include one K 20 point as data); do not pick between them yourself.
+   b) K is a trade-off, not an omission any more: K 7 is a 1.1 Hz rate bandwidth (v1 flew 20). OWNER CHOICE
+      (2026-12-05, after the S335 grid): **prefer responsiveness.** Do not declare the freeze on G2.RATE alone.
+      - Pick the HIGHEST K that meets the gate limit PM >= 45 deg (not the 46 deg pre-test target) on the full
+        roll/pitch cell set, both keys. K 8.5 gave 46.2 at 800 Hz: fly 8.5 at 400/267 Hz and pitch first (about 4
+        flights); use 7 only if 8.5 misses 45 somewhere.
+      - Before the freeze, fly that K on one G2.STEP_RP pre-test and one G5.2 seed (old K 10 = reference).
+      - If tracking passes: freeze there. If tracking fails at that K but passes at a higher K: freeze at the lowest
+        K that passes tracking, close G2.RATE roll/pitch NOT PASSED with its PM and the PID values (rule A), and record
+        the K 7 / 8.5 PM points as information. Responsiveness wins; do not ask.
+      - Only if tracking fails at every K up to 20: write an owner question with the table.
+      - Record the choice as D-OWNER-K-RESPONSIVE. Supersedes the "freeze after item 4a" step of D-OWNER-ACTC-TUNE.
    c) Attitude P: keep 6.5 / 6.5 / 2.8 (do not change them in the grid). Record in the report that they are the stock
       defaults, not 4040's stock tuning (8.0 / 3.0), and that v1 flew 8.0 / 3.0 through the stock attitude loop.
 3. **Step 2, only if step 1 is not enough.** Bounded tuning grid, at most about 12 pre-test flights on roll_800_s1:
