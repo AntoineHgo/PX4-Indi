@@ -47,6 +47,8 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 ## Tasks in flight
 - S342: haiku agent flies G2 accel xy set (x s2-s3, y s1-s3, x amp 2.0, PID x s1) -> appends "## Set S342" table to
   results/p6_g2_accel_xy_s341/README.md (raw build/p6_g2_accel_xy_s341). If cut: check the table, fly missing cells.
+- S342: sonnet agent, G5.11 xy Q49 pre-test (small-reset driver, 1 INDI + 1 stock Hold) ->
+  results/p6_g5_11_q49_s342/README.md (raw build/p6_g5_11_q49_s342). If cut: read README, finish missing cell.
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
   Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
   done (next action 0c; raw build/p6_g2_accel_xy_s341).
