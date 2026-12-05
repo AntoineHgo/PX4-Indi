@@ -41,7 +41,9 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- Q50 chain S334: results/p6_q50_refly_s334/README.md (resume command there).
+- Q50 chain S334: results/p6_q50_refly_s334/README.md (resume command there); status.txt dirty while it flies.
+- S335 agents: G5.2/G5.3M/G5.3H scores -> results/p6_q50_refly_s334/SCORES_G52_G53.md; G2.ACCEL z rule B scorer +
+  re-score -> results/p6_g2_accel_z_s318/RESCORE_S335.md (needs a second key before use).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
