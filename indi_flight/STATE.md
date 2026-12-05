@@ -11,16 +11,19 @@
   2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only; leaves in PLAN.tsv; order from design/route_check_334.md)
-1. Q50 re-fly chain: results/p6_q50_refly_s334/ (README, chain.sh, status.txt). Scored S335: G5.3M, G5.3H DONE;
-   G5.2 FAILED (s1 x settle 4.20 s, INDI loop wave, G52_S1_CAUSE.md). When the chain ends: one haiku agent scores
-   G5.5, G5.8, G5.9K/R, G5.11 yaw, N1/N4, N3, N5 per the README commands, then mark leaves DONE/FAILED.
-2. P6.G2.RATE FAILED S334 (keys agree 16/17; pitch_400_s2 GM edge, verdict same). Yaw still to report: re-fly at
-   higher amplitude, both keys, after closing A-69 (yaw u lacks the G2 term?); coherence "crossover" reading in
-   G2_RATE_KEY2.md (key 1 counts the 8.5 Hz phase crossing).
+0. OWNER DIRECTIVE 2026-12-05 evening (QUESTIONS.md last section) comes first: freeze lifted for 4040 INDI params.
+   Step 1 MC_INDI_ACT_TC 0.033 in 4040 on pr/indi-control + pre-test roll/pitch_800_s1 -> results/p6_actc_fix_s335/
+   README.md. PM >= 46 both keys -> item 4; else step 2 grid (<= 12 flights, +-30 %, then question). Item 4: G2.RATE
+   roll/pitch full set, then re-fly EVERY DONE P6 INDI row + the paused Q50 rows once on the frozen binary (one chain,
+   model on p6_q50_refly_s334/chain.sh; include G4.PROFILES), item 5 G4 chatter re-score + 50 Hz probe (INDI+PID).
+   Digest lines for items 2-5. Yaw: fold A-69 scorer fix (Ue, rule B, two keys) before the yaw cells fly.
+1. Q50 re-fly chain PAUSED S335 at 15/63 (README "Paused"); scored on the old binary: G5.3M, G5.3H DONE; G5.2 FAILED
+   (s1 x settle 4.20 s, INDI loop wave, G52_S1_CAUSE.md). All re-flown in item 0.
+2. P6.G2.RATE FAILED S334 (keys agree 16/17; pitch_400_s2 GM edge, verdict same). Yaw still to report: A-69 cause
+   confirmed S335 (A69_YAW_CHECK.md: loop break must use Ue = (1+jw G2/G1)U; yaw PM ~50 deg, crossover 5-6 Hz;
+   coherence window re-decide); fix both yaw scorers (rule B, two keys), then re-fly at higher amplitude.
 3. P6.G5.7 DONE S334 (key-2 MINORs in results/p6_g5_7_s327/G57_CONFORMANCE_KEY2.md, report only).
-4. P6.G2.ACCEL z (D-AUTO-B-G2ACCELZ): scorer b4e8fe22d1 + re-score done S335 (RESCORE_S335.md: s1/s3 INVALID on
-   cross-check, row NOT PASSED as written); second key -> G2ACCEL_COHERENCE_KEY2.md, then GATES "Scorer
-   conformance" note; then decide P6.G2.ATT leaf state (xy not flown).
+4. P6.G2.ACCEL z closed S335 (rule B, keyed, NOT PASSED as written). Decide P6.G2.ATT leaf state (xy not flown).
 5. P6.G5.11 xy (D-OWNER-Q49): driver param3 ~0.05 m, pre-test 1 INDI + 1 stock Hold, then 3 seeds; fallback B.
    Yaw half re-flown in the Q50 chain.
    Unverified: 12 lemniscate logs (G5.5 o1/o3/o4) not floor-scanned (script ZeroDivision on zero z amplitude).
@@ -43,9 +46,8 @@ while the chain flies; G3 PID60 batched with B150; PRE stays a row (folding it i
 P6 stall: rows flown before a config/scorer audit for the INDI mode (D-THRHOV-5IN).
 
 ## Tasks in flight
-- Q50 chain S334: results/p6_q50_refly_s334/README.md (resume command there); status.txt dirty while it flies.
-- S335 agents: G5.2/G5.3M/G5.3H scores -> results/p6_q50_refly_s334/SCORES_G52_G53.md; G2.ACCEL z rule B scorer +
-  re-score -> results/p6_g2_accel_z_s318/RESCORE_S335.md (needs a second key before use).
+- S335 agent: ACT_TC step 1 (4040 commit on /tmp/indi_pr_control, rebuild, 2 flights, both keys) ->
+  results/p6_actc_fix_s335/README.md. If the session ends first: check that file and `git -C /tmp/indi_pr_control log -2`.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (rebuilt S318 with MC_INDI_THR_HOV 0.137; check sha in the run.json
   before reuse); unit-test build /tmp/indi_pr_control_build_s293.
