@@ -2809,3 +2809,7 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   Declare the freeze at K_R = K_P 8.5 (pr/indi-control 56a25bc633, W_MAX 2700, ACT_TC 0.033); the provisional S337/S338
   re-fly chain counts as evidence (D-REFLY-PROVISIONAL accepted). Run the flown-vs-shipped defaults check on the first
   chain log as planned.
+- S341: re-fly outputs committed; route check 341 (acted on, G2.ATT "close unflown" cut rejected); G5+N scored
+  (SCORES_G5_N.md); leaves DONE: G5.2 (3.06 s, was FAILED), G5.5, G5.8 (Q48 ref), G5.9K, G5.9R, N3, N5, N4 (3 hole
+  re-flights); N1 moving entry real step 15 % -> Q56; G5.11 xy needs the Q49 driver; G2.ATT xy pre-test launched.
+  Gate progress: P6 14 -> 22/32 verified leaves (G5.2, G5.5, G5.8, G5.9K, G5.9R, N3, N4, N5).

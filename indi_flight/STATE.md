@@ -17,7 +17,6 @@ accel cells or ask. Cut kept: no v2 drafting until P6 leaves are closed.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 0. P6.G5.N1 WAITING OWNER (Q56, blocking N1 only): real step 0.011 -> 0.021 (N1_CAUSE_S341.md); no N1 work until answered.
-   P6.G5.N4: exit edges PASS 9/9; close from the S341 hole re-fly (SCORES_G5_N.md "S341 N4 re-fly").
    Item 5: G4 chatter 50 Hz probe (INDI+PID same seed). Digest line per item.
 0b. G2.STEP_RP per Q55 A: accel-vs-setpoint scorer (new metric -> two keys), 3 seeds on the frozen binary.
 0c. P6.G2.ATT: needs the xy accel cells (g2_accel_cell.py xy: check flat-2 MINOR first); P6.G2.ACCEL stays FAILED.
@@ -42,7 +41,7 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 
 ## Tasks in flight
 - S341: N1 moving-entry thrust step 15 % (limit 10 % of hover) cause check -> p6_refly_frozen_s337/N1_CAUSE_S341.md;
-  N4 hole re-fly of n1n4_move3/fs2/fs3 (README "S341 N4 re-fly"; status.txt dirty until done); G2.ATT xy pre-test
+  Chain final g7_all step still running at S341 end (status.txt may be dirty: commit it next session); G2.ATT xy pre-test
   (1 cell, axis x) -> results/p6_g2_accel_xy_s341/README.md (raw build/p6_g2_accel_xy_s341).
 - Chain p6_refly_frozen_s337 finished and committed (c3b99bd198), incl. the 14 S340 re-flights and G5.7 (POS_TB 0.3);
   G2/G4 scores SCORES_G2_G4.md; defaults check G7_ALL_S340.md. Not in chain: STEP_RP, chatter 50 Hz probe (item 5),
