@@ -130,7 +130,7 @@ def indi_windows(status_ts, nav_state, target, t_end, arming_state=None):
     status sample). A-64: after an RTL landing commander sets nav_state back to the external mode at disarm; the module is idle
     there, so disarmed time is no INDI window. arming_state None = no arming gate (old behaviour)."""
     ts = np.asarray(status_ts, dtype=np.int64)
-    ns = np.asarray(nav_state)
+    ns = np.asarray(nav_state).astype(np.int64)   # ULog nav_state / arming_state are uint8: numpy >= 2 refuses np.where(.., uint8, -1)
     if arming_state is not None:
         ns = np.where(np.asarray(arming_state) == ARMING_STATE_ARMED, ns, -1)
     o = np.argsort(ts, kind="stable")

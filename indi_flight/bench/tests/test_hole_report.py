@@ -350,5 +350,11 @@ row = [x for x in hr.analyse(j, T0, END)["topics"] if x["topic"] == "actuator_mo
 check("A63e 400 Hz topic with steps of exactly 1.5x median (not a gap): no count_disagree, missing 0",
       row["missing"] == 0 and not row["count_disagree"])
 
+# S338: ULog columns are uint8; with numpy >= 2 np.where(armed, uint8 nav_state, -1) raised OverflowError on every real log
+a64u = hr.indi_windows(np.array(sts, dtype=np.int64), np.array(nav, dtype=np.uint8), 23, END, np.array(arm, dtype=np.uint8))
+check("S338a uint8 nav_state / arming_state columns (real ULog dtypes) give the same windows as lists", a64u == a64)
+check("S338b uint8 columns, never armed: no window, no crash",
+      hr.indi_windows(np.array(sts, dtype=np.int64), np.array(nav, dtype=np.uint8), 23, END, np.ones(5, dtype=np.uint8)) == [])
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)
