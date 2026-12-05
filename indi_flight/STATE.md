@@ -12,8 +12,9 @@
 ## Route check S319 (supervisor: 3 sessions without a verified leaf; S318 check below still holds)
 Blocker of the next leaf (P6.G2.ACCEL re-score on the THR_HOV 0.137 binary): S318 flew seed 1 only, session cut.
 S319: 3 seeds flown + scored (e0e9b4ac12): GM 16.5, PM 59-60, c->a 1.04, but INVALID 3/3 (coherence < 0.9
-in the decade of the new 0.67 Hz crossover; xcheck breach seeds 1, 3). Investigation + amp x2 probe -> INVESTIGATION.md
-in the same folder (S319 agent). The s309 scan touched the floor on G5.2
+in the decade of the new 0.67 Hz crossover; xcheck breach seeds 1, 3). Investigation (INVESTIGATION.md, 194d77ca5c): scorer window
+fc/10..10fc counts dropped lines below the 0.2 Hz excitation floor -> Q51 (blocking z only). S319 G4 pre-test agent
+-> results/p6_g4_pretest_s319/README.md (2 flights). The s309 scan touched the floor on G5.2
 (3/3), so G5.2 is re-flown in any Q50 option. Cut: no new hover-thrust work (outlook "read stock hover estimate" is
 v2 text only); no xy G2.ACCEL work before z is scored. One sim batch at a time: z, then G4 pre-test, then G5.7.
 
