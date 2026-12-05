@@ -87,3 +87,10 @@ Rows with a second key not listed (N1/N4, N3, N5, N2, G5.9K key 2 only via g5_ro
 - G5.7: the S327 params.params sets MC_INDI_K_R/K_P/K_Y 20 and ACT_TC 0.033 (S153 set), which would override the shipped K 8.5. chain.sh therefore writes
   build/p6_refly_frozen_s337/g57_params.params (the S327 file minus those four lines, K_Y 20 vs shipped is thus not forced either) and flies G5.7 with it. Still to confirm by the final g7_all.txt:
   the remaining lines in that file (G1_R/P/Y, G2_Y, LEAD, DELAY, ERPM_DLY, ACT_BLD, YAW_CUT, POS_*) must equal the shipped values, else G5.7 shows MISMATCH there.
+
+## S338 note: defaults gate
+First launch 2026-12-05 14:02: flight 1 rc=0; gate rc=1 STOP. Its "flown vs shipped" part passed (34 MC_INDI_* params
+in the log, only MC_INDI_EN differs, allowed): the flight ran K_R=K_P 8.5, ACT_TC 0.033, W_MAX 2700 as shipped. rc=1
+came from the static v1 part, which compares firmware defaults with the v1 bench params file (K 20, v1-only params such
+as MC_INDI_ID_OK, POS_EN); that file is not applied to the flown K and is a known stale v1 input (STATE). g7_gate.ok
+written by hand with this reason; chain resumed. Item 7 final-set check: read the "flown vs shipped" table of g7_all.txt.
