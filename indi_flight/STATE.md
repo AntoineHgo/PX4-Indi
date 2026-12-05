@@ -44,7 +44,8 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 
 ## Tasks in flight
 - S344: G3 PRE flown + scored (results/p6_g3_pre/README.md, raw build/g3p6/pre/, loop bench/g3p6_pre_loop.sh): 1/19
-  pass. Next session, in this order, one agent each (max 2 parallel), B150 waits for all:
+  pass. S345 launched a) -> results/p6_g3_pre/A70_CHECK.md and b) -> PID_REF.md (runner `--stack pid` diff in
+  bench/g3p6_run.py, raw build/g3p6/pid_ref/); c) after b). One agent each (max 2 parallel), B150 waits for all:
   a) A-70 set-up check: item 4 0.58-0.65 m on 12 runs vs smoke 0.163 m (compare setpoint stream / scorer reference run 19
      vs run 0 on the logs). Runner fix only if a set-up fault is shown (no firmware change).
   b) PID references (owner rule, before cause search): fly draws 7 (x_weak LOC), 16, 17, 18 (item 2 osc) in stock
