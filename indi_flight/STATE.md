@@ -51,7 +51,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- Nothing in flight. S347: key 2 AGREES, N1 probe done (J 30 kept, D-Q56-ENTRY-DEFAULT, bb520f7137). pr/indi-control
+- S348 IN FLIGHT: entry seed follow-up coder (sonnet high) in /tmp/indi_pr_control -> results/p6_fw_entry_s347/
+  SEED_FOLLOWUP.md (if absent or partial at launch: check `git -C /tmp/indi_pr_control log -3`, resume). Then key 2.
+- S347: key 2 AGREES, N1 probe done (J 30 kept, D-Q56-ENTRY-DEFAULT, bb520f7137). pr/indi-control
   5bc955f99b NOT pushed yet: push it with the next firmware commit (PR #3 is open on it). Next session (2 agents max):
   (1) P6.FW.GAP coder; (2) entry seed-averaging follow-up coder (separate commit, same worktree: run sequentially or
   in a second worktree to avoid build races).
