@@ -152,6 +152,8 @@ def main(argv=None):
     ap.add_argument("--airframe")
     ap.add_argument("--flown-ulg")
     ap.add_argument("--allow", default="")
+    ap.add_argument("--flown-only", action="store_true",
+                    help="exit status from the flown-vs-shipped check only (P6: no validated params file)")
     a = ap.parse_args(argv)
     yamls = a.yaml or [os.path.join(a.repo_root, y) for y in YAMLS]
     a.airframe = a.airframe or os.path.join(a.repo_root, AIRFRAME)
@@ -178,6 +180,8 @@ def main(argv=None):
             return 2
         allow = {x for x in a.allow.split(",") if x}
         nf = report_flown(shipped_values(yamls, a.airframe), flown, allow)
+    if a.flown_only:
+        return 1 if nf else 0
     return 1 if (n1 or nf) else 0
 
 
