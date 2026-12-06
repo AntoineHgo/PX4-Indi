@@ -170,7 +170,7 @@ private:
 	Matrix4f _B_inv;
 	GeometryStatus _status{GeometryStatus::NotConfigured};
 
-	float _gain_time_constant_s{0.5f};
+	float _gain_time_constant_s{0.2f};
 	float _actuator_time_constant_s{0.05f};
 	int _delay_samples{0};
 	Vector4f _gain;
