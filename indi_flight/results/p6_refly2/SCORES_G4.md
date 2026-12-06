@@ -59,3 +59,66 @@ Intermediate JSON in `build/p6_refly2/score_g4/` (gitignored). No bench file edi
 - Cruise C20 is nearly identical across noise profiles (about 9e-4), so the cruise command effort is set by the manoeuvre, not the noise profile. Not investigated.
 - Not run: the chatter scorer (not part of this scope; the S346 note says it waits for a new scorer).
 - A container `px4-indi-s337_g57_s1` was running during scoring (another job); not touched.
+
+## Key 2 (g4_metrics_key2.py, Docker, 18 re-flown cells)
+
+Run: `indi_project/docker/run.sh`, one call looping over `build/p6_refly2/score_g4/windows.txt` (T0 = t_entry + 3.3 s; hover T1 = T0 + 60 s, cruise T1 = T0 + 32.6 s). Output `build/p6_refly2/score_g4/g4m2_NAME.json` (gitignored). Units as key 1.
+
+Agreement tolerance: the S320 README states none. Used 2 % relative per value, the tolerance inside key 2 own selftest (`chk(..., 0.02)`). This is my choice, not a stated limit; confirm or replace it.
+
+Limit verdicts: PASS on all 18 cells on key 2 as on key 1 (worst R20 hover harsh 0.0085 % vs 3 %; worst cruise C20 9.4e-4 vs 0.006; clip 0).
+
+| cell | key 2 R20 % | key 2 R4 % | key 2 C20 | key 2 C4 | key 2 clip | dR20 | dR4 | dC20 | dC4 | agree (2 %) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| g4_cruise_harsh_s1 | 0.035879 | 0.2455 | 0.0008579 | 0.001718 | 0 | -2.4 % | +0.2 % | -5.9 % | -1.6 % | FAIL |
+| g4_cruise_harsh_s2 | 0.035627 | 0.24859 | 0.0008633 | 0.001752 | 0 | -1.5 % | +0.3 % | -3.9 % | -1.0 % | FAIL |
+| g4_cruise_harsh_s3 | 0.036691 | 0.24699 | 0.0009021 | 0.001753 | 0 | +0.4 % | +0.4 % | -0.0 % | -0.0 % | PASS |
+| g4_cruise_quiet_s1 | 0.036502 | 0.15197 | 0.0008825 | 0.001396 | 0 | -1.9 % | +0.2 % | -5.7 % | -2.5 % | FAIL |
+| g4_cruise_quiet_s2 | 0.036347 | 0.15593 | 0.0008812 | 0.001407 | 0 | -2.0 % | +0.1 % | -5.7 % | -2.4 % | FAIL |
+| g4_cruise_quiet_s3 | 0.037502 | 0.15225 | 0.0009369 | 0.001433 | 0 | +0.4 % | +0.4 % | -0.0 % | +0.0 % | PASS |
+| g4_cruise_typical_s1 | 0.036534 | 0.16913 | 0.0009084 | 0.001455 | 0 | +0.4 % | +0.4 % | -0.0 % | +0.0 % | PASS |
+| g4_cruise_typical_s2 | 0.034669 | 0.16506 | 0.0008364 | 0.001407 | 0 | -2.0 % | +0.2 % | -5.8 % | -2.2 % | FAIL |
+| g4_cruise_typical_s3 | 0.035399 | 0.17038 | 0.0008641 | 0.001441 | 0 | -1.3 % | +0.2 % | -3.8 % | -1.5 % | FAIL |
+| g4_hover_harsh_s1 | 0.0084338 | 0.023995 | 0.0001389 | 0.0002238 | 0 | -2.0 % | -0.3 % | -2.2 % | -1.0 % | FAIL |
+| g4_hover_harsh_s2 | 0.0084878 | 0.023297 | 0.0001392 | 0.0002236 | 0 | -1.9 % | -0.4 % | -2.2 % | -1.0 % | FAIL |
+| g4_hover_harsh_s3 | 0.0084887 | 0.022998 | 0.0001394 | 0.0002225 | 0 | -2.0 % | -0.4 % | -2.2 % | -1.0 % | FAIL |
+| g4_hover_quiet_s1 | 0.0025268 | 0.0080055 | 2.367e-05 | 4.784e-05 | 0 | -6.6 % | -0.8 % | -4.0 % | -1.1 % | FAIL |
+| g4_hover_quiet_s2 | 0.0027185 | 0.0083397 | 2.514e-05 | 5.015e-05 | 0 | +0.0 % | +0.0 % | -0.0 % | +0.0 % | PASS |
+| g4_hover_quiet_s3 | 0.0025768 | 0.0079757 | 2.386e-05 | 4.78e-05 | 0 | -4.3 % | -0.5 % | -2.7 % | -0.7 % | FAIL |
+| g4_hover_typical_s1 | 0.0053149 | 0.018648 | 8.725e-05 | 0.0001436 | 0 | -3.2 % | -0.3 % | -1.9 % | -0.7 % | FAIL |
+| g4_hover_typical_s2 | 0.0052942 | 0.018075 | 8.652e-05 | 0.0001416 | 0 | -3.2 % | -0.4 % | -1.8 % | -0.7 % | FAIL |
+| g4_hover_typical_s3 | 0.0052748 | 0.017917 | 8.633e-05 | 0.0001409 | 0 | -4.8 % | -0.5 % | -2.7 % | -1.1 % | FAIL |
+
+Agreement: 4/18 within 2 %. Largest gap: hover_quiet_s1 R20 -6.6 % (0.0027 % vs 0.0025 %, about 0.2 % of the 1.0 % limit). R20 and C20 at the noise floor differ most; R4 agrees within 1 % on all 18 cells.
+
+## Chatter (g4_chatter_skip_key1.py and g4_chatter_skip_key2.py, Docker, --indi-window entry,exit --entry-skip-s 3.0)
+
+Limit as in the s337 section: line peak > 20 x median and RMS >= 5e-4, in >= 3 consecutive 4 s windows. Strict = 33.3 Hz driver line counted. Outputs in `build/p6_refly2/chatter/` (gitignored). Key 1 flagged windows are the sustained-detector result after skip.
+
+| cell | key 1 flagged windows (freq, motor) | key 1 worst line (Hz, ratio, RMS) | key 2 flagged motors | key 2 worst line (Hz, ratio, RMS) | strict verdict | s337 worst line (earlier flight, same cell family) |
+|---|---|---|---|---|---|---|
+| g4_cruise_harsh_s1 |  33.3 Hz, x675, 7.37e-04, win 63.6-67.6 (m2) | 54.6-85.6 (33.3-33.3 Hz, 7.4e-04)  | (see key1 .md) | m0 m1 m2 m3 | 33.25 332.47514738351515 0.0007457401736040411  | FAIL | - |
+| cell | key 1 flagged windows (freq range, motor) | key 1 worst line (Hz, ratio, RMS) | key 2 flagged motors | key 2 worst line (Hz, ratio, RMS) | strict verdict (33.3 Hz counted) | s337 key 1 worst (earlier flight) |
+|---|---|---|---|---|---|---|
+| g4_cruise_harsh_s1 | 54.6-85.6 (33.3-33.3 Hz, 7.4e-04) | 33.3 Hz, x675, 7.37e-04, win 63.6-67.6 (m2) | m0 m1 m2 m3 | 33.25 Hz, x332, 7.46e-04 | FAIL | 33.3 Hz x1780, 7.99e-4 |
+| g4_cruise_harsh_s2 | 55.5-85.5 (33.3-33.3 Hz, 8.1e-04) | 33.3 Hz, x2174, 8.14e-04, win 79.5-83.5 (m2) | m0 m1 m2 m3 | 33.25 Hz, x1469, 7.34e-04 | FAIL | 33.3 Hz x479, 7.38e-4 |
+| g4_cruise_harsh_s3 | 55.3-86.3 (33.3-33.3 Hz, 7.2e-04) | 33.3 Hz, x1174, 7.17e-04, win 76.3-80.3 (m1) | m0 m1 m2 m3 | 33.25 Hz, x523, 7.10e-04 | FAIL | 33.3 Hz x548, 7.31e-4 |
+| g4_cruise_quiet_s1 | 55.4-86.4 (33.3-33.3 Hz, 8.2e-04) | 33.3 Hz, x3806, 8.22e-04, win 57.4-61.4 (m2) | m0 m1 m2 m3 | 33.25 Hz, x3332, 8.04e-04 | FAIL | 33.3 Hz x1091, 8.03e-4 |
+| g4_cruise_quiet_s2 | 54.8-84.8 (33.3-34.3 Hz, 8.0e-04) | 33.3 Hz, x753, 8.01e-04, win 63.8-67.8 (m0) | m0 m1 m2 m3 | 33.25 Hz, x2695, 8.10e-04 | FAIL | 33.3 Hz x2094, 7.91e-4 |
+| g4_cruise_quiet_s3 | 55.4-86.4 (33.3-33.3 Hz, 8.2e-04) | 33.3 Hz, x1137, 8.17e-04, win 68.4-72.4 (m2) | m0 m1 m2 m3 | 33.25 Hz, x2428, 8.03e-04 | FAIL | 33.3 Hz x2166, 8.12e-4 |
+| g4_cruise_typical_s1 | 55.4-85.4 (33.0-33.5 Hz, 8.0e-04) | 33.3 Hz, x1062, 7.99e-04, win 76.4-80.4 (m2) | m0 m1 m2 m3 | 33.25 Hz, x680, 7.85e-04 | FAIL | 33.3 Hz x2132, 8.00e-4 |
+| g4_cruise_typical_s2 | 55.3-86.3 (33.3-33.3 Hz, 7.0e-04) | 33.3 Hz, x589, 7.03e-04, win 72.3-76.3 (m2) | m0 m1 m2 m3 | 33.25 Hz, x964, 7.21e-04 | FAIL | 33.3 Hz x3814, 7.91e-4 |
+| g4_cruise_typical_s3 | 55.0-85.0 (33.3-33.3 Hz, 7.9e-04) | 33.3 Hz, x813, 7.88e-04, win 64.0-68.0 (m3) | m0 m1 m2 m3 | 33.25 Hz, x1825, 7.69e-04 | FAIL | 33.3 Hz x842, 7.98e-4 |
+| g4_hover_harsh_s1 | 0 | 32.0 Hz, x691, 1.06e-04, win 74.1-78.1 (m2) | none | 70.0 Hz, x921, 9.79e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_harsh_s2 | 0 | 32.3 Hz, x449, 1.02e-04, win 85.9-89.9 (m3) | none | 70.0 Hz, x703, 9.91e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_harsh_s3 | 0 | 31.8 Hz, x417, 1.17e-04, win 61.2-65.2 (m2) | none | 32.0 Hz, x579, 9.45e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_quiet_s1 | 0 | 22.5 Hz, x74, 2.17e-05, win 101.1-105.1 (m3) | none | 20.5 Hz, x60, 1.42e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_quiet_s2 | 0 | 20.0 Hz, x76, 3.05e-05, win 85.6-89.6 (m2) | none | 20.0 Hz, x78, 3.19e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_quiet_s3 | 0 | 20.8 Hz, x38, 1.91e-05, win 55.6-59.6 (m2) | none | 21.25 Hz, x58, 1.47e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_typical_s1 | 0 | 20.5 Hz, x79, 7.69e-05, win 85.2-89.2 (m0) | none | 70.0 Hz, x131, 3.73e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_typical_s2 | 0 | 20.0 Hz, x61, 8.08e-05, win 61.9-65.9 (m0) | none | 70.0 Hz, x123, 3.88e-05 | PASS | n/a (cruise only in s337) |
+| g4_hover_typical_s3 | 0 | 20.8 Hz, x73, 7.43e-05, win 104.4-108.4 (m1) | none | 32.25 Hz, x141, 5.99e-05 | PASS | n/a (cruise only in s337) |
+
+Chatter verdict: strict (33.3 Hz counted) hover PASS 9/9 on both keys; cruise FAIL 9/9 on both keys, all on the 33.3 Hz driver line (key 2 motors m0-m3 on all nine). Excluding 33.x Hz, key 1 cruise flagged windows are all 33.0-34.3 Hz, so 9/9 by key 1 only; key 2 does not report per-window frequency, so its exclusion is unverified. Worst hover RMS 1.17e-4 (hover_harsh_s3, key 1, 31.8 Hz), limit 5e-4. Worst cruise RMS 8.22e-4 (quiet_s1, key 1), 8.10e-4 (quiet_s2, key 2). PID guard not re-run. Nothing committed.
+
+Unverified: the key 2 agreement tolerance (2 % is my choice, the README gives none); the 33.3 Hz exclusion on key 2.

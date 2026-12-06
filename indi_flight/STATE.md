@@ -19,9 +19,10 @@ R. Route check S368 (no DONE leaf for 3 sessions; route_check_363 still holds, n
    P6.REFLY2 is blocked by CPU (chain pid 1336770 flying G5.5) and by scoring not keeping pace. Cut S368: only
    scoring of flown cells (G4 first, then ACCEL z, RATE holes); nothing else until a leaf closes. Kept cuts: no 017
    probe, no wrapper MINORs, no v2 before REFLY2.FREEZE, every row re-flown as gated (owner item 4).
-   a. G4: score the 18 cells via the Docker path of results/p6_g4*/README (checks.py window entry+3.3 to +63.3 s
-      hover, +35.9 s cruise) -> results/p6_refly2/SCORES_G4.md. Brief: no `python -I`, no host python on results
-      (S367 haiku run denied by permissions).
+   a. G4 (S368, results/p6_refly2/SCORES_G4.md): key 1 18/18 PASS; key 2 PASS 18/18 on limits; chatter hover 9/9,
+      cruise 0/9 on the 33.3 Hz line (as s337: NOT PASSED per D-AUTO-A-G4CHATTER). Open before DONE: key-2 agreement
+      tolerance (the agent picked 2 %, 4/18 within; worst R20 -6.6 % rel = 0.0027 % abs): read how s337 SCORES_G2_G4.md
+      judged agreement and apply the same. Scratch outputs build/p6_refly2/score_g4/, chatter/. Docker path only.
    b. RATE (SCORES_RATE.md 15/15 PASS both keys, worst PM 46.24) not closed: in-window holes > 10 ms (max 26 ms
       roll_267 s1) need the GATES leave-out check (rule B script, keyed); 6 whole-log hole FAILs need the GATES
       re-fly rule (compare S337 README l.99-130 first).
