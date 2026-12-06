@@ -47,6 +47,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
+- S354 CODE1 coder launched (design/gap_code1_brief.md, sonnet high), output results/p6_fw_gap_code1/CODE1.md and a
+  local commit on pr/indi-control in /tmp/indi_pr_control. If cut: read CODE1.md, `git -C /tmp/indi_pr_control
+  status --short`/`log -3`, resume from there. Route check: 353 (previous session) stands, acted on by this launch.
 - S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
   PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
   run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.
