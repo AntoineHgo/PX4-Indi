@@ -20,8 +20,9 @@ R. Route check 369 (design/route_check_369.md). P6.REFLY2.G4 FAILED S369 (profil
    settle scoring ambiguities by S337 precedent (rule C) in the same session. Kept cuts: no 017 probe, no wrapper
    MINORs, no v2 before REFLY2.FREEZE, every row re-flown as gated (owner item 4). Chain FINISHED 13:33 S370
    (last cell n5_en1_s3, g7_all mismatches 0); status.txt committed. Template for each leaf: results/p6_refly_frozen_s337/ SCORES files.
-   a. G5A closed: G5.3H/G5.3M/G5.5 PASS; G5.2 NOT PASSED 2/3 by rule A (PID s1 4.30 s also fails, D-AUTO-A-G52,
-      G52_PID_REF.md). Next leaf: G5B (score flown cells per GATES, template s337 SCORES_G5_N.md).
+   a. G5A, G5B closed (FAILED leaves, SCORES_G5A/G5B.md). G5B: G5.8 link 1/3 as s337 and keys disagree on
+      linkq2/3 (judge by rule C per D-AUTO-C-G4AGREE when the G5 verdict is written); G5.11 xy FAIL as s337.
+      Next leaf: RATE (item b).
    b. RATE (SCORES_RATE.md 15/15 PASS both keys, worst PM 46.24) not closed: in-window holes > 10 ms (max 26 ms
       roll_267 s1) need the GATES leave-out check (rule B script, keyed); 6 whole-log hole FAILs need the GATES
       re-fly rule (compare S337 README l.99-130 first).
