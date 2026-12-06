@@ -29,7 +29,14 @@ R. Route check 369 (design/route_check_369.md). P6.REFLY2.G4 FAILED S369 (profil
       class fraction > 0.1 %; hole outside window -> VALID; inside -> leave-out check. S375 haiku table (UNVERIFIED,
       RATE_HOLES_S375.md): RE-FLY 5 (controller fraction > 0.1 % from indi_control_status gaps: check that topic
       is in the controller class per GATES G1 before re-flying), LEAVE-OUT 4, VALID 6; gt sim-info ~13 % missing
-      on 800 Hz cells (no class bound, check). Next: sonnet/medium verifies the table, then re-fly + leave-out script.
+      on 800 Hz cells (no class bound, check).
+      S376 route check (design/route_check_376.md) CUT: no agent verification of the table. GATES l.88-94 read
+      S376: controller holes = gaps in vehicle_angular_velocity / actuator_motors only (indi_control_status is NOT a
+      class), sim holes = sensor_gyro / sim_ground_truth; > 0.1 % per run -> re-fly. So the 5 RE-FLY rows rest on
+      the wrong topic. Next (one haiku/low run): hole_report.py counts per class on the 15 cells (incl. whether the
+      13 % sim_ground_truth gap is a logger-rate artefact vs a real sim hole: if real, every 800 Hz cell re-flies);
+      re-fly the cells over 0.1 % in the same batch as the ACCEL xy + STEP_RP/YAW cells (item c); leave-out
+      check on in-window holes; close RATE. No more route checks or STATE trims until RATE closes.
    c. GAP: chain.sh lacks G2.STEP_RP/YAW and G2.ACCEL xy cells: follow-up fly list after the chain (bin 0986b4b7).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Scores per leaf into results/p6_refly2/SCORES_*.md. Unit-test build /tmp/indi_pr_control_build_s293,
