@@ -17,3 +17,15 @@ Status: `tail -f indi_flight/results/p6_g3_b150/status.txt` (lines `idx rc start
 Must show before the 150 batch: (1) all 3 flights run to the end (rc 0, INDI entered, ulg written, no watchdog/LOC); (2) signals logged in the ulg
 (rates, setpoints, actuator, wind/fault events in run.json g3_timeline); (3) scorer `g3_checks.py run_III_TAG.ulg --run-json run_III_TAG.json --wind --json ...`
 runs on all 3 without raising. Then: 150-run chain with `--samples build/g3p6/b150_samples` (indices 0-149), and PID60 per plan.
+
+## Pre-test result (S387)
+
+Scorer: `PYTHONPATH=<scratch>/pydeps:/tmp/indi_pr_pydeps python3 indi_flight/bench/g3_checks.py build/g3p6/b150/run_III_lhs.ulg --run-json build/g3p6/b150/run_III_lhs.json --wind --json indi_flight/results/p6_g3_b150/pretest_run_III_checks.json` (scipy was missing from `/tmp/indi_pr_pydeps`; installed to scratchpad `pydeps`, scipy 1.18.1).
+
+- run 000 (lhs): rc 0 (status.txt), ulg present (202 MB), scorer ran yes, pass=True. Items: 1 LOC pass (tilt max 43.5 deg, no ground contact, no NaN, excursion 0.48 m), 2 oscillation p/q/r/position not sustained, command_chatter sustained (13/106 windows, max ratio 1.7e3, see G4 note), 3 steady pass, 4 tracking pass, 5 recovery pass, 6 rate hold pass. LOC/watchdog: none in px4.log.
+- run 001 (lhs): rc 0, ulg present (203 MB), scorer ran yes, pass=True. LOC pass (tilt max 44.6 deg, excursion 0.42 m), oscillation p/q/r/position not sustained, command_chatter sustained, items 3-6 pass. LOC/watchdog: none in px4.log.
+- run 002 (lhs): rc 0, ulg present (201 MB), scorer ran yes, pass=True. LOC pass (tilt max 44.5 deg, excursion 0.40 m), oscillation p/q/r/position not sustained, command_chatter sustained, items 3-6 pass. Run json notes an rpm frozen event at +2.41 s for 1.0 s (sim time, errorcount not incremented). LOC/watchdog: none in px4.log.
+
+Flags: command_chatter is sustained in all 3 runs. This is the G4 cruise chatter already accepted as a 33 Hz setpoint-stream harness artefact (directive 2026-12-06), so it is not counted as a failure here. The `px4.log` grep for LOC/watchdog matched only lockstep/localhost lines. Not verified: the scorer's `pass` aggregate was not re-derived against the G4 directive.
+
+pre-test OK for B150: yes (all 3 runs rc 0, ulg written, scorer runs clean, LOC pass, items 1 and 3-6 pass; chatter is the accepted G4 artefact).
