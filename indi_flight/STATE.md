@@ -18,7 +18,9 @@ No v2 drafting until P6 leaves are closed; one task per session on the gate leav
 R. Route check S367 (supervisor: 2 sessions without a DONE leaf): no new agent, design/route_check_363.md is 4
    sessions old and still holds; the blocker is CPU (REFLY2 chain, pid 1336770, still flying G5.5 at S367) plus the
    RATE hole check. Cut S367: score each leaf as soon as its cells are flown (ACCEL, G4 now) instead of after the
-   chain; no other work. Cut in force: no 017 probe, no wrapper MINORs, no v2 before REFLY2.FREEZE.
+   chain; no other work. GAP found S367: chain.sh has no G2.STEP_RP/YAW cells and no G2.ACCEL xy cells (only z x4);
+   leaves STEP and ACCEL need a follow-up fly list after the chain (same bin 0986b4b7). S367 agent scoring G4 ->
+   results/p6_refly2/SCORES_G4.md (check it, commit). Cut in force: no 017 probe, no wrapper MINORs, no v2 before REFLY2.FREEZE.
    RATE (SCORES_RATE.md, 15/15 PASS both keys, worst PM 46.24 roll) NOT closed: holes > 10 ms in window (max 26 ms
    roll_267 s1; in-window scan was an unkeyed scratch script) need the GATES leave-out check (rule B script, keyed), and 6
    whole-log hole FAILs need the GATES re-fly rule (as S337: compare its README l.99-130 handling first); status.txt is committed as a snapshot while the chain runs; progress:
