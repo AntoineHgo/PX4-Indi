@@ -21,7 +21,7 @@ R. Route check 100 (S357, design/route_check_100.md): blocker of P6.FW.GAP.KEY2 
    SITL build OK S358 at 01d061f94c, binary sha 1be387ec (results/p6_fw_gap_code2/SITL_BUILD.md). KEY2 DONE S359:
    AGREES WITH MINORS (results/p6_fw_gap_code2/KEY2.md; astyle clean, 283 unit tests pass). MINORs recorded, not
    fixed: one stale motor holds all 4 gains (u_meas_valid AND), 0.6 s restore vs frz window, 0.5/0.3 s tau default
-   mismatch, module wiring untested. Next: push pr/indi-control, then PROBE007 (draw-007 tau_g probe).
+   mismatch, module wiring untested. pr/indi-control pushed S359 (PR #3). Next: PROBE007 (draw-007 tau_g probe).
 00. CODE1 c9dbfd53f2 + CODE2 9b0755fc9f/01d061f94c on pr/indi-control (local, NOT pushed until KEY2); 189 gtest.
    Open: SITL build, `make format`, KEY2, then draw-007 probe tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
    Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
