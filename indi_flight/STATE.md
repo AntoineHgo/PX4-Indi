@@ -20,15 +20,9 @@ R. Route check 100 (S357, design/route_check_100.md): blocker of P6.FW.GAP.KEY2 
    first action next session) -> KEY2 (sonnet high) -> PROBE007. CODE2 leaf marked DONE (01d061f94c) S357.
    S357 build attempt NOT RUN: guard blocked the haiku agent reading indi_project/docker/run.sh (SITL_BUILD.md).
    Next brief: build via indi_flight/bench/run_wt_control.sh (or the S336 rebuild command in JOURNAL S336), not run.sh.
-00. CODE2 DONE S356: 9b0755fc9f + 01d061f94c on pr/indi-control (local, not pushed), 189 gtest pass, 3 break-checks,
-   frozen-onset restore done (results/p6_fw_gap_code2/CODE2.md). NOT done: SITL px4_sitl_indi build (module wiring not
-   compile-checked), make format. Next: SITL build (haiku low), then KEY2 review (sonnet high), then tau_g probe.
-0. (old) Brief WRITTEN S355:
-   design/gap_code2_brief.md. Next session: launch it (sonnet high, foreground) as its first action, nothing before it;
-   needs >= $0.8 free after the launch reads (S355 had a $1.06 cap, $0.45 went on reads: no launch). CODE1 cost ~$0.40, so CODE2 fits a ~$1.3 cap. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
-0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
-   output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic; 0.7-motor
-   closed-loop test break-checked; then key 2; then draw-007 probe over tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
+00. CODE1 c9dbfd53f2 + CODE2 9b0755fc9f/01d061f94c on pr/indi-control (local, NOT pushed until KEY2); 189 gtest.
+   Open: SITL build, `make format`, KEY2, then draw-007 probe tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
+   Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);
    016/017 item 2 counted INDI failures (D-AUTO-C-G3ITEM2, OSC016_017_CAUSE.md); 018 fails both -> rule A at verdict.
@@ -55,15 +49,10 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- CODE1 DONE S354: c9dbfd53f2 on pr/indi-control (local, NOT pushed until KEY2), 27/27 gtest, 9 break-checks
-  (results/p6_fw_gap_code1/CODE1.md). Not done there: `make format` unconfirmed (astyle no change), frozen-onset
-  restore of g_i (q57_literature item 3) -> CODE2 brief must include it or record why not.
 - S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
   PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
   run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.
-- S349: SEED_KEY2 MINOR 1 fixed, comment-only 2cc35c7683 on pr/indi-control (pushed). MINORs 2-3 (dt=0 restart,
-  test gaps) recorded, not fixed. Next session, first action: P6.FW.GAP coder (sonnet high, ~$1+: needs a full-budget
-  session); then the Q57 point-4 017 probe (owner amendment 2026-12-06 a), one sonnet-medium runner.
+- SEED_KEY2 MINORs 2-3 (dt=0 restart, test gaps) recorded, not fixed (pr/indi-control).
 - G3 PRE: results/p6_g3_pre/README.md (runner `--stack pid`, early-exit timeline). Open MINORs: coherence drop window
   differs between keys (no effect); g2_accel_cell.py flat-2 (harmless on z); yaw per-line linearity unverified.
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
