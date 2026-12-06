@@ -15,9 +15,9 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. Route checks 342 + 353: P6.FW.GAP split into CODE1/CODE2/KEY2/PROBE007 (PLAN.tsv) to fit ~$1 caps. CUT: next
-   session reads the startup files, then launches design/gap_code1_brief.md as-is (sonnet high), nothing before it.
-   If CODE1 does not fit one session either, ask the owner for one session >= $2. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
+0. Route checks 342 + 353 (S354 acted on them, no new check): next leaf P6.FW.GAP.CODE2. CUT: next session writes
+   design/gap_code2_brief.md (scope from line 0a + frozen-onset restore + make format check) and launches it (sonnet
+   high, foreground), nothing before it. CODE1 cost ~$0.40, so CODE2 fits a ~$1.3 cap. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
    output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic; 0.7-motor
    closed-loop test break-checked; then key 2; then draw-007 probe over tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
@@ -47,9 +47,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S354 CODE1 coder launched (design/gap_code1_brief.md, sonnet high), output results/p6_fw_gap_code1/CODE1.md and a
-  local commit on pr/indi-control in /tmp/indi_pr_control. If cut: read CODE1.md, `git -C /tmp/indi_pr_control
-  status --short`/`log -3`, resume from there. Route check: 353 (previous session) stands, acted on by this launch.
+- CODE1 DONE S354: c9dbfd53f2 on pr/indi-control (local, NOT pushed until KEY2), 27/27 gtest, 9 break-checks
+  (results/p6_fw_gap_code1/CODE1.md). Not done there: `make format` unconfirmed (astyle no change), frozen-onset
+  restore of g_i (q57_literature item 3) -> CODE2 brief must include it or record why not.
 - S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
   PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
   run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.

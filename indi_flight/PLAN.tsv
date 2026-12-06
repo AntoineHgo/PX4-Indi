@@ -58,7 +58,7 @@ P6.FW.KILL	mc_indi_control kill/disarm stop and reset, restart as entry (two key
 P6.FW.ENTRY	Rate-limited acceleration demand at mode entry (Q56 B, two keys)	DONE	commit:d56ef37328@pr/indi-control; file:results/p6_fw_entry_s347/SEED_KEY2.md	5bc955f99b + seed follow-up d56ef37328, both key 2 AGREES; J 30 kept
 P6.FW.Q57LIT	Literature: incremental allocation with an actuator that misses its command (Q57 step 1)	DONE	file:design/q57_literature.md	design/q57_literature.md
 P6.FW.GAP	Allocator command/output gap remover (Q57 step 2, two keys, 0.7 motor test, probe draw 007)	ACTIVE		split S353 so each step fits a ~$1 session (route check 342 item 3)
-P6.FW.GAP.CODE1	Per-motor command gain estimate g_i in IndiAllocator, unit tests incl. 0.7 motor closed loop, break-checked	TODO		brief design/gap_code1_brief.md
+P6.FW.GAP.CODE1	Per-motor command gain estimate g_i in IndiAllocator, unit tests incl. 0.7 motor closed loop, break-checked	DONE	commit:c9dbfd53f2@pr/indi-control; file:results/p6_fw_gap_code1/CODE1.md	27/27 gtest, 9 break-checks; frozen-onset restore (q57_literature item 3) left to CODE2
 P6.FW.GAP.CODE2	Output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic	TODO		D-Q57-GAP
 P6.FW.GAP.KEY2	Second key of CODE1+CODE2 (one targeted reviewer)	TODO
 P6.FW.GAP.PROBE007	Draw-007 probe, tau_g 0.2 and 0.3 first, nominal g_i ~1	TODO		route check 342 item 6
