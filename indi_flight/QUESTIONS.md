@@ -499,7 +499,7 @@ c) 016 stays counted as an item 2 failure per D-AUTO-C-G3ITEM2; the report gives
    in the detector (it would also hide 017). A tracking-error detector with a ~1 Hz band edge is a later GATES change,
    not P6.
 
-## Owner directive (2026-12-06 evening): REFLY2 G5.8 link and G4 chatter verdicts (act on it at the next launch)
+## Owner directive (2026-12-06 evening): REFLY2 G5.8 link and G4 chatter verdicts (item 2 done S379; item 1 in progress)
 Applies to the P6.REFLY2 scores (results/p6_refly2/SCORES_G5B.md, SCORES_G4.md). No firmware change, no re-fly.
 1. **G5.8 link loss: re-score under D-OWNER-Q48.** The REFLY2 G5B scoring used the Q47 C reference (last logged
    hb_gcs sample + 3 s), which Q48 superseded on 2026-12-04. The row reference is the gcs_connection_lost flag rise.
