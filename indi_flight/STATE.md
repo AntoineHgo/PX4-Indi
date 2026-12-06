@@ -15,10 +15,9 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. ROUTE CHECK FIRST (supervisor, 2 sessions no DONE leaf; S351 had $1 cap, not done): sonnet-medium agent ->
-   design/route_check_100.md (blocker of next leaf; cuts). P6.FW.ENTRY code done: 5bc955f99b + d56ef37328 + 2cc35c7683
-   on pr/indi-control (pushed), keys ENTRY_KEY2.md / SEED_KEY2 AGREE; leaf not yet marked in PLAN.tsv (needs plan.py
-   evidence). Unit-test build: /tmp/indi_pr_control_build_s293 with PYTHONPATH=/tmp/indi_pr_pydeps ninja.
+0. Route check S352: design/route_check_342.md. P6.FW.ENTRY is DONE in PLAN.tsv (d56ef37328). Next leaf P6.FW.GAP is
+   blocked only by session budget (coder ~$1+, caps ~$1): CUT: no other work starts before it; a session with < $1.5
+   cap does only bookkeeping/haiku runs. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
    output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic; 0.7-motor
    closed-loop test break-checked; then key 2; then draw-007 probe over tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
@@ -48,12 +47,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S350: Q57 point-4 a) 017 probe PARTIAL (results/p6_g3_017_probe_s350/README.md): PID wind-off p/q 2.15/1.47,
-  vib-off 2.30/2.19 deg/s (orig 2.49/2.02), not flagged. INDI NOT FLOWN. S351 check: /tmp/indi_pr_control is on
-  pr/indi-control 2cc35c7683, binary built 2026-12-06 00:45 (after the ENTRY/seed commits, so sha 4d2044ec != 356c9d3a
-  is expected, not a wrong build). Yet INDI mode refused and px4.log names mc_indi_rate_control (v1 module): the runner
-  likely launched another binary/ROMFS -> haiku agent checks the binary path in bench/run_wt_control.sh and the run.json,
-  then re-fly the INDI pair (scratch draw jsons: wind 0, drawn vib 0). GAP coder still deferred (needs a full-budget session).
+- S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
+  PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
+  run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.
 - S349: SEED_KEY2 MINOR 1 fixed, comment-only 2cc35c7683 on pr/indi-control (pushed). MINORs 2-3 (dt=0 restart,
   test gaps) recorded, not fixed. Next session, first action: P6.FW.GAP coder (sonnet high, ~$1+: needs a full-budget
   session); then the Q57 point-4 017 probe (owner amendment 2026-12-06 a), one sonnet-medium runner.
