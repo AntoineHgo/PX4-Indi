@@ -51,9 +51,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S348: P6.FW.ENTRY DONE: seed follow-up d56ef37328 key 2 AGREES (SEED_KEY2.md, 4 MINOR: stale doc comment
-  IndiControlCycle.hpp:133, dt=0 restart, test gaps); pr/indi-control pushed. Next: P6.FW.GAP coder (fix MINOR 1 in a
-  separate comment-only commit).
+- S349: SEED_KEY2 MINOR 1 fixed, comment-only 2cc35c7683 on pr/indi-control (pushed). MINORs 2-3 (dt=0 restart,
+  test gaps) recorded, not fixed. Next session, first action: P6.FW.GAP coder (sonnet high, ~$1+: needs a full-budget
+  session); then the Q57 point-4 017 probe (owner amendment 2026-12-06 a), one sonnet-medium runner.
 - S347: key 2 AGREES, N1 probe done (J 30 kept, D-Q56-ENTRY-DEFAULT, bb520f7137). pr/indi-control
   5bc955f99b NOT pushed yet: push it with the next firmware commit (PR #3 is open on it). Next session (2 agents max):
   (1) P6.FW.GAP coder; (2) entry seed-averaging follow-up coder (separate commit, same worktree: run sequentially or
