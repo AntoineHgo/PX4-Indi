@@ -17,6 +17,9 @@ ambiguities by S337 precedent (rule C) in the same session. No 017 probe, no wra
 S378 (route-check request, 4 sessions without a leaf): route_check_376 stands; its blocker (RATE hole class) closed
 by one agent, P6.REFLY2.RATE DONE (verified). Cut: next is ACCEL+STEP in ONE batch (follow-up list, bin 0986b4b7),
 no further hole/table verification agents, no route check before that batch is scored.
+S388 (route_check_388): FAILED P6 rows are final verdicts, no more work on them; PID60 may fly alongside B150; B150
+scored by g3_checks + rule A, no per-run review; no route check before B150 is scored. Not acted on: v2 skeleton
+during B150 (cut S341: no v2 drafting until P6 closes). Chatter-item check folded into B150 scoring (pre-test passed).
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B FAILED (G5.11 xy, N4); G5.8 link
@@ -40,9 +43,9 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       launched (seed D-G3P6-SEED). S387 PRE-TEST DONE: runs 0-2 rc 0, g3_checks pass=True on all 3 (README
       "Pre-test result (S387)", 44a8d0de1c). Unverified: haiku called the sustained command chatter the G4 harness
       artefact; check which g3_checks item that is (item 2 = body-rate detector?) before B150. scipy missing from
-      /tmp/indi_pr_pydeps (agent used a scratchpad copy): add it there for B150 scoring. NEXT: settle item 7, then
-      launch B150 0-149 (haiku/low). NO saturation corner in B150 (C3 made mild,
-      only pre-test x_saturation keeps it): item 7 below must be settled before B150 (G5.10 skip relied on G3 C3).
+      /tmp/indi_pr_pydeps (agent used a scratchpad copy): add it there for B150 scoring. Item 7 settled S388
+      (D-G510-COVER). S388: haiku launched B150 runs 3-149 (README "B150 launch (S388)": PID, status, resume).
+      NEXT: when finished, commit run metrics, score items 1-5 (sonnet/medium), then PID60; route_check_388.
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
@@ -52,7 +55,6 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
 0c. Report limit (v2): accel xy PM 30.5-33.9 deg (z ~60), crossover 0.4 Hz; G2.ATT and G2.ACCEL FAILED (S342).
 5. P6.G5.11 FAILED S342 (D-Q49-FALLBACK-B); v2 limit: INDI holds the reset frame.
 6. G3 PRE/B150/PID60 (g3_run.py, g3_chain.sh: check option B wind first).
-7. P6.G5.10 SKIPPED S311 (covered by G3 C3): when the P6 G3 leaves run, check option B keeps a saturation corner.
 8. PR #2, #3 open: triage owner comments per TRIAGE.tsv when they come.
 9. Docs page / v2 facts: G5.8 last heartbeat -> flag 5.26-5.27 s in both stacks, 1 Hz status; key 2 needs
    `--variant rc`; arm blocked unless failsafe params are set after the GCS link is up (driver does it); re-arm refused
