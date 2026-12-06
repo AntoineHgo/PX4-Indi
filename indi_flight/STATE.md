@@ -15,9 +15,9 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. Route check S352: design/route_check_342.md. P6.FW.ENTRY is DONE in PLAN.tsv (d56ef37328). Next leaf P6.FW.GAP is
-   blocked only by session budget (coder ~$1+, caps ~$1): CUT: no other work starts before it; a session with < $1.5
-   cap does only bookkeeping/haiku runs. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
+0. Route checks 342 + 353: P6.FW.GAP split into CODE1/CODE2/KEY2/PROBE007 (PLAN.tsv) to fit ~$1 caps. CUT: next
+   session reads the startup files, then launches design/gap_code1_brief.md as-is (sonnet high), nothing before it.
+   If CODE1 does not fit one session either, ask the owner for one session >= $2. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
    output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic; 0.7-motor
    closed-loop test break-checked; then key 2; then draw-007 probe over tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
