@@ -404,6 +404,9 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
   falls 5.8e-4 -> 8e-5 at a 50 Hz stream, 50 Hz component appears (2.7e-4, not flagged): setpoint stream passed through
   (one seed, jittered 50 Hz grid). Verdict stays NOT PASSED as written (PID 33 Hz line 4.96e-4); D-AUTO-A-G4CHATTER.
 
+- Rule C, P6.REFLY2.G4 key agreement (S369): judged as S337 (both keys on limits, no relative tolerance), 18/18
+  both keys; chatter cruise NOT PASSED as S337. D-AUTO-C-G4AGREE.
+
 ## Owner directive (2026-12-05, evening): G2.RATE roll/pitch tuning pass, then a new freeze; G4 chatter probe (act on it at the next launch)
 Why: roll/pitch PM misses 45 deg by only 0.2-1.7 deg while GM keeps 1.8-3.5 dB spare and DM is 8x its limit, so a
 small, physically-grounded change is likely enough. Lead found by the owner's check: every P6 INDI flight ran

@@ -122,3 +122,8 @@ Limit as in the s337 section: line peak > 20 x median and RMS >= 5e-4, in >= 3 c
 Chatter verdict: strict (33.3 Hz counted) hover PASS 9/9 on both keys; cruise FAIL 9/9 on both keys, all on the 33.3 Hz driver line (key 2 motors m0-m3 on all nine). Excluding 33.x Hz, key 1 cruise flagged windows are all 33.0-34.3 Hz, so 9/9 by key 1 only; key 2 does not report per-window frequency, so its exclusion is unverified. Worst hover RMS 1.17e-4 (hover_harsh_s3, key 1, 31.8 Hz), limit 5e-4. Worst cruise RMS 8.22e-4 (quiet_s1, key 1), 8.10e-4 (quiet_s2, key 2). PID guard not re-run. Nothing committed.
 
 Unverified: the key 2 agreement tolerance (2 % is my choice, the README gives none); the 33.3 Hz exclusion on key 2.
+
+## Resolution (S369, D-AUTO-C-G4AGREE)
+Key agreement judged as in S337 (each key's verdict on the GATES limits, no relative tolerance): both keys PASS 18/18,
+so G4.PROFILES PASS. Chatter cruise NOT PASSED 9/9 on the 33.3 Hz line (D-AUTO-A-G4CHATTER), hover PASS 9/9.
+Leaf P6.REFLY2.G4: FAILED (chatter cruise), same verdict as S337.

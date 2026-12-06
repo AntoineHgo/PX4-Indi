@@ -15,14 +15,12 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-R. Route check S368 (no DONE leaf for 3 sessions; route_check_363 still holds, no agent). Next leaf of ACTIVE
-   P6.REFLY2 is blocked by CPU (chain pid 1336770 flying G5.5) and by scoring not keeping pace. Cut S368: only
-   scoring of flown cells (G4 first, then ACCEL z, RATE holes); nothing else until a leaf closes. Kept cuts: no 017
-   probe, no wrapper MINORs, no v2 before REFLY2.FREEZE, every row re-flown as gated (owner item 4).
-   a. G4 (S368, results/p6_refly2/SCORES_G4.md): key 1 18/18 PASS; key 2 PASS 18/18 on limits; chatter hover 9/9,
-      cruise 0/9 on the 33.3 Hz line (as s337: NOT PASSED per D-AUTO-A-G4CHATTER). Open before DONE: key-2 agreement
-      tolerance (the agent picked 2 %, 4/18 within; worst R20 -6.6 % rel = 0.0027 % abs): read how s337 SCORES_G2_G4.md
-      judged agreement and apply the same. Scratch outputs build/p6_refly2/score_g4/, chatter/. Docker path only.
+R. Route check 369 (design/route_check_369.md). P6.REFLY2.G4 FAILED S369 (profiles PASS, chatter cruise as S337,
+   D-AUTO-C-G4AGREE). Cut: only scoring of flown cells, one leaf per session, order G5A, G5B, RATE, ACCEL, STEP;
+   settle scoring ambiguities by S337 precedent (rule C) in the same session. Kept cuts: no 017 probe, no wrapper
+   MINORs, no v2 before REFLY2.FREEZE, every row re-flown as gated (owner item 4). Chain pid 1336770 still flying
+   (status.txt dirty while it runs). Template for each leaf: results/p6_refly_frozen_s337/ SCORES files.
+   a. G5A next (G5.2, G5.3H, G5.3M, G5.5 with the PLAN-listed scripts, keys 1+2) -> results/p6_refly2/SCORES_G5A.md.
    b. RATE (SCORES_RATE.md 15/15 PASS both keys, worst PM 46.24) not closed: in-window holes > 10 ms (max 26 ms
       roll_267 s1) need the GATES leave-out check (rule B script, keyed); 6 whole-log hole FAILs need the GATES
       re-fly rule (compare S337 README l.99-130 first).

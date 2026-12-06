@@ -1970,3 +1970,12 @@ mismatch 0.5 vs 0.3). Evidence: PROBE007 both 0.2 and 0.3 remove the draw-007 LO
 quiet error 0.93 m at 0.2 vs 1.26 m at 0.3 (one draw, one seed). Implement as one firmware commit on pr/indi-control
 (yaml default and code default equal, closes the KEY2 mismatch MINOR), rebuild, then REFLY2. Overturn if REFLY2 or
 B150 shows gain-estimate noise or oscillation attributable to the faster estimate (g_i ripple in hover).
+
+## D-AUTO-C-G4AGREE (S369): REFLY2 G4 key agreement judged as in S337 (rule C, precedent)
+S337 (results/p6_refly_frozen_s337/SCORES_G2_G4.md, G4.PROFILES) judged key 1 vs key 2 by each key's own verdict on
+the GATES limits, with no relative agreement tolerance. The S368 agent's 2 % relative tolerance had no source in
+GATES or S337. Applied the S337 rule: both keys PASS 18/18 on limits, so the profiles agree (worst difference R20
+-6.6 % rel = 0.0027 % abs, against a 1.0-3 % limit). Chatter cruise 9/9 on the 33.3 Hz driver line stays NOT PASSED
+(D-AUTO-A-G4CHATTER). Leaf P6.REFLY2.G4 FAILED (profiles PASS, chatter cruise NOT PASSED), as at S337.
+Alternatives: keep 2 % (no source, would make 14/18 rows "disagree" at 1e-3 % abs); ask the owner (precedent exists).
+Overturn if GATES gains a written key agreement tolerance.
