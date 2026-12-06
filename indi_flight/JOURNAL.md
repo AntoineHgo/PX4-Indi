@@ -2919,3 +2919,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
 - S355 (2026-12-06): CODE2 brief written (design/gap_code2_brief.md); coder not launched, cap $1.06 below 2x its cost after reads. Gate progress: none (P6.FW.GAP.CODE2 brief only, budget)
 - S357 2026-12-06: route check 100 (orchestrator-written, low cap); P6.FW.GAP.CODE2 marked DONE (01d061f94c, plan.py verified). Two of the four startup files not read (budget). Gate progress: P6.FW.GAP.CODE2 leaf verified DONE.
 - S358 (2026-12-06): STATE trimmed (7.2 kB); px4_sitl_indi SITL build OK at 01d061f94c (bin 1be387ec), CODE2 module wiring compile-checked; KEY2 next (budget). Gate progress: P6.FW.GAP.KEY2 prerequisite (SITL build) met.
+- S360 (2026-12-06): P6.FW.GAP.PROBE007 flown on 01d061f94c (sha 1be387ec): draw 007 no LOC at GAIN_TC 0.2/0.3, g_0 0.701; items 4-5 fail. Gate progress: P6.FW.GAP.PROBE007 DONE (G3 draw 007 LOC removed by the gap remover).
