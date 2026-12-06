@@ -27,6 +27,9 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       "controller" (not GATES); fix only with the next hole_report change.
    c. NEXT: ACCEL / STEP. chain.sh lacked G2.STEP_RP/YAW and G2.ACCEL xy cells: fly them as one follow-up list (bin
       0986b4b7, haiku/low runs the chain; pre-test 1 cell first), then score per leaf (sonnet/medium).
+      S380: haiku agent writes results/p6_refly2/chain_followup.sh (cells as S337 STEP_RP/STEP_YAW/ACCEL xy), flies 1
+      pre-test cell, then starts the rest in background; log results/p6_refly2/FOLLOWUP_S380.md, status
+      results/p6_refly2/status_followup.txt; resume = rerun chain_followup.sh (skips done cells).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
