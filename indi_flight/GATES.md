@@ -525,6 +525,10 @@ vz over the final descent within +-20 % of MPC_LAND_SPEED; disarm <= COM_DISARM_
   H/A/S entries are scored at their reported speed. Exit-edge thrust NaN cause: stock thrust topic silent before the edge (scorer
   defect, fixed; entry edges had read a few residual samples). Self-test `bench/tests/test_g57_indi_conformance.py` (break-checked);
   S327 logs re-scored with both keys: `results/p6_g5_7_s327/SCORES_S334.md`, files changed `CONFORMANCE_DIFF_S334.md`.
+- Owner amendment (2026-12-06 evening, D-OWNER-G4CHATTER). G4.CHATTER cruise: the 33.3 Hz line is the harness
+  trajectory setpoint stream (~33 Hz) passed through by INDI (S346 50 Hz probe). Cruise PASSED with a stated limit
+  (harness setpoint rate); detector and limit unchanged, strict values (9/9 flagged, RMS ~8e-4 vs 5e-4; PID 5.0e-4,
+  not sustained) reported beside the verdict.
 
 ### 6. G6 Defaults and identification from a wrong start
 

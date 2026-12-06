@@ -127,3 +127,6 @@ Unverified: the key 2 agreement tolerance (2 % is my choice, the README gives no
 Key agreement judged as in S337 (each key's verdict on the GATES limits, no relative tolerance): both keys PASS 18/18,
 so G4.PROFILES PASS. Chatter cruise NOT PASSED 9/9 on the 33.3 Hz line (D-AUTO-A-G4CHATTER), hover PASS 9/9.
 Leaf P6.REFLY2.G4: FAILED (chatter cruise), same verdict as S337.
+
+## Owner directive 2026-12-06 evening item 2 (S379)
+Chatter cruise: 9/9 flagged at 33.3 Hz as scored above; accepted as harness artefact (setpoint stream ~33 Hz, S346 probe). Verdict PASS with stated limit (harness setpoint rate); D-OWNER-G4CHATTER supersedes D-AUTO-A-G4CHATTER. Profiles PASS 18/18, hover chatter 9/9.

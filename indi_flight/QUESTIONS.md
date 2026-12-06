@@ -408,6 +408,8 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
   both keys; chatter cruise NOT PASSED as S337. D-AUTO-C-G4AGREE.
 - Rule A, P6.REFLY2.G5A G5.2 s1: NOT PASSED 2/3, x settle INDI 4.06 s vs PID 4.30 s (limit 4 s), both keys;
   D-AUTO-A-G52.
+- Owner directive 2026-12-06 evening item 2, P6.G4.CHATTER + P6.REFLY2.G4: cruise PASSED with stated limit (harness
+  setpoint rate); D-OWNER-G4CHATTER supersedes D-AUTO-A-G4CHATTER.
 
 ## Owner directive (2026-12-05, evening): G2.RATE roll/pitch tuning pass, then a new freeze; G4 chatter probe (act on it at the next launch)
 Why: roll/pitch PM misses 45 deg by only 0.2-1.7 deg while GM keeps 1.8-3.5 dB spare and DM is 8x its limit, so a
@@ -496,3 +498,21 @@ c) 016 stays counted as an item 2 failure per D-AUTO-C-G3ITEM2; the report gives
    from jerk -> body-rate feed-forward, energy below 2 Hz at the band edge, not an oscillation). No interior-peak guard
    in the detector (it would also hide 017). A tracking-error detector with a ~1 Hz band edge is a later GATES change,
    not P6.
+
+## Owner directive (2026-12-06 evening): REFLY2 G5.8 link and G4 chatter verdicts (act on it at the next launch)
+Applies to the P6.REFLY2 scores (results/p6_refly2/SCORES_G5B.md, SCORES_G4.md). No firmware change, no re-fly.
+1. **G5.8 link loss: re-score under D-OWNER-Q48.** The REFLY2 G5B scoring used the Q47 C reference (last logged
+   hb_gcs sample + 3 s), which Q48 superseded on 2026-12-04. The row reference is the gcs_connection_lost flag rise.
+   On linkq1-3 the exit is 0.010 s after the flag on key 2, i.e. PASS 3/3; confirm with key 1 on the same reference
+   (or state why key 1 cannot use it), and keep the old-reference values (1.014 / 1.013 s) beside it as in S310.
+   Record it as an application of D-OWNER-Q48, not as a new decision; update SCORES_G5B.md and the G5B leaf/row
+   status accordingly. Check that no other REFLY2 or P6 row still uses a reference an owner answer has replaced.
+2. **G4 cruise chatter: accepted as a harness artefact.** The 33.3 Hz line is the ~33 Hz trajectory setpoint stream
+   passed through by INDI (S346 probe: at a 50 Hz stream the 33.3 Hz line disappears, a 50 Hz component appears, and
+   no window is flagged). This overrides item 6 of the 2026-12-05 morning directive and item 5 of the evening directive
+   for this row: G4.CHATTER cruise is PASSED with a stated limit (harness setpoint rate), hover PASS 9/9 as scored.
+   P6.G4.CHATTER and P6.REFLY2.G4 are closed PASS on that basis (G4.PROFILES PASS 18/18). Write D-OWNER-G4CHATTER
+   in DECISIONS (supersedes D-AUTO-A-G4CHATTER), a GATES note, and one digest line. The report (v2) states plainly:
+   strict detector flags 9/9 cruise cells at 33.3 Hz (RMS ~8e-4 vs 5e-4); line follows the setpoint stream (cause shown
+   on a log); stock PID shows the same line at 5.0e-4 (not sustained); outlook: setpoint interpolation/filtering in
+   the mode for low-rate offboard streams. No firmware change in this freeze.

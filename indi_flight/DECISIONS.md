@@ -1988,3 +1988,13 @@ and G5.2 is not a safety row (G5.9, G5.11, N1-N5), so the rule A exception does 
 limit unchanged, P6.REFLY2.G5A G5.2 NOT PASSED 2/3 with the PID value next to it; the report says "fails in both
 stacks". Note: S337 frozen config passed s1 at 3.06 s; the Q56 entry/Q57 gap fixes moved it by 1 s, recorded as
 information only. Overturned if the owner marks the digest line, or a key re-score shows a different INDI value.
+
+## D-OWNER-G4CHATTER (S379): G4 cruise chatter PASSED with a stated limit (owner directive 2026-12-06 evening item 2)
+Supersedes D-AUTO-A-G4CHATTER (and item 6 of the 2026-12-05 morning directive, item 5 of the evening directive, for
+this row). Evidence: the strict detector flags 9/9 cruise cells at 33.3 Hz (RMS ~8e-4 vs limit 5e-4); the S346 probe
+(results/p6_g4_chatter50_s346) shows the line follows the ~33 Hz trajectory setpoint stream of the harness (at 50 Hz
+the 33.3 Hz line falls to 8e-5, a 50 Hz component appears, no window flagged); stock PID shows the same line at 5.0e-4,
+not sustained. Owner decision: harness artefact, G4.CHATTER cruise PASSED with a stated limit (harness setpoint rate);
+hover PASS 9/9 as scored; G4.PROFILES PASS 18/18. Leaves P6.G4.CHATTER and P6.REFLY2.G4 DONE. Report v2 states the
+strict-detector numbers, the cause shown on a log, the PID value, and the outlook (setpoint interpolation/filtering in
+the mode for low-rate offboard streams). No firmware change in this freeze. Owner decision: not re-opened by us.
