@@ -2016,3 +2016,12 @@ indices 0-149; the 3-run pre-test flies indices 0-2 of the same set. Alternative
 draws would then not be part of the 150), or the v1 seed (wrong ranges). Chosen so that the pre-test runs are B150 runs and
 the seed is the launch date, fixed before any result. Overturned by: a set-up fault in the drawn set (then a new seed,
 recorded here before any B150 score). Open before B150: STATE item 7 (no saturation corner in the option-B set).
+
+## D-G510-COVER (S388): G5.10 saturation coverage under option B
+Context: P6.G5.10 was SKIPPED (S311) as "covered by G3 C3"; the option-B G3 set (D-OWNER-Q40) has no stacked
+saturation + weak-motor corner, so B150 does not cover it. Chosen: G5.10 stays SKIPPED; its coverage is the B150
+pre-test x_saturation draw (results/p6_g3_b150/README.md, g3_checks pass) and the v2 report lists it as a limit
+(one run, not a campaign; the v1 pre-test INVALID both stacks stands). Alternatives: add a saturation corner to B150
+(changes the owner-chosen option B: owner question), fly G5.10 again (INVALID both stacks at pre-test, no motor held
+>= 0.99 for 1 s). Not a row drop: the row status is unchanged, only its coverage note. Overturned by: the owner
+asking for a saturation corner, or the x_saturation pre-test run failing on re-score.
