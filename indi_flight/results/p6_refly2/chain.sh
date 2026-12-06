@@ -42,7 +42,8 @@ fly() {
 	[[ $SEEN == *" $name "* ]] && return 0; SEEN+="$name "
 	N=$((N + 1)); EST=$((EST + est))
 	if [ "$DRY" = 1 ]; then printf '%3d %-12s %-40s seed=%s tmo=%ss est=%ss  %s %s\n' "$N" "$row" "$name" "$seed" "$tmo" "$est" "$drv" "$*"; return 0; fi
-	grep -q "^$row $name seed=.* rc=0 ok=yes " "$ST" && { echo "skip $name"; return 0; }
+	local done_line; done_line=$(grep -m1 "^$row $name seed=.* rc=0 ok=yes " "$ST")
+	[ -n "$done_line" ] && { echo "skip $name"; LAST_ULG="$R/${done_line##*ulg=}"; LAST_OK=yes; return 0; }
 	local rel; rel=$(realpath -m --relative-to="$(dirname "$R/$drv")" "$W/$name")
 	local args=("${@//@W@/$rel}"); args=("${args[@]//@WA@/$W/$name}")
 	docker ps -q --filter name="px4-indi-s337_" | xargs -r docker stop >/dev/null 2>&1
