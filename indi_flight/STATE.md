@@ -16,8 +16,10 @@ No v2 drafting until P6 leaves are closed; one task per session on the gate leav
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.FW.GAP DONE S363 (f360337378, bin 0986b4b7 = REFLY2 binary). Route check S363 ->
-   design/route_check_363.md (101 is the old S307 check). Next: paste its P6.REFLY2.<x> leaves into PLAN.tsv, then
-   P6.REFLY2.DIFF (leaves pasted S363). Route-check cut "1 seed first" NOT adopted (owner item 4: every row re-flown as gated). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
+   design/route_check_363.md (serves the S364 supervisor request too). Cut in force: no 017 probe, no wrapper MINORs,
+   no v2 before REFLY2.FREEZE. P6.REFLY2.DIFF DONE S364 (flown == shipped, 36 params). Next: launch the whole
+   results/p6_refly2/chain.sh in the background (haiku agent, low; copy of the S337 chain, sha guard 0986b4b7, gate uses
+   g7_defaults_diff --flown-only), then score per leaf RATE/ACCEL/STEP/G4/G5A/G5B into results/p6_refly2/SCORES_*.md. Route-check cut "1 seed first" NOT adopted (owner item 4: every row re-flown as gated). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
    Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);
