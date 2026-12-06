@@ -37,6 +37,11 @@ R. Route check 369 (design/route_check_369.md). P6.REFLY2.G4 FAILED S369 (profil
       13 % sim_ground_truth gap is a logger-rate artefact vs a real sim hole: if real, every 800 Hz cell re-flies);
       re-fly the cells over 0.1 % in the same batch as the ACCEL xy + STEP_RP/YAW cells (item c); leave-out
       check on in-window holes; close RATE. No more route checks or STATE trims until RATE closes.
+      S376 haiku recount (HOLES_BY_CLASS_S376.md, UNVERIFIED): GATES-named topics all <= 0.053 % (sim max 0.045 %),
+      so no cell is over 0.1 % as GATES is written; hole_report.py's "controller" total (> 0.1 % in pitch_267/400 s1,
+      roll_400 s2, yaw_267 s1, yaw_400 s2; 270-800 ms holes on unnamed topics) counts more topics than GATES l.91.
+      Next: sonnet/medium reads hole_report.py's class topic list vs GATES l.88-94 -> rule B (i) fix + key 2 if
+      broader, else find the topic; then leave-out check (pitch_800 s2 single hole on vehicle_local_position_setpoint).
    c. GAP: chain.sh lacks G2.STEP_RP/YAW and G2.ACCEL xy cells: follow-up fly list after the chain (bin 0986b4b7).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Scores per leaf into results/p6_refly2/SCORES_*.md. Unit-test build /tmp/indi_pr_control_build_s293,
