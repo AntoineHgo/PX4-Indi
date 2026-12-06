@@ -15,9 +15,9 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. Route checks 342 + 353 (S354 acted on them, no new check): next leaf P6.FW.GAP.CODE2. CUT: next session writes
-   design/gap_code2_brief.md (scope from line 0a + frozen-onset restore + make format check) and launches it (sonnet
-   high, foreground), nothing before it. CODE1 cost ~$0.40, so CODE2 fits a ~$1.3 cap. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
+0. Route checks 342 + 353 (S354 acted on them, no new check): next leaf P6.FW.GAP.CODE2. Brief WRITTEN S355:
+   design/gap_code2_brief.md. Next session: launch it (sonnet high, foreground) as its first action, nothing before it;
+   needs >= $0.8 free after the launch reads (S355 had a $1.06 cap, $0.45 went on reads: no launch). CODE1 cost ~$0.40, so CODE2 fits a ~$1.3 cap. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
    output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic; 0.7-motor
    closed-loop test break-checked; then key 2; then draw-007 probe over tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
