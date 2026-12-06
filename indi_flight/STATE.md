@@ -28,9 +28,9 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
    c. NEXT: ACCEL / STEP. chain.sh lacked G2.STEP_RP/YAW and G2.ACCEL xy cells: fly them as one follow-up list (bin
       0986b4b7, haiku/low runs the chain; pre-test 1 cell first), then score per leaf (sonnet/medium).
       Follow-up chain (results/p6_refly2/FOLLOWUP_S380.md, 16 cells on 0986b4b7, PID 2684280; the first "followup
-      finished" status line is the pre-test's); still RUNNING at S381 end (9/16 ok, STEP cells flying; status file
-      may stay dirty until it ends). ACCEL leaf FAILED S381 (SCORES_ACCEL.md: xy PM 30.5-32.8, z PASS 3/4 valid).
-      NEXT: when status shows 16 ok + 2nd "finished", commit status file, then score STEP leaf (SCORES_STEP.md,
+      finished" status line is the pre-test's); FINISHED 20:54 S381, 16/16 ok=yes (status committed). ACCEL leaf
+      FAILED S381 (SCORES_ACCEL.md: xy PM 30.5-32.8, z PASS 3/4 valid).
+      NEXT: score STEP leaf (SCORES_STEP.md,
       keyed S343 scorers g2_step_metrics.py + key 2, sonnet/medium, one agent); then FREEZE.
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
