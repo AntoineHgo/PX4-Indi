@@ -24,8 +24,10 @@ R. Route check 369 (design/route_check_369.md). P6.REFLY2.G4 FAILED S369 (profil
       linkq2/3 (judge by rule C per D-AUTO-C-G4AGREE when the G5 verdict is written); G5.11 xy FAIL as s337.
       Next leaf: RATE (item b).
    b. RATE (SCORES_RATE.md 15/15 PASS both keys, worst PM 46.24) not closed: in-window holes > 10 ms (max 26 ms
-      roll_267 s1) need the GATES leave-out check (rule B script, keyed); 6 whole-log hole FAILs need the GATES
-      re-fly rule (compare S337 README l.99-130 first).
+      roll_267 s1) need the GATES leave-out check (rule B script, keyed); 6 whole-log hole FAILs: S337 precedent
+      (README l.99-130, S341) read S375 = whole-log 10 ms single-hole FAIL is not a re-fly trigger; re-fly only if a
+      class fraction > 0.1 %; hole outside window -> VALID; inside -> leave-out check. Next: one sonnet/medium agent
+      tabulates the 6 cells (fractions, holes vs window) by that rule, then the leave-out script for in-window ones.
    c. GAP: chain.sh lacks G2.STEP_RP/YAW and G2.ACCEL xy cells: follow-up fly list after the chain (bin 0986b4b7).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Scores per leaf into results/p6_refly2/SCORES_*.md. Unit-test build /tmp/indi_pr_control_build_s293,
