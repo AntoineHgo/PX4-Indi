@@ -34,6 +34,12 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       FREEZE DONE S385: D-FREEZE-0986b4b7 (pr/indi-control f360337378), flown = shipped 16/16
       (results/p6_refly2/FREEZE_CHECK.md, chain_freeze.sha256). N1 DONE (SCORES_G5B.md).
       NEXT: P6.G3.B150 + PID60 on bin 0986b4b7 (item 6: check option B wind in g3_run.py first; pre-test 1-3 runs).
+      S386: one sonnet agent checked wind + launched the 3-run B150 pre-test (nohup) -> results/p6_g3_b150/README.md
+      (read it first: resume command, pre-test status; score the pre-test before the 150 batch).
+      S386 result: wind OK (g3p6_sample.py 0-8 / gust 12; B150 uses g3p6_run.py, not g3_run.py). Pre-test runs 0-2
+      launched (PID 3063766, master seed 20261207 chosen by the agent: record it in DECISIONS before B150). README
+      resume line garbled: relaunch pretest_loop.sh with remaining indices. NO saturation corner in B150 (C3 made mild,
+      only pre-test x_saturation keeps it): item 7 below must be settled before B150 (G5.10 skip relied on G3 C3).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
