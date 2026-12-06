@@ -1,0 +1,724 @@
+/****************************************************************************
+*
+*   Copyright (c) 2026 PX4 Development Team. All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions
+* are met:
+*
+* 1. Redistributions of source code must retain the above copyright
+*    notice, this list of conditions and the following disclaimer.
+* 2. Redistributions in binary form must reproduce the above copyright
+*    notice, this list of conditions and the following disclaimer in
+*    the documentation and/or other materials provided with the
+*    distribution.
+* 3. Neither the name PX4 nor the names of its contributors may be
+*    used to endorse or promote products derived from this software
+*    without specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+* "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+* LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+* FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+* COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+* INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+* BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+* OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+* AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+* LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+* ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+* POSSIBILITY OF SUCH DAMAGE.
+*
+****************************************************************************/
+
+
+/**
+ * @file McIndiControl.cpp
+ */
+
+#include "McIndiControl.hpp"
+
+#include <px4_platform_common/events.h>
+
+using namespace time_literals;
+using matrix::Quatf;
+using matrix::Vector2f;
+using matrix::Vector3f;
+
+ModuleBase::Descriptor McIndiControl::desc{task_spawn, custom_command, print_usage};
+
+McIndiControl::McIndiControl() :
+	ModuleParams(nullptr),
+	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::rate_ctrl)
+{
+	_trajectory_setpoint.timestamp = 0;
+}
+
+McIndiControl::~McIndiControl()
+{
+	perf_free(_loop_perf);
+}
+
+bool McIndiControl::init()
+{
+	if (!_angular_velocity_sub.registerCallback()) {
+		PX4_ERR("callback registration failed");
+		return false;
+	}
+
+	updateParams();
+	updateConfiguration();
+
+	// registers the mode on the first run, which must not wait for the gyro
+	ScheduleNow();
+	return true;
+}
+
+IndiRateLoop::Config McIndiControl::rateConfig()
+{
+	IndiRateLoop::Config config;
+	config.attitude_p_gain = Vector3f(_param_roll_p.get(), _param_pitch_p.get(), _param_yaw_p.get());
+	config.yaw_weight = _param_yaw_wt.get();
+	config.rate_bandwidth_rad_s = Vector3f(_param_k_r.get(), _param_k_p.get(), _param_k_y.get());
+	config.g1 = Vector3f(_param_g1_r.get(), _param_g1_p.get(), _param_g1_y.get());
+	config.g2_yaw_rad_s = _param_g2_y.get();
+	config.actuator_time_constant_s = _param_act_tc.get();
+	config.actuator_blend_time_constant_s = _param_act_bld.get();
+	config.lead_scale = _param_lead.get();
+	config.delay_samples = _param_delay.get();
+	config.measurement_delay_samples = _param_erpm_dly.get();
+	config.max_increment = _param_inc_max.get();
+	config.yaw_cutoff_hz = _param_yaw_cut.get();
+	config.gyro_cutoff_hz = _param_imu_gyro_cutoff.get();
+	config.gyro_derivative_cutoff_hz = _param_imu_dgyro_cutoff.get();
+	return config;
+}
+
+IndiPositionLoop::Config McIndiControl::positionConfig()
+{
+	IndiPositionLoop::Config config;
+	config.position_p_gain = Vector3f(_param_xy_p.get(), _param_xy_p.get(), _param_z_p.get());
+	config.velocity_p_gain = Vector3f(_param_xy_vp.get(), _param_xy_vp.get(), _param_z_vp.get());
+	config.velocity_xy_max_m_s = _param_xy_vmax.get();
+	config.velocity_up_max_m_s = _param_z_vmax_up.get();
+	config.velocity_down_max_m_s = _param_z_vmax_dn.get();
+	config.tilt_max_rad = math::radians(_param_tilt_max.get());
+	config.thrust_min = _param_thr_min.get();
+	config.hover_thrust = _param_thr_hover.get();
+	config.sample_rate_hz = 1.f / _position_period_s;
+	config.measurement_cutoff_hz = _param_pos_lpf.get();
+	config.measurement_delay_samples = _param_pos_dly.get();
+	config.blend_time_constant_s = _param_pos_tb.get();
+	config.entry_jerk_limit_m_s3 = _param_ent_jerk.get();
+	return config;
+}
+
+void McIndiControl::updateConfiguration()
+{
+	_cycle.setRateConfig(rateConfig());
+	_rate_config_valid = true;
+	_cycle.allocator().setGainTimeConstant(_param_gain_tc.get());
+	_cycle.allocator().setActuatorModel(_param_act_tc.get(), _param_delay.get());
+
+	// a configuration that is not usable is not applied, the previous one keeps running
+	const bool position_config_valid = _cycle.setPositionConfig(positionConfig());
+
+	if (!position_config_valid && _position_config_valid) {
+		/* EVENT
+		 * @description
+		 * The position loop limits and gains have to be finite, MC_INDI_THR_MIN below MC_INDI_THR_HOV, and the
+		 * velocity and tilt limits above zero. The previous values stay in use.
+		 */
+		events::send(events::ID("mc_indi_control_position_config_invalid"), events::Log::Error,
+			     "INDI control: invalid position loop parameters, keeping the previous ones");
+	}
+
+	_position_config_valid = position_config_valid || _position_config_valid;
+
+	_measured_rotor.setOmegaMax(_param_w_max.get());
+	_measured_rotor.setFrozenWindow(_param_rpm_frz_t.get());
+
+	_geometry_valid = _cycle.allocator().configure(_effectiveness, (uint32_t)_param_ca_r_rev.get());
+}
+
+void McIndiControl::registerMode()
+{
+	register_ext_component_request_s request{};
+	request.timestamp = hrt_absolute_time();
+	strncpy(request.name, "INDI", sizeof(request.name) - 1);
+	request.request_id = _mode_request_id;
+	request.px4_ros2_api_version = register_ext_component_request_s::LATEST_PX4_ROS2_API_VERSION;
+	request.register_arming_check = true;
+	request.register_mode = true;
+	request.request_offboard_setpoints = true;
+	_register_ext_component_request_pub.publish(request);
+}
+
+void McIndiControl::unregisterMode()
+{
+	unregister_ext_component_s unregister{};
+	unregister.timestamp = hrt_absolute_time();
+	strncpy(unregister.name, "INDI", sizeof(unregister.name) - 1);
+	unregister.arming_check_id = _arming_check_id;
+	unregister.mode_id = _mode_id;
+	_unregister_ext_component_pub.publish(unregister);
+}
+
+void McIndiControl::checkRegistration()
+{
+	register_ext_component_reply_s reply;
+	int tries = reply.ORB_QUEUE_LENGTH;
+
+	while (_register_ext_component_reply_sub.update(&reply) && --tries >= 0) {
+		if (reply.request_id == _mode_request_id && reply.success) {
+			_arming_check_id = reply.arming_check_id;
+			_mode_id = reply.mode_id;
+			PX4_INFO("INDI mode registered, arming_check_id: %d, mode_id: %d", _arming_check_id, _mode_id);
+			break;
+		}
+	}
+}
+
+void McIndiControl::configureMode()
+{
+	setpoint_config_s config{};
+	config.timestamp = hrt_absolute_time();
+	config.source_id = _mode_id;
+	config.type = setpoint_config_s::TYPE_DIRECT_ACTUATORS;
+	config.should_apply = true;
+	_setpoint_config_pub.publish(config);
+}
+
+McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
+{
+	if (!_position_config_valid || !_rate_config_valid || !(_param_w_max.get() > 0.f)
+	    || !(_param_thr_mdl_fac.get() > 0.f && _param_thr_mdl_fac.get() <= 1.f)) {
+		return NotReady::ParametersInvalid;
+	}
+
+	if (!_geometry_valid) {
+		return NotReady::GeometryInvalid;
+	}
+
+	if (_angular_velocity.timestamp == 0 || (now - _angular_velocity.timestamp) > kAngularVelocityMaxAge_us) {
+		return NotReady::AngularVelocityStale;
+	}
+
+	// a short loss in the mode is bridged by the actuator model of the rate loop
+	const bool rotor_ok = _rotor.valid || (_mode_active && _last_rotor_valid_us != 0
+					       && (now - _last_rotor_valid_us) < kRotorSpeedLoss_us);
+
+	if (!rotor_ok) {
+		return NotReady::RotorSpeedMissing;
+	}
+
+	if (_land_detected.landed || _land_detected.ground_contact) {
+		return NotReady::Landed;
+	}
+
+	return NotReady::None;
+}
+
+void McIndiControl::reportNotReady(NotReady reason)
+{
+	if (reason == NotReady::None) {
+		_reported_not_ready = NotReady::None;
+		return;
+	}
+
+	if (reason == _reported_not_ready && hrt_elapsed_time(&_last_not_ready_report) < kNotReadyReportInterval_us) {
+		return;
+	}
+
+	_reported_not_ready = reason;
+	_last_not_ready_report = hrt_absolute_time();
+
+	/* EVENT
+	 * @description
+	 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a fresh rotor
+	 * speed on every motor, and a vehicle that is flying.
+	 * Reason: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, 4 landed, 5 angular velocity stale.
+	 */
+	events::send<uint8_t>(events::ID("mc_indi_control_not_ready"), events::Log::Warning,
+			      "INDI control: mode not available ({1})", (uint8_t)reason);
+}
+
+void McIndiControl::replyToArmingCheck(uint8_t request_id)
+{
+	arming_check_reply_s reply{};
+	reply.timestamp = hrt_absolute_time();
+	reply.request_id = request_id;
+	reply.registration_id = _arming_check_id;
+	reply.health_component_index = reply.HEALTH_COMPONENT_INDEX_NONE;
+	reply.num_events = 0;
+	reply.can_arm_and_run = (_not_ready == NotReady::None);
+
+	reportNotReady(_not_ready);
+
+	reply.mode_req_angular_velocity = true;
+	reply.mode_req_attitude = true;
+	reply.mode_req_local_position = true;
+	reply.mode_req_local_alt = true;
+	reply.mode_req_home_position = false;
+	reply.mode_req_mission = false;
+	reply.mode_req_global_position = false;
+	reply.mode_req_prevent_arming = false;
+	reply.mode_req_manual_control = false;
+	_arming_check_reply_pub.publish(reply);
+}
+
+void McIndiControl::updateRotorState(hrt_abstime now)
+{
+	MeasuredRotor::Input input{};
+	input.now_us = now;
+	input.armed = _armed;
+
+	for (int j = 0; j < math::min((int)_esc_status.esc_count, (int)esc_status_s::CONNECTED_ESC_MAX); j++) {
+		const esc_report_s &esc = _esc_status.esc[j];
+		const int motor = (int)esc.actuator_function - (int)esc_report_s::ACTUATOR_FUNCTION_MOTOR1;
+
+		if (motor < 0 || motor >= MeasuredRotor::kNumMotors) {
+			continue;
+		}
+
+		input.online[motor] = (_esc_status.esc_online_flags & (1u << j)) != 0;
+		input.rpm[motor] = (float)esc.esc_rpm;
+		input.sample_time_us[motor] = esc.timestamp;
+		input.error_count[motor] = esc.esc_errorcount;
+	}
+
+	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
+		input.command[i] = _actuator_motors.control[i];
+	}
+
+	_rotor = _measured_rotor.update(input);
+
+	if (_rotor.valid) {
+		_last_rotor_valid_us = now;
+	}
+}
+
+bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
+{
+	EntryEstimates estimates;
+	estimates.now_us = now;
+	estimates.acceleration_timestamp_us = _acceleration.timestamp;
+	estimates.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
+	estimates.attitude_timestamp_us = _attitude.timestamp;
+	estimates.q = Quatf(_attitude.q);
+	estimates.xy_valid = _local_position.xy_valid;
+	estimates.z_valid = _local_position.z_valid;
+	estimates.v_xy_valid = _local_position.v_xy_valid;
+	estimates.v_z_valid = _local_position.v_z_valid;
+
+	if (!_rotor.valid || !_geometry_valid || !entryEstimatesUsable(estimates)) {
+		return false;
+	}
+
+	// the filters of the acceleration loop run at the rate the position estimate arrives
+	_cycle.setPositionConfig(positionConfig());
+
+	IndiControlCycle::EntryState state;
+	state.now_us = now;
+	state.q = Quatf(_attitude.q);
+	state.omega_rad_s = Vector3f(_angular_velocity.xyz);
+	state.position_m = Vector3f(_local_position.x, _local_position.y, _local_position.z);
+	state.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
+	state.dt_s = dt_s;
+
+	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
+		state.u_meas(i) = _rotor.u_meas[i];
+	}
+
+	_cycle.enter(state);
+	_resets.sync(attitudeResetState(), localPositionResetState());
+	return true;
+}
+
+void McIndiControl::runPosition(hrt_abstime now)
+{
+	const float dt_s = (_last_position_run_sample_us != 0) ?
+			   math::constrain((_local_position.timestamp_sample - _last_position_run_sample_us) * 1e-6f,
+					   IndiAccelControl::kMinDt, IndiAccelControl::kMaxDt) : _position_period_s;
+	_last_position_run_sample_us = _local_position.timestamp_sample;
+
+	applyLocalPositionReset();
+
+	IndiControlCycle::PositionInput input;
+	input.now_us = now;
+	input.position_m = Vector3f(_local_position.xy_valid ? _local_position.x : NAN,
+				    _local_position.xy_valid ? _local_position.y : NAN,
+				    _local_position.z_valid ? _local_position.z : NAN);
+	input.velocity_m_s = Vector3f(_local_position.v_xy_valid ? _local_position.vx : NAN,
+				      _local_position.v_xy_valid ? _local_position.vy : NAN,
+				      _local_position.v_z_valid ? _local_position.vz : NAN);
+	input.q = Quatf(_attitude.q);
+	input.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
+	input.specific_force_valid = input.specific_force_body_m_s2.isAllFinite()
+				     && (now - _acceleration.timestamp) < kAccelerationMaxAge_us;
+	input.dt_s = dt_s;
+
+	input.trajectory.timestamp_us = _trajectory_setpoint.timestamp;
+	input.trajectory.position_m = Vector3f(_trajectory_setpoint.position);
+	input.trajectory.velocity_m_s = Vector3f(_trajectory_setpoint.velocity);
+	input.trajectory.acceleration_m_s2 = Vector3f(_trajectory_setpoint.acceleration);
+	input.trajectory.yaw_rad = _trajectory_setpoint.yaw;
+	input.trajectory.yawspeed_rad_s = _trajectory_setpoint.yawspeed;
+
+	_cycle.updatePosition(input);
+}
+
+EstimatorResets::Attitude McIndiControl::attitudeResetState() const
+{
+	EstimatorResets::Attitude attitude;
+	attitude.reset_counter = _attitude.quat_reset_counter;
+	attitude.delta_q = Quatf(_attitude.delta_q_reset);
+	return attitude;
+}
+
+EstimatorResets::LocalPosition McIndiControl::localPositionResetState() const
+{
+	EstimatorResets::LocalPosition position;
+	position.xy_reset_counter = _local_position.xy_reset_counter;
+	position.z_reset_counter = _local_position.z_reset_counter;
+	position.heading_reset_counter = _local_position.heading_reset_counter;
+	position.delta_xy_m = Vector2f(_local_position.delta_xy);
+	position.delta_z_m = _local_position.delta_z;
+	position.delta_heading_rad = _local_position.delta_heading;
+	position.timestamp_us = _local_position.timestamp;
+	return position;
+}
+
+void McIndiControl::applyLocalPositionReset()
+{
+	SetpointHold::Reset reset;
+
+	if (!_resets.localPositionReset(localPositionResetState(), reset)) {
+		return;
+	}
+
+	_cycle.onLocalPositionReset(reset);
+
+	// a followed setpoint older than the estimate moves with it
+	SetpointHold::Trajectory trajectory;
+	trajectory.timestamp_us = _trajectory_setpoint.timestamp;
+	trajectory.position_m = Vector3f(_trajectory_setpoint.position);
+	trajectory.yaw_rad = _trajectory_setpoint.yaw;
+	SetpointHold::rebase(reset, trajectory);
+	trajectory.position_m.copyTo(_trajectory_setpoint.position);
+	_trajectory_setpoint.yaw = trajectory.yaw_rad;
+}
+
+void McIndiControl::runRate(hrt_abstime now, float dt_s)
+{
+	Quatf delta_q;
+
+	if (_resets.attitudeReset(attitudeResetState(), delta_q)) {
+		_cycle.onAttitudeReset(delta_q, _attitude.timestamp);
+	}
+
+	IndiControlCycle::RateInput input;
+	input.q = Quatf(_attitude.q);
+	input.omega_rad_s = Vector3f(_angular_velocity.xyz);
+	input.omega_dot_rad_s2 = Vector3f(_angular_velocity.xyz_derivative);
+	input.u_meas_valid = _rotor.valid;
+
+	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
+		input.u_meas(i) = _rotor.u_meas[i];
+		input.rpm_usable[i] = !_rotor.stale[i] && !_rotor.frozen[i];
+	}
+
+	input.dt_s = dt_s;
+	input.landed = _land_detected.landed;
+	input.maybe_landed = _land_detected.maybe_landed;
+
+	const IndiControlCycle::RateOutput output = _cycle.updateRate(input);
+	publishMotors(output);
+	publishStatus(output);
+}
+
+void McIndiControl::publishMotors(const IndiControlCycle::RateOutput &output)
+{
+	// the stock allocator publishes the motors until the commander has applied the direct actuator setpoint
+	if (_control_mode.flag_control_allocation_enabled) {
+		return;
+	}
+
+	actuator_motors_s motors{};
+	motors.timestamp = hrt_absolute_time();
+	motors.timestamp_sample = _angular_velocity.timestamp_sample;
+
+	for (int i = 0; i < actuator_motors_s::NUM_CONTROLS; i++) {
+		motors.control[i] = (i < MeasuredRotor::kNumMotors) ? output.allocation.u_cmd(i) : NAN;
+	}
+
+	_actuator_motors_pub.publish(motors);
+}
+
+void McIndiControl::stopAndReset()
+{
+	// the output driver keeps the last motor sample, NAN gives the disarmed output
+	actuator_motors_s motors{};
+	motors.timestamp = hrt_absolute_time();
+	motors.timestamp_sample = _angular_velocity.timestamp_sample;
+
+	for (int i = 0; i < actuator_motors_s::NUM_CONTROLS; i++) {
+		motors.control[i] = NAN;
+	}
+
+	_actuator_motors_pub.publish(motors);
+
+	_cycle.reset();
+	_rotor = MeasuredRotor::Result();
+	publishStatus(IndiControlCycle::RateOutput(), true);
+}
+
+void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output, bool force)
+{
+	if (!force && hrt_elapsed_time(&_last_status_us) < kStatusInterval_us) {
+		return;
+	}
+
+	_last_status_us = hrt_absolute_time();
+
+	indi_control_status_s status{};
+	status.timestamp = _last_status_us;
+	status.timestamp_sample = _angular_velocity.timestamp_sample;
+	status.mode_active = _mode_active;
+	status.outputs_published = _mode_active && !_control_mode.flag_control_allocation_enabled;
+	status.setpoint_hold = _cycle.holdingSetpoint();
+	status.allocator_valid = output.allocation.valid;
+
+	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
+		status.motor_rpm_stale_mask |= (uint8_t)(_rotor.stale[i] << i);
+		status.motor_rpm_frozen_mask |= (uint8_t)(_rotor.frozen[i] << i);
+		status.motor_measured[i] = _rotor.u_meas[i];
+		status.motor_command[i] = output.allocation.u_cmd(i);
+		status.motor_gain[i] = _cycle.gain()(i);
+	}
+
+	_cycle.accelerationSetpoint().copyTo(status.acceleration_setpoint);
+
+	for (int i = 0; i < 3; i++) {
+		status.torque_measured[i] = output.allocation.torque_meas[i];
+		status.torque_increment[i] = output.rate.torque_increment(i);
+	}
+
+	status.thrust_measured = -output.allocation.thrust_z_meas;
+	status.thrust_increment = -output.thrust_z_increment;
+	status.thrust_scale = output.allocation.scale_thrust;
+	status.yaw_scale = output.allocation.scale_yaw;
+	status.roll_pitch_scale = output.allocation.scale_roll_pitch;
+	status.saturated = output.allocation.saturated;
+	status.thrust_unachieved = output.allocation.thrust_unachieved;
+	_indi_control_status_pub.publish(status);
+}
+
+void McIndiControl::Run()
+{
+	if (should_exit()) {
+		_angular_velocity_sub.unregisterCallback();
+		ScheduleClear();
+
+		if (_sent_mode_registration) {
+			unregisterMode();
+		}
+
+		exit_and_cleanup(desc);
+		return;
+	}
+
+	// keeps the module answering the commander when the gyro stops
+	ScheduleDelayed(kAngularVelocityMaxAge_us / 2);
+
+	if (!_sent_mode_registration) {
+		registerMode();
+		_sent_mode_registration = true;
+		return;
+	}
+
+	if (_mode_id == -1 || _arming_check_id == -1) {
+		checkRegistration();
+		return;
+	}
+
+	perf_begin(_loop_perf);
+	const hrt_abstime now = hrt_absolute_time();
+
+	if (_parameter_update_sub.updated()) {
+		parameter_update_s param_update;
+		_parameter_update_sub.copy(&param_update);
+		updateParams();
+		updateConfiguration();
+	}
+
+	vehicle_status_s vehicle_status;
+
+	if (_vehicle_status_sub.update(&vehicle_status)) {
+		_armed = (vehicle_status.arming_state == vehicle_status_s::ARMING_STATE_ARMED);
+		_mode_selected = (vehicle_status.nav_state == _mode_id);
+	}
+
+	actuator_armed_s actuator_armed;
+
+	if (_actuator_armed_sub.update(&actuator_armed)) {
+		_actuators_killed = actuator_armed.kill || actuator_armed.lockdown;
+	}
+
+	ModeActivation::Input activation_input;
+	activation_input.armed = _armed;
+	activation_input.mode_selected = _mode_selected;
+	activation_input.actuators_killed = _actuators_killed;
+	const ModeActivation::Result activation = _activation.update(activation_input);
+	_mode_active = activation.active;
+
+	if (activation.entered) {
+		configureMode();
+
+	} else if (activation.left) {
+		_cycle_running = false;
+
+		if (activation.left_by_kill_or_disarm) {
+			stopAndReset();
+		}
+	}
+
+	_vehicle_control_mode_sub.update(&_control_mode);
+	_vehicle_land_detected_sub.update(&_land_detected);
+	_esc_status_sub.update(&_esc_status);
+	_actuator_motors_sub.update(&_actuator_motors);
+	_attitude_sub.update(&_attitude);
+
+	if (_acceleration_sub.update(&_acceleration)) {
+		_cycle.sampleSpecificForce(Vector3f(_acceleration.xyz),
+					   (_acceleration.timestamp_sample - _last_acceleration_sample_us) * 1e-6f);
+		_last_acceleration_sample_us = _acceleration.timestamp_sample;
+	}
+
+	_trajectory_setpoint_sub.update(&_trajectory_setpoint);
+
+	if (_local_position_sub.update(&_local_position)) {
+		_position_updated = true;
+
+		if (_last_position_sample_us != 0) {
+			const float period_s = (_local_position.timestamp_sample - _last_position_sample_us) * 1e-6f;
+
+			if (period_s > 0.002f && period_s < 0.05f) {
+				_position_period_s += 0.05f * (period_s - _position_period_s);
+			}
+		}
+
+		_last_position_sample_us = _local_position.timestamp_sample;
+	}
+
+	const bool gyro_updated = _angular_velocity_sub.update(&_angular_velocity);
+	updateRotorState(now);
+
+	_not_ready = evaluateReadiness(now);
+
+	if (_arming_check_request_sub.updated()) {
+		arming_check_request_s request;
+		_arming_check_request_sub.copy(&request);
+		replyToArmingCheck(request.request_id);
+	}
+
+	if (!_mode_active || !gyro_updated) {
+		_position_updated = _position_updated && _mode_active;
+		perf_end(_loop_perf);
+		return;
+	}
+
+	const float dt_s = math::constrain((_angular_velocity.timestamp_sample - _last_gyro_sample_us) * 1e-6f,
+					   IndiRateLoop::kMinDt_s, IndiRateLoop::kMaxDt_s);
+	_last_gyro_sample_us = _angular_velocity.timestamp_sample;
+
+	if (!_cycle_running) {
+		_cycle_running = enterMode(now, dt_s);
+		_position_updated = false;
+		_last_position_run_sample_us = 0;
+		perf_end(_loop_perf);
+		return;
+	}
+
+	if (_position_updated) {
+		runPosition(now);
+		_position_updated = false;
+	}
+
+	runRate(now, dt_s);
+	perf_end(_loop_perf);
+}
+
+int McIndiControl::task_spawn(int argc, char *argv[])
+{
+	McIndiControl *instance = new McIndiControl();
+
+	if (instance) {
+		desc.object.store(instance);
+		desc.task_id = task_id_is_work_queue;
+
+		if (instance->init()) {
+			return PX4_OK;
+		}
+
+		PX4_ERR("init failed");
+
+	} else {
+		PX4_ERR("alloc failed");
+	}
+
+	delete instance;
+	desc.object.store(nullptr);
+	desc.task_id = -1;
+
+	return PX4_ERROR;
+}
+
+int McIndiControl::custom_command(int argc, char *argv[])
+{
+	return print_usage("unknown command");
+}
+
+int McIndiControl::print_status()
+{
+	if (_mode_id == -1) {
+		PX4_INFO("INDI flight mode: registration pending, request sent: %d", _sent_mode_registration);
+
+	} else {
+		PX4_INFO("INDI flight mode: registered, mode id: %d, arming check id: %d", _mode_id, _arming_check_id);
+		PX4_INFO("mode active: %d, running: %d, not ready reason: %d, setpoint hold: %d", _mode_active, _cycle_running,
+			 (int)_not_ready, _cycle.holdingSetpoint());
+	}
+
+	perf_print_counter(_loop_perf);
+	return 0;
+}
+
+int McIndiControl::print_usage(const char *reason)
+{
+	if (reason) {
+		PX4_ERR("%s", reason);
+	}
+
+	PRINT_MODULE_DESCRIPTION(
+		R"DESCR_STR(
+### Description
+Multicopter INDI control as a flight mode of its own.
+
+Registers an external flight mode "INDI" with the commander. While that mode is active the module runs the position,
+attitude and rate loops (incremental nonlinear dynamic inversion on the measured motor state) and publishes
+`actuator_motors`. The setpoint is `trajectory_setpoint`; when it is older than 200 ms the module holds the position and
+yaw where the setpoint went stale. Needs rpm telemetry from every motor of a quadrotor in X configuration.
+)DESCR_STR");
+
+	PRINT_MODULE_USAGE_NAME("mc_indi_control", "controller");
+	PRINT_MODULE_USAGE_COMMAND("start");
+	PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
+
+	return 0;
+}
+
+extern "C" __EXPORT int mc_indi_control_main(int argc, char *argv[])
+{
+	return ModuleBase::main(McIndiControl::desc, argc, argv);
+}
