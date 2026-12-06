@@ -20,7 +20,10 @@ R. P6.FW.GAP DONE S363 (f360337378, bin 0986b4b7 = REFLY2 binary). Route check S
    no v2 before REFLY2.FREEZE. P6.REFLY2.DIFF DONE S364 (flown == shipped, 36 params). Next: launch the whole
    results/p6_refly2/chain.sh in the background (haiku agent, low; copy of the S337 chain, sha guard 0986b4b7, gate uses
    g7_defaults_diff --flown-only) -- LAUNCHED S364 11:10, detached (setsid), defaults gate passed; S365: still
-   running (pid 1336770), 5 G2.RATE cells ok, 0 failed; status.txt stays dirty until the chain ends; progress:
+   running (pid 1336770), 5 G2.RATE cells ok, 0 failed; S366: 15 RATE cells scored (SCORES_RATE.md, 5c339d8adc):
+   15/15 PASS both keys, worst PM 46.24 roll. RATE leaf NOT closed: holes > 10 ms in window (max 26 ms roll_267 s1;
+   in-window scan was an unkeyed scratch script) need the GATES leave-out check (rule B script, keyed), and 6
+   whole-log hole FAILs need the GATES re-fly rule (as S337: compare its README l.99-130 handling first); status.txt stays dirty until the chain ends; progress:
    tail results/p6_refly2/status.txt, console build/p6_refly2/chain_console.log; resume = rerun chain.sh (skips ok
    cells). Then score per leaf RATE/ACCEL/STEP/G4/G5A/G5B into results/p6_refly2/SCORES_*.md. Route-check cut "1 seed first" NOT adopted (owner item 4: every row re-flown as gated). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
    Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
