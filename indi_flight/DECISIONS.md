@@ -2019,9 +2019,9 @@ recorded here before any B150 score). Open before B150: STATE item 7 (no saturat
 
 ## D-G510-COVER (S388): G5.10 saturation coverage under option B
 Context: P6.G5.10 was SKIPPED (S311) as "covered by G3 C3"; the option-B G3 set (D-OWNER-Q40) has no stacked
-saturation + weak-motor corner, so B150 does not cover it. Chosen: G5.10 stays SKIPPED; its coverage is the B150
-pre-test x_saturation draw (results/p6_g3_b150/README.md, g3_checks pass) and the v2 report lists it as a limit
-(one run, not a campaign; the v1 pre-test INVALID both stacks stands). Alternatives: add a saturation corner to B150
+saturation + weak-motor corner, so B150 does not cover it (sat only in the P6.G3.PRE extreme x_saturation draw,
+g3p6_sample.py). Chosen: G5.10 stays SKIPPED; its only coverage is that P6.G3.PRE draw (results/p6_g3_pre/, outcome
+as scored there) and the v2 report lists it as a limit (one run, not a campaign; G5.10 INVALID both stacks stands). Alternatives: add a saturation corner to B150
 (changes the owner-chosen option B: owner question), fly G5.10 again (INVALID both stacks at pre-test, no motor held
 >= 0.99 for 1 s). Not a row drop: the row status is unchanged, only its coverage note. Overturned by: the owner
-asking for a saturation corner, or the x_saturation pre-test run failing on re-score.
+asking for a saturation corner, or the owner reading one draw as too thin.
