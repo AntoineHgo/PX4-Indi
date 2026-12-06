@@ -18,8 +18,8 @@ No v2 drafting until P6 leaves are closed; one task per session on the gate leav
 R. Route check 369 (design/route_check_369.md). P6.REFLY2.G4 FAILED S369 (profiles PASS, chatter cruise as S337,
    D-AUTO-C-G4AGREE). Cut: only scoring of flown cells, one leaf per session, order G5A, G5B, RATE, ACCEL, STEP;
    settle scoring ambiguities by S337 precedent (rule C) in the same session. Kept cuts: no 017 probe, no wrapper
-   MINORs, no v2 before REFLY2.FREEZE, every row re-flown as gated (owner item 4). Chain pid 1336770 still flying
-   (status.txt dirty while it runs). Template for each leaf: results/p6_refly_frozen_s337/ SCORES files.
+   MINORs, no v2 before REFLY2.FREEZE, every row re-flown as gated (owner item 4). Chain FINISHED 13:33 S370
+   (last cell n5_en1_s3, g7_all mismatches 0); status.txt committed. Template for each leaf: results/p6_refly_frozen_s337/ SCORES files.
    a. G5A next (G5.2, G5.3H, G5.3M, G5.5 with the PLAN-listed scripts, keys 1+2) -> results/p6_refly2/SCORES_G5A.md.
    b. RATE (SCORES_RATE.md 15/15 PASS both keys, worst PM 46.24) not closed: in-window holes > 10 ms (max 26 ms
       roll_267 s1) need the GATES leave-out check (rule B script, keyed); 6 whole-log hole FAILs need the GATES
