@@ -14,4 +14,18 @@
 - Logs (raw, not committed): build/g3p6/probe007/a/run_007_x_weak.ulg and build/g3p6/probe007/b/run_007_x_weak.ulg (run.json and checks.json beside each).
 - g_i: `indi_control_status.motor_gain[i]`, last sample. Motor 0 (the 0.7 weak motor) converges to 0.70; the others stay at 1.00.
 - Both flights ran to the end, not early exit. Binary sha and MC_INDI_GAIN_TC were read from the ulog (initial parameters 0.2 / 0.3); the run.json binary_sha256 field is 1be387ec.
-- Unverified: item 4 and item 5 numeric values not extracted (only pass flags, from checks.json). Gain field names come from a keyword search in the ulog, not from the firmware source.
+- Item 4 and item 5 numeric values: see "Items 4-5 values (S361)" below. Gain field names come from a keyword search in the ulog, not from the firmware source.
+
+## Items 4-5 values (S361)
+
+Source: build/g3p6/probe007/{a,b}/checks.json (INDI, flights a and b) and build/g3p6/pid_ref/checks_007.json (PID reference, source indi_flight/results/p6_g3_pre/PID_REF.md). Limits as stored in the checker JSON: item 4 horizontal RMS 0.5 m, vertical 0.3 m; item 5 pos 0.3 m, tilt 3.0 deg, quiet 5.0 s.
+
+| run | item 4 horizontal RMS (m) / limit / pass | item 4 vertical RMS (m) / limit / pass | item 5 max quiet error (m) / limit / pass |
+|---|---|---|---|
+| INDI a (MC_INDI_GAIN_TC 0.2) | 0.640 / 0.5 / false | 0.045 / 0.3 / true | 0.934 / 0.3 / false |
+| INDI b (MC_INDI_GAIN_TC 0.3) | 0.645 / 0.5 / false | 0.073 / 0.3 / true | 1.257 / 0.3 / false |
+| PID reference, draw 007 | 1.055 / 0.5 / false | 0.049 / 0.3 / true | 0.174 / 0.3 / true |
+
+Scorer: g3_checks.py family, same limits for all three rows (PID_REF.md: the checker takes thresholds from the run JSON; PID draw 007 was flown without wind or sag, as the INDI flights).
+
+PID also fails item 4 on draw 007 (same 0.5 m limit, 1.055 m), so item 4 is not INDI-specific here; PID passes item 5 (0.174 m), while both INDI flights fail it.

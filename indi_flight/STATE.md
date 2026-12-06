@@ -51,9 +51,11 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S360 PROBE007 DONE: no LOC at GAIN_TC 0.2 and 0.3 (pre-test LOC 171 deg), g_0 0.701 (weak motor), others 1.002;
-  items 1-3 PASS, items 4-5 FAIL (values not extracted; compare with PID_REF.md before REFLY2). Next: P6.REFLY2
-  (g7_defaults_diff on the first log, GAIN_TC default choice 0.2 vs 0.3 is equal on this draw).
+- S360/S361 PROBE007 DONE: no LOC at GAIN_TC 0.2/0.3, g_0 0.701. Item 4 fails both stacks (INDI 0.64, PID 1.06 m);
+  item 5 INDI-only (0.93 m at 0.2, 1.26 m at 0.3, PID 0.174, limit 0.3): A-71, bounded until B150.
+  NEXT (first action): one firmware commit on pr/indi-control (/tmp/indi_pr_control at 01d061f94c): MC_INDI_GAIN_TC
+  default 0.3 -> 0.2 in mc_indi_control_params.yaml and make the code-side default equal (KEY2 MINOR 0.5/0.3), per
+  D-GAIN-TC-DEFAULT; sonnet medium, F-10, unit tests + SITL build (haiku low), sha recorded. Then P6.REFLY2.
 - S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
   PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
   run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.

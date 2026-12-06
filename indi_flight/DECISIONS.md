@@ -1963,3 +1963,10 @@ N1 3 m/s entry probe, seed 1 (results/p6_entry_probe_s347/README.md, binary 4d20
 0.41 % at J 15 / 30 / 50; settle 0.42 m from entry in all (old 0.43 m); max excursion 1.59 / 1.28 / 1.29 m (old 1.37 m):
 the ramp does not lengthen the stop (owner Q56 check). J 30 = J 50 within noise, J 15 overshoots +0.3 m; 30 keeps margin
 below the 50 cap. No firmware change. Overturn: the 3-seed re-fly shows N1 > 10 % or excursion > old + 20 %.
+
+## D-GAIN-TC-DEFAULT (S361)
+MC_INDI_GAIN_TC default for the REFLY2 binary: 0.2 s. Alternatives: 0.3 s, 0.5 s (KEY2 MINOR: yaml/code default
+mismatch 0.5 vs 0.3). Evidence: PROBE007 both 0.2 and 0.3 remove the draw-007 LOC and converge g_0 to 0.701; item 5
+quiet error 0.93 m at 0.2 vs 1.26 m at 0.3 (one draw, one seed). Implement as one firmware commit on pr/indi-control
+(yaml default and code default equal, closes the KEY2 mismatch MINOR), rebuild, then REFLY2. Overturn if REFLY2 or
+B150 shows gain-estimate noise or oscillation attributable to the faster estimate (g_i ripple in hover).
