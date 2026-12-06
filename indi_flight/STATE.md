@@ -17,7 +17,7 @@ No v2 drafting until P6 leaves are closed; one task per session on the gate leav
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.FW.GAP DONE S363 (f360337378, bin 0986b4b7 = REFLY2 binary). Route check S363 ->
    design/route_check_363.md (101 is the old S307 check). Next: paste its P6.REFLY2.<x> leaves into PLAN.tsv, then
-   the first leaf (g7_defaults_diff on the first log + first row group). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
+   P6.REFLY2.DIFF (leaves pasted S363). Route-check cut "1 seed first" NOT adopted (owner item 4: every row re-flown as gated). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
    Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);

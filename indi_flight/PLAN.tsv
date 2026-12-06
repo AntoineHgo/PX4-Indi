@@ -63,6 +63,14 @@ P6.FW.GAP.CODE2	Output-space limits [g u_min, g u_max], sent u/g, hold rules, MC
 P6.FW.GAP.KEY2	Second key of CODE1+CODE2 (one targeted reviewer)	DONE	file:indi_flight/results/p6_fw_gap_code2/KEY2.md	AGREES WITH MINORS (rpm-valid AND holds all 4 gains; wiring untested)
 P6.FW.GAP.PROBE007	Draw-007 probe, tau_g 0.2 and 0.3 first, nominal g_i ~1	DONE	file:indi_flight/results/p6_fw_gap_probe007/README.md	S360: no LOC at 0.2/0.3 (v1 pre-test 171 deg), g_0 0.701, others 1.002; items 4-5 fail (values not extracted)
 P6.REFLY2	One re-fly of the P6 INDI rows on the Q56+Q57 binary, then a new freeze	TODO		Q57 item 3; before B150
+P6.REFLY2.DIFF	Binary check: first flight g2rate_roll_800hz_amp0.003_s1, bin sha 0986b4b7, g7_defaults_diff --allow MC_INDI_EN	TODO		results/p6_refly2/DEFAULTS_DIFF.md (chain.sh of p6_refly_frozen_s337 copied, sha guard changed to 0986b4b7)
+P6.REFLY2.RATE	Re-fly G2.RATE roll/pitch/yaw 15 cells, keys 1+2 (g2_rate_cell.py, g2_rate_key2_cli.py, hole_report.py)	TODO		results/p6_refly2/SCORES_RATE.md
+P6.REFLY2.ACCEL	Re-fly G2.ACCEL z and xy cells (g2_accel_cell.py), gives G2.ATT and G2.ACCEL verdicts	TODO		results/p6_refly2/SCORES_ACCEL.md
+P6.REFLY2.STEP	Re-fly G2.STEP_RP and STEP_YAW (step_fly.sh, g2_step_metrics.py, key 2 scorers)	TODO		results/p6_refly2/SCORES_STEP.md
+P6.REFLY2.G4	Re-fly G4 hover/cruise 3 noise profiles + chatter (checks.py, g4_metrics.py, g4_metrics_key2.py)	TODO		results/p6_refly2/SCORES_G4.md
+P6.REFLY2.G5A	Re-fly G5.2, G5.3H, G5.3M, G5.5 (g52_check.py, g53_hold_check.py, g53_mission_check.py, score_g55.py, key 2 pairs)	TODO		results/p6_refly2/SCORES_G5A.md
+P6.REFLY2.G5B	Re-fly G5.7, G5.8, G5.9K/R, G5.11, N1-N5 (g57_check.py, score_g58.py, n1n4_edges.py; N1 before/after stopping distance)	TODO		results/p6_refly2/SCORES_G5B.md
+P6.REFLY2.FREEZE	New freeze: chain_freeze.sha256, D-FREEZE-<sha8> in DECISIONS, update the P6 rows from the SCORES files	TODO		DECISIONS.md D-FREEZE entry + commit
 P6.G5.9K	G5.9 kill in flight	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 3/3 score.py + check_k.py; g5_rows_key2 NOT-COMPUTED (v1 topic), as the original P6 run
 P6.G5.9R	G5.9 re-arm	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: re-arm PASS 3/3, same scorer pair as G5.9K
 P6.G5.10	G5.10 saturation part	SKIPPED	file:results/p6_g5_10_s311/README.md	INVALID both stacks at pre-test (all motors >= 0.99 for 0.054 s INDI, 0 s PID, need 1 s); amendment row: covered by G3 C3 (check option B G3 keeps a saturation corner)
