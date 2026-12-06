@@ -15,7 +15,10 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-0. Route checks 342 + 353 (S354 acted on them, no new check): next leaf P6.FW.GAP.CODE2. Brief WRITTEN S355:
+00. CODE2 DONE S356: 9b0755fc9f + 01d061f94c on pr/indi-control (local, not pushed), 189 gtest pass, 3 break-checks,
+   frozen-onset restore done (results/p6_fw_gap_code2/CODE2.md). NOT done: SITL px4_sitl_indi build (module wiring not
+   compile-checked), make format. Next: SITL build (haiku low), then KEY2 review (sonnet high), then tau_g probe.
+0. (old) Brief WRITTEN S355:
    design/gap_code2_brief.md. Next session: launch it (sonnet high, foreground) as its first action, nothing before it;
    needs >= $0.8 free after the launch reads (S355 had a $1.06 cap, $0.45 went on reads: no launch). CODE1 cost ~$0.40, so CODE2 fits a ~$1.3 cap. Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0a. P6.FW.GAP (D-Q57-GAP, method chosen S347): next session one sonnet-high coder: per-motor gain g_i vs actuator model,
