@@ -15,9 +15,9 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-R. GAIN_TC 0.2 committed S362 (f360337378 on pr/indi-control, local, NOT pushed). Check
-   results/p6_fw_gap_code2/GAIN_TC_BUILD.md (rc, bin sha8, gtest); if missing, rerun that haiku build task. Then push
-   pr/indi-control and start P6.REFLY2. KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
+R. GAIN_TC 0.2 committed and pushed S362 (f360337378 on pr/indi-control): SITL rc 0, bin sha8 0986b4b7, 283/0 gtest,
+   astyle clean (results/p6_fw_gap_code2/GAIN_TC_BUILD.md). REFLY2 binary = 0986b4b7. Next: P6.REFLY2 (first leaf:
+   list the P6 INDI rows to re-fly + g7_defaults_diff on the first log; split into session-sized leaves). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
    Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);
