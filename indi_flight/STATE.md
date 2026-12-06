@@ -37,9 +37,11 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       S386: one sonnet agent checked wind + launched the 3-run B150 pre-test (nohup) -> results/p6_g3_b150/README.md
       (read it first: resume command, pre-test status; score the pre-test before the 150 batch).
       S386 result: wind OK (g3p6_sample.py 0-8 / gust 12; B150 uses g3p6_run.py, not g3_run.py). Pre-test runs 0-2
-      launched (PID 3063766; seed recorded D-G3P6-SEED). S387: run 0 rc 0 (23:11-23:14Z), runs 1-2 in flight
-      (status.txt dirty until DONE line). NEXT: haiku/low scores runs 0-2 with g3_checks.py per README "Must show"
-      (agent launched S387; check README for its section). NO saturation corner in B150 (C3 made mild,
+      launched (seed D-G3P6-SEED). S387 PRE-TEST DONE: runs 0-2 rc 0, g3_checks pass=True on all 3 (README
+      "Pre-test result (S387)", 44a8d0de1c). Unverified: haiku called the sustained command chatter the G4 harness
+      artefact; check which g3_checks item that is (item 2 = body-rate detector?) before B150. scipy missing from
+      /tmp/indi_pr_pydeps (agent used a scratchpad copy): add it there for B150 scoring. NEXT: settle item 7, then
+      launch B150 0-149 (haiku/low). NO saturation corner in B150 (C3 made mild,
       only pre-test x_saturation keeps it): item 7 below must be settled before B150 (G5.10 skip relied on G3 C3).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
