@@ -15,20 +15,20 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-R. Route check S367 (supervisor: 2 sessions without a DONE leaf): no new agent, design/route_check_363.md is 4
-   sessions old and still holds; the blocker is CPU (REFLY2 chain, pid 1336770, still flying G5.5 at S367) plus the
-   RATE hole check. Cut S367: score each leaf as soon as its cells are flown (ACCEL, G4 now) instead of after the
-   chain; no other work. GAP found S367: chain.sh has no G2.STEP_RP/YAW cells and no G2.ACCEL xy cells (only z x4);
-   leaves STEP and ACCEL need a follow-up fly list after the chain (same bin 0986b4b7). G4 scoring S367 NOT done: haiku agent's host
-   run was denied by permissions (first try with python -I lost pyulog; outputs deleted). Next: score the 18 G4
-   cells via the Docker path of results/p6_g4*/README (checks.py window entry+3.3 to +63.3 s hover, +35.9 s cruise,
-   S320) -> results/p6_refly2/SCORES_G4.md; brief: no -I, no host python on results. Cut in force: no 017 probe, no wrapper MINORs, no v2 before REFLY2.FREEZE.
-   RATE (SCORES_RATE.md, 15/15 PASS both keys, worst PM 46.24 roll) NOT closed: holes > 10 ms in window (max 26 ms
-   roll_267 s1; in-window scan was an unkeyed scratch script) need the GATES leave-out check (rule B script, keyed), and 6
-   whole-log hole FAILs need the GATES re-fly rule (as S337: compare its README l.99-130 handling first); status.txt is committed as a snapshot while the chain runs; progress:
-   tail results/p6_refly2/status.txt, console build/p6_refly2/chain_console.log; resume = rerun chain.sh (skips ok
-   cells). Then score per leaf RATE/ACCEL/STEP/G4/G5A/G5B into results/p6_refly2/SCORES_*.md. Route-check cut "1 seed first" NOT adopted (owner item 4: every row re-flown as gated). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
-   Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
+R. Route check S368 (no DONE leaf for 3 sessions; route_check_363 still holds, no agent). Next leaf of ACTIVE
+   P6.REFLY2 is blocked by CPU (chain pid 1336770 flying G5.5) and by scoring not keeping pace. Cut S368: only
+   scoring of flown cells (G4 first, then ACCEL z, RATE holes); nothing else until a leaf closes. Kept cuts: no 017
+   probe, no wrapper MINORs, no v2 before REFLY2.FREEZE, every row re-flown as gated (owner item 4).
+   a. G4: score the 18 cells via the Docker path of results/p6_g4*/README (checks.py window entry+3.3 to +63.3 s
+      hover, +35.9 s cruise) -> results/p6_refly2/SCORES_G4.md. Brief: no `python -I`, no host python on results
+      (S367 haiku run denied by permissions).
+   b. RATE (SCORES_RATE.md 15/15 PASS both keys, worst PM 46.24) not closed: in-window holes > 10 ms (max 26 ms
+      roll_267 s1) need the GATES leave-out check (rule B script, keyed); 6 whole-log hole FAILs need the GATES
+      re-fly rule (compare S337 README l.99-130 first).
+   c. GAP: chain.sh lacks G2.STEP_RP/YAW and G2.ACCEL xy cells: follow-up fly list after the chain (bin 0986b4b7).
+   Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
+   Scores per leaf into results/p6_refly2/SCORES_*.md. Unit-test build /tmp/indi_pr_control_build_s293,
+   PYTHONPATH=/tmp/indi_pr_pydeps.
 0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);
    016/017 item 2 counted INDI failures (D-AUTO-C-G3ITEM2, OSC016_017_CAUSE.md); 018 fails both -> rule A at verdict.
@@ -55,10 +55,8 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- A-71 (PROBE007, JOURNAL S360-S362): item 5 INDI-only, bounded until B150.
-- S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
-  PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
-  run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.
+- A-71 (PROBE007): item 5 INDI-only, bounded until B150.
+- 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md): set PX4_INDI_BUILD, check the bin sha.
 - SEED_KEY2 MINORs 2-3 (dt=0 restart, test gaps) recorded, not fixed (pr/indi-control).
 - G3 PRE: results/p6_g3_pre/README.md (runner `--stack pid`, early-exit timeline). Open MINORs: coherence drop window
   differs between keys (no effect); g2_accel_cell.py flat-2 (harmless on z); yaw per-line linearity unverified.
