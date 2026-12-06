@@ -14,26 +14,19 @@
 ## Cuts in force (route checks S341, 369, 376; S377 cut below)
 No v2 drafting until P6 leaves are closed; one leaf per session, order RATE, ACCEL, STEP, then FREEZE. Settle scoring
 ambiguities by S337 precedent (rule C) in the same session. No 017 probe, no wrapper MINORs, every row re-flown as gated.
-S377 (supervisor route-check request, 3 sessions without a leaf): route_check_376 is one session old and stands; the
-only blocker of P6.REFLY2.RATE is the hole-class question in b below. Nothing else is started until RATE closes:
-no route checks, no STATE edits beyond the RATE result, no table verification agents.
+S378 (route-check request, 4 sessions without a leaf): route_check_376 stands; its blocker (RATE hole class) closed
+by one agent, P6.REFLY2.RATE DONE (verified). Cut: next is ACCEL+STEP in ONE batch (follow-up list, bin 0986b4b7),
+no further hole/table verification agents, no route check before that batch is scored.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.REFLY2 (bin 0986b4b7). G4, G5A, G5B closed FAILED (SCORES_*.md in results/p6_refly2/). G5B G5.8 linkq2/3 key
    disagreement: judge by rule C (D-AUTO-C-G4AGREE) when the G5 verdict is written. Template per leaf:
    results/p6_refly_frozen_s337/ SCORES files.
-   b. RATE (next leaf). SCORES_RATE.md 15/15 PASS both keys, worst PM 46.24. Hole rule (GATES l.88-94): controller
-      holes = gaps in vehicle_angular_velocity / actuator_motors, sim holes = sensor_gyro / sim_ground_truth;
-      > 0.1 % per run -> re-fly; whole-log single 10 ms hole is not a re-fly trigger (S337 precedent); hole outside
-      the window -> VALID, inside -> leave-out check. Recount HOLES_BY_CLASS_S376.md (UNVERIFIED): GATES topics all
-      <= 0.053 %, so no re-fly as written; hole_report.py "controller" total counts more topics than GATES l.91
-      (5 cells over, 270-800 ms holes on unnamed topics).
-      NEXT (one sonnet/medium agent, ~$0.3): read hole_report.py class topic lists vs GATES l.88-94; if broader,
-      rule B (i) fix + key 2 + re-score; also say whether the ~13 % sim_ground_truth gap on 800 Hz cells is a
-      logger-rate artefact (if a real sim hole, every 800 Hz cell re-flies). Then leave-out check (pitch_800 s2 single
-      in-window hole on vehicle_local_position_setpoint) and close RATE (DONE/FAILED in PLAN.tsv).
-   c. ACCEL / STEP: chain.sh lacked G2.STEP_RP/YAW and G2.ACCEL xy cells: fly them as a follow-up list (bin
-      0986b4b7), with any RATE re-fly cells in the same batch.
+   b. RATE DONE S378 (HOLE_CLASS_CHECK_S378.md). v2 evidence limit: indi_control_status gaps 271-804 ms in 5 cells
+      (fault bits unobserved there; torque from rpm, not the status topic). hole_report.py counts 2 extra topics in
+      "controller" (not GATES); fix only with the next hole_report change.
+   c. NEXT: ACCEL / STEP. chain.sh lacked G2.STEP_RP/YAW and G2.ACCEL xy cells: fly them as one follow-up list (bin
+      0986b4b7, haiku/low runs the chain; pre-test 1 cell first), then score per leaf (sonnet/medium).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
