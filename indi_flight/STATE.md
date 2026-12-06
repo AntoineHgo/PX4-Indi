@@ -51,6 +51,11 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
+- S350: Q57 point-4 a) 017 probe PARTIAL (results/p6_g3_017_probe_s350/README.md): PID wind-off p/q 2.15/1.47,
+  vib-off 2.30/2.19 deg/s (orig 2.49/2.02), not flagged. INDI NOT FLOWN: /tmp/indi_pr_control SITL binary is now sha
+  4d2044ec (not 356c9d3a), DO_SET_MODE INDI refused even on unmodified 017, px4.log shows mc_indi_rate_control (wrong
+  build in that dir?). First action next session: check which branch built it, rebuild pr/indi-control, re-fly the
+  INDI pair (scratch draw jsons: wind 0, drawn vib 0). GAP coder still deferred (needs a full-budget session).
 - S349: SEED_KEY2 MINOR 1 fixed, comment-only 2cc35c7683 on pr/indi-control (pushed). MINORs 2-3 (dt=0 restart,
   test gaps) recorded, not fixed. Next session, first action: P6.FW.GAP coder (sonnet high, ~$1+: needs a full-budget
   session); then the Q57 point-4 017 probe (owner amendment 2026-12-06 a), one sonnet-medium runner.
