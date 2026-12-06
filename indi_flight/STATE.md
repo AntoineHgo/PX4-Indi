@@ -5,10 +5,10 @@
 ## Status
 - Plan P4 done (PLAN.tsv, `python3 indi_flight/plan.py`): one module `mc_indi_control`, own mode, own allocator, stock
   zero diff, stacked PRs #2 pr/indi-sim, #3 pr/indi-control. P6 = retest, option B (D-OWNER-Q40: wind 0-8, gust <= 12).
+- FROZEN S385: D-FREEZE-0986b4b7 (supersedes K85). Firmware changes only per freeze discipline.
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - v2 PDF waits for P6 (PLAN P7). G3 chain line from the supervisor is stale: ignore it.
-- No open question. UNFREEZE S347 (D-OWNER-Q56/Q57) for mc_indi_control: two fixes done, P6.REFLY2 flown (chain
-  finished S370), scoring per leaf, then new freeze, then B150/PID60. Old freeze D-FREEZE-K85: 56a25bc633, sha 356c9d3a.
+- No open question. P6.REFLY2 done and scored; new freeze declared; next B150/PID60.
   Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Cuts in force (route checks S341, 369, 376; S377 cut below)
@@ -31,8 +31,9 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       finished" status line is the pre-test's); FINISHED 20:54 S381, 16/16 ok=yes (status committed). ACCEL leaf
       FAILED S381 (SCORES_ACCEL.md: xy PM 30.5-32.8, z PASS 3/4 valid).
       STEP leaf FAILED S382 (SCORES_STEP.md: STEP_RP 6/6 never settle, gap 8-9.4 %; STEP_YAW PASS 3/3).
-      Open from that agent: g7 defaults diff not run on the step logs (fold into the FREEZE check).
-      NEXT: P6 FREEZE leaf (declare new freeze on bin 0986b4b7, run g7_defaults_diff on its logs), then B150/PID60.
+      FREEZE DONE S385: D-FREEZE-0986b4b7 (pr/indi-control f360337378), flown = shipped 16/16
+      (results/p6_refly2/FREEZE_CHECK.md, chain_freeze.sha256). N1 DONE (SCORES_G5B.md).
+      NEXT: P6.G3.B150 + PID60 on bin 0986b4b7 (item 6: check option B wind in g3_run.py first; pre-test 1-3 runs).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI

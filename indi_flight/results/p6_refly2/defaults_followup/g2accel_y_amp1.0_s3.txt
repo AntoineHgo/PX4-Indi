@@ -1,0 +1,57 @@
+| param | firmware default | validated | airframe set-default | equal | equal with airframe | class |
+|---|---|---|---|---|---|---|
+| MC_INDI_ACT_BLD | 1.0 | 1.0 | - | yes | yes | - |
+| MC_INDI_ACT_TC | 0.05 | 0.033 | 0.033 | NO | yes | ii |
+| MC_INDI_DELAY | 0 | 0 | - | yes | yes | - |
+| MC_INDI_EN | 0 | 1 | - | NO | NO | iii |
+| MC_INDI_ENT_JERK | 30.0 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_ERPM_DLY | 1 | 1 | - | yes | yes | - |
+| MC_INDI_FRZ_T | 0.5 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_G1_P | 1640.0 | 1640 | - | yes | yes | - |
+| MC_INDI_G1_R | 1757.0 | 1757 | - | yes | yes | - |
+| MC_INDI_G1_Y | 205.0 | 205 | - | yes | yes | - |
+| MC_INDI_G2_Y | 27.0 | 27 | - | yes | yes | - |
+| MC_INDI_GAIN_TC | 0.2 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_INC_MAX | 1.0 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_K_P | 10.0 | 20 | 8.5 | NO | NO | i |
+| MC_INDI_K_R | 10.0 | 20 | 8.5 | NO | NO | i |
+| MC_INDI_K_Y | 10.0 | 20 | - | NO | NO | i |
+| MC_INDI_LEAD | 1.0 | 1 | - | yes | yes | - |
+| MC_INDI_PITCH_P | 6.5 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_POS_DLY | 1 | 1 | - | yes | yes | - |
+| MC_INDI_POS_LPF | 10.0 | 10.0 | - | yes | yes | - |
+| MC_INDI_POS_TB | 0.3 | 0.3 | - | yes | yes | - |
+| MC_INDI_ROLL_P | 6.5 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_THR_HOV | 0.5 | not set -> fw default | 0.137 | yes | yes | - |
+| MC_INDI_THR_MIN | 0.12 | not set -> fw default | 0.05 | yes | yes | - |
+| MC_INDI_TILT_MAX | 45.0 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_VMAX_DN | 1.5 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_VMAX_UP | 3.0 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_W_MAX | 0.0 | 2700 | 2700 | NO | yes | ii |
+| MC_INDI_XY_P | 1.2 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_XY_VMAX | 12.0 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_XY_VP | 2.4 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_YAW_CUT | 0.0 | 0 | - | yes | yes | - |
+| MC_INDI_YAW_P | 2.8 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_YAW_WT | 0.4 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_Z_P | 1.0 | not set -> fw default | - | yes | yes | - |
+| MC_INDI_Z_VP | 4.0 | not set -> fw default | - | yes | yes | - |
+params file sets MC_INDI_DT_MAX which is not in any yaml
+params file sets MC_INDI_ERPM_FRZ which is not in any yaml
+params file sets MC_INDI_ERPM_TO which is not in any yaml
+params file sets MC_INDI_ID_OK which is not in any yaml
+params file sets MC_INDI_INJ_AX which is not in any yaml
+params file sets MC_INDI_LND_SLEW which is not in any yaml
+params file sets MC_INDI_PINJ_AX which is not in any yaml
+params file sets MC_INDI_POS_EN which is not in any yaml
+params file sets MC_INDI_SP_TO which is not in any yaml
+
+mismatches: 6 (MC_INDI_ACT_TC:ii, MC_INDI_EN:iii, MC_INDI_K_P:i, MC_INDI_K_R:i, MC_INDI_K_Y:i, MC_INDI_W_MAX:ii)
+G7(c) fails on 12 class (i) mismatches
+
+flown vs shipped (class ii: flown != shipped), 36 MC_INDI_* params in log
+| param | shipped | flown | status |
+|---|---|---|---|
+| MC_INDI_EN | 0 | 1 | allowed |
+allowed overrides: MC_INDI_EN
+flown check ok

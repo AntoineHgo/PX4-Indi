@@ -1998,3 +1998,14 @@ not sustained. Owner decision: harness artefact, G4.CHATTER cruise PASSED with a
 hover PASS 9/9 as scored; G4.PROFILES PASS 18/18. Leaves P6.G4.CHATTER and P6.REFLY2.G4 DONE. Report v2 states the
 strict-detector numbers, the cause shown on a log, the PID value, and the outlook (setpoint interpolation/filtering in
 the mode for low-rate offboard streams). No firmware change in this freeze. Owner decision: not re-opened by us.
+
+## D-FREEZE-0986b4b7 (S385, 2026-12-06): new freeze after the Q56/Q57 re-fly (D-OWNER-Q56, D-OWNER-Q57 item 3)
+Binary: pr/indi-control f360337378, SITL sha256 0986b4b7 (K_R=K_P 8.5, ACT_TC 0.033, W_MAX 2700, THR_HOV 0.137, entry
+demand rate limit, allocator gain remover MC_INDI_GAIN_TC 0.2). Supersedes D-FREEZE-K85. Hashes:
+results/p6_refly2/chain_freeze.sha256. Flown = shipped on all 16 follow-up logs plus the first re-fly log
+(results/p6_refly2/FREEZE_CHECK.md, DEFAULTS_DIFF.md; only MC_INDI_EN allowed; the yaml-vs-g5_freeze_s157 lines of the
+script are the v1 reference set, not a flight mismatch). REFLY2 verdicts on this binary: RATE PASS 15/15, G4 PASS,
+ACCEL FAILED (xy PM 30.5-32.8), STEP FAILED (STEP_RP 6/6 never settle, YAW PASS), G5A FAILED (G5.2 s1, rule A), G5B
+FAILED (G5.11 xy, D-Q49-FALLBACK-B), N1 PASS 3/3. These REFLY2 leaves supersede the s337 evidence of the P6.G* rows for
+v2. No firmware change is pending (none of the failed rows has a log-shown fix). Next: P6.G3.B150 and P6.G3.PID60 on
+this binary. Overturned by: a gate failure with a cause shown on a log that needs a firmware fix.
