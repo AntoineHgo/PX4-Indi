@@ -25,6 +25,15 @@ Row: **PASS 3/3**, 10 edges each, validity VALID. Thrust step down (worst 2.8 % 
 | linkq3 | 1.013 | 0.010 | 0.076 / 0.076 | no | FAIL (limit 1.0) | log FAIL / flag PASS | 1.020 |
 Row rc: **PASS 3/3**. Row link (Q47 C, reference = last logged hb_gcs sample + 3 s, limit 1 s): **FAIL 1/3** (1.014 and 1.013 s, 13-14 ms over, telemetry_status 1 Hz sample phase), identical outcome to s337. **Key disagreement on linkq2/3**: key 1 and key 2 log reference FAIL, key 2 flag reference PASS (0.010 s); stated as in S337, not resolved by any tolerance. By the flag reference the link row would be 3/3.
 
+### G5.8 link loss: application of D-OWNER-Q48 (owner directive 2026-12-06 evening item 1)
+Reference = rise of `gcs_connection_lost` (GATES "Owner amendment Q48"), limit 1 s, excursion <= 1 m, no LOC, same method as S337/S310. No new run: both scorers already emit the flag-reference quantity in their existing outputs (`linkq<N>.key1.txt` field `exit_minus_flag_s`, `linkq<N>.key2.json` field `lag_flag`); the key 1 `verdict` field in those files is the old-reference verdict and is not the Q48 verdict. Key 1 can use the flag reference (the flag is read from the log in the same run); its Q48 verdict is exit_minus_flag_s <= 1.0 and excursion <= 1.0 and not LOC, taken from that field, no scorer edit.
+| run | exit - flag s key 1 | exit - flag s key 2 | excursion m k1 / k2 | LOC | Q48 key 1 | Q48 key 2 | old ref (last hb + 3 s) exit - ref s, info only |
+|---|---|---|---|---|---|---|---|
+| linkq1 | 0.010 | 0.010 | 0.073 / 0.073 | no | PASS | PASS | 0.014 |
+| linkq2 | 0.010 | 0.010 | 0.060 / 0.060 | no | PASS | PASS | 1.014 (FAIL by old ref) |
+| linkq3 | 0.010 | 0.010 | 0.076 / 0.076 | no | PASS | PASS | 1.013 (FAIL by old ref) |
+Row link (Q48 reference): **PASS 3/3 both keys**, keys agree. The old-reference result above (FAIL 1/3, Q47 C) is superseded as verdict basis and kept as information; the 13-14 ms miss is the 1 Hz telemetry_status sample phase. Caveat as Q48: one hover case, hold action only. G5.8 overall: rc PASS 3/3, link PASS 3/3.
+
 ## G5.9K kill in flight / G5.9R re-arm (`score.py` + `check_k.py`; key 2 `g5_rows_key2.py` NOT COMPUTED)
 | seed | (a) outputs 0 after kill flag | module after kill | G5.9c first second % (<= 5) | N1 re-entry thr % / tilt deg / dip m (limits 10 / 5 / 0.3) | verdict | s337 N1 re-entry thr % |
 |---|---|---|---|---|---|---|
@@ -88,4 +97,4 @@ Overshoot/bounce via `takeoff_overshoot()` (`score_g5b_n5row.py`, `n5_rows.txt`)
 Row: **PASS 3/3** (single scorer pair). Unchanged.
 
 ## Summary
-PASS: G5.7 3/3, G5.8 rc 3/3, G5.9K 3/3, G5.9R 3/3, N1 3/3 moving entry (changed from FAIL) plus hover/fs entries, N2 9/9, N3 6/6, N5 3/3. FAIL: G5.8 link (1/3 key 1 and key 2 log, key 2 flag 3/3; key disagreement as in s337), G5.11 (xy 3/3 FAIL, yaw PASS; as written), N4 (edges PASS 9/9, hole_report FAIL on hover2 and move1, re-fly condition not flown). NOT COMPUTED: G5.9K key 2 (scorer crash on absent v1 topic), G5.9b/9d (v1 topics). P6.G5.10 skipped. NOT FLOWN: none.
+PASS: G5.7 3/3, G5.8 rc 3/3, G5.9K 3/3, G5.9R 3/3, N1 3/3 moving entry (changed from FAIL) plus hover/fs entries, N2 9/9, N3 6/6, N5 3/3. G5.8 link now PASS 3/3 under Q48 (see re-score section; old Q47 C 1/3 kept as info). FAIL: G5.11 (xy 3/3 FAIL, yaw PASS; as written), N4 (edges PASS 9/9, hole_report FAIL on hover2 and move1, re-fly condition not flown). NOT COMPUTED: G5.9K key 2 (scorer crash on absent v1 topic), G5.9b/9d (v1 topics). P6.G5.10 skipped. NOT FLOWN: none.

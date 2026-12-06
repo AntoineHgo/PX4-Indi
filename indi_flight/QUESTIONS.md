@@ -410,6 +410,9 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
   D-AUTO-A-G52.
 - Owner directive 2026-12-06 evening item 2, P6.G4.CHATTER + P6.REFLY2.G4: cruise PASSED with stated limit (harness
   setpoint rate); D-OWNER-G4CHATTER supersedes D-AUTO-A-G4CHATTER.
+- Owner directive 2026-12-06 evening item 1, P6.REFLY2.G5B G5.8 link: PASS 3/3 both keys on the Q48 flag reference
+  (exit 0.010 s; old ref 1/3 kept); application of D-OWNER-Q48. S337 SCORES_G5_N.md lines 64/123 still word the row
+  on Q47 C (PLAN P6.G5.8 already Q48 PASS): wording only.
 
 ## Owner directive (2026-12-05, evening): G2.RATE roll/pitch tuning pass, then a new freeze; G4 chatter probe (act on it at the next launch)
 Why: roll/pitch PM misses 45 deg by only 0.2-1.7 deg while GM keeps 1.8-3.5 dB spare and DM is 8x its limit, so a
@@ -499,7 +502,7 @@ c) 016 stays counted as an item 2 failure per D-AUTO-C-G3ITEM2; the report gives
    in the detector (it would also hide 017). A tracking-error detector with a ~1 Hz band edge is a later GATES change,
    not P6.
 
-## Owner directive (2026-12-06 evening): REFLY2 G5.8 link and G4 chatter verdicts (item 2 done S379; item 1 in progress)
+## Owner directive (2026-12-06 evening): REFLY2 G5.8 link and G4 chatter verdicts (closed S379: item 1 G5.8 link PASS 3/3 both keys per D-OWNER-Q48, SCORES_G5B.md; item 2 D-OWNER-G4CHATTER)
 Applies to the P6.REFLY2 scores (results/p6_refly2/SCORES_G5B.md, SCORES_G4.md). No firmware change, no re-fly.
 1. **G5.8 link loss: re-score under D-OWNER-Q48.** The REFLY2 G5B scoring used the Q47 C reference (last logged
    hb_gcs sample + 3 s), which Q48 superseded on 2026-12-04. The row reference is the gcs_connection_lost flag rise.

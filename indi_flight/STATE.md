@@ -19,9 +19,8 @@ by one agent, P6.REFLY2.RATE DONE (verified). Cut: next is ACCEL+STEP in ONE bat
 no further hole/table verification agents, no route check before that batch is scored.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER, S379); G5A, G5B FAILED. G5.8 link re-score on the Q48
-   reference (owner 2026-12-06 evening item 1): agent launched S379, output SCORES_G5B.md G5.8 section; if absent,
-   re-launch (sonnet/medium) then update the G5B leaf note and the digest line. Template per leaf:
+R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B FAILED (G5.11 xy, N4); G5.8 link
+   PASS 3/3 on Q48 ref (S379). Template per leaf:
    results/p6_refly_frozen_s337/ SCORES files.
    b. RATE DONE S378 (HOLE_CLASS_CHECK_S378.md). v2 evidence limit: indi_control_status gaps 271-804 ms in 5 cells
       (fault bits unobserved there; torque from rpm, not the status topic). hole_report.py counts 2 extra topics in
