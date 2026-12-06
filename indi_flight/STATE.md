@@ -18,6 +18,8 @@ No v2 drafting until P6 leaves are closed; one task per session on the gate leav
 R. Route check 100 (S357, design/route_check_100.md): blocker of P6.FW.GAP.KEY2 = CODE2 module wiring not
    compile-checked. Cut: nothing new before KEY2; 017 probe and B150 stay deferred. Order: SITL build (haiku low,
    first action next session) -> KEY2 (sonnet high) -> PROBE007. CODE2 leaf marked DONE (01d061f94c) S357.
+   S357 build attempt NOT RUN: guard blocked the haiku agent reading indi_project/docker/run.sh (SITL_BUILD.md).
+   Next brief: build via indi_flight/bench/run_wt_control.sh (or the S336 rebuild command in JOURNAL S336), not run.sh.
 00. CODE2 DONE S356: 9b0755fc9f + 01d061f94c on pr/indi-control (local, not pushed), 189 gtest pass, 3 break-checks,
    frozen-onset restore done (results/p6_fw_gap_code2/CODE2.md). NOT done: SITL px4_sitl_indi build (module wiring not
    compile-checked), make format. Next: SITL build (haiku low), then KEY2 review (sonnet high), then tau_g probe.
