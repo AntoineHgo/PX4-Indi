@@ -15,15 +15,9 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-R. (S360: PROBE007 done, see Tasks.) Route check 100 (S357, design/route_check_100.md): blocker of P6.FW.GAP.KEY2 = CODE2 module wiring not
-   compile-checked. Cut: nothing new before KEY2; 017 probe and B150 stay deferred. Order: SITL build (haiku low,
-   first action next session) -> KEY2 (sonnet high) -> PROBE007. CODE2 leaf marked DONE (01d061f94c) S357.
-   SITL build OK S358 at 01d061f94c, binary sha 1be387ec (results/p6_fw_gap_code2/SITL_BUILD.md). KEY2 DONE S359:
-   AGREES WITH MINORS (results/p6_fw_gap_code2/KEY2.md; astyle clean, 283 unit tests pass). MINORs recorded, not
-   fixed: one stale motor holds all 4 gains (u_meas_valid AND), 0.6 s restore vs frz window, 0.5/0.3 s tau default
-   mismatch, module wiring untested. pr/indi-control pushed S359 (PR #3). Next: PROBE007 (draw-007 tau_g probe).
-00. CODE1 c9dbfd53f2 + CODE2 9b0755fc9f/01d061f94c on pr/indi-control (local, NOT pushed until KEY2); 189 gtest.
-   Open: SITL build, `make format`, KEY2, then draw-007 probe tau_g {0.2,0.3,0.5,1.0}, nominal g_i ~1.
+R. GAIN_TC 0.2 committed S362 (f360337378 on pr/indi-control, local, NOT pushed). Check
+   results/p6_fw_gap_code2/GAIN_TC_BUILD.md (rc, bin sha8, gtest); if missing, rerun that haiku build task. Then push
+   pr/indi-control and start P6.REFLY2. KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
    Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0c. P6.REFLY2 after both fixes: g7_defaults_diff on the first log, re-fly all P6 INDI rows, new freeze, then B150.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346);
@@ -53,9 +47,7 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 ## Tasks in flight
 - S360/S361 PROBE007 DONE: no LOC at GAIN_TC 0.2/0.3, g_0 0.701. Item 4 fails both stacks (INDI 0.64, PID 1.06 m);
   item 5 INDI-only (0.93 m at 0.2, 1.26 m at 0.3, PID 0.174, limit 0.3): A-71, bounded until B150.
-  NEXT (first action): one firmware commit on pr/indi-control (/tmp/indi_pr_control at 01d061f94c): MC_INDI_GAIN_TC
-  default 0.3 -> 0.2 in mc_indi_control_params.yaml and make the code-side default equal (KEY2 MINOR 0.5/0.3), per
-  D-GAIN-TC-DEFAULT; sonnet medium, F-10, unit tests + SITL build (haiku low), sha recorded. Then P6.REFLY2.
+  Default commit done S362 (see next action R).
 - S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
   PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
   run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.
