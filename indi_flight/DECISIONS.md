@@ -2009,3 +2009,10 @@ ACCEL FAILED (xy PM 30.5-32.8), STEP FAILED (STEP_RP 6/6 never settle, YAW PASS)
 FAILED (G5.11 xy, D-Q49-FALLBACK-B), N1 PASS 3/3. These REFLY2 leaves supersede the s337 evidence of the P6.G* rows for
 v2. No firmware change is pending (none of the failed rows has a log-shown fix). Next: P6.G3.B150 and P6.G3.PID60 on
 this binary. Overturned by: a gate failure with a cause shown on a log that needs a firmware fix.
+
+## D-G3P6-SEED (S387, 2026-12-07): B150 master seed 20261207
+B150 draws come from `g3p6_sample.py campaign 20261207` (option B ranges, wind 0-8 / gust <= 12, GNSS nominal 110/110),
+indices 0-149; the 3-run pre-test flies indices 0-2 of the same set. Alternatives: a fresh seed for the batch (the pre-test
+draws would then not be part of the 150), or the v1 seed (wrong ranges). Chosen so that the pre-test runs are B150 runs and
+the seed is the launch date, fixed before any result. Overturned by: a set-up fault in the drawn set (then a new seed,
+recorded here before any B150 score). Open before B150: STATE item 7 (no saturation corner in the option-B set).
