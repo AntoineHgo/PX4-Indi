@@ -1,0 +1,17 @@
+hole report: build/p6_refly2/work/n1n4_fs2/rootfs/fs/log/2026-12-06/12_19_33.ulg  (span 69.9 s after the first second)
+topic                                 class       rate Hz holes  miss   miss %  max ms  exc ms  verdict
+sim_ground_truth                      sim           800.0     3     3   0.0054    2.50    1.25  PASS
+vehicle_attitude_groundtruth          sim-info      800.0  6972  6978  12.4698    3.75    2.50  info
+vehicle_angular_velocity_groundtruth  sim-info      800.0  7008  7014  12.5342    3.75    2.50  info
+vehicle_local_position_groundtruth    sim-info      800.0  6981  6987  12.4859    3.75    2.50  info
+sensor_gyro                           sim           800.0    11    11   0.0197    2.50    1.25  PASS
+vehicle_angular_velocity              controller    800.0    17    17   0.0304    3.75    2.50  PASS
+vehicle_torque_setpoint               controller    800.0    10    10   0.0228    3.75    2.50  PASS
+actuator_motors                       controller    800.0    13    13   0.0232    3.75    2.50  PASS
+vehicle_local_position_setpoint       controller     88.9     0     0   0.0000    0.00    0.00  PASS
+indi_control_status                   controller    100.0     0     0   0.0000    0.00    0.00  PASS
+CLASS sim        holes   11  missing 0.0054 % (limit 0.05 %)  max 2.50 ms, excess 1.25 ms (limit 10 excess)  PASS
+CLASS controller holes   17  missing 0.0304 % (limit 0.10 %)  max 3.75 ms, excess 2.50 ms (limit 10 excess)  PASS
+CLASS logger     holes    0  missing 0.0000 % (limit 0.10 %)  max 0.00 ms, excess 0.00 ms (limit 10 excess)  PASS
+INDI mode: 1 window(s), 15.0 s; excluded from the scan: vehicle_torque_setpoint, vehicle_local_position_setpoint; checked inside the windows: indi_control_status
+OVERALL PASS
