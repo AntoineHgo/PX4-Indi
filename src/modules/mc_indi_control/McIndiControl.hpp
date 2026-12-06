@@ -252,6 +252,7 @@ private:
 		(ParamFloat<px4::params::MC_INDI_ENT_JERK>) _param_ent_jerk,
 		(ParamFloat<px4::params::MC_INDI_W_MAX>) _param_w_max,
 		(ParamFloat<px4::params::MC_INDI_FRZ_T>) _param_rpm_frz_t,
+		(ParamFloat<px4::params::MC_INDI_GAIN_TC>) _param_gain_tc,
 		(ParamFloat<px4::params::IMU_GYRO_CUTOFF>) _param_imu_gyro_cutoff,
 		(ParamFloat<px4::params::IMU_DGYRO_CUTOFF>) _param_imu_dgyro_cutoff,
 		(ParamFloat<px4::params::THR_MDL_FAC>) _param_thr_mdl_fac,

@@ -540,3 +540,57 @@ TEST(IndiControlCycleConfigTest, DefaultsAreValidAndBadValuesAreNot)
 	config.entry_jerk_limit_m_s3 = NAN;
 	EXPECT_FALSE(isValidPositionConfig(config));
 }
+
+IndiAllocator::Vector4f ones()
+{
+	IndiAllocator::Vector4f v;
+	v.setAll(1.f);
+	return v;
+}
+
+TEST_F(IndiControlCycleTest, WeakMotorGainIsEstimatedAndRestartedAtTheEntry)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	IndiAllocator::Vector4f u_meas = hover_u;
+	u_meas(1) *= 0.7f;
+
+	// motor 1 delivers 70 % of the command it was sent at the hover state
+	for (int k = 0; k < 1500; k++) {
+		if (k % 5 == 0) {
+			cycle.updatePosition(positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q));
+		}
+
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.u_meas = u_meas;
+
+		for (bool &usable : input.rpm_usable) {
+			usable = true;
+		}
+
+		cycle.updateRate(input);
+	}
+
+	EXPECT_LT(cycle.gain()(1), 0.95f);
+	EXPECT_GT(cycle.gain()(1), 0.55f);
+
+	cycle.enter(entryState(q));
+	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - ones()), 0.f);
+}
+
+TEST_F(IndiControlCycleTest, GainIsHeldWithoutUsableRpm)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	IndiAllocator::Vector4f u_meas = hover_u;
+	u_meas(1) *= 0.7f;
+
+	// the rpm of every motor is not usable: the weak motor is not seen
+	for (int k = 0; k < 1500; k++) {
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.u_meas = u_meas;
+		cycle.updateRate(input);
+	}
+
+	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - ones()), 0.f);
+}

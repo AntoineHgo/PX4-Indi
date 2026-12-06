@@ -117,6 +117,8 @@ void McIndiControl::updateConfiguration()
 {
 	_cycle.setRateConfig(rateConfig());
 	_rate_config_valid = true;
+	_cycle.allocator().setGainTimeConstant(_param_gain_tc.get());
+	_cycle.allocator().setActuatorModel(_param_act_tc.get(), _param_delay.get());
 
 	// a configuration that is not usable is not applied, the previous one keeps running
 	const bool position_config_valid = _cycle.setPositionConfig(positionConfig());
@@ -423,6 +425,7 @@ void McIndiControl::runRate(hrt_abstime now, float dt_s)
 
 	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
 		input.u_meas(i) = _rotor.u_meas[i];
+		input.rpm_usable[i] = !_rotor.stale[i] && !_rotor.frozen[i];
 	}
 
 	input.dt_s = dt_s;
@@ -491,6 +494,7 @@ void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output, bo
 		status.motor_rpm_frozen_mask |= (uint8_t)(_rotor.frozen[i] << i);
 		status.motor_measured[i] = _rotor.u_meas[i];
 		status.motor_command[i] = output.allocation.u_cmd(i);
+		status.motor_gain[i] = _cycle.gain()(i);
 	}
 
 	_cycle.accelerationSetpoint().copyTo(status.acceleration_setpoint);

@@ -91,6 +91,7 @@ public:
 		matrix::Vector3f omega_dot_rad_s2;
 		IndiAllocator::Vector4f u_meas;         ///< measured motor state, normalised thrust
 		bool u_meas_valid{false};               ///< false: the previous command stands in for the measurement
+		bool rpm_usable[IndiAllocator::kNumMotors] {}; ///< measured state of the motor is fresh and not frozen
 		float dt_s{0.002f};
 		bool landed{false};
 		bool maybe_landed{false};
@@ -151,6 +152,7 @@ public:
 	void onLocalPositionReset(const SetpointHold::Reset &reset) { _setpoint_hold.rebase(reset); }
 
 	const IndiAllocator::Vector4f &lastCommand() const { return _u_prev; }
+	const IndiAllocator::Vector4f &gain() const { return _allocator.gain(); }
 	bool holdingSetpoint() const { return _setpoint_hold.holding(); }
 
 	/** Commanded acceleration of the last accepted position cycle, NED frame, NaN until there was one since enter(). */
@@ -164,7 +166,8 @@ private:
 	IndiPositionLoop _position_loop;
 	SetpointHold _setpoint_hold;
 
-	IndiAllocator::Vector4f _u_prev;
+	IndiAllocator::Vector4f _u_prev;        ///< command sent in the previous cycle
+	IndiAllocator::Vector4f _u_state_prev;  ///< motor state that command is expected to deliver
 	IndiPositionLoop::Output _position_output;
 	uint64_t _position_output_time_us{0};
 	bool _position_accepted{false};

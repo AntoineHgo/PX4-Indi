@@ -93,6 +93,8 @@ Vector3f IndiControlCycle::torqueOf(const IndiAllocator::Vector4f &u) const
 void IndiControlCycle::enter(const EntryState &state)
 {
 	_u_prev = state.u_meas;
+	_u_state_prev = state.u_meas;
+	_allocator.resetGain(state.u_meas);
 	_allocator_saturated = false;
 	_mean_u = (state.u_meas(0) + state.u_meas(1) + state.u_meas(2) + state.u_meas(3)) * 0.25f;
 	_mean_u_valid = true;
@@ -152,8 +154,20 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 {
 	RateOutput output;
 
-	// without a valid measurement the previous command stands in for the motor state
-	const IndiAllocator::Vector4f u_state = input.u_meas_valid ? input.u_meas : _u_prev;
+	IndiAllocator::GainInput gain_input;
+	gain_input.u_meas = input.u_meas;
+	gain_input.u_sent = _u_prev;
+	gain_input.saturated = _allocator_saturated;
+	gain_input.dt_s = input.dt_s;
+
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		gain_input.rpm_usable[i] = input.u_meas_valid && input.rpm_usable[i];
+	}
+
+	_allocator.updateGain(gain_input);
+
+	// without a valid measurement the state the previous command delivers stands in for it
+	const IndiAllocator::Vector4f u_state = input.u_meas_valid ? input.u_meas : _u_state_prev;
 	const Vector3f torque_meas = torqueOf(u_state);
 	const IndiAllocator::Vector4f control_meas = _allocator.effectiveness() * u_state;
 	const float thrust_z_meas = control_meas(3);
@@ -170,7 +184,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	rate_input.omega_dot_rad_s2 = input.omega_dot_rad_s2;
 	rate_input.torque_meas = torque_meas;
 	rate_input.torque_meas_valid = input.u_meas_valid;
-	rate_input.torque_allocated_prev = torqueOf(_u_prev);
+	rate_input.torque_allocated_prev = torqueOf(_u_state_prev);
 	rate_input.dt_s = input.dt_s;
 	rate_input.landed = input.landed;
 	rate_input.maybe_landed = input.maybe_landed;
@@ -191,6 +205,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 	_allocator_saturated = output.allocation.saturated;
 	_u_prev = output.allocation.u_cmd;
+	_u_state_prev = output.allocation.u_state;
 	return output;
 }
 
