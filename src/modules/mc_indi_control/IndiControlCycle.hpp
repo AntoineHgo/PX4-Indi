@@ -130,7 +130,8 @@ public:
 		_position_loop.sampleSpecificForce(specific_force_body_m_s2, dt_s);
 	}
 
-	/** Return every state to the one of enter() without a measurement: zero motor state and an identity attitude. */
+	/** Restart as enter() without a measurement: zero motor state and identity attitude; the acceleration demand
+	 * still starts from the stored specific-force average once it is valid. */
 	void reset() { enter(EntryState()); }
 
 	/** Position loop cycle: selects the setpoint (fresh trajectory or hold) and updates attitude setpoint and thrust. */
