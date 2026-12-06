@@ -1979,3 +1979,12 @@ GATES or S337. Applied the S337 rule: both keys PASS 18/18 on limits, so the pro
 (D-AUTO-A-G4CHATTER). Leaf P6.REFLY2.G4 FAILED (profiles PASS, chatter cruise NOT PASSED), as at S337.
 Alternatives: keep 2 % (no source, would make 14/18 rows "disagree" at 1e-3 % abs); ask the owner (precedent exists).
 Overturn if GATES gains a written key agreement tolerance.
+
+## D-AUTO-A-G52 (S372): G5.2 s1 x settle fails in both stacks, rule A (owner directive 2026-12-05 item 1)
+REFLY2 G5.2 s1 (binary 0986b4b7): INDI x settle 4.059 s (key 1 4.06, key 2 4.059) > 4 s limit; s2, s3 pass. PID
+reference, same scenario, seed, binary and both unmodified scorers (results/p6_refly2/G52_PID_REF.md): x settle 4.30 s
+(key 1) / 4.301 s (key 2), FAIL. Both stacks fail the same limit on the same cell; INDI is closer to the limit than PID,
+and G5.2 is not a safety row (G5.9, G5.11, N1-N5), so the rule A exception does not apply. Decision: no cause search,
+limit unchanged, P6.REFLY2.G5A G5.2 NOT PASSED 2/3 with the PID value next to it; the report says "fails in both
+stacks". Note: S337 frozen config passed s1 at 3.06 s; the Q56 entry/Q57 gap fixes moved it by 1 s, recorded as
+information only. Overturned if the owner marks the digest line, or a key re-score shows a different INDI value.
