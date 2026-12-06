@@ -29,3 +29,13 @@ Scorer: `PYTHONPATH=<scratch>/pydeps:/tmp/indi_pr_pydeps python3 indi_flight/ben
 Flags: command_chatter is sustained in all 3 runs. This is the G4 cruise chatter already accepted as a 33 Hz setpoint-stream harness artefact (directive 2026-12-06), so it is not counted as a failure here. The `px4.log` grep for LOC/watchdog matched only lockstep/localhost lines. Not verified: the scorer's `pass` aggregate was not re-derived against the G4 directive.
 
 pre-test OK for B150: yes (all 3 runs rc 0, ulg written, scorer runs clean, LOC pass, items 1 and 3-6 pass; chatter is the accepted G4 artefact).
+
+## B150 launch (S388)
+
+Command (runs 3-149, same seed 20261207, same binary sha 0986b4b7; run 0 run.json checked against it):
+`nohup bash indi_flight/results/p6_g3_b150/pretest_loop.sh "$(seq -s ' ' 3 149)" > build/g3p6/b150_loop_r3.log 2>&1 &`
+
+PID 3104398 (loop script). Start 2026-12-06T23:23:37Z (UTC).
+Progress: `tail -f indi_flight/results/p6_g3_b150/status.txt` (lines `idx rc start end`, `DONE` at the end; appended, not overwritten) and `tail -f build/g3p6/b150_loop_r3.log`. Run outputs: `build/g3p6/b150/run_III_TAG.{json,ulg,driver.log}`.
+Resume from run N: `nohup bash indi_flight/results/p6_g3_b150/pretest_loop.sh "N ... 149" > build/g3p6/b150_loop_rN.log 2>&1 &` (check status.txt first to pick N).
+Scipy: installed to `/tmp/indi_pr_pydeps` (scipy 1.18.1), with pip warnings about existing numpy files that were left in place.
