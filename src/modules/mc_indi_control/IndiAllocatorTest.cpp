@@ -835,7 +835,7 @@ TEST_F(IndiAllocatorGainTest, GainIsHeldWhileTheMeasuredStateIsNotUsable)
 	_plant_gain[1] = 1.f;
 	_plant_gain[2] = 0.8f;
 	run(2.f);
-	EXPECT_FLOAT_EQ(_allocator.gain()(1), held(1));
+	EXPECT_NEAR(_allocator.gain()(1), held(1), 1e-3f); // the restore at the onset moves it by the drift of 0.6 s
 	EXPECT_LT(_allocator.gain()(2), held(2) - 0.05f); // the other motors keep updating
 }
 
@@ -867,4 +867,72 @@ TEST_F(IndiAllocatorGainTest, ResetReturnsTheGainToOne)
 
 	_allocator.resetGain(_u_act);
 	EXPECT_LT(maxGainError(uniform(1.f)), 1e-6f);
+}
+
+TEST_F(IndiAllocatorGainTest, WeakMotorLeavesNoStandingControlError)
+{
+	_plant_gain[1] = 0.7f;
+	run(8.f);
+
+	// the demand is a constant offset of the reference now: the delivered control follows it
+	const Vec4 target = controlOf(_u_ref + uniform(0.05f));
+
+	for (int k = 0; k < 1000; k++) {
+		step(0.05f);
+	}
+
+	const Vec4 error = target - controlOf(_u_act);
+
+	for (int axis = 0; axis < 4; axis++) {
+		EXPECT_NEAR(error(axis), 0.f, 0.01f) << "axis " << axis;
+	}
+}
+
+TEST_F(IndiAllocatorGainTest, OutputLimitsScaleWithTheGain)
+{
+	_plant_gain[1] = 0.7f;
+	run(8.f);
+	const float gain = _allocator.gain()(1);
+	ASSERT_NEAR(gain, 0.7f, 0.03f);
+
+	// a thrust demand far above what the motors give: the weak motor is the first to reach its limit
+	const IndiAllocator::Output out = _allocator.allocate(request(_u_act, 0.f, 0.f, 0.f, -2.f));
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_LE(out.u_state(i), _allocator.gain()(i) + 1e-4f) << "motor " << i;
+		EXPECT_LE(out.u_cmd(i), 1.f + 1e-4f) << "motor " << i;
+		EXPECT_NEAR(out.u_cmd(i) * _allocator.gain()(i), out.u_state(i), 1e-5f) << "motor " << i;
+	}
+
+	EXPECT_LT(out.scale_thrust, 1.f);
+	EXPECT_NEAR(out.u_state(1), gain, 0.06f);
+	EXPECT_NEAR(out.u_cmd(1), 1.f, 0.09f);
+}
+
+TEST_F(IndiAllocatorGainTest, FrozenOnsetRestoresTheGainFromBeforeTheWindow)
+{
+	_plant_gain[1] = 0.7f;
+	run(6.f);
+	const float before = _allocator.gain()(1);
+	ASSERT_NEAR(before, 0.7f, 0.03f);
+
+	// a measurement that sags while it is still counted as usable pulls the estimate down
+	_plant_gain[1] = 0.3f;
+
+	for (int k = 0; k < 125; k++) {
+		step(0.f);
+	}
+
+	ASSERT_LT(_allocator.gain()(1), before - 0.1f);
+
+	// the frozen flag arrives after the window: the estimate goes back
+	_usable[1] = false;
+	step(0.f);
+	EXPECT_NEAR(_allocator.gain()(1), before, 0.02f);
+
+	for (int k = 0; k < 250; k++) {
+		step(0.f);
+	}
+
+	EXPECT_NEAR(_allocator.gain()(1), before, 0.02f);
 }

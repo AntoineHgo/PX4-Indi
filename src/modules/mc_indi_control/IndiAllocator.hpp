@@ -41,7 +41,8 @@
  * then roll and pitch.
  *
  * A per-motor command gain g (measured state over the state the actuator model predicts from the sent command)
- * is estimated for a motor that delivers less than commanded.
+ * is estimated for a motor that delivers less than commanded. The allocation is done in the space of the
+ * delivered motor state, where motor i is limited to [0, g_i], and the command sent to it is the state over g_i.
  *
  * Torque and thrust are in the normalised units of the stock control allocation (thrust z is negative up).
  * No uORB, no dynamic allocation.
@@ -65,6 +66,9 @@ public:
 	static constexpr float kGainMax = 1.2f;
 	static constexpr float kGainMinModelState = 0.15f;   ///< below this model state a motor's gain is held
 	static constexpr float kGainSaturationHold_s = 0.2f; ///< gain held this long after a saturated allocation
+	static constexpr int kGainHistorySize = 16;
+	static constexpr float kGainHistoryPeriod_s = 0.05f; ///< spacing of the stored gains
+	static constexpr int kGainRestoreSteps = 12;         ///< a restore goes back this many periods, 0.6 s
 
 	using Vector4f = matrix::Vector<float, kNumMotors>;
 	using Matrix4f = matrix::SquareMatrix<float, kNumMotors>;
@@ -87,7 +91,8 @@ public:
 	};
 
 	struct Output {
-		Vector4f u_cmd;                 ///< motor command in [0, 1]
+		Vector4f u_cmd;                 ///< motor command in [0, 1], the motor state over the gain
+		Vector4f u_state;               ///< motor state the command is expected to deliver, [0, gain]
 		float torque_meas[3] {};        ///< B * u_meas, roll, pitch, yaw
 		float thrust_z_meas{0.f};
 		float scale_thrust{1.f};        ///< applied fraction of the thrust increment
@@ -122,7 +127,8 @@ public:
 	 *
 	 * The gain of a motor is the ratio of the low-passed measured state to the low-passed model state. It is
 	 * held for a motor whose measured state is not usable, while the allocation is saturated and after it,
-	 * and while the model state is small.
+	 * and while the model state is small. When a motor's measured state turns unusable, its estimate returns to
+	 * the value it had 0.6 s earlier, before a frozen or stale measurement could have moved it.
 	 */
 	void updateGain(const GainInput &input);
 
@@ -150,8 +156,11 @@ public:
 	Output allocate(const Input &input) const;
 
 private:
-	static bool inLimits(const Vector4f &u);
+	bool inLimits(const Vector4f &state) const;
+	void restoreOnUnusable(const bool usable[kNumMotors]);
+	void recordHistory(float dt_s);
 	static bool isQuadXPattern(const Matrix4f &effectiveness);
+	/** Motor state that results from the request, before the limits. */
 	Vector4f command(const Input &input, float scale_thrust, float scale_yaw, float scale_roll_pitch) const;
 
 	/** Largest scale of one increment group, 0: thrust, 1: yaw (thrust dropped), 2: roll and pitch (thrust and yaw dropped) */
@@ -171,4 +180,15 @@ private:
 	Vector4f _delay_line[kMaxDelaySamples];
 	int _delay_index{0};
 	float _saturation_hold_s{0.f};
+
+	struct GainSample {
+		Vector4f gain;
+		Vector4f measured_filtered;
+		Vector4f model_filtered;
+	};
+
+	GainSample _gain_history[kGainHistorySize];
+	int _gain_history_index{0};
+	float _gain_history_timer_s{0.f};
+	bool _was_usable[kNumMotors] {};
 };

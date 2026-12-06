@@ -195,10 +195,10 @@ bool IndiAllocator::setEffectiveness(const ActuatorEffectiveness::EffectivenessM
 	return true;
 }
 
-bool IndiAllocator::inLimits(const Vector4f &u)
+bool IndiAllocator::inLimits(const Vector4f &state) const
 {
 	for (int i = 0; i < kNumMotors; i++) {
-		if (!(u(i) >= -kLimitTolerance) || !(u(i) <= 1.f + kLimitTolerance)) {
+		if (!(state(i) >= -kLimitTolerance) || !(state(i) <= _gain(i) + kLimitTolerance)) {
 			return false;
 		}
 	}
@@ -228,6 +228,53 @@ void IndiAllocator::resetGain(const Vector4f &u_meas)
 	for (int i = 0; i < kMaxDelaySamples; i++) {
 		_delay_line[i] = u_meas;
 	}
+
+	for (GainSample &sample : _gain_history) {
+		sample.gain = _gain;
+		sample.measured_filtered = _measured_filtered;
+		sample.model_filtered = _model_filtered;
+	}
+
+	_gain_history_timer_s = 0.f;
+
+	for (bool &usable : _was_usable) {
+		usable = true;
+	}
+}
+
+void IndiAllocator::restoreOnUnusable(const bool usable[kNumMotors])
+{
+	// the entry of the ring that was written kGainRestoreSteps periods ago
+	const int oldest = (_gain_history_index + kGainHistorySize - kGainRestoreSteps) % kGainHistorySize;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		if (_was_usable[i] && !usable[i]) {
+			const GainSample &past = _gain_history[oldest];
+			_gain(i) = past.gain(i);
+			_measured_filtered(i) = past.measured_filtered(i);
+			_model_filtered(i) = past.model_filtered(i);
+
+			// a second onset right after this one must not find the values that were just discarded
+			for (GainSample &sample : _gain_history) {
+				sample.gain(i) = _gain(i);
+				sample.measured_filtered(i) = _measured_filtered(i);
+				sample.model_filtered(i) = _model_filtered(i);
+			}
+		}
+
+		_was_usable[i] = usable[i];
+	}
+}
+
+void IndiAllocator::recordHistory(float dt_s)
+{
+	_gain_history_timer_s += dt_s;
+
+	if (_gain_history_timer_s >= kGainHistoryPeriod_s) {
+		_gain_history_timer_s -= kGainHistoryPeriod_s;
+		_gain_history[_gain_history_index] = GainSample{_gain, _measured_filtered, _model_filtered};
+		_gain_history_index = (_gain_history_index + 1) % kGainHistorySize;
+	}
 }
 
 void IndiAllocator::updateGain(const GainInput &input)
@@ -235,6 +282,9 @@ void IndiAllocator::updateGain(const GainInput &input)
 	if (!(input.dt_s > 0.f) || !PX4_ISFINITE(input.dt_s)) {
 		return;
 	}
+
+	restoreOnUnusable(input.rpm_usable);
+	recordHistory(input.dt_s);
 
 	// sent command through the delay, then the lag
 	_delay_line[_delay_index] = input.u_sent;
@@ -364,8 +414,9 @@ IndiAllocator::Output IndiAllocator::allocate(const Input &request) const
 	bool clipped = false;
 
 	for (int i = 0; i < kNumMotors; i++) {
-		output.u_cmd(i) = math::constrain(u_unclipped(i), 0.f, 1.f);
-		clipped = clipped || (fabsf(output.u_cmd(i) - u_unclipped(i)) > kLimitTolerance);
+		output.u_state(i) = math::constrain(u_unclipped(i), 0.f, _gain(i));
+		output.u_cmd(i) = output.u_state(i) / _gain(i);
+		clipped = clipped || (fabsf(output.u_state(i) - u_unclipped(i)) > kLimitTolerance);
 	}
 
 	output.scale_thrust = scale_thrust;
