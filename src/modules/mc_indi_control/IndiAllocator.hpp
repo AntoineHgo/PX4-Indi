@@ -40,6 +40,9 @@
  * and collective thrust. Where the motors saturate, the thrust increment is given up first, then yaw,
  * then roll and pitch.
  *
+ * A per-motor command gain g (measured state over the state the actuator model predicts from the sent command)
+ * is estimated for a motor that delivers less than commanded.
+ *
  * Torque and thrust are in the normalised units of the stock control allocation (thrust z is negative up).
  * No uORB, no dynamic allocation.
  */
@@ -57,6 +60,11 @@ public:
 	static constexpr int kNumMotors = 4;
 	static constexpr int kNumBisectionSteps = 8;
 	static constexpr float kLimitTolerance = 1e-6f;
+	static constexpr int kMaxDelaySamples = 16;
+	static constexpr float kGainMin = 0.5f;
+	static constexpr float kGainMax = 1.2f;
+	static constexpr float kGainMinModelState = 0.15f;   ///< below this model state a motor's gain is held
+	static constexpr float kGainSaturationHold_s = 0.2f; ///< gain held this long after a saturated allocation
 
 	using Vector4f = matrix::Vector<float, kNumMotors>;
 	using Matrix4f = matrix::SquareMatrix<float, kNumMotors>;
@@ -90,6 +98,37 @@ public:
 		bool valid{false};              ///< measured state valid and all inputs finite
 	};
 
+	IndiAllocator() { _gain.setAll(1.f); }
+
+	struct GainInput {
+		Vector4f u_meas;                ///< measured motor state, normalised thrust
+		Vector4f u_sent;                ///< motor command sent in the previous cycle, in [0, 1]
+		bool rpm_usable[kNumMotors] {}; ///< measured state fresh and not frozen, per motor
+		bool saturated{false};          ///< the allocation of the previous cycle was limited
+		float dt_s{0.f};
+	};
+
+	/** Gain filter time constant [s]. */
+	void setGainTimeConstant(float tau_s);
+
+	/** First order actuator model that is driven by the sent command, delay in cycles up to kMaxDelaySamples. */
+	void setActuatorModel(float time_constant_s, int delay_samples);
+
+	/** Start of the gain estimate: gain 1 and the actuator model at the measured state. */
+	void resetGain(const Vector4f &u_meas);
+
+	/**
+	 * Advance the actuator model and the gain estimate by one cycle.
+	 *
+	 * The gain of a motor is the ratio of the low-passed measured state to the low-passed model state. It is
+	 * held for a motor whose measured state is not usable, while the allocation is saturated and after it,
+	 * and while the model state is small.
+	 */
+	void updateGain(const GainInput &input);
+
+	/** Per-motor gain in [kGainMin, kGainMax]. */
+	const Vector4f &gain() const { return _gain; }
+
 	/**
 	 * Build B from the effectiveness of the vehicle.
 	 *
@@ -121,4 +160,15 @@ private:
 	Matrix4f _B;
 	Matrix4f _B_inv;
 	GeometryStatus _status{GeometryStatus::NotConfigured};
+
+	float _gain_time_constant_s{0.5f};
+	float _actuator_time_constant_s{0.05f};
+	int _delay_samples{0};
+	Vector4f _gain;
+	Vector4f _measured_filtered;
+	Vector4f _model_filtered;
+	Vector4f _model_state;
+	Vector4f _delay_line[kMaxDelaySamples];
+	int _delay_index{0};
+	float _saturation_hold_s{0.f};
 };

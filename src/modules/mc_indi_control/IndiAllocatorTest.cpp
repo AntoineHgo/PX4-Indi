@@ -679,3 +679,192 @@ TEST_F(IndiAllocatorClosedLoopTest, DifferentCommandMapReachesTheRequestedTorque
 	// the incremental allocation alone does not remove the command map error
 	EXPECT_GT(run(0.f, saturated), 1e-2f);
 }
+
+// Plant with a command gain per motor, a delay and a first order lag, in closed loop with the allocator: the
+// torque increment drives the command, the measured state feeds the next allocation and the gain estimate.
+class IndiAllocatorGainTest : public IndiAllocatorTest
+{
+public:
+	static constexpr float kDt_s = 0.004f;
+	static constexpr float kLag_s = 0.05f;
+	static constexpr int kDelay = 6;
+
+	void SetUp() override
+	{
+		IndiAllocatorTest::SetUp();
+		_allocator.setGainTimeConstant(0.3f);
+		_allocator.setActuatorModel(kLag_s, kDelay);
+		_u_ref = makeVec(0.5f, 0.55f, 0.45f, 0.5f);
+		_u_act = _u_ref;
+		_allocator.resetGain(_u_act);
+
+		for (int i = 0; i < kDelay + 1; i++) {
+			_sent[i] = _u_act;
+		}
+
+		for (int i = 0; i < kNumMotors; i++) {
+			_usable[i] = true;
+		}
+	}
+
+	// one cycle; offset moves the target motor state, the increment is the full error of the control
+	void step(float offset = 0.f)
+	{
+		const Vec4 target = controlOf(_u_ref + uniform(offset));
+		const Vec4 error = target - controlOf(_u_act);
+		const IndiAllocator::Output out = _allocator.allocate(request(_u_act, error(0), error(1), error(2), error(3)));
+
+		IndiAllocator::GainInput gain_input;
+		gain_input.u_meas = _u_act;
+		gain_input.u_sent = out.u_cmd;
+		gain_input.saturated = _saturated;
+		gain_input.dt_s = kDt_s;
+
+		for (int i = 0; i < kNumMotors; i++) {
+			gain_input.rpm_usable[i] = _usable[i];
+		}
+
+		_allocator.updateGain(gain_input);
+
+		// plant: the command reaches the motor after the delay, the weak motor delivers a fraction of it
+		for (int i = kDelay; i > 0; i--) {
+			_sent[i] = _sent[i - 1];
+		}
+
+		_sent[0] = out.u_cmd;
+
+		for (int i = 0; i < kNumMotors; i++) {
+			_u_act(i) += (_plant_gain[i] * _sent[kDelay](i) - _u_act(i)) * (kDt_s / kLag_s);
+		}
+	}
+
+	void run(float seconds)
+	{
+		// a slow alternating demand keeps the command moving
+		const int steps = static_cast<int>(seconds / kDt_s);
+
+		for (int k = 0; k < steps; k++) {
+			step(0.05f * sinf(0.5f * 6.2832f * k * kDt_s));
+		}
+	}
+
+	float maxGainError(const Vec4 &expected) const
+	{
+		float err = 0.f;
+
+		for (int i = 0; i < kNumMotors; i++) {
+			err = fmaxf(err, fabsf(_allocator.gain()(i) - expected(i)));
+		}
+
+		return err;
+	}
+
+	Vec4 _u_ref;
+	Vec4 _u_act;
+	Vec4 _sent[kDelay + 1];
+	float _plant_gain[kNumMotors] {1.f, 1.f, 1.f, 1.f};
+	bool _usable[kNumMotors] {};
+	bool _saturated{false};
+};
+
+TEST_F(IndiAllocatorGainTest, NominalMotorsKeepTheGainAtOne)
+{
+	run(6.f);
+	EXPECT_LT(maxGainError(uniform(1.f)), 0.02f);
+}
+
+TEST_F(IndiAllocatorGainTest, MotorLagAndDelayAreNotReadAsGainLoss)
+{
+	// a step of the command: the measured state lags it, the model state lags it the same way
+	run(1.f);
+	float worst = 0.f;
+
+	for (int k = 0; k < 500; k++) {
+		step(k < 250 ? 0.15f : -0.15f);
+		worst = fmaxf(worst, maxGainError(uniform(1.f)));
+	}
+
+	EXPECT_LT(worst, 0.03f);
+}
+
+TEST_F(IndiAllocatorGainTest, WeakMotorGainConvergesToItsDeliveredFraction)
+{
+	_plant_gain[1] = 0.7f;
+	run(6.f);
+	EXPECT_NEAR(_allocator.gain()(1), 0.7f, 0.03f);
+	EXPECT_NEAR(_allocator.gain()(0), 1.f, 0.03f);
+	EXPECT_NEAR(_allocator.gain()(2), 1.f, 0.03f);
+	EXPECT_NEAR(_allocator.gain()(3), 1.f, 0.03f);
+}
+
+TEST_F(IndiAllocatorGainTest, GainIsLimitedToTheRange)
+{
+	_plant_gain[0] = 0.2f;
+	_plant_gain[3] = 1.5f;
+	run(8.f);
+	EXPECT_FLOAT_EQ(_allocator.gain()(0), IndiAllocator::kGainMin);
+	EXPECT_FLOAT_EQ(_allocator.gain()(3), IndiAllocator::kGainMax);
+}
+
+TEST_F(IndiAllocatorGainTest, GainIsHeldWhileSaturated)
+{
+	_plant_gain[1] = 0.7f;
+	run(4.f);
+	const float held = _allocator.gain()(1);
+
+	_saturated = true;
+	_plant_gain[1] = 1.f;
+	run(2.f);
+	EXPECT_FLOAT_EQ(_allocator.gain()(1), held);
+
+	// released: still held for the hold time, then the estimate follows again
+	_saturated = false;
+	run(0.5f * IndiAllocator::kGainSaturationHold_s);
+	EXPECT_FLOAT_EQ(_allocator.gain()(1), held);
+	run(4.f);
+	EXPECT_GT(_allocator.gain()(1), held + 0.1f);
+}
+
+TEST_F(IndiAllocatorGainTest, GainIsHeldWhileTheMeasuredStateIsNotUsable)
+{
+	_plant_gain[1] = 0.7f;
+	run(4.f);
+	const Vec4 held = _allocator.gain();
+
+	_usable[1] = false;
+	_plant_gain[1] = 1.f;
+	_plant_gain[2] = 0.8f;
+	run(2.f);
+	EXPECT_FLOAT_EQ(_allocator.gain()(1), held(1));
+	EXPECT_LT(_allocator.gain()(2), held(2) - 0.05f); // the other motors keep updating
+}
+
+TEST_F(IndiAllocatorGainTest, GainIsHeldWhileTheModelStateIsSmall)
+{
+	_plant_gain[1] = 0.7f;
+	run(4.f);
+	const float held = _allocator.gain()(1);
+
+	// motor at idle: command and state near zero, a ratio of them would be noise
+	_allocator.resetGain(uniform(0.05f));
+	_u_act = uniform(0.05f);
+	_u_ref = uniform(0.05f);
+
+	for (int i = 0; i < kDelay + 1; i++) {
+		_sent[i] = uniform(0.05f);
+	}
+
+	run(2.f);
+	EXPECT_FLOAT_EQ(_allocator.gain()(1), 1.f);
+	EXPECT_LT(held, 0.8f);
+}
+
+TEST_F(IndiAllocatorGainTest, ResetReturnsTheGainToOne)
+{
+	_plant_gain[1] = 0.7f;
+	run(4.f);
+	ASSERT_LT(_allocator.gain()(1), 0.8f);
+
+	_allocator.resetGain(_u_act);
+	EXPECT_LT(maxGainError(uniform(1.f)), 1e-6f);
+}

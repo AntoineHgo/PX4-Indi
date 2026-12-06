@@ -206,6 +206,66 @@ bool IndiAllocator::inLimits(const Vector4f &u)
 	return true;
 }
 
+void IndiAllocator::setGainTimeConstant(float tau_s)
+{
+	_gain_time_constant_s = PX4_ISFINITE(tau_s) ? math::max(tau_s, 0.f) : 0.5f;
+}
+
+void IndiAllocator::setActuatorModel(float time_constant_s, int delay_samples)
+{
+	_actuator_time_constant_s = PX4_ISFINITE(time_constant_s) ? math::max(time_constant_s, 0.f) : 0.05f;
+	_delay_samples = math::constrain(delay_samples, 0, kMaxDelaySamples - 1);
+}
+
+void IndiAllocator::resetGain(const Vector4f &u_meas)
+{
+	_gain.setAll(1.f);
+	_measured_filtered = u_meas;
+	_model_filtered = u_meas;
+	_model_state = u_meas;
+	_saturation_hold_s = 0.f;
+
+	for (int i = 0; i < kMaxDelaySamples; i++) {
+		_delay_line[i] = u_meas;
+	}
+}
+
+void IndiAllocator::updateGain(const GainInput &input)
+{
+	if (!(input.dt_s > 0.f) || !PX4_ISFINITE(input.dt_s)) {
+		return;
+	}
+
+	// sent command through the delay, then the lag
+	_delay_line[_delay_index] = input.u_sent;
+	const int delayed = (_delay_index + kMaxDelaySamples - _delay_samples) % kMaxDelaySamples;
+	_delay_index = (_delay_index + 1) % kMaxDelaySamples;
+
+	const float a_model = input.dt_s / (_actuator_time_constant_s + input.dt_s);
+	_model_state += (_delay_line[delayed] - _model_state) * a_model;
+
+	_saturation_hold_s = input.saturated ? kGainSaturationHold_s : math::max(_saturation_hold_s - input.dt_s, 0.f);
+
+	if (_saturation_hold_s > 0.f) {
+		return;
+	}
+
+	const float a = input.dt_s / (_gain_time_constant_s + input.dt_s);
+
+	for (int i = 0; i < kNumMotors; i++) {
+		if (!input.rpm_usable[i] || !PX4_ISFINITE(input.u_meas(i)) || !(_model_state(i) > kGainMinModelState)) {
+			continue;
+		}
+
+		_measured_filtered(i) += (input.u_meas(i) - _measured_filtered(i)) * a;
+		_model_filtered(i) += (_model_state(i) - _model_filtered(i)) * a;
+
+		if (_model_filtered(i) > kGainMinModelState) {
+			_gain(i) = math::constrain(_measured_filtered(i) / _model_filtered(i), kGainMin, kGainMax);
+		}
+	}
+}
+
 IndiAllocator::Vector4f IndiAllocator::command(const Input &input, float scale_thrust, float scale_yaw,
 		float scale_roll_pitch) const
 {
