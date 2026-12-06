@@ -15,15 +15,13 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-R. P6.FW.GAP DONE S363 (f360337378, bin 0986b4b7 = REFLY2 binary). Route check S363 ->
-   design/route_check_363.md (serves the S364 supervisor request too). Cut in force: no 017 probe, no wrapper MINORs,
-   no v2 before REFLY2.FREEZE. P6.REFLY2.DIFF DONE S364 (flown == shipped, 36 params). Next: launch the whole
-   results/p6_refly2/chain.sh in the background (haiku agent, low; copy of the S337 chain, sha guard 0986b4b7, gate uses
-   g7_defaults_diff --flown-only) -- LAUNCHED S364 11:10, detached (setsid), defaults gate passed; S365: still
-   running (pid 1336770), 5 G2.RATE cells ok, 0 failed; S366: 15 RATE cells scored (SCORES_RATE.md, 5c339d8adc):
-   15/15 PASS both keys, worst PM 46.24 roll. RATE leaf NOT closed: holes > 10 ms in window (max 26 ms roll_267 s1;
-   in-window scan was an unkeyed scratch script) need the GATES leave-out check (rule B script, keyed), and 6
-   whole-log hole FAILs need the GATES re-fly rule (as S337: compare its README l.99-130 handling first); status.txt stays dirty until the chain ends; progress:
+R. Route check S367 (supervisor: 2 sessions without a DONE leaf): no new agent, design/route_check_363.md is 4
+   sessions old and still holds; the blocker is CPU (REFLY2 chain, pid 1336770, still flying G5.5 at S367) plus the
+   RATE hole check. Cut S367: score each leaf as soon as its cells are flown (ACCEL, G4 now) instead of after the
+   chain; no other work. Cut in force: no 017 probe, no wrapper MINORs, no v2 before REFLY2.FREEZE.
+   RATE (SCORES_RATE.md, 15/15 PASS both keys, worst PM 46.24 roll) NOT closed: holes > 10 ms in window (max 26 ms
+   roll_267 s1; in-window scan was an unkeyed scratch script) need the GATES leave-out check (rule B script, keyed), and 6
+   whole-log hole FAILs need the GATES re-fly rule (as S337: compare its README l.99-130 handling first); status.txt is committed as a snapshot while the chain runs; progress:
    tail results/p6_refly2/status.txt, console build/p6_refly2/chain_console.log; resume = rerun chain.sh (skips ok
    cells). Then score per leaf RATE/ACCEL/STEP/G4/G5A/G5B into results/p6_refly2/SCORES_*.md. Route-check cut "1 seed first" NOT adopted (owner item 4: every row re-flown as gated). KEY2 MINORs open (stale motor holds 4 gains, 0.6 s restore, wiring untested).
    Unit-test build: /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
@@ -53,9 +51,7 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S360/S361 PROBE007 DONE: no LOC at GAIN_TC 0.2/0.3, g_0 0.701. Item 4 fails both stacks (INDI 0.64, PID 1.06 m);
-  item 5 INDI-only (0.93 m at 0.2, 1.26 m at 0.3, PID 0.174, limit 0.3): A-71, bounded until B150.
-  Default commit done S362 (see next action R).
+- A-71 (PROBE007, JOURNAL S360-S362): item 5 INDI-only, bounded until B150.
 - S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
   PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
   run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.
