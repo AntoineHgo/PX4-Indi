@@ -61,7 +61,7 @@ P6.FW.GAP	Allocator command/output gap remover (Q57 step 2, two keys, 0.7 motor 
 P6.FW.GAP.CODE1	Per-motor command gain estimate g_i in IndiAllocator, unit tests incl. 0.7 motor closed loop, break-checked	DONE	commit:c9dbfd53f2@pr/indi-control; file:results/p6_fw_gap_code1/CODE1.md	27/27 gtest, 9 break-checks; frozen-onset restore (q57_literature item 3) left to CODE2
 P6.FW.GAP.CODE2	Output-space limits [g u_min, g u_max], sent u/g, hold rules, MC_INDI_GAIN_TC, g_i in status topic	DONE	commit:01d061f94c@pr/indi-control	D-Q57-GAP
 P6.FW.GAP.KEY2	Second key of CODE1+CODE2 (one targeted reviewer)	DONE	file:indi_flight/results/p6_fw_gap_code2/KEY2.md	AGREES WITH MINORS (rpm-valid AND holds all 4 gains; wiring untested)
-P6.FW.GAP.PROBE007	Draw-007 probe, tau_g 0.2 and 0.3 first, nominal g_i ~1	TODO		route check 342 item 6
+P6.FW.GAP.PROBE007	Draw-007 probe, tau_g 0.2 and 0.3 first, nominal g_i ~1	DONE	file:indi_flight/results/p6_fw_gap_probe007/README.md	S360: no LOC at 0.2/0.3 (v1 pre-test 171 deg), g_0 0.701, others 1.002; items 4-5 fail (values not extracted)
 P6.REFLY2	One re-fly of the P6 INDI rows on the Q56+Q57 binary, then a new freeze	TODO		Q57 item 3; before B150
 P6.G5.9K	G5.9 kill in flight	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 3/3 score.py + check_k.py; g5_rows_key2 NOT-COMPUTED (v1 topic), as the original P6 run
 P6.G5.9R	G5.9 re-arm	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: re-arm PASS 3/3, same scorer pair as G5.9K

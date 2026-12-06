@@ -15,7 +15,7 @@
 No v2 drafting until P6 leaves are closed; one task per session on the gate leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
-R. Route check 100 (S357, design/route_check_100.md): blocker of P6.FW.GAP.KEY2 = CODE2 module wiring not
+R. (S360: PROBE007 done, see Tasks.) Route check 100 (S357, design/route_check_100.md): blocker of P6.FW.GAP.KEY2 = CODE2 module wiring not
    compile-checked. Cut: nothing new before KEY2; 017 probe and B150 stay deferred. Order: SITL build (haiku low,
    first action next session) -> KEY2 (sonnet high) -> PROBE007. CODE2 leaf marked DONE (01d061f94c) S357.
    SITL build OK S358 at 01d061f94c, binary sha 1be387ec (results/p6_fw_gap_code2/SITL_BUILD.md). KEY2 DONE S359:
@@ -51,8 +51,9 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
-- S360 PROBE007 (haiku low): draw 007 on the 01d061f94c SITL binary, MC_INDI_GAIN_TC 0.2 then 0.3, INDI only;
-  output results/p6_fw_gap_probe007/README.md. If missing/partial next session: relaunch the same brief.
+- S360 PROBE007 DONE: no LOC at GAIN_TC 0.2 and 0.3 (pre-test LOC 171 deg), g_0 0.701 (weak motor), others 1.002;
+  items 1-3 PASS, items 4-5 FAIL (values not extracted; compare with PID_REF.md before REFLY2). Next: P6.REFLY2
+  (g7_defaults_diff on the first log, GAIN_TC default choice 0.2 vs 0.3 is equal on this draw).
 - S350 017 probe: PID half done (results/p6_g3_017_probe_s350/README.md); INDI half flew the v1 build because
   PX4_INDI_BUILD was unset (BINARY_CHECK.md). DEFERRED until after P6.FW.GAP (route check 342). Re-fly then with
   run_wt_control.sh ... -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi; check the bin sha, not run.json.
