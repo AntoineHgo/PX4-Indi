@@ -15,17 +15,15 @@
 No v2 drafting until P6 leaves are closed; one leaf per session, order RATE, ACCEL, STEP, then FREEZE. Settle scoring
 ambiguities by S337 precedent (rule C) in the same session. No 017 probe, no wrapper MINORs, every row re-flown as gated.
 route_check_388/391/396 stand: FAILED P6 rows are final; B150 scored by g3_checks + rule A, no per-run review; PID60
-flies alongside; no v2 drafting before B150 is scored. Blocker = CPU time.
+flies alongside; no v2 drafting before B150 is scored. S397 route note (supervisor asked; no new agent, 396 is one
+session old): CPU blocker gone (B150 150/150, PID60 60/60 DONE). Only path to the next leaf = final scoring +
+verdict note. Cut: no new probes, no A-71/017 work, no per-draw cause search; v2 (P7) starts after both leaves.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 v2 limits and docs facts collected so far: design/v2_inputs.md (read at P7, not at launch).
-1. P6.G3.B150 + P6.G3.PID60 (bin 0986b4b7, wind 0-8 / gust 12). RUNNING (S394 relaunch): B150 loop PID 988665
-   (draws 69-149, log build/g3p6/b150_loop_r69.log), PID60 loop (draws 20-59). Recipes + resume lines:
-   results/p6_g3_b150/README.md, results/p6_g3_pid60/README.md. Status files dirty = running output. Per-draw post
-   step g3p6_post.sh (key1+key2, ulg -> .zst). Do not add a parallel B150 worker (the loop stops every g3b150_*
-   container after each run; route_check_396).
-   NEXT when both print DONE: commit metrics, score items 1-5 B150 + PID60 alongside (sonnet/medium, rule A), with the
-   S394/S395 rules below; write the P6.G3 leaves.
+1. P6.G3.B150 + P6.G3.PID60 (bin 0986b4b7, wind 0-8 / gust 12). FLOWN, both DONE (S397). Scoring S397 agent:
+   bench/g3p6_final_score.sh all build/g3p6/final_partial -> results/p6_g3_b150/TALLY_FINAL.md, verdict note
+   results/p6_g3_b150/SCORES_P6_G3.md. Then write the P6.G3 leaves (B150 FAILED: item 1 LOC 070 INDI-only).
    - Early-exit draws (rpm fault -> stock; 16 by draw 70) fail in g3p6_post.sh: score with
      bench/g3_checks_early_exit.py (key 1) and bench/g3_checks_key2_early_exit.py (key 2, reviewed AGREES), then zstd
      their plain .ulg by hand (g3p6_post.sh step 3). Done up to 070 (KEY2_EARLY_EXIT_S394.md); new: 076 079 (+ later).
@@ -39,6 +37,8 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 
 ## Tasks in flight
+- S397 agent (sonnet/medium): final scoring of B150 + PID60 -> results/p6_g3_b150/TALLY_FINAL.md + SCORES_P6_G3.md.
+  If missing at next launch, re-brief; the script skips draws already scored in build/g3p6/final_partial.
 - S395 item 2 keys DONE to draw 79/28: ITEM2_KEYS_S395.md (causes), NAVSKIP_RESCORE_S395.md (key 1 re-run with
   --skip-nav-change into build/g3p6/rescore_navskip/, flips exactly 17 21 35 45 55 59 60 / PID 13 19 22).
   Final scoring: (1) key 1 + --skip-nav-change on every draw (D-AUTO-B-G3NAVSKIP; post.sh not edited while running);
