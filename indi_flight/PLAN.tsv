@@ -29,8 +29,8 @@ P4.e.2	PR pr/indi-control -> pr/indi-sim	DONE	pr:#3:open
 P4.e.3	PR #1 closed after the summary comment	DONE	pr:#1:closed	
 P4.f	P5 retest plan sent to the owner	DONE	file:design/pr_review/RETEST_PLAN.md	asked as Q40 (S286)
 P5	Retest plan chosen by the owner	DONE	q:Q40	owner answer 2026-12-04: B with wind 0-8 m/s, gust <= 12 m/s; Q40b (a); prune + PRs now
-P6	Retest on pr/indi-control	ACTIVE		leaves P6.G2.<row> ... P6.G6.<row>, P6.G5.N1-N5
-P7	Report v2 PDF	TODO		report/pdf_v2/, results-first, every number traced to P6
+P6	Retest on pr/indi-control	DONE		leaves P6.G2.<row> ... P6.G6.<row>, P6.G5.N1-N5
+P7	Report v2 PDF	ACTIVE		report/pdf_v2/, results-first, every number traced to P6
 P6.S1	Scorer N1 entry / N4 exit edges (two keys)	DONE	commit:3c8d4328d4@feat/indi-flight; file:results/scorers_s290/N1_TILT_RECHECK.md	re-check 0 BLOCKER/MAJOR; harness must check source == truth (silent estimator fallback); D-N4-TILT
 P6.S2	Check G5 stack validity and N2 entry refused (two keys)	DONE	commit:8b1d06d4ad@feat/indi-flight; file:results/scorers_s290/G5SV_N2_RECHECK.md	key2 G5SV_N2_KEY2.md; N2 untested on a real refusal log
 P6.S3	Scorer G2 acceleration-input cell (two keys)	DONE	commit:f681ede503@feat/indi-flight; file:results/p6s3_scorer_key2_s294/F1_KEY2.md	key2 G2ACC_KEY2_RECHECK.md (B1-M2 closed) + F1_KEY2.md; real-ULog path untested until the first G2 accel flight
@@ -44,8 +44,8 @@ P6.G2.STEP_RP	G2-STEP roll/pitch acceleration step	FAILED	file:results/p6_g2_ste
 P6.G2.STEP_YAW	G2-STEP yaw 45 deg	DONE	file:results/p6_g2_step_yaw_s343/YAW_SCORER_KEY2.md	frozen K 8.5: PASS 3/3 both keys, est OS 0.18-0.21 %, settle 999-1035 ms (lim 1350), truth OS 0; scorer --sp-source trajectory_setpoint (D-AUTO-B-G2STEPYAW)
 P6.G3.WIND_PID	PID flies the 8 m/s + 12 m/s gust corner once (O-13)	DONE	file:results/g3_wind_corner_pid_s293/README.md	PID flies 8+12: tilt 8.5 deg, xy 0.30 m, no sat; CdA 0.012 scaled from x500 (disturbance.py), one seed, +x only
 P6.G3.PRE	G3 pre-test 20 runs	DONE	file:results/p6_g3_pre/README.md	1/19 pass; A-70 set-up fixed (x_g1 probe PASS); 007 x_weak LOC INDI-only (Q57); 016/017 item 2 INDI-only
-P6.G3.B150	G3 option B campaign 150 runs, items 1-5	TODO		wind 0-8, gust <= 12; after the Q56/Q57 re-fly and new freeze (Q57 item 3)
-P6.G3.PID60	G3 PID reference on 60 same seeds	TODO		reported, not a pass condition; after the Q56/Q57 re-fly and new freeze (Q57 item 3)
+P6.G3.B150	G3 option B campaign 150 runs, items 1-5	FAILED	file:results/p6_g3_b150/SCORES_P6_G3.md; file:results/p6_g3_b150/TALLY_FINAL.md	frozen 0986b4b7, wind 0-8 / gust 12; items 1 (LOC 58 70 103 140, all early-exit re-entry draws), 2 (19), 4 (19), 5 (21) fail, item 3 passes; INDI-only on draws 0-59 except item 4
+P6.G3.PID60	G3 PID reference on 60 same seeds	DONE	file:results/p6_g3_b150/SCORES_P6_G3.md; file:results/p6_g3_b150/TALLY_FINAL.md	reported, not a pass condition: item 1 0, item 2 1, item 3 1, item 4 60 (PID guard), item 5 0 failing draws
 P6.G4.PROFILES	G4 hover and cruise, 3 noise profiles, R20/R4/C20/C4/clip	DONE	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g4_s320/SCORES.md	PASS 18/18 vs GATES G4 table; worst R20 0.0375 %, R4 0.34 %, C20 9.4e-4, clip 0
 P6.G4.CHATTER	G4 command chatter detector with PID guard	DONE	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g4_s320/CHATTER_SCORES.md	hover 9/9 PASS; cruise 0/9 on 33.3 Hz (6.9-8.1e-4), PID line 5.0-5.1e-4 not sustained; PASS with stated limit (harness setpoint rate), D-OWNER-G4CHATTER
 P6.G5.2	G5.2 velocity steps in INDI	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen K 8.5 re-fly (item 6b): PASS 3/3 both keys, s1 x settle 3.06 s < 4 s (old 0.137 binary 4.20 s FAILED)
