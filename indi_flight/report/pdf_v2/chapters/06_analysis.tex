@@ -1,6 +1,152 @@
-\label{ch:06_analysis}
-% Intended content:
-% - loop transfer functions
-% - gain and phase margins
-% - sensitivity to motor lag and filters
-Placeholder: this chapter is not yet written.
+\chapter{Stability margins}\label{ch:06_analysis}
+
+This chapter explains how the loops behave in frequency.
+It states how the margins are measured in simulation, gives the measured margins of the rate loop and of the acceleration loop, and interprets them.
+The pass and fail verdicts are in \cref{ch:07_validation}.
+The laws and symbols are those of \cref{ch:04_inner_loop,ch:05_outer_loop}.
+
+\section{How the margins are measured}\label{sec:margin_method}
+
+\subsection{Loop break and excitation}
+
+Each margin comes from a flight in the software-in-the-loop simulation with the loop broken at one point.
+A multisine disturbance $d$ is added to the signal at the break point, and the controller runs normally.
+The logged signals on both sides of the injection give the loop transfer function $L(j\omega)$ at each line of the multisine.
+Gain margin, phase margin and delay margin follow from $L(j\omega)$.
+The delay margin is the added delay at which the phase margin is used up.
+The gain margin is the smaller of two readings, one from the classic definition at the phase crossover and one from the plateau of the sensitivity peak.
+
+\subsection{Break points}
+
+For the rate loop the break point is the torque command $\tau_{\mathrm{cmd}}$ of \cref{eq:inner_cmd}, once per axis.
+Roll and pitch need no correction.
+On yaw the plant also contains the rotor spin-up term, $(G_1 + G_2 s)$ in \cref{eq:inner_yaw}.
+The break point for yaw therefore sees the effective input $U_e = (1 + j\omega\,G_2/G_1)\,U$, where $U$ is the injected torque signal.
+Without this term the measured yaw loop would omit the spin-up lag that the law inverts, and the phase would not match the loop that the airframe closes.
+
+For the outer chain the break point is the acceleration input $\aref$ of \cref{eq:outer_aref}.
+The mode has no separate attitude break point: the attitude loop sits inside the acceleration path.
+The attitude requirement is therefore scored at the acceleration input, on the $x$ and $y$ axes, where it measures the attitude loop together with the thrust law of \cref{sec:outer_law}.
+The vertical axis is scored on the same break point.
+
+\subsection{Validity and cross-check}
+
+A frequency line counts only if the coherence between the injection and the response is at least 0.9.
+Lines below that coherence are dropped.
+A cell is valid when it keeps enough coherent lines below the crossover frequency (at least two).
+For the acceleration cells a second reading is the cross-check: the loop transfer obtained from the commanded-to-measured acceleration ratio must agree with the one from the injection within 1.5~dB and 10\textdegree{}.
+A cell that fails validity or cross-check is marked invalid and is not scored as a failure.
+It is kept in the data.
+
+\subsection{Limits and rates}
+
+The limits are a gain margin of at least 6~dB, a phase margin of at least 45\textdegree{} and a delay margin of at least two control periods.
+The rate controller runs at 800, 400 and 267~Hz, so two periods are 2.5, 5 and 7.5~ms.
+The rate cells cover all three rates with two seeds each on roll, pitch and yaw, except that the 267~Hz cells use one seed.
+Two independent scorers evaluate each rate cell.
+They agree within 0.2~dB, 0.2\textdegree{} and 0.2~ms on every cell.
+The acceleration cells have one scorer.
+Its logic was reviewed independently, but no second implementation exists.
+
+\section{Rate loop}\label{sec:margin_rate}
+
+\Cref{tab:margin_rate} lists the worst margins over the seeds for each axis and rate.
+All 15 cells meet the limits.
+The values are those of the first scorer.
+
+\begin{table}[htbp]
+\centering
+\caption{Rate loop margins, worst case over seeds, for each axis and controller rate. Limits: gain margin 6~dB, phase margin 45\textdegree{}, delay margin 2.5 / 5 / 7.5~ms at 800 / 400 / 267~Hz.}\label{tab:margin_rate}
+\begin{tabular}{llrrr}
+\toprule
+Axis & Rate (Hz) & PM (\textdegree{}) & GM (dB) & DM (ms) \\
+\midrule
+Roll  & 800 & 46.24 & 10.83 & 24.04 \\
+      & 400 & 46.48 & 9.10  & 26.66 \\
+      & 267 & 46.93 & 9.66  & 29.77 \\
+\addlinespace
+Pitch & 800 & 46.32 & 10.81 & 24.07 \\
+      & 400 & 46.61 & 9.13  & 26.74 \\
+      & 267 & 46.99 & 9.73  & 29.86 \\
+\addlinespace
+Yaw   & 800 & 49.86 & 10.66 & 25.01 \\
+      & 400 & 50.95 & 11.31 & 28.21 \\
+      & 267 & 52.00 & 11.49 & 31.80 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The worst phase margin is 46.24\textdegree{} on roll at 800~Hz, with 46.23\textdegree{} from the second scorer.
+That is about 1\textdegree{} above the limit.
+The rate gain $K=8.5$ is the highest gain that meets the 45\textdegree{} limit, so the loop is tuned to the limit by design.
+% FLAG: inference. The inventory states that 8.5 is the highest K with PM >= 45 and that the PM was accepted as a trade-off; the direction "PM falls as K rises" is not itself tabulated there.
+A higher gain would therefore trade phase margin for response speed.
+The gain margin is 9.1 to 10.9~dB and the delay margin is 24 to 32~ms, about ten times the two-period limit at 800~Hz.
+The phase limit binds before the gain or delay limit.
+
+The phase margin decreases with the controller rate for roll and pitch, from 46.9\textdegree{} at 267~Hz to 46.2\textdegree{} at 800~Hz.
+The delay margin shrinks in the same direction, from 29.8 to 24.0~ms.
+% FLAG: inference. The inventory gives the values but no cause for this trend.
+The cells do not show whether the trend comes from the loop or from the estimator and filter delays; the margins stay within 1\textdegree{} across rates.
+Yaw has 3 to 6\textdegree{} more phase than roll and pitch at every rate.
+The yaw increment is a first-order low pass through $G_2$ (\cref{eq:inner_yaw}), and it keeps its margins with the spin-up term in the break point.
+
+An earlier setting of the same loop had phase margins of 43.44\textdegree{} (roll) and 43.40\textdegree{} (pitch) at 800~Hz, below the limit.
+The stock PID rate loop measured on an earlier configuration gave 40.86\textdegree{} (roll) and 42.06\textdegree{} (pitch) at 800~Hz, with gain margins of 8.87 and 9.45~dB.
+Those stock cells were flagged invalid and were not re-measured on the final configuration.
+
+\section{Acceleration loop}\label{sec:margin_accel}
+
+\Cref{tab:margin_accel} lists the valid cells of the acceleration loop.
+Three further $xy$ cells are invalid, two of them on a cross-check phase of 10.7 and 10.1\textdegree{} against the 10\textdegree{} limit and one on a single coherent line below crossover.
+Their phase margins, 31.67 to 32.84\textdegree{}, lie in the same range as those of the valid cells, so all 7 cells span 30.51 to 32.84\textdegree{}.
+The $z$ loop has one invalid cell, with a cross-check phase of 10.3\textdegree{}; its phase margin is 60.77\textdegree{}.
+
+\begin{table}[htbp]
+\centering
+\caption{Acceleration loop margins, valid cells. Gain margin is the smaller of the classic and plateau readings; the plateau reading is in parentheses. Limits as in \cref{tab:margin_rate}, delay margin in absolute time.}\label{tab:margin_accel}
+\begin{tabular}{lrrrrr}
+\toprule
+Cell & PM (\textdegree{}) & GM (dB) & Plateau (dB) & DM (ms) & $f_c$ (Hz) \\
+\midrule
+$x$, amp 1, seed 3 & 30.89 & 7.74 & 7.38 & 210.5 & 0.41 \\
+$x$, amp 2, seed 1 & 31.03 & 8.12 & 7.94 & 215.7 & 0.40 \\
+$y$, amp 1, seed 1 & 30.51 & 7.74 & 7.31 & 208.6 & 0.41 \\
+$y$, amp 1, seed 2 & 31.87 & 7.77 & 7.37 & 213.3 & 0.42 \\
+\addlinespace
+$z$, amp 1, seed 1 & 60.47 & 16.44 & 16.16 & 244.6 & 0.69 \\
+$z$, amp 1, seed 3 & 61.31 & 16.45 & 16.11 & 253.5 & 0.67 \\
+$z$, amp 2, seed 1 & 62.92 & 16.51 & 16.22 & 260.5 & 0.67 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The $z$ loop has wide margins: a phase margin of 60.5 to 62.9\textdegree{} and a gain margin of at least 16.1~dB.
+The $xy$ loop has a phase margin of 30.5 to 32.8\textdegree{} on all 7 cells, with a gain margin of at least 7.2~dB and a delay margin of at least 208~ms.
+Its gain and delay margins meet the limits, and its phase margin does not meet the 45\textdegree{} limit.
+The crossover frequency is about 0.4~Hz for $xy$ and about 0.7~Hz for $z$.
+
+\section{Interpretation}\label{sec:margin_interp}
+
+\subsection{The roll and pitch acceleration response}
+
+The low phase margin of the $xy$ loop comes with a resonant peak of the acceleration response.
+A dedicated sine injection measured the response of the measured acceleration $a$ to the command $c$.
+The gain $|a/c|$ is 1.0 to 1.4 up to 4~Hz, then rises to 5.5 to 7.6 at 8~Hz and to 9.0 at 8.5~Hz.
+The peak is real.
+The acceleration reconstructed from the simulator truth equals the firmware estimate within 1\% at 8~Hz (6.32 against 6.32).
+The peak is therefore not a measurement artefact of the estimator.
+
+The step response is measured in the time domain.
+A 15\textdegree{} roll or pitch step (acceleration setpoint 2.63~m/s$^2$) in six cells shows a steady acceleration gap of 7.97 to 9.42\% against a band of 2\%.
+The overshoot is 3.87 to 6.23\% against a limit of 5\%.
+No cell settles within the 450~ms window, and the overshoot exceeds 5\% in four of six cells.
+% FLAG: inference. The inventory reports the 30.5-32.8 deg PM, the real 8 Hz peak, and the step gap/overshoot as separate measurements. The link (low PM consistent with the overshoot; margins not explaining the gap) is mine and is not tested in the cited files.
+The low phase margin is consistent with the overshoot of 4 to 6\%.
+The margins do not explain the steady gap, and the measurements give no cause for it.
+The yaw step, in contrast, settles in 1009 to 1059~ms with an overshoot below 0.1\%.
+
+\subsection{Outlook}
+
+The two margin shortfalls, the $xy$ phase margin and the roll and pitch step gap, are limits of the present design.
+They are discussed in \cref{ch:08_limits}.
