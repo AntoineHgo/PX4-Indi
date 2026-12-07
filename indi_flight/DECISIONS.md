@@ -2045,3 +2045,13 @@ thresholds; INDI 10, 34, 74, PID 21 so far), the draw counts as an item-2 failur
 "fail on at least one key" (accepted by the owner, Q26-Q35); S337 judges each key on the limit with no relative
 tolerance. "Confirmed on both keys" in Owner amendment S211b governs only the chain halt. Alternatives: pass unless
 both fail (looser than precedent); third arbiter key (new script, not needed). Overturned by: owner.
+
+## D-AUTO-C-N4HOLES (S397, 2026-12-07, owner directive 2026-12-05 rule C)
+REFLY2 N4 hole_report FAIL on n1n4_hover_seed2 and n1n4_move1 (271 / 281 ms, 1.04 / 1.08 % controller class) is
+entirely indi_control_status, a window-only module status topic that hole_report.py adds to the controller class but
+GATES.md 88-94 does not name. Every GATES-class topic is under its limit (controller max 0.038 %, sim max 0.027 %,
+longest hole 2.5 ms; results/p6_refly2/N4_HOLE_CLASS_S397.md). N4 stays PASS (edges 9/9). Precedent: the G2.RATE
+verdict basis of S378 (HOLE_CLASS_CHECK_S378.md, same topic, same mechanism); that basis was the orchestrator's own,
+not an owner answer, so the digest line asks the owner to mark it. No scorer change, no limit change. Alternatives:
+re-fly N4 (same topic would gap again; tests nothing GATES names); rule B scorer change dropping the topic (not needed
+to read the verdict). v2 states the status-topic gaps as a limit. Overturned by: owner (then N4 NOT PASSED as scored).
