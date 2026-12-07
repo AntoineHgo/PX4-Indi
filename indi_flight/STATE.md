@@ -36,9 +36,10 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
         after the batch with bench/g3_checks_early_exit.py (key 1, done for 15) and key 2 wrapper
         bench/g3_checks_key2_early_exit.py (done for the 16 exit draws up to 070, KEY2_EARLY_EXIT_S394.md). Then zstd the plain
         .ulg (g3p6_post.sh step 3 by hand) for exit draws.
-      - Item 1 FAIL both keys: 058 (tilt 85.7 deg, peak 1.55 s AFTER exit to stock; PID ref = PID60 draw 58) and
-        070 (136 deg, 0.26 s, peak 0.8 s BEFORE exit: INDI LOC; PID ref flown S394 -> build/g3p6/pidref, note in
-        p6_g3_pid60/README.md). 062 key 2 0.189 s vs 0.2 s limit. Cause search: at most one session, INDI-only only.
+      - Item 1 FAIL both keys: 058 (85.7 deg, peak after INDI re-entry; PID ref = PID60 draw 58) and 070 (136 deg,
+        INDI-only: PID ref 38.5 deg PASS, build/g3p6/pidref). 062 0.189 s vs 0.2 s. CAUSE DONE S394 (LOC070_CAUSE.md,
+        cause search closed): one stale motor rpm drops measured state for all 4 motors, model-only law diverges in
+        ~0.1 s before the failsafe exit. Frozen firmware, FAILED rows final: verdict input + v2 limit, no fix. A-72.
         Key-2 exit wrapper reviewed AGREES (D-AUTO-B-G3EXIT S394 addendum): usable as gate evidence.
       - INDI non-chatter fails at 71 draws: item 2 x10 (keys disagree on 9: 10 17 21 34 35 45 55 59 60), item 5 x7,
         item 4 x4. Resolve key disagreement at scoring (rule C, S337 precedent); PID item 4 fails every draw.
