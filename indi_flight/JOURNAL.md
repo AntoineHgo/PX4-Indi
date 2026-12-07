@@ -2969,3 +2969,7 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   B150 NOT PASSED items 1 (58 70 103 140), 2, 4, 5; P6 closed; G5.2 leaf corrected to FAILED (REFLY2 2/3); N4 holes
   D-AUTO-C-N4HOLES; P7 split into 7 leaves, P7.1 inventory and P7.2 v2 skeleton DONE, chapter 03 drafting.
   Gate progress: P6.G3.B150 FAILED, P6.G3.PID60 DONE (verified), P7.1/P7.2 DONE.
+- S398 (2026-12-07): report v2 chapters 04, 05 (from pr/indi-control f360337378), 06 margins, 07 validation (16/6/1 of
+  23 rows), 08 limits written by sonnet/medium agents; G5.11 text fixed by hand (stock 0.530 m is a pre-test at another
+  setting; 1 m is the reset size, limit 0.5 m), ch 08 PID chatter and item 4 sentences corrected; FLAG comments left for
+  P7.6. Gate progress: P7.3 DONE (verified); P7.4/P7.5 partly written (figures, 09, 10, 00-02, appendices open).
