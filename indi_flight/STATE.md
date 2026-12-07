@@ -32,8 +32,11 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 
 ## Tasks in flight
-- S397 agents (sonnet/medium): P7.1 -> design/v2_results_inventory.md; P7.3 part 1 -> report/pdf_v2/chapters/
-  03_architecture.tex (+ diagrams/). P7.2 skeleton DONE. If missing or partial at next launch, re-brief.
+- None running. P7.3 part 1 done S397: chapters/03_architecture.tex + diagrams/architecture_flow.tex (follows the
+  code where MODE_DESIGN.md differs: per-motor gain MC_INDI_GAIN_TC, MC_INDI_ENT_JERK, gyro freshness in the arming
+  check, NaN motor sample on kill/disarm, estimator-reset handling, rotor-loss tolerance only in mode). Chapter 03
+  uses \ref, switch to \cref once 04/05 have \chapter headings. Next P7.3 part 2: chapters 04, 05 (sonnet/medium,
+  one agent each, same brief style; sources MODE_DESIGN.md + /tmp/indi_pr_control code + v1 chapters as wording).
 - 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (check sha in the run.json before reuse).
