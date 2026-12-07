@@ -33,7 +33,8 @@ Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 - S398: chapter 07 written and committed (16 passed / 6 not passed / 1 not tested of 23 rows; G5.11 text corrected by
   hand: stock 0.530 m only from the pre-test at another setting). Open FLAG comments in 07 for P7.6: R20/R4/C20
   wording vs GATES G4, G5.9 first-second unit, derived G3 counts 102/102/100 of 121 to verify. No siunitx in preamble.
-- S398: chapter 06 analysis (G2 margins) running, sonnet/medium. If cut: check chapters/06_analysis.tex, rebuild, relaunch.
+- S398: chapter 06 committed (3 FLAG inferences for P7.6: PM vs K trend, PM/DM vs rate, xy PM vs overshoot).
+- S398: chapter 08 limits (P7.5 part 1) running, sonnet/medium. If cut: check chapters/08_limits.tex, rebuild, relaunch.
 - Then P7.4 part 2: v2 figures (none yet; v1 figure scripts in bench/report_figs as a template, v2 numbers only).
 - P7.3 DONE S398 (chapters 03-05). Chapter 04 uses \indidiagram{inner-loop} (placeholder until diagrams/inner-loop.tex
   exists; macro fails on underscores). Chapters 00-02 still have no \chapter heading, so numbering is off until written.
