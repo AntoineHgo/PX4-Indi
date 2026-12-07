@@ -22,6 +22,8 @@ scored by g3_checks + rule A, no per-run review; no route check before B150 is s
 during B150 (cut S341: no v2 drafting until P6 closes). Chatter-item check folded into B150 scoring (pre-test passed).
 S390 (supervisor request, 4 sessions without a leaf): route_check_388 stands; next leaf P6.G3.B150 is blocked by CPU
 time only (run 45/149). No cut; no new route-check agent until B150 is scored (spend goes to PID60 launch only).
+S391 (route_check_391): same; B150 run 47/149, PID60 run 1/59, PRs no comments. No cut. Sessions until both end:
+check status, commit progress, end (no agents).
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B FAILED (G5.11 xy, N4); G5.8 link
