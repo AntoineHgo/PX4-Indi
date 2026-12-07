@@ -2963,3 +2963,5 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
 - S395 (2026-12-07): G3 item-2 key disagreement explained (11/14 = key 1 missing --skip-nav-change per GATES Q27 item 6,
   confirmed by re-score; 4 near-limit window-grid cases counted FAIL); D-AUTO-B-G3NAVSKIP, D-AUTO-C-G3ITEM2KEYS. Batches
   running (B150 ~80, PID60 ~29). Gate progress: P6.G3.B150 item 2 scoring rule settled and applied to 80+29 draws.
+- S396 (2026-12-07): STATE.md trimmed under budget (v2 limits and docs facts moved to design/v2_inputs.md); batches
+  running (B150 85/150, PID60 35/60); route check 396. Gate progress: none (waiting on CPU for B150/PID60).
