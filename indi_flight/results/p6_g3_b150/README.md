@@ -48,3 +48,4 @@ with `--wind`/`--sag` taken from the run json, writes `build/g3p6/b150/checks/ru
 by `run_III_TAG.ulg.zst` (zstd -10, ~31 MB; read with `zstd -d -k`). Any scorer without JSON output leaves the plain .ulg. Not a gate
 verdict: the orchestrator still decides scoring flags and the verdict. Deletion: `indi_flight/bench/g3p6_prune_ulg.sh build/g3p6/b150`
 (dry run; `--apply` deletes) removes only draws passing both keys, and only once the G3 verdict is final.
+S394 relaunch 16:44Z: runs 69-149, log build/g3p6/b150_loop_r69.log; reason: disk-full stop 2026-12-07 ~01:58Z.
