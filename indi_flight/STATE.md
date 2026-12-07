@@ -32,7 +32,9 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 
 ## Tasks in flight
-- None running. P7.3 part 1 done S397: chapters/03_architecture.tex + diagrams/architecture_flow.tex (follows the
+- S398: P7.3 part 2 running: chapters/04_inner_loop.tex and 05_outer_loop.tex (sonnet/medium, one agent each, sources
+  /tmp/indi_pr_control at f360337378 = frozen binary). If cut: check both files, rebuild with build.sh, relaunch the missing one.
+- P7.3 part 1 done S397: chapters/03_architecture.tex + diagrams/architecture_flow.tex (follows the
   code where MODE_DESIGN.md differs: per-motor gain MC_INDI_GAIN_TC, MC_INDI_ENT_JERK, gyro freshness in the arming
   check, NaN motor sample on kill/disarm, estimator-reset handling, rotor-loss tolerance only in mode). Chapter 03
   uses \ref, switch to \cref once 04/05 have \chapter headings. Next P7.3 part 2: chapters 04, 05 (sonnet/medium,
