@@ -48,7 +48,7 @@ P6.G3.B150	G3 option B campaign 150 runs, items 1-5	FAILED	file:results/p6_g3_b1
 P6.G3.PID60	G3 PID reference on 60 same seeds	DONE	file:results/p6_g3_b150/SCORES_P6_G3.md; file:results/p6_g3_b150/TALLY_FINAL.md	reported, not a pass condition: item 1 0, item 2 1, item 3 1, item 4 60 (PID guard), item 5 0 failing draws
 P6.G4.PROFILES	G4 hover and cruise, 3 noise profiles, R20/R4/C20/C4/clip	DONE	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g4_s320/SCORES.md	PASS 18/18 vs GATES G4 table; worst R20 0.0375 %, R4 0.34 %, C20 9.4e-4, clip 0
 P6.G4.CHATTER	G4 command chatter detector with PID guard	DONE	file:results/p6_refly_frozen_s337/SCORES_G2_G4.md; file:results/p6_g4_s320/CHATTER_SCORES.md	hover 9/9 PASS; cruise 0/9 on 33.3 Hz (6.9-8.1e-4), PID line 5.0-5.1e-4 not sustained; PASS with stated limit (harness setpoint rate), D-OWNER-G4CHATTER
-P6.G5.2	G5.2 velocity steps in INDI	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen K 8.5 re-fly (item 6b): PASS 3/3 both keys, s1 x settle 3.06 s < 4 s (old 0.137 binary 4.20 s FAILED)
+P6.G5.2	G5.2 velocity steps in INDI	FAILED	file:results/p6_refly2/SCORES_G5A.md; file:results/p6_refly_frozen_s337/SCORES_G5_N.md	final frozen 0986b4b7 re-fly (REFLY2): 2/3 both keys, s1 x settle 4.06 s > 4 s, PID 4.30 s -> NOT PASSED rule A (D-AUTO-A-G52); s337 K 8.5 binary was 3/3 (3.06 s), superseded
 P6.G5.3H	G5.3 hold in wind	DONE	file:results/p6_q50_refly_s334/SCORES_G52_G53.md	PASS 3/3 both keys on the 0.137 binary (Q50 A re-fly): RMS <= 0.053 m, max 0.093 m
 P6.G5.3M	G5.3 4-waypoint mission as trajectory setpoints	DONE	file:results/p6_q50_refly_s334/SCORES_G52_G53.md	PASS 3/3 both keys on the 0.137 binary (Q50 A re-fly): wp <= 0.050 m, vmax 5.280 m/s
 P6.G5.5	G5.5 offboard trajectories o1-o7 and velocity step	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 24/24 both keys, max H 0.239 m, V 0.105 m
@@ -80,7 +80,7 @@ P6.G5.N2	N2 entry refused	DONE	file:results/p6_g5_n2_s297/README.md; q:Q41	froze
 P6.G5.N3	N3 stale setpoint hold	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 6/6
 P6.G5.N4	N4 exit silence	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: exit edges PASS 9/9 (thr <= 3.11 %, tilt <= 0.23 deg, ratio <= 1.0); move3/fs2/fs3 re-flown S341 for holes, all hole reports pass
 P6.G5.N5	N5 stock regression with INDI never entered	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 3/3, never entered
-P7.1	Results inventory: every P6 leaf, verdict, key numbers, evidence path (fact base of v2)	TODO		design/v2_results_inventory.md; sonnet/medium
+P7.1	Results inventory: every P6 leaf, verdict, key numbers, evidence path (fact base of v2)	DONE	file:design/v2_results_inventory.md	design/v2_results_inventory.md; sonnet/medium
 P7.2	v2 outline and LaTeX skeleton that builds (v1 preamble reused)	DONE	file:report/pdf_v2/README.md; file:report/pdf_v2/build.sh; file:report/pdf_v2/main.tex	report/pdf_v2/README.md + build command
 P7.3	v2 design chapters: mode architecture, rate loop, position/accel loop, allocator, parameters	TODO		from MODE_DESIGN.md and pr/indi-control code
 P7.4	v2 validation chapter and figures from the P6 results	TODO		numbers only from the P7.1 inventory
