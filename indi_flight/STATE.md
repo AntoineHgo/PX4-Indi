@@ -31,6 +31,15 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       results/p6_g3_pid60/README.md, stopped after run 19, S394 relaunch from 20. Status files dirty = running output.
       Chatter sustained in every run = accepted G4 harness artefact (D-OWNER-G4CHATTER), not an item-2 failure.
       NEXT: when both finish, commit metrics, score B150 items 1-5 + PID60 alongside (sonnet/medium, rule A).
+      S394 findings (TALLY_PARTIAL_S394.md, UNSCORED_15_S394.md; tally = bench/g3p6_tally.py OUT_DIR):
+      - Early-exit draws (rpm fault -> stock; 16 by draw 70) fail in g3p6_post.sh (plain scorers need a hold): score
+        after the batch with bench/g3_checks_early_exit.py (key 1, done for 15) and key 2 wrapper
+        bench/g3_checks_key2_early_exit.py (S394 agent, KEY2_EARLY_EXIT_S394.md); the key-2 wrapper needs a rule-B
+        diff review (sonnet/medium) before gate use. Then zstd the plain .ulg (g3p6_post.sh step 3 by hand).
+      - 058 key 1 item 1 FAIL (tilt 85.7 deg, 0.375 s > 60 deg): LOC candidate. Reference flight = PID60 draw 58,
+        then at most one session of cause search if INDI-specific (is the peak before or after exit to stock?).
+      - INDI non-chatter fails at 71 draws: item 2 x10 (keys disagree on 9: 10 17 21 34 35 45 55 59 60), item 5 x7,
+        item 4 x4. Resolve key disagreement at scoring (rule C, S337 precedent); PID item 4 fails every draw.
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
