@@ -34,8 +34,12 @@ Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
   hand: stock 0.530 m only from the pre-test at another setting). Open FLAG comments in 07 for P7.6: R20/R4/C20
   wording vs GATES G4, G5.9 first-second unit, derived G3 counts 102/102/100 of 121 to verify. No siunitx in preamble.
 - S398: chapter 06 committed (3 FLAG inferences for P7.6: PM vs K trend, PM/DM vs rate, xy PM vs overshoot).
-- S398: chapter 08 limits (P7.5 part 1) running, sonnet/medium. If cut: check chapters/08_limits.tex, rebuild, relaunch.
-- Then P7.4 part 2: v2 figures (none yet; v1 figure scripts in bench/report_figs as a template, v2 numbers only).
+- S398: chapter 08 committed (4 FLAG inferences for P7.6: xy PM cause, step gap cause, draw 70 framing, G5.2 cause;
+  2 sentences corrected by hand: PID chatter 4.96e-4 at ~33 Hz, item 4 PID 60/60 without the guard claim).
+- No agent running. Next, one agent each (sonnet/medium, <= 2 at a time): (1) P7.4 part 2 v2 figures (none yet; v1
+  scripts in bench/report_figs as template, v2 numbers only; chapter 04 \indidiagram{inner-loop}); (2) P7.5 rest:
+  09 bring-up, 10 conclusion, 00 summary ("16 of 23 rows passed; see Limits"), 01-02, appendices A-C (B = why the
+  architecture changed + owner-review changes). Then P7.6 cross-check resolves all FLAG comments.
 - P7.3 DONE S398 (chapters 03-05). Chapter 04 uses \indidiagram{inner-loop} (placeholder until diagrams/inner-loop.tex
   exists; macro fails on underscores). Chapters 00-02 still have no \chapter heading, so numbering is off until written.
 - 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md).
