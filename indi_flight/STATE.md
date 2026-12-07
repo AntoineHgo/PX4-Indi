@@ -46,6 +46,10 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       /tmp/indi_pr_pydeps (agent used a scratchpad copy): add it there for B150 scoring. Item 7 settled S388
       (D-G510-COVER). S388: haiku launched B150 runs 3-149 (README "B150 launch (S388)": PID, status, resume).
       NEXT: when finished, commit run metrics, score items 1-5 (sonnet/medium), then PID60; route_check_388.
+      S389 (budget $1.18): B150 at run 44/149 (~2.6 min/run, ~4.5 h left, container px4-indi-g3b150_*), status.txt
+      dirty = running chain output. Supervisor route-check request answered by route_check_388 (one session old):
+      blocker of P6.G3.B150 is CPU time only; no cut beyond S388. PID60 has no launch recipe yet (README says "per
+      plan"): next session with budget, one sonnet/medium agent writes + launches it alongside B150.
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
