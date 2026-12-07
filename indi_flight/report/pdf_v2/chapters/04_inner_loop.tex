@@ -315,9 +315,9 @@ Parameter & Meaning & Unit & Default & Airframe \\
 \param{MC_INDI_PITCH_P} & Pitch attitude gain & 1/s & 6.5 & --- \\
 \param{MC_INDI_YAW_P} & Yaw attitude gain & 1/s & 2.8 & --- \\
 \param{MC_INDI_YAW_WT} & Weight of the yaw error & --- & 0.4 & --- \\
-\param{MC_INDI_K_R} & Roll rate bandwidth $K_{\mathrm r}$ & 1/s & 10 & 8.5 \\
-\param{MC_INDI_K_P} & Pitch rate bandwidth $K_{\mathrm p}$ & 1/s & 10 & 8.5 \\
-\param{MC_INDI_K_Y} & Yaw rate bandwidth $K_{\mathrm y}$ & 1/s & 10 & --- \\
+\param{MC_INDI_K_R} & Roll rate bandwidth $K_{\mathrm r}$ & rad/s & 10 & 8.5 \\
+\param{MC_INDI_K_P} & Pitch rate bandwidth $K_{\mathrm p}$ & rad/s & 10 & 8.5 \\
+\param{MC_INDI_K_Y} & Yaw rate bandwidth $K_{\mathrm y}$ & rad/s & 10 & --- \\
 \param{MC_INDI_G1_R} & Roll control effectiveness & rad/s$^2$ & 1757 & --- \\
 \param{MC_INDI_G1_P} & Pitch control effectiveness & rad/s$^2$ & 1640 & --- \\
 \param{MC_INDI_G1_Y} & Yaw control effectiveness & rad/s$^2$ & 205 & --- \\
@@ -336,6 +336,7 @@ Parameter & Meaning & Unit & Default & Airframe \\
 \end{tabularx}
 \end{table}
 
+The reference airframe sets the roll and pitch gains to 8.5~rad/s and leaves the yaw gain at its default of 10~rad/s; the yaw margins of \cref{ch:06_analysis} were measured with that default.
 The reference airframe also sets \param{THR_MDL_FAC} to 1, which the mode requires to match the propulsion (\cref{sec:arch_alloc}).
 The lead scale, the delays and the blend time constant are tuning parameters of the law.
 A user who changes the filter cutoffs of the sensors module should check the delays again, because they keep the acceleration and the torque in step.

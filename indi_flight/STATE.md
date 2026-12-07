@@ -30,6 +30,9 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 
 ## Tasks in flight
+- S400: P7.6 split by budget into 3 cross-check+fix parts (one agent each, sonnet/medium): A = ch 00-05 + CH3_S399
+  items -> report/pdf_v2/reviews/XCHECK_P76_A.md; B = ch 06-07 + FIGS_S399 items; C = ch 08-10 + appendices +
+  CH_S399 items. Each agent fixes what its check shows and logs every fix in its file. Then build + P7.7.
 - S398: chapter 07 written and committed (16 passed / 6 not passed / 1 not tested of 23 rows; G5.11 text corrected by
   hand: stock 0.530 m only from the pre-test at another setting). Open FLAG comments in 07 for P7.6: R20/R4/C20
   wording vs GATES G4, G5.9 first-second unit, derived G3 counts 102/102/100 of 121 to verify. No siunitx in preamble.

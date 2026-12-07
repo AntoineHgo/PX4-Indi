@@ -10,7 +10,7 @@ It measures the angular and linear acceleration that the vehicle has now, and it
 Only the control effectiveness enters the law, and the effect of everything else is already in the measurement.
 
 For a quadrotor the actuator side of this law needs more than the motor command.
-The command is not the thrust: the rotor takes tens of milliseconds to follow it, and the command-to-thrust map is not exact.
+The command is not the thrust: the rotor follows it with a lag (a time constant of 0.033~s on the reference airframe), and the command-to-thrust map is not exact.
 If the controller can read the rotor speeds, the law can work around the state the motors have, not around the one that was last requested.
 Some ESCs report these speeds as telemetry, and the simulated airframe used here reports them as well.
 
