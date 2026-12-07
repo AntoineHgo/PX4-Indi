@@ -1,6 +1,118 @@
-\label{ch:C_traceability}
-% Intended content:
-% - decision ids
-% - history versus v1
-% - mapping of numbers to inventory rows
-Placeholder: this chapter is not yet written.
+\chapter{Traceability}\label{ch:C_traceability}
+
+This appendix links the report to its evidence and to the code.
+It is the only place where development identifiers appear.
+Paths in the first and fourth tables are relative to the \texttt{indi\_flight} directory of the repository.
+\texttt{R2} abbreviates the directory \texttt{results/p6\_refly2}, the re-fly of the frozen configuration.
+
+\section{Results and their evidence}
+
+\begin{small}
+\begin{longtable}{@{}p{3.2cm} p{3.3cm} p{7.0cm}@{}}
+\toprule
+Report item & Leaf & Evidence file \\
+\midrule
+\endfirsthead
+\toprule
+Report item & Leaf & Evidence file \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\cref{sec:margin_rate}, \cref{fig:margins_all} & P6.G2.RATE & \path{R2/SCORES_RATE.md} \\
+\cref{sec:margin_accel} & P6.G2.ACCEL, P6.G2.ATT & \path{R2/SCORES_ACCEL.md} \\
+\cref{sec:lim_pm} & P6.G2.ACCEL\_INV & \path{results/p6_g2_accel_inv_s304/README.md} \\
+\cref{sec:val_g2}, \cref{sec:lim_step} & P6.G2.STEP\_RP, P6.G2.STEP\_YAW & \path{R2/SCORES_STEP.md} \\
+\cref{sec:val_g3}, \cref{sec:lim_g3}, \cref{fig:g3_items} & P6.G3.B150, P6.G3.PID60 & \path{results/p6_g3_b150/SCORES_P6_G3.md}, \path{results/p6_g3_b150/TALLY_FINAL.md} \\
+\cref{sec:val_g3} & P6.G3.PRE & \path{results/p6_g3_pre/README.md} \\
+\cref{sec:lim_g3} & P6.G3.WIND\_PID & \path{results/g3_wind_corner_pid_s293/README.md} \\
+\cref{sec:val_g4}, \cref{fig:g4_profiles} & P6.G4.PROFILES, P6.G4.CHATTER & \path{R2/SCORES_G4.md}, \path{results/p6_g4_s320/CHATTER_SCORES.md} \\
+\cref{sec:val_g5}, \cref{sec:lim_g52} & P6.G5.2 & \path{R2/SCORES_G5A.md}, \path{R2/G52_PID_REF.md} \\
+\cref{sec:val_g5} & P6.G5.3H, G5.3M, G5.5 & \path{R2/SCORES_G5A.md} \\
+\cref{sec:val_g5}, \cref{sec:lim_ekf} & P6.G5.7, G5.8, G5.9K, G5.11 & \path{R2/SCORES_G5B.md} \\
+\cref{sec:val_n} & P6.G5.N1 and the other N rows & \path{R2/SCORES_G5B.md} \\
+\cref{sec:val_summary} & all rows & \path{design/v2_results_inventory.md} \\
+Frozen configuration & P6.REFLY2, .DIFF, .FREEZE & \path{R2/FREEZE_CHECK.md}, \path{R2/DEFAULTS_DIFF.md} \\
+\bottomrule
+\end{longtable}
+\end{small}
+
+The figures are produced from the committed score tables by \path{bench/report_figs_v2/make_all.sh}.
+The scripts are \path{fig_g2_margins.py}, \path{fig_g3_b150.py} and \path{fig_g4_profiles.py}; they read the score files above through \path{data_v2.py} and write into the \texttt{figures} directory of this report.
+
+\section{Code map}
+
+All paths are on the branch \texttt{pr/indi-control}.
+
+\begin{small}
+\begin{longtable}{@{}p{4.0cm} p{9.4cm}@{}}
+\toprule
+Unit & Path \\
+\midrule
+\endfirsthead
+\toprule
+Unit & Path \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+McIndiControl (module, mode registration) & \path{src/modules/mc_indi_control/McIndiControl.cpp}, \path{McIndiControl.hpp} \\
+IndiControlCycle (one control cycle) & \path{src/modules/mc_indi_control/IndiControlCycle.cpp}, \path{IndiControlCycle.hpp} \\
+IndiRateLoop & \path{src/modules/mc_indi_control/IndiRateLoop.cpp}, \path{IndiRateLoop.hpp} \\
+IndiPositionLoop & \path{src/modules/mc_indi_control/IndiPositionLoop.cpp}, \path{IndiPositionLoop.hpp} \\
+IndiAllocator & \path{src/modules/mc_indi_control/IndiAllocator.cpp}, \path{IndiAllocator.hpp} \\
+MeasuredRotor (rpm to motor state) & \path{src/modules/mc_indi_control/MeasuredRotor.cpp}, \path{MeasuredRotor.hpp} \\
+ModeActivation & \path{src/modules/mc_indi_control/ModeActivation.hpp} \\
+SetpointHold & \path{src/modules/mc_indi_control/SetpointHold.cpp}, \path{SetpointHold.hpp} \\
+EstimatorResets & \path{src/modules/mc_indi_control/EstimatorResets.hpp} \\
+Parameters & \path{src/modules/mc_indi_control/mc_indi_control_params.yaml} \\
+Rate control library & \path{src/lib/indi_rate_control/indi_rate_control.cpp}, \path{.hpp} \\
+Acceleration control library & \path{src/lib/indi_accel_control/indi_accel_control.cpp}, \path{.hpp} \\
+Status message & \path{msg/IndiControlStatus.msg} \\
+User documentation & \path{docs/en/flight_modes_mc/indi.md} \\
+Simulation board and airframe & \path{boards/px4/sitl/indi.px4board}, \path{ROMFS/px4fmu_common/init.d-posix/airframes/4040_gz_quad5in} \\
+Unit tests & the \texttt{*Test.cpp} files next to each unit above \\
+\bottomrule
+\end{longtable}
+\end{small}
+
+\section{Branches and pull requests}
+
+The work is split in two stacked pull requests on the fork of the owner.
+\begin{itemize}
+  \item \texttt{pr/indi-sim}, pull request \#2: simulation support (rpm telemetry from the simulator, the quadrotor model and the airframe).
+  \item \texttt{pr/indi-control}, pull request \#3: the module \module{mc_indi_control}, the two libraries, the message and the documentation. It is stacked on the previous branch.
+\end{itemize}
+The stock controllers are not changed by either branch.
+
+\section{Decisions that shaped the frozen configuration}
+
+The frozen configuration is \texttt{D-FREEZE-0986b4b7}: the binary with checksum prefix \texttt{0986b4b7}.
+Decisions are recorded in the project files \path{STATE.md} and \path{design/v2_results_inventory.md}.
+
+\begin{small}
+\begin{longtable}{@{}p{4.8cm} p{8.6cm}@{}}
+\toprule
+Identifier & Effect \\
+\midrule
+\endfirsthead
+\toprule
+Identifier & Effect \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+D-FREEZE-0986b4b7 & Freezes the configuration of the re-fly: rate bandwidth 8.5, actuator time constant 0.033, rotor speed 2700, attitude gains 6.5, 6.5 and 2.8. \\
+D-OWNER-K-RESPONSIVE & Rate bandwidth 8.5: the highest bandwidth whose rate-loop phase margin is at least 45 degrees; responsiveness preferred over a larger margin. \\
+D-OWNER-ACTC-TUNE & Actuator time constant tuning, then a bounded grid on the rate bandwidth, before the freeze. \\
+D-OWNER-G4CHATTER & Cruise chatter at 33.3 Hz is attributed to the setpoint stream of the test harness; row passes with this stated limit. Supersedes D-AUTO-A-G4CHATTER. \\
+D-OWNER-Q48 & Link-loss exit time is measured from the rise of the connection-lost flag. \\
+D-OWNER-Q49, D-Q49-FALLBACK-B & Rule for the EKF reset row; fallback B applies. \\
+D-OWNER-Q56 & One unfreeze, one re-fly and a new freeze before the 150-draw campaign. \\
+D-NOISE-PROF & Sensor noise profile scale used in the G4 profiles. \\
+D-AUTO-A-* & A failure shared with the stock controller makes the row NOT PASSED. Example: D-AUTO-A-G52 (velocity steps). \\
+D-AUTO-B-* & Scorer conformance: the scorer follows the gate text. Examples: D-AUTO-B-G3EXIT, D-AUTO-B-G3NAVSKIP, D-AUTO-B-G2ACCELZ, D-AUTO-B-G57. \\
+D-AUTO-C-* & Precedent: a case is scored as an earlier similar case was. Examples: D-AUTO-C-G3ITEM2KEYS, D-AUTO-C-G4AGREE, D-AUTO-C-N4HOLES. \\
+\bottomrule
+\end{longtable}
+\end{small}

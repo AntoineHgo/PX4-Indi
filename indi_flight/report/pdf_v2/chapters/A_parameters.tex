@@ -1,5 +1,64 @@
-\label{ch:A_parameters}
-% Intended content:
-% - table of INDI parameters with defaults
-% - source of each value
-Placeholder: this chapter is not yet written.
+\chapter{Parameter reference}\label{ch:A_parameters}
+
+This appendix lists every parameter of the module \module{mc_indi_control}, in the order of its parameter file.
+The default is the value in \texttt{mc\_indi\_control\_params.yaml} of the delivered code.
+The last column gives the value flown in the frozen configuration where it differs from the default.
+That value comes from the simulation airframe \texttt{4040\_gz\_quad5in}, which every campaign used.
+The airframe sets no other \param{MC_INDI_*} parameter, so all other rows were flown at their defaults.
+\param{MC_INDI_EN} is a default of 0 in the code and was set to 1 for the flights.
+The parameters are described where they are used: the rate loop in \cref{ch:04_inner_loop} and the position loop in \cref{ch:05_outer_loop}.
+
+{\small
+\begin{longtable}{@{}l p{5.6cm} l r r@{}}
+\toprule
+Parameter & Meaning & Unit & Default & Frozen \\
+\midrule
+\endfirsthead
+\toprule
+Parameter & Meaning & Unit & Default & Frozen \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\param{MC_INDI_EN} & Start the INDI flight-mode module at boot & --- & 0 & 1 \\
+\param{MC_INDI_W_MAX} & Rotor speed at full motor command (0: mode cannot be entered) & rad/s & 0 & 2700 \\
+\param{MC_INDI_FRZ_T} & Time of constant rpm that marks a motor as frozen & s & 0.5 & --- \\
+\param{MC_INDI_GAIN_TC} & Time constant of the motor gain estimate & s & 0.2 & --- \\
+\param{MC_INDI_G1_R} & Roll control effectiveness & rad/s$^2$ & 1757 & --- \\
+\param{MC_INDI_G1_P} & Pitch control effectiveness & rad/s$^2$ & 1640 & --- \\
+\param{MC_INDI_G1_Y} & Yaw control effectiveness & rad/s$^2$ & 205 & --- \\
+\param{MC_INDI_G2_Y} & Yaw rotor spin-up term & rad/s & 27 & --- \\
+\param{MC_INDI_K_R} & Roll rate bandwidth & rad/s & 10 & 8.5 \\
+\param{MC_INDI_K_P} & Pitch rate bandwidth & rad/s & 10 & 8.5 \\
+\param{MC_INDI_K_Y} & Yaw rate bandwidth & rad/s & 10 & --- \\
+\param{MC_INDI_ACT_TC} & Actuator time constant & s & 0.05 & 0.033 \\
+\param{MC_INDI_ACT_BLD} & Actuator state blend time constant (0: no blend) & s & 1 & --- \\
+\param{MC_INDI_LEAD} & Rate lead scale & --- & 1 & --- \\
+\param{MC_INDI_DELAY} & Delay of the actuator model, in samples & --- & 0 & --- \\
+\param{MC_INDI_ERPM_DLY} & Delay of the measured torque, in samples & --- & 1 & --- \\
+\param{MC_INDI_INC_MAX} & Limit of the torque increment & --- & 1 & --- \\
+\param{MC_INDI_YAW_CUT} & Yaw feedback low-pass cutoff (0: off) & Hz & 0 & --- \\
+\param{MC_INDI_ROLL_P} & Roll attitude P gain & 1/s & 6.5 & --- \\
+\param{MC_INDI_PITCH_P} & Pitch attitude P gain & 1/s & 6.5 & --- \\
+\param{MC_INDI_YAW_P} & Yaw attitude P gain & 1/s & 2.8 & --- \\
+\param{MC_INDI_YAW_WT} & Weight of the yaw error & --- & 0.4 & --- \\
+\param{MC_INDI_XY_P} & Horizontal position gain & 1/s & 1.2 & --- \\
+\param{MC_INDI_XY_VP} & Horizontal velocity P gain & 1/s & 2.4 & --- \\
+\param{MC_INDI_Z_P} & Vertical position gain & 1/s & 1 & --- \\
+\param{MC_INDI_Z_VP} & Vertical velocity P gain & 1/s & 4 & --- \\
+\param{MC_INDI_XY_VMAX} & Horizontal velocity limit & m/s & 12 & --- \\
+\param{MC_INDI_VMAX_UP} & Climb velocity limit & m/s & 3 & --- \\
+\param{MC_INDI_VMAX_DN} & Descent velocity limit & m/s & 1.5 & --- \\
+\param{MC_INDI_TILT_MAX} & Maximum tilt & deg & 45 & --- \\
+\param{MC_INDI_THR_MIN} & Minimum collective thrust & --- & 0.12 & 0.05 \\
+\param{MC_INDI_THR_HOV} & Hover thrust & --- & 0.5 & 0.137 \\
+\param{MC_INDI_POS_LPF} & Acceleration and thrust filter cutoff (0: off) & Hz & 10 & --- \\
+\param{MC_INDI_POS_DLY} & Delay of the measured thrust, in samples & --- & 1 & --- \\
+\param{MC_INDI_POS_TB} & Collective blend time constant (0: off) & s & 0.3 & --- \\
+\param{MC_INDI_ENT_JERK} & Demand rate limit after mode entry & m/s$^3$ & 30 & --- \\
+\end{longtable}
+}
+
+The airframe also sets stock parameters that the INDI mode does not read, among them \param{THR_MDL_FAC}~=~1, \param{MPC_THR_HOVER}~=~0.137 and \param{MPC_THR_MIN}~=~0.05.
+\param{THR_MDL_FAC} must match the propulsion of the vehicle, as described in \cref{ch:03_architecture}.
+The attitude gains of the mode (\param{MC_INDI_ROLL_P}, \param{MC_INDI_PITCH_P}, \param{MC_INDI_YAW_P}) were flown at their defaults of 6.5, 6.5 and 2.8.
