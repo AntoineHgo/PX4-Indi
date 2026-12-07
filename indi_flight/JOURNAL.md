@@ -2974,3 +2974,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   setting; 1 m is the reset size, limit 0.5 m), ch 08 PID chatter and item 4 sentences corrected; FLAG comments left for
   P7.6. Gate progress: P7.3 DONE (verified); P7.4/P7.5 partly written (figures, 09, 10, 00-02, appendices open).
 - S399 (2026-12-08): report v2 P7.4 DONE (figures g2/g3/g4, inner-loop diagram) and P7.5 DONE (chapters 00-02, 09, 10, appendices A-C; 62 pages); P7.6 check items in STATE. Gate progress: P7.4, P7.5 leaves DONE (G8 v2 report).
+- S400 (2026-12-08): P7.6 cross-check parts A (ch 00-05, 1132fddf56) and B (ch 06-07, e307fabff3) done, 0 BLOCKER, yaw K flown 10 corrected; part C next. Gate progress: none (P7 report work; P7.6 leaf pending part C).
