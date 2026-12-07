@@ -26,6 +26,8 @@ S391 (route_check_391): same; B150 run 47/149, PID60 run 1/59, PRs no comments. 
 check status, commit progress, end (no agents).
 S392 (supervisor request, 6 sessions without a leaf): route_check_391 stands; blocker = CPU time only (B150 run 49/149,
 PID60 run 2/59, both containers up 01:13Z). No cut. Supervisor "g3_campaign_f10 finished" line is the stale v1 chain.
+S393 (supervisor request, 7 sessions): route_check_391 stands; blocker = CPU time only (B150 run 49/149, PID60 run
+3/59, both up 01:14Z, ~2.6 min/run -> B150 ~4.3 h, PID60 ~2.5 h left). No cut, no agents until B150 ends.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B FAILED (G5.11 xy, N4); G5.8 link
