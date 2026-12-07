@@ -29,7 +29,8 @@ NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn
 Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 
 ## Tasks in flight
-- None. B150/PID60 scoring S397 done; logs all .ulg.zst under build/g3p6/.
+- S397 agents (sonnet/medium): P7.1 -> design/v2_results_inventory.md; P7.2 -> report/pdf_v2/ skeleton (README,
+  build.sh, chapter stubs 00-10 + A-C). If missing or partial at next launch, re-brief the missing one.
 - 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (check sha in the run.json before reuse).
