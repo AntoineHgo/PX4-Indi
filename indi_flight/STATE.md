@@ -14,20 +14,8 @@
 ## Cuts in force (route checks S341, 369, 376; S377 cut below)
 No v2 drafting until P6 leaves are closed; one leaf per session, order RATE, ACCEL, STEP, then FREEZE. Settle scoring
 ambiguities by S337 precedent (rule C) in the same session. No 017 probe, no wrapper MINORs, every row re-flown as gated.
-S378 (route-check request, 4 sessions without a leaf): route_check_376 stands; its blocker (RATE hole class) closed
-by one agent, P6.REFLY2.RATE DONE (verified). Cut: next is ACCEL+STEP in ONE batch (follow-up list, bin 0986b4b7),
-no further hole/table verification agents, no route check before that batch is scored.
-S388 (route_check_388): FAILED P6 rows are final verdicts, no more work on them; PID60 may fly alongside B150; B150
-scored by g3_checks + rule A, no per-run review; no route check before B150 is scored. Not acted on: v2 skeleton
-during B150 (cut S341: no v2 drafting until P6 closes). Chatter-item check folded into B150 scoring (pre-test passed).
-S390 (supervisor request, 4 sessions without a leaf): route_check_388 stands; next leaf P6.G3.B150 is blocked by CPU
-time only (run 45/149). No cut; no new route-check agent until B150 is scored (spend goes to PID60 launch only).
-S391 (route_check_391): same; B150 run 47/149, PID60 run 1/59, PRs no comments. No cut. Sessions until both end:
-check status, commit progress, end (no agents).
-S392 (supervisor request, 6 sessions without a leaf): route_check_391 stands; blocker = CPU time only (B150 run 49/149,
-PID60 run 2/59, both containers up 01:13Z). No cut. Supervisor "g3_campaign_f10 finished" line is the stale v1 chain.
-S393 (supervisor request, 7 sessions): route_check_391 stands; blocker = CPU time only (B150 run 49/149, PID60 run
-3/59, both up 01:14Z, ~2.6 min/run -> B150 ~4.3 h, PID60 ~2.5 h left). No cut, no agents until B150 ends.
+route_check_388/391 stand (history JOURNAL S394): FAILED P6 rows are final; B150 scored by g3_checks + rule A, no
+per-run review; PID60 flies alongside; no route check and no v2 drafting before B150 is scored. Blocker = CPU time.
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B FAILED (G5.11 xy, N4); G5.8 link
@@ -37,16 +25,12 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       (fault bits unobserved there; torque from rpm, not the status topic). hole_report.py counts 2 extra topics in
       "controller" (not GATES); fix only with the next hole_report change.
    c. ACCEL FAILED, STEP FAILED, FREEZE DONE (D-FREEZE-0986b4b7), N1 DONE: see JOURNAL S381-S385.
-      RUNNING: P6.G3.B150 runs 3-149 on bin 0986b4b7 (g3p6_run.py, wind 0-8 / gust 12). Read
-      results/p6_g3_b150/README.md first (launch, resume line 40, status.txt). ~2.6 min/run, container
-      px4-indi-g3b150_*; status.txt dirty = running chain output (commit its progress each session).
-      Unverified from S387: is the sustained command chatter the G4 harness artefact, and which g3_checks item is it.
-      NEXT: when finished, commit run metrics, score items 1-5 (sonnet/medium, g3_checks + rule A), then PID60.
-      PID60 (S390): recipe results/p6_g3_pid60/README.md (g3p6_run.py --stack pid, draws 0-59 of b150_samples,
-      container px4-indi-g3pid60_*, status results/p6_g3_pid60/status.txt). Pre-test run 0 rc 0, g3_checks ran
-      (item 4 tracking FAIL on PID, reference only). RUNNING S390: runs 1-59 (log build/g3p6/pid60_loop_r1.log);
-      status.txt line 2 "DONE" is run 0's loop end, not the batch's. Both status files dirty = running output.
-      NEXT: when both finish, commit metrics, score B150 items 1-5 and PID60 alongside (sonnet/medium).
+      P6.G3.B150 (bin 0986b4b7, wind 0-8 / gust 12): recipe + resume line in results/p6_g3_b150/README.md; per-draw
+      post step (owner, g3p6_post.sh: key1+key2 checks, ulg -> .zst). Stopped 02:58 local 12-07 by disk full after
+      run 68; S394 relaunch from 69 (log build/g3p6/b150_loop_r69.log). PID60 (--stack pid, draws 0-59): recipe
+      results/p6_g3_pid60/README.md, stopped after run 19, S394 relaunch from 20. Status files dirty = running output.
+      Chatter sustained in every run = accepted G4 harness artefact (D-OWNER-G4CHATTER), not an item-2 failure.
+      NEXT: when both finish, commit metrics, score B150 items 1-5 + PID60 alongside (sonnet/medium, rule A).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
