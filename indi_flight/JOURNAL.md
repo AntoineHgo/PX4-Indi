@@ -2965,3 +2965,7 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   running (B150 ~80, PID60 ~29). Gate progress: P6.G3.B150 item 2 scoring rule settled and applied to 80+29 draws.
 - S396 (2026-12-07): STATE.md trimmed under budget (v2 limits and docs facts moved to design/v2_inputs.md); batches
   running (B150 85/150, PID60 35/60); route check 396. Gate progress: none (waiting on CPU for B150/PID60).
+- S397 (2026-12-07): route note (CPU blocker gone); B150 150/150 + PID60 60/60 scored both keys (g3p6_final_score.sh):
+  B150 NOT PASSED items 1 (58 70 103 140), 2, 4, 5; P6 closed; G5.2 leaf corrected to FAILED (REFLY2 2/3); N4 holes
+  D-AUTO-C-N4HOLES; P7 split into 7 leaves, P7.1 inventory and P7.2 v2 skeleton DONE, chapter 03 drafting.
+  Gate progress: P6.G3.B150 FAILED, P6.G3.PID60 DONE (verified), P7.1/P7.2 DONE.

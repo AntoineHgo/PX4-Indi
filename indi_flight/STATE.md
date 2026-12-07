@@ -23,14 +23,17 @@ v2 limits and docs facts collected so far: design/v2_inputs.md (read at P7, not 
    fix, page check + reread), then write report/pdf_v2/ from design/v2_inputs.md and the P6 SCORES files.
    G3 facts for v2: B150 NOT PASSED, items 1 (58 70 103 140, all rpm-fault early-exit + INDI re-entry), 2 (19), 4 (19),
    5 (21) fail, item 3 passes; INDI-only on draws 0-59 except item 4; PID60 item 4 fails 60/60 (guard).
+   P7.1 inventory DONE: design/v2_results_inventory.md (read its "Unverified" list before P7.4). Settle before
+   P7.4: (a) N4 holes settled: D-AUTO-C-N4HOLES, PASS (status-topic gaps go to v2 limits); (b) G5.11 xy limit 1 m (amendments)
+   vs 0.5 m (scorer): find the source; NOT PASSED either way (1.118 m > 1 m), v2 states the limit used.
 2. PR #2, #3 open: triage owner comments per TRIAGE.tsv when they come.
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 
 ## Tasks in flight
-- S397 agents (sonnet/medium): P7.1 -> design/v2_results_inventory.md; P7.2 -> report/pdf_v2/ skeleton (README,
-  build.sh, chapter stubs 00-10 + A-C). If missing or partial at next launch, re-brief the missing one.
+- S397 agents (sonnet/medium): P7.1 -> design/v2_results_inventory.md; P7.3 part 1 -> report/pdf_v2/chapters/
+  03_architecture.tex (+ diagrams/). P7.2 skeleton DONE. If missing or partial at next launch, re-brief.
 - 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (check sha in the run.json before reuse).
