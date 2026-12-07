@@ -1,6 +1,367 @@
-\label{ch:05_outer_loop}
-% Intended content:
-% - position and velocity loops
-% - acceleration INDI
-% - setpoint shaping
-Placeholder: this chapter is not yet written.
+\chapter{Outer loop: position, velocity and acceleration}\label{ch:05_outer_loop}
+
+The outer loop turns a position, velocity or acceleration setpoint into an attitude setpoint and a collective thrust.
+The inner loop of \cref{ch:04_inner_loop} then follows that attitude.
+The chapter goes from the problem to the idea and then to the design.
+It ends with a table of the parameters that a user can set.
+The margins of the finished loop are analysed in \cref{ch:06_analysis}.
+Flight results are in \cref{ch:07_validation}.
+
+\section{Problem and idea}\label{sec:outer_problem}
+
+A multicopter changes its horizontal motion by tilting.
+It changes its vertical motion by changing the collective thrust.
+A position controller must therefore produce a tilt and a collective thrust.
+The usual way is to command an acceleration and to convert it into a thrust vector with a thrust model.
+The model says how much thrust a motor command gives.
+It is tuned for the hover thrust of the airframe.
+
+If the battery sags or a motor weakens, the real thrust is lower than the model says.
+The vehicle then accelerates less than commanded.
+A conventional controller closes this gap with an integrator in the velocity loop.
+The integrator is slow.
+It can wind up when the thrust is limited.
+
+The INDI law works differently.
+It does not need the thrust to match a model.
+It measures the acceleration the vehicle has now.
+It adds to the present thrust the thrust that would remove the acceleration error.
+The same step also removes a steady thrust gap, as \cref{sec:outer_gap} shows.
+
+The design has four parts.
+\begin{enumerate}
+  \item A position and velocity controller produces the commanded acceleration (\cref{sec:outer_cascade}).
+  \item The acceleration law turns that command into a thrust vector, using the measured acceleration and the measured thrust (\cref{sec:outer_law}).
+  \item A saturation step and an attitude construction hand a tilt, a yaw and a collective thrust to the inner loop (\cref{sec:outer_sat}).
+  \item A setpoint selector, an entry limiter and the handling of estimator resets keep the loop well defined when the inputs change abruptly (\cref{sec:outer_setpoint,sec:outer_entry,sec:outer_resets}).
+\end{enumerate}
+
+The loop runs once for each update of the local position estimate.
+The module starts from a nominal period of 10~ms.
+It then follows the measured period of the estimate.
+The acceleration filter of \cref{sec:outer_filters} runs at the accelerometer sample rate instead.
+Mode entry and exit are described in \cref{sec:arch_entry}.
+They are not repeated here.
+
+\section{Position and velocity controller}\label{sec:outer_cascade}
+
+The stock PX4 position controller is reused without change.
+The module creates its own instance of it.
+It uses only the velocity setpoint and the acceleration setpoint that this instance computes.
+The thrust vector that the stock controller also computes is discarded.
+
+The world frame is north-east-down.
+The vectors $\vect p$ and $\vect v$ are the estimated position and velocity.
+The setpoint has a position $\vect p_{\mathrm{ref}}$, a feed-forward velocity $\vect v_{\mathrm{ff}}$ and a feed-forward acceleration $\vect a_{\mathrm{ff}}$.
+Any of them may be absent.
+An absent entry has no influence on the result.
+The controller computes
+\begin{align}
+  \vect v_{\mathrm{sp}} &= \operatorname{sat}\bigl(K_p\,(\vect p_{\mathrm{ref}} - \vect p) + \vect v_{\mathrm{ff}}\bigr), \label{eq:outer_vsp}\\
+  \aref &= K_v\,(\vect v_{\mathrm{sp}} - \vect v) + \vect a_{\mathrm{ff}}. \label{eq:outer_aref}
+\end{align}
+$K_p$ and $K_v$ are diagonal gain matrices.
+Their horizontal entries are equal.
+Their vertical entries are separate.
+The function $\operatorname{sat}$ limits the horizontal speed, the climb speed and the descent speed.
+In the horizontal plane it keeps the part that comes from the position error and clips the feed-forward part first.
+The three limits are parameters.
+The commanded acceleration $\aref$ is not limited here.
+The tilt and thrust limits act later, in \cref{sec:outer_sat}.
+
+The velocity loop has no integral term.
+The module sets the integral gain of its instance of the stock controller to zero.
+The derivative gain is zero too.
+Nothing then accumulates inside the stock controller, whatever the thrust does.
+The integral action comes from the acceleration law, as \cref{sec:outer_gap} shows.
+
+\section{The acceleration law}\label{sec:outer_law}
+
+\subsection{Measured acceleration}\label{sec:outer_measured}
+
+The body frame is forward-right-down.
+$R$ is the rotation from the body frame to the world frame.
+The gravity vector is $\vect g = (0,0,g)$ with $g = 9.80665\,\mathrm{m/s^2}$.
+The accelerometer measures the specific force
+\begin{equation}\label{eq:outer_fb}
+  \vect f_b = R^{\mathsf T}\,(\vect a - \vect g),
+\end{equation}
+where $\vect a$ is the acceleration of the vehicle.
+The loop filters $\vect f_b$ to $\vect f_{b,f}$ and reconstructs the measured acceleration as
+\begin{equation}\label{eq:outer_af}
+  \vect a_f = R\,\vect f_{b,f} + \vect g.
+\end{equation}
+This acceleration is the feedback signal of the loop.
+
+\subsection{Thrust model and measured thrust}\label{sec:outer_thrust}
+
+The control variable is the specific thrust vector, which is the thrust per unit of mass.
+A multicopter pushes along the negative body $z$ axis.
+With the unit vector $\vect z_b$ of that axis, the thrust vector is $-\tau\,\vect z_b$ with $\tau > 0$.
+At hover, $\tau = g$.
+
+The thrust is not measured directly.
+It is derived from the speed of the rotors.
+The module estimates the mean normalised rotor thrust $u$ of the four motors from the ESC telemetry (\cref{ch:04_inner_loop}).
+One number is needed to convert $u$ to a specific thrust.
+It is the hover thrust $h_t$, set by \param{MC_INDI_THR_HOV}.
+It is the normalised thrust that balances gravity at level attitude.
+The conversion factor and the filtered thrust vector are
+\begin{equation}\label{eq:outer_thrust}
+  g_t = \frac{g}{h_t}, \qquad \vect T_f = -g_t\,u_f\,\vect z_b.
+\end{equation}
+Here $u_f$ is the filtered mean rotor thrust, including the blend of \cref{sec:outer_gap}.
+The hover thrust must be at least 0.05.
+The collective thrust that the loop sends to the inner loop is a number between 0 and 1, normalised in the same way.
+
+\subsection{Incremental law}\label{sec:outer_inc}
+
+The law adds the acceleration error to the thrust that acts now:
+\begin{equation}\label{eq:outer_inc}
+  \vect T_c = \vect T_f + (\aref - \vect a_f).
+\end{equation}
+The commanded thrust is $\vect T_c$.
+The effectiveness of the thrust on the acceleration is one, because $\vect T$ is already a specific thrust.
+The law needs no model of the airframe.
+\Cref{eq:outer_thrust} enters only through $\vect T_f$ and through the final conversion to the normalised collective.
+A wrong hover thrust therefore changes the loop gain.
+It does not leave a standing acceleration error.
+
+\subsection{Filters and delay matching}\label{sec:outer_filters}
+
+The accelerometer signal and the measured thrust pass through identical second-order low-pass filters.
+The cut-off frequency is set by \param{MC_INDI_POS_LPF}.
+Both paths then have the same magnitude and phase.
+A difference between them is a real difference between the acceleration and the thrust that produced it.
+
+The thrust from the ESC telemetry arrives later than the accelerometer sample.
+A pure delay, set in controller cycles by \param{MC_INDI_POS_DLY}, matches it to the force path.
+The force filter runs on every accelerometer sample.
+It does not run on a decimated signal.
+Decimation would fold a vibration line into the signal band.
+
+If the acceleration sample is missing or older than 100~ms, the loop uses the force that the thrust model predicts instead.
+The measured and modelled paths are then identical, the difference in \cref{eq:outer_inc} is zero, and $\vect T_c$ follows $\aref - \vect g$.
+The loop keeps running without a step when the sample returns.
+
+\subsection{Removing a steady thrust gap}\label{sec:outer_gap}
+
+A weak motor, a sagging battery or a wrong hover thrust gives a gap between the commanded thrust and the thrust that acts.
+The rotor speed measures the thrust that acts.
+Suppose the loop used only the measured thrust in \cref{eq:outer_thrust}.
+Each cycle would then rebuild the command from the thrust that acts, and the motor map would lose part of it again.
+The loop would act as a proportional controller on the acceleration.
+A steady gap would leave a steady acceleration error.
+
+The loop avoids this with a blend of the measured and the commanded thrust.
+Let $u_{m}$ be the filtered measured mean rotor thrust.
+Let $u_{c}$ be the filtered normalised thrust that the loop commanded in earlier cycles, passed through the same delay and filter.
+The blend state $b$ is a low-pass of their difference with time constant $T_b$:
+\begin{equation}\label{eq:outer_blend}
+  b_k = b_{k-1} + \frac{\Delta t}{T_b + \Delta t}\,\bigl(u_{c} - u_{m} - b_{k-1}\bigr), \qquad u_f = u_m + b_k.
+\end{equation}
+$\Delta t$ is the cycle time.
+At frequencies above $1/(2\pi T_b)$ the blend is slow, so $u_f$ follows the measured thrust.
+At low frequencies $b$ converges to $u_c - u_m$, so $u_f$ follows the commanded thrust.
+The low-frequency part of $\vect T_f$ is therefore the thrust of the previous command.
+In \cref{eq:outer_inc} this gives, at low frequency,
+\begin{equation}\label{eq:outer_integrator}
+  \vect T_{c,k} \approx \vect T_{c,k-1} + (\aref - \vect a_f),
+\end{equation}
+in units of specific thrust.
+This is an integrator on the acceleration error.
+It stops only when $\vect a_f = \aref$.
+A thrust gap therefore ends with no acceleration error, and no integrator is needed in the velocity loop.
+The time constant $T_b$ is \param{MC_INDI_POS_TB}.
+Setting it to zero switches the blend off.
+
+The blend must not wind up.
+The loop holds $b$ in four cases:
+\begin{itemize}
+  \item while the collective thrust is at its minimum or maximum;
+  \item while the allocator reports that it cannot deliver the commanded motor values (\cref{sec:arch_alloc});
+  \item while the measured mean rotor thrust is at its physical limit;
+  \item while the rotor telemetry is invalid.
+\end{itemize}
+The blend is also limited to $\pm 0.5$ in normalised thrust.
+Mode entry sets it to zero.
+
+\section{Limits and the attitude setpoint}\label{sec:outer_sat}
+
+The thrust vector $\vect T_c$ goes through three limits, in this order.
+\begin{enumerate}
+  \item The vertical part must be clearly upward.
+    If it is not, the loop replaces it with a small upward value.
+  \item The tilt is limited to the angle $\theta_{\max}$.
+    If the horizontal part $\vect T_{c,h}$ is too large, the loop scales it down and keeps the vertical part $T_{c,z}$:
+    \begin{equation}\label{eq:outer_tilt}
+      \lVert\vect T_{c,h}\rVert \le -T_{c,z}\,\tan\theta_{\max}.
+    \end{equation}
+  \item The magnitude $\tau = \lVert\vect T_c\rVert$ is limited to the range given by the minimum and maximum collective thrust.
+    Above the maximum, the loop shrinks the horizontal part first and keeps the vertical part.
+    Below the minimum, it scales the whole vector, so the tilt is unchanged.
+\end{enumerate}
+The vertical axis has priority.
+A saturated vehicle holds its altitude before it holds its path.
+The tilt limit $\theta_{\max}$ is \param{MC_INDI_TILT_MAX}.
+The minimum collective thrust is \param{MC_INDI_THR_MIN}.
+The maximum is 1.
+
+The normalised collective thrust handed to the inner loop is
+\begin{equation}\label{eq:outer_collective}
+  T_{\mathrm{col}} = \operatorname{clip}\!\left(\frac{\tau}{g_t},\; T_{\min},\; T_{\max}\right).
+\end{equation}
+The desired body axis is opposite to the thrust vector:
+\begin{equation}\label{eq:outer_zbd}
+  \vect z_{b,d} = -\frac{\vect T_c}{\lVert\vect T_c\rVert}.
+\end{equation}
+The loop builds the attitude setpoint $\vect q_d$ from $\vect z_{b,d}$ and the yaw setpoint.
+If the setpoint has no yaw, the loop keeps the yaw of the attitude estimate.
+The yaw rate of the setpoint is passed on.
+If it is absent, the loop passes zero.
+
+\subsection{Jerk feed-forward}\label{sec:outer_ff}
+
+The attitude loop follows $\vect q_d$ with a lag.
+A change of the commanded acceleration would reach the rate loop late.
+The loop therefore sends a body-rate feed-forward to the inner loop.
+With the jerk $\vect j$ and the desired body axes $\vect x_{b,d}$ and $\vect y_{b,d}$ it is
+\begin{equation}\label{eq:outer_ff}
+  \vect\omega_{\mathrm{ff}} = \frac{1}{\tau}\,\bigl(\vect j\cdot\vect y_{b,d},\; -\vect j\cdot\vect x_{b,d},\; 0\bigr).
+\end{equation}
+The yaw component is zero.
+Each roll and pitch component is limited to 3~rad/s.
+The feed-forward is zero when $\tau$ is below 1~m/s$^2$.
+
+The loop computes the jerk itself from the feed-forward acceleration $\vect a_{\mathrm{ff}}$ of the setpoint.
+It does not read the jerk field of the trajectory setpoint.
+The loop divides each change of $\vect a_{\mathrm{ff}}$ by the time since the previous change.
+It holds the result for 0.1~s.
+After that, a constant $\vect a_{\mathrm{ff}}$ gives zero jerk.
+The result is limited to 50~m/s$^3$.
+It is then low-pass filtered with the cut-off of the force filter.
+The filter turns the steps of a slow setpoint stream into a smooth signal.
+The feedback part of $\aref$ is kept out of the jerk.
+Only the setpoint contributes.
+
+\section{Setpoint source and hold}\label{sec:outer_setpoint}
+
+The setpoint comes from the topic \topic{trajectory_setpoint}.
+Any source can publish to it: the mission navigator, an offboard source or a test script.
+The loop uses the latest message.
+The message must be fresh and usable.
+
+A message is fresh when it is at most 200~ms old.
+A message is usable when every axis has a position, a velocity or an acceleration, and when the two horizontal entries of each quantity are either both present or both absent.
+A message that was published before the mode was entered is never followed.
+It belongs to the previous mode.
+
+When no fresh and usable message arrives, the loop holds position and yaw.
+On the cycle in which the setpoint turns stale or unusable, the selector captures the measured position and yaw.
+It holds them until a fresh and usable message arrives.
+Each axis is captured on its own.
+An axis that is not available stays absent and is captured as soon as the estimate provides it.
+The feed-forward velocity and acceleration are zero in the hold, and so is the yaw rate.
+The vehicle then stops at the point where the setpoint was lost.
+At mode entry the hold starts at the position and yaw of the vehicle.
+
+The setpoint is not shaped further.
+The stock position controller limits the velocity setpoint of \cref{eq:outer_vsp}.
+The loop limits only the acceleration demand right after mode entry, as the next section describes.
+
+\section{Entry demand limit}\label{sec:outer_entry}
+
+At mode entry the vehicle is already moving.
+The position controller may demand an acceleration that is far from the one the vehicle has.
+A step in the demand would give a step in the attitude setpoint.
+
+At entry the loop therefore starts from the measured state.
+The attitude setpoint is the measured attitude.
+The collective thrust is the measured collective thrust.
+The filters and the delay line start at the measured force and the measured rotor thrust.
+The first acceleration demand is the measured acceleration, taken from an average of the recent accelerometer samples.
+The average has a time constant of 30~ms.
+A single sample would carry the full vibration.
+
+After that, the demand of the position controller $\vect a_{\mathrm{dem}}$ may change by a limited amount per cycle:
+\begin{equation}\label{eq:outer_entry}
+  \lVert\vect a_{\mathrm{dem},k} - \vect a_{\mathrm{dem},k-1}\rVert \le J_{\mathrm{ent}}\,\Delta t.
+\end{equation}
+The limit $J_{\mathrm{ent}}$ is \param{MC_INDI_ENT_JERK}.
+The jerk feed-forward follows the limited demand, so the rate loop sees what is commanded.
+The limit ends when the limited demand has caught up with the unlimited demand.
+It applies once for each mode entry.
+It does not act in later flight.
+
+\section{Estimator resets}\label{sec:outer_resets}
+
+The estimators can reset their output.
+The position estimate may jump when a position source starts or fails.
+The heading may jump with it.
+The attitude estimate may jump by a rotation about the world $z$ axis.
+Each estimator publishes a counter and the size of the jump.
+The module compares each counter with the one it saw before.
+It acts once for each reset.
+
+After a position or heading reset, the loop moves the position setpoints into the frame of the reset estimate.
+It moves the held position and yaw by the size of the jump.
+It does the same for a stored trajectory setpoint that is older than the reset.
+It shifts the position of that setpoint and its yaw.
+A setpoint that arrives after the reset is already in the new frame.
+The vehicle then keeps its place in the world.
+It does not fly a step of the size of the reset.
+
+After an attitude reset, the loop rotates the attitude setpoint by the jump.
+The attitude reference of the inner loop is rotated too.
+It does this only if the attitude estimate is newer than the last output of the outer loop.
+The commanded attitude then stays where it was in the world.
+
+If a cycle time is outside the range from 0.1~ms to 0.5~s, or the attitude is not a valid quaternion, or a computed value is not finite, the loop repeats its previous output.
+This holds the attitude and thrust until valid input returns.
+
+\section{Parameters}\label{sec:outer_params}
+
+\Cref{tab:outer_params} lists the parameters of the outer loop.
+The column Default is the value in the parameter definition.
+The column Quad is the value that the simulated 5-inch quadrotor sets in its airframe file.
+A dash means that the airframe does not set the parameter, so the default applies.
+The filter and the blend parameters belong to the acceleration law of \cref{sec:outer_law}.
+The other parameters belong to the controller of \cref{sec:outer_cascade} and the limits of \cref{sec:outer_sat}.
+\Cref{ch:A_parameters} lists all parameters of the mode.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Parameters of the outer loop. Values are shipped values: the default of the parameter definition and the value set by the quadrotor airframe.}\label{tab:outer_params}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X l r r@{}}
+    \toprule
+    Parameter & Meaning & Unit & Default & Quad \\
+    \midrule
+    \param{MC_INDI_XY_P}     & Horizontal velocity setpoint per position error & 1/s   & 1.2  & -- \\
+    \param{MC_INDI_XY_VP}    & Horizontal acceleration setpoint per velocity error & 1/s & 2.4 & -- \\
+    \param{MC_INDI_Z_P}      & Vertical velocity setpoint per position error & 1/s     & 1.0  & -- \\
+    \param{MC_INDI_Z_VP}     & Vertical acceleration setpoint per velocity error & 1/s & 4.0 & -- \\
+    \param{MC_INDI_XY_VMAX}  & Horizontal velocity limit                  & m/s   & 12   & -- \\
+    \param{MC_INDI_VMAX_UP}  & Climb velocity limit                       & m/s   & 3.0  & -- \\
+    \param{MC_INDI_VMAX_DN}  & Descent velocity limit                     & m/s   & 1.5  & -- \\
+    \param{MC_INDI_TILT_MAX} & Maximum angle between thrust vector and vertical & deg & 45 & -- \\
+    \param{MC_INDI_THR_MIN}  & Minimum normalised collective thrust       & --    & 0.12 & 0.05 \\
+    \param{MC_INDI_THR_HOV}  & Normalised thrust that balances gravity at level attitude & -- & 0.5 & 0.137 \\
+    \param{MC_INDI_POS_LPF}  & Cut-off of the acceleration and thrust filters (0 disables) & Hz & 10 & -- \\
+    \param{MC_INDI_POS_DLY}  & Delay of the measured thrust, in controller cycles (0 to 4) & -- & 1 & -- \\
+    \param{MC_INDI_POS_TB}   & Time constant of the collective blend (0 disables) & s & 0.3 & -- \\
+    \param{MC_INDI_ENT_JERK} & Limit of the demand rate after mode entry  & m/s$^3$ & 30 & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Some constants are fixed in the code and have no parameter.
+They are the age limit of the setpoint (200~ms), the jerk hold time (0.1~s), the jerk limit (50~m/s$^3$) and the rate feed-forward limit (3~rad/s).
+
+Two parameters need care for each airframe.
+\param{MC_INDI_THR_HOV} must be close to the real hover thrust.
+The default of 0.5 suits few vehicles.
+A light quadrotor with large propellers hovers at a much lower value, as the quadrotor of the table does.
+\param{MC_INDI_THR_MIN} must lie below \param{MC_INDI_THR_HOV}.
+The loop refuses a configuration that violates this.
+The previous configuration then stays active.

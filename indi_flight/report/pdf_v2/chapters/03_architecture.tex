@@ -6,7 +6,7 @@ It sits next to that stack, in the way PX4's neural-network and RAPTOR controlle
 When a pilot or an application selects the mode, the INDI module computes the motor commands.
 When any other mode is selected, the stock stack computes them again.
 This chapter describes how the pieces fit together.
-The control laws themselves follow in Chapters~\ref{ch:04_inner_loop} and~\ref{ch:05_outer_loop}.
+The control laws themselves follow in \cref{ch:04_inner_loop,ch:05_outer_loop}.
 
 \section{An external flight mode}\label{sec:arch_mode}
 
@@ -72,13 +72,13 @@ The position and acceleration loop runs once per position estimate.
 It reads \topic{vehicle_local_position}, \topic{vehicle_attitude} and the specific force from \topic{vehicle_acceleration}.
 A position-velocity P-D law turns the position setpoint into an acceleration reference.
 The acceleration INDI law turns that reference into an attitude setpoint and a collective thrust.
-Chapter~\ref{ch:05_outer_loop} describes both steps.
+\Cref{ch:05_outer_loop} describes both steps.
 
 The attitude and rate loop runs on every gyroscope sample.
 The module is scheduled by the angular-velocity topic, so the inner loop keeps the sample rate of the sensors.
 An attitude P law turns the attitude setpoint into a rate setpoint.
 The rate INDI law then computes a torque increment from the measured angular acceleration.
-Chapter~\ref{ch:04_inner_loop} describes this loop.
+\Cref{ch:04_inner_loop} describes this loop.
 
 The allocator takes the torque and thrust increments and turns them into motor commands.
 It also hands the loops what they need to close the incremental form.
@@ -202,7 +202,7 @@ The mode assumes the following.
     \param{THR_MDL_FAC} must match the propulsion, as described in \cref{sec:arch_alloc}.
 \end{itemize}
 The inertial parameters of the airframe are not read.
-The mode takes its effectiveness values from its own parameters, described in Chapter~\ref{ch:04_inner_loop}.
+The mode takes its effectiveness values from its own parameters, described in \cref{ch:04_inner_loop}.
 All tuning of the mode lives in parameters named \param{MC_INDI_*}.
 The mode never reads or writes the PID parameters of the stock stack.
 

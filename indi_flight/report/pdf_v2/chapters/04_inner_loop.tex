@@ -1,7 +1,341 @@
-\label{ch:04_inner_loop}
-% Intended content:
-% - attitude P loop
-% - rate INDI law
-% - measured torque from rpm
-% - filters and delay compensation
-Placeholder: this chapter is not yet written.
+\chapter{Inner loop: attitude, rate and allocation}\label{ch:04_inner_loop}
+
+The inner loop turns an attitude setpoint into four motor commands.
+It has three stages.
+A proportional loop turns the attitude error into a body-rate setpoint.
+An incremental law (INDI) turns the rate error into a torque increment.
+The allocator turns that increment into motor commands.
+The outer loop, which produces the attitude setpoint, follows in \cref{ch:05_outer_loop}.
+The margins of the finished loop are analysed in \cref{ch:06_analysis}, and flight results are in \cref{ch:07_validation}.
+The module layout and the signal flow are in \cref{ch:03_architecture}.
+
+\section{Problem and idea}\label{sec:inner_problem}
+
+A rate loop with fixed gains needs gains that match the airframe.
+It reacts to a disturbance only after the rate error has grown.
+A weak motor or a sagging battery changes the plant, and the gains no longer fit.
+
+The INDI law avoids both.
+It does not ask for an absolute torque.
+It asks for a change of the torque that already acts.
+That change is the torque needed to turn the measured angular acceleration into the desired one.
+The law therefore needs two things: the effectiveness of the torque inputs, and the torque that acts now.
+The effectiveness is a fixed parameter per axis.
+The torque that acts now is measured from the rotor speeds, because the vehicle carries rpm telemetry from every motor.
+
+Three questions follow, and the sections below answer them in order.
+\begin{enumerate}
+  \item How does the loop form the desired angular acceleration from the rate setpoint?
+  \item How does it obtain the torque that acts now, and how does it keep that torque in step with the measured acceleration?
+  \item How does it turn a torque increment into motor commands when the motors have limits?
+\end{enumerate}
+
+All torques in this chapter are normalised in the same way as in the stock control allocation.
+Each axis lies in $[-1,1]$.
+The control effectiveness $G_1$ is the angular acceleration per unit of normalised torque, in rad/s$^2$.
+
+\section{Attitude loop}\label{sec:inner_att}
+
+The attitude loop is the stock PX4 multicopter attitude controller, used unchanged as a library.
+It compares the attitude estimate $q$ with the attitude setpoint $q_{\mathrm d}$ and forms a rotation error.
+It scales the error with one gain per axis and returns a rate setpoint:
+\begin{equation}\label{eq:inner_att}
+  \vect{\omega}_{\mathrm{sp}} = \vect{P}\,\vect{e}_q + \vect{\omega}_{\mathrm{ff}} .
+\end{equation}
+Here $\vect{e}_q$ is the attitude error in the body frame, $\vect{P}=\mathrm{diag}(P_{\mathrm r},P_{\mathrm p},P_{\mathrm y})$ holds the roll, pitch and yaw gains, and $\vect{\omega}_{\mathrm{ff}}$ is a body-rate feedforward from the outer loop.
+The stock controller weights the yaw error less than the tilt error, so that a large heading step does not take authority from roll and pitch.
+The weight is \param{MC_INDI_YAW_WT}.
+The controller also limits each component of the rate setpoint.
+The gains are \param{MC_INDI_ROLL_P}, \param{MC_INDI_PITCH_P} and \param{MC_INDI_YAW_P}.
+\Cref{tab:inner_params} lists their values.
+
+The attitude loop is deliberately simple.
+The rate loop below is much faster than it, so the attitude loop sees an almost ideal rate response.
+The attitude gains set how hard the vehicle tilts for a given error.
+The rate bandwidth sets how well it follows.
+
+\section{The rate law}\label{sec:inner_law}
+
+\subsection{Desired acceleration and setpoint lead}
+
+The desired angular acceleration is proportional to the rate error:
+\begin{equation}\label{eq:inner_nu}
+  \vect{\nu} = \vect{K}\,(\vect{\omega}_{\mathrm{sp}} - \vect{\omega}) .
+\end{equation}
+Here $\vect{\omega}$ is the body rate and $\vect{K}=\mathrm{diag}(K_{\mathrm r},K_{\mathrm p},K_{\mathrm y})$ is the rate bandwidth per axis.
+Without other terms, $\vect{K}$ is the bandwidth of the closed rate loop, because the law makes the plant behave like an integrator from $\vect{\nu}$ to $\vect{\omega}$.
+The gains are \param{MC_INDI_K_R}, \param{MC_INDI_K_P} and \param{MC_INDI_K_Y}.
+
+The torque that acts now trails the command by the actuator lag.
+A moving rate setpoint would therefore be followed late.
+A lead term removes this lag.
+It uses the gain
+\begin{equation}\label{eq:inner_lead}
+  c = \min\!\bigl(\ell\,K\,T_{\mathrm a},\; 2\bigr) ,
+\end{equation}
+per axis.
+Here $T_{\mathrm a}$ is the actuator time constant (\param{MC_INDI_ACT_TC}) and $\ell\in[0,1]$ is the lead scale (\param{MC_INDI_LEAD}).
+With $\ell=0$ the lead is off.
+The lead needs the derivative of the rate setpoint, $\dot{\vect{\omega}}_{\mathrm{sp},f}$.
+The module computes it by a finite difference, filters it with a first-order low pass of time constant $0.03$~s, and limits its magnitude to $1000$~rad/s$^2$.
+It sets the derivative to zero in the first cycle, after a reset, and on the ground.
+No derivative impulse then enters the law.
+
+\subsection{Inversion}
+
+Let $\dot{\vect{\omega}}_f$ be the filtered angular acceleration and $\vect{\tau}_f$ the feedback torque, the torque that acts now.
+\Cref{sec:inner_feedback} defines both.
+For roll and pitch the torque increment is
+\begin{equation}\label{eq:inner_inc}
+  \Delta\tau = \frac{\nu - (1+c)\,\dot\omega_f + c\,\dot\omega_{\mathrm{sp},f}}{G_1} .
+\end{equation}
+The module bounds it per axis to $\pm\Delta_{\max}$ (\param{MC_INDI_INC_MAX}) and forms the torque command
+\begin{equation}\label{eq:inner_cmd}
+  \tau_{\mathrm{cmd}} = \operatorname{clip}\bigl(\tau_f + \Delta\tau,\; -1,\; 1\bigr) .
+\end{equation}
+Both $\dot{\vect{\omega}}_f$ and $\vect{\tau}_f$ pass through the same filters, described in \cref{sec:inner_feedback}.
+If the plant follows $\dot\omega = G_1\,\tau$, the filtered acceleration equals $G_1\tau_f$.
+The increment then reduces to the torque that moves the acceleration from its current value to $\nu$.
+
+The weight $(1+c)$ on the measured acceleration and the term $c\,\dot\omega_{\mathrm{sp},f}$ come from the lag.
+The torque $\tau_f$ trails the command by about $T_{\mathrm a}$.
+These two terms compensate for that known lag.
+For $\ell=1$ and $c<2$, they give a desired acceleration of $K(1+T_{\mathrm a}s)(\omega_{\mathrm{sp}}-\omega)$.
+
+The law has no integrator.
+It reacts to the difference between the measured acceleration and the acceleration that the torque $\tau_f$ should have produced.
+That difference is what the airframe did not do as commanded.
+The only slow state is the blend of \cref{sec:inner_blend}.
+
+\subsection{Yaw}
+
+Yaw torque comes from a change of rotor speed, and the rotor inertia reacts on the body.
+For yaw, the plant on the increment is $(G_1 + G_2 s)\,\Delta\tau = \nu - (1+c)\dot\omega_f$, where $G_2$ is the rotor spin-up term in rad/s (\param{MC_INDI_G2_Y}).
+The law inverts it with a backward-Euler step of the sample period $\ts$:
+\begin{equation}\label{eq:inner_yaw}
+  \Bigl(G_1 + \frac{G_2}{\ts}\Bigr)\Delta\tau_k
+  = \nu - (1+c)\,\dot\omega_f + c\,\dot\omega_{\mathrm{sp},f} + \frac{G_2}{\ts}\,\Delta\tau_{k-1} .
+\end{equation}
+Here $\Delta\tau_{k-1}$ is the yaw increment of the previous cycle that actually reached the output after clipping.
+Using that value is a back-calculation: if the output was clipped, the next increment starts from what was applied.
+\Cref{eq:inner_yaw} is a first-order low pass on the increment.
+Its DC gain is $1/G_1$ and its time constant is $G_2/G_1$, both independent of the sample period.
+For roll and pitch $G_2$ is zero, and \cref{eq:inner_yaw} becomes \cref{eq:inner_inc}.
+
+An optional second-order low pass on the yaw channel (\param{MC_INDI_YAW_CUT}, in Hz) filters the yaw components of $\dot\omega_f$, $\tau_f$, the yaw rate error and the yaw setpoint with identical coefficients.
+It is off at 0.
+Roll and pitch are never filtered this way.
+
+\subsection{Ground handling}
+
+On the ground, the measured acceleration carries no information about the torque.
+While the vehicle is flagged as landed, the law therefore sets the feedback torque to zero, switches the lead off and sets the yaw increment memory to zero.
+On both edges of the landed flag the feedback torque moves to its new value at a limited slew rate, not in a step.
+While the vehicle is only flagged as maybe landed, the law keeps running and the blend of \cref{sec:inner_blend} stops adapting.
+
+\section{The feedback torque}\label{sec:inner_feedback}
+
+The torque $\tau_f$ in \cref{eq:inner_inc} must be what the rotors did, not what the loop commanded.
+It must also lag by the same amount as the measured acceleration.
+Two sources provide it.
+
+\subsection{Measured torque from rotor speed}
+
+Each ESC reports the rotor speed $\omega_i$ of its motor.
+The module forms the normalised state
+\begin{equation}\label{eq:inner_u}
+  u_i = \Bigl(\frac{\omega_i}{\omega_{\max}}\Bigr)^{2} ,
+\end{equation}
+limited to $[0,1]$.
+The reference speed $\omega_{\max}$ is the rotor speed at a full command (\param{MC_INDI_W_MAX}).
+Thrust is proportional to the square of the rotor speed, so $u_i$ is the thrust of motor $i$ as a fraction of its maximum.
+A measured speed above 1.5 times $\omega_{\max}$ is treated as implausible and not used.
+The measured torque follows from the effectiveness matrix $\vect{B}$ of \cref{sec:arch_alloc}, using its roll, pitch and yaw rows $\vect{B}_\tau$:
+\begin{equation}\label{eq:inner_meas}
+  \vect{\tau}_{\mathrm{meas}} = \vect{B}_\tau\,\vect{u}_{\mathrm{meas}} .
+\end{equation}
+The matrix is built from the rotor geometry parameters of the control allocation (\param{CA_ROTOR*}).
+Allocation and feedback therefore use one model, and the loop has no separate effectiveness parameter for the measurement.
+The mode needs \param{MC_INDI_W_MAX} to be set.
+With its default of zero the mode cannot be entered, because no measured torque can be formed.
+
+\subsection{Checks on the rotor-speed data}
+
+A wrong rotor speed would feed a wrong torque into the law.
+The module checks each motor before it uses a sample.
+\begin{itemize}
+  \item A sample older than 20~ms is stale, and so is the sample of an offline motor.
+  \item A telemetry frame with an increased error counter is a failed frame.
+    The module then keeps the previous sample and its time.
+    A run of failed frames ages the sample out and makes it stale.
+  \item A motor is frozen if its reported speed does not change at all for \param{MC_INDI_FRZ_T} while its command varies by more than 2~\% of full range.
+    A constant speed with a constant command is legitimate and is not flagged.
+    The flag clears when the speed changes or the vehicle disarms.
+  \item A negative or non-finite speed, or one above 1.5 times $\omega_{\max}$, is implausible.
+\end{itemize}
+The measurement is valid only if all four motors pass all four checks.
+When it is not valid, the rate loop does not use it.
+It uses the model described next.
+The same checks block entry into the mode (\cref{sec:arch_entry}).
+
+\subsection{Modelled torque}
+
+The model is a first-order actuator driven by the torque of the motor state that the previous command is expected to deliver, $\vect{\tau}_{\mathrm{prev}}$:
+\begin{equation}\label{eq:inner_model}
+  \vect{\tau}_{\mathrm{act}}[k] = \vect{\tau}_{\mathrm{act}}[k-1] + \bigl(1 - e^{-\ts/T_{\mathrm a}}\bigr)\bigl(\vect{\tau}_{\mathrm{prev}} - \vect{\tau}_{\mathrm{act}}[k-1]\bigr) .
+\end{equation}
+The time constant $T_{\mathrm a}$ is limited to $[0.001,\,0.2]$~s.
+The model may be delayed by \param{MC_INDI_DELAY} samples, at most four.
+It serves as the feedback torque while the measurement is not valid.
+It also serves as the slow reference in the blend below.
+
+\subsection{Matching the filters}
+
+The angular acceleration $\dot{\vect{\omega}}_f$ comes from the sensors module.
+That module filters the gyro signal with a second-order low pass and then filters its derivative with a first-order low pass.
+The cutoffs are \param{IMU_GYRO_CUTOFF} and \param{IMU_DGYRO_CUTOFF}.
+The acceleration therefore lags the true acceleration by the delay of this chain.
+If $\tau_f$ lagged less, the difference $\nu-(1+c)\dot\omega_f$ would carry a filter artefact in place of the true gap.
+
+The rate loop therefore applies the same chain $H$ to the torque, with the same cutoffs.
+It does this for the measured torque and for the modelled torque, each through its own copy.
+A cutoff at or below zero turns a stage into a pass-through, as in the sensors module.
+The measured path has its own delay of \param{MC_INDI_ERPM_DLY} samples, at most four.
+The delay lets the measured torque line up with the acceleration it produces.
+The module designs the filters on a low-passed estimate of the sample rate.
+It redesigns them only when that rate moves by more than 10~\% or a cutoff changes, so jitter of the sample period does not reset them.
+
+\subsection{Switching and blending}\label{sec:inner_blend}
+
+The law uses the measurement only after 20 consecutive valid cycles.
+Any invalid cycle drops it back to the model at once.
+The switch is made for all axes together, because the model and the measurement differ in lag.
+While the measurement is invalid, its path is fed the modelled torque, so the return to the measurement is without a step.
+
+A motor can deliver less than it is commanded.
+Causes are a low battery, a weak motor and a thrust-map error.
+With the measured torque alone, such a steady gap is invisible to the law.
+It sees what the motor does and takes it as the new normal.
+The model does see the gap, because it follows the command.
+The law therefore blends the two sources.
+The measurement carries the high frequencies and the model carries the low ones.
+Let $\vect{b}$ be the blend state, and let $\vect{\tau}_{\mathrm{mod},f}$ and $\vect{\tau}_{\mathrm{meas},f}$ be the modelled and measured torque after the filter chain $H$.
+Then
+\begin{equation}\label{eq:inner_blend}
+  \dot{\vect{b}} = \frac{\vect{\tau}_{\mathrm{mod},f} - \vect{\tau}_{\mathrm{meas},f} - \vect{b}}{T_{\mathrm b}} ,
+  \qquad
+  \vect{\tau}_f = \vect{\tau}_{\mathrm{meas},f} + \vect{b} .
+\end{equation}
+The time constant $T_{\mathrm b}$ is \param{MC_INDI_ACT_BLD}.
+In discrete time the update is $\vect{b} \leftarrow \vect{b} + \tfrac{\ts}{T_{\mathrm b}+\ts}(\vect{\tau}_{\mathrm{mod},f}-\vect{\tau}_{\mathrm{meas},f}-\vect{b})$, and each component of $\vect{b}$ is bounded to $[-2,2]$.
+A steady shortfall appears as a steady difference between the two torques, and $\vect{b}$ carries it at DC.
+At high frequency $\vect{b}$ moves slowly, so $\vect{\tau}_f\approx\vect{\tau}_{\mathrm{meas},f}$.
+The state follows the difference without delay whenever the measurement is not in use, whenever the vehicle is landed and while the blend is switched off (\param{MC_INDI_ACT_BLD} equal to zero).
+It holds while the vehicle is flagged as maybe landed.
+
+\indidiagram{inner-loop}{Rate loop for one axis. The rate error gives a desired angular acceleration $\nu$. The filtered measured acceleration $\dot\omega_f$ is subtracted. The remainder is divided by $G_1$ to give the increment $\Delta\tau$, which is added to the feedback torque $\tau_f$. The feedback torque blends the measured torque (high frequencies) with the modelled torque (low frequencies). Both torques and the acceleration pass through the same filter chain $H$.}{fig:inner_loop}
+
+\section{Allocation around the measured state}\label{sec:inner_alloc}
+
+\Cref{sec:arch_alloc} introduced the dedicated allocator and its increment form, \cref{eq:alloc_increment}.
+This section gives the parts that the rate loop depends on.
+
+\subsection{Increments around the delivered state}
+
+The allocator receives the torque increment $\Delta\vect{\tau}$ from the rate loop and a thrust increment $\Delta T$ from the outer loop.
+It adds $\vect{B}^{+}[\Delta\vect{\tau};\Delta T]$ to the measured motor state.
+Because the base is the measured state, the command does not depend on what the loop sent earlier.
+The command is the measured state plus the change that produces the requested torque.
+A disturbance that moves a motor therefore enters the next command through the measurement.
+If the measurement is not valid, the allocator uses the state that the previous command was expected to deliver.
+
+\subsection{Saturation}
+
+Each motor state must stay inside its range.
+If the full increment violates a limit, the allocator scales the increments in the order of priority.
+It scales the thrust increment first, down to zero if needed.
+If the limit still holds, it scales the yaw increment, keeping roll and pitch.
+Only then does it scale the roll and pitch increments.
+Each scale is the largest value in $[0,1]$ that keeps all motors inside their range, found by eight bisection steps.
+A final clip bounds each motor.
+Roll and pitch keep priority over yaw, and yaw over thrust, because the loss of attitude control is the worst outcome of the three.
+The allocator reports that it saturated if any scale is below one or any motor was clipped.
+The outer loop and the gain estimate use that flag.
+
+\subsection{Per-motor command gain}
+
+The model of \cref{eq:inner_u} assumes that a command $u$ produces the state $u$.
+A weak motor, a sagging battery or an idle offset of the ESC breaks that assumption.
+The allocator estimates the ratio per motor.
+It runs the previous command through a first-order lag with time constant $T_{\mathrm a}$ and delay \param{MC_INDI_DELAY}, which gives a model state $u_{\mathrm{mod},i}$.
+It filters the measured and the model state with two identical first-order low passes of time constant $T_{\mathrm g}$ (\param{MC_INDI_GAIN_TC}).
+The gain of motor $i$ is the ratio of the two:
+\begin{equation}\label{eq:inner_gain}
+  g_i = \operatorname{clip}\!\left(\frac{\mathrm{LP}\{u_{\mathrm{meas},i}\}}{\mathrm{LP}\{u_{\mathrm{mod},i}\}},\; 0.5,\; 1.2\right) .
+\end{equation}
+The estimate starts at one.
+The module holds it in four cases.
+\begin{itemize}
+  \item The allocation was saturated in the last 0.2~s.
+    A clipped command does not show the response of the motor.
+  \item The model state is below 0.15.
+    The ratio of two small numbers is noisy.
+  \item The measured state of that motor is not usable.
+  \item The motor was unusable until now.
+    The estimate then returns to the value it had 0.6~s before, because a frozen or stale sample could have moved it.
+\end{itemize}
+
+The allocation works in the space of the delivered state, where motor $i$ is limited to $[0,g_i]$.
+The command sent to the motor is the delivered state divided by the gain:
+\begin{equation}\label{eq:inner_cmd_gain}
+  u_{\mathrm{cmd},i} = \frac{\operatorname{clip}(u_{\mathrm{state},i},\;0,\;g_i)}{g_i} .
+\end{equation}
+A motor that delivers 90~\% of its command is therefore commanded one ninth more, and its upper limit is the state it can reach, not 1.
+The saturation test of the previous section then reports saturation at the right point.
+The steady gap between command and output no longer has to pass through the blend of \cref{eq:inner_blend}.
+The blend still removes what the gain cannot, for example the gap at low thrust, where the model state is below the threshold and the gain is held.
+A shorter $T_{\mathrm g}$ removes a weak motor sooner and passes more noise into the estimate.
+
+\section{Parameters}\label{sec:inner_params}
+
+\Cref{tab:inner_params} lists the parameters of the inner loop.
+The column ``Default'' is the value of the module.
+The last column gives the value that the reference airframe sets when it differs.
+The control effectiveness $G_1$ and the spin-up term $G_2$ are the module's defaults for a generic quadrotor, and the reference airframe does not change them.
+
+\begin{table}[tbp]
+\caption{Parameters of the inner loop. Defaults are the module defaults. The last column lists the value set by the simulation airframe of the reference quadrotor.}\label{tab:inner_params}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.7cm} Y L{1.5cm} r r@{}}
+\toprule
+Parameter & Meaning & Unit & Default & Airframe \\
+\midrule
+\param{MC_INDI_ROLL_P} & Roll attitude gain & 1/s & 6.5 & --- \\
+\param{MC_INDI_PITCH_P} & Pitch attitude gain & 1/s & 6.5 & --- \\
+\param{MC_INDI_YAW_P} & Yaw attitude gain & 1/s & 2.8 & --- \\
+\param{MC_INDI_YAW_WT} & Weight of the yaw error & --- & 0.4 & --- \\
+\param{MC_INDI_K_R} & Roll rate bandwidth $K_{\mathrm r}$ & 1/s & 10 & 8.5 \\
+\param{MC_INDI_K_P} & Pitch rate bandwidth $K_{\mathrm p}$ & 1/s & 10 & 8.5 \\
+\param{MC_INDI_K_Y} & Yaw rate bandwidth $K_{\mathrm y}$ & 1/s & 10 & --- \\
+\param{MC_INDI_G1_R} & Roll control effectiveness & rad/s$^2$ & 1757 & --- \\
+\param{MC_INDI_G1_P} & Pitch control effectiveness & rad/s$^2$ & 1640 & --- \\
+\param{MC_INDI_G1_Y} & Yaw control effectiveness & rad/s$^2$ & 205 & --- \\
+\param{MC_INDI_G2_Y} & Yaw rotor spin-up term $G_2$ & rad/s & 27 & --- \\
+\param{MC_INDI_ACT_TC} & Actuator time constant $T_{\mathrm a}$ & s & 0.05 & 0.033 \\
+\param{MC_INDI_ACT_BLD} & Blend time constant $T_{\mathrm b}$ (0 = no blend) & s & 1.0 & --- \\
+\param{MC_INDI_LEAD} & Lead scale $\ell$ & --- & 1 & --- \\
+\param{MC_INDI_DELAY} & Delay of the actuator model & samples & 0 & --- \\
+\param{MC_INDI_ERPM_DLY} & Delay of the measured torque & samples & 1 & --- \\
+\param{MC_INDI_INC_MAX} & Limit of the torque increment & --- & 1 & --- \\
+\param{MC_INDI_YAW_CUT} & Yaw low-pass cutoff (0 = off) & Hz & 0 & --- \\
+\param{MC_INDI_W_MAX} & Rotor speed at full command $\omega_{\max}$ (0 = mode cannot be entered) & rad/s & 0 & 2700 \\
+\param{MC_INDI_FRZ_T} & Time of constant rpm that marks a frozen motor & s & 0.5 & --- \\
+\param{MC_INDI_GAIN_TC} & Time constant $T_{\mathrm g}$ of the motor gain estimate & s & 0.2 & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The reference airframe also sets \param{THR_MDL_FAC} to 1, which the mode requires to match the propulsion (\cref{sec:arch_alloc}).
+The lead scale, the delays and the blend time constant are tuning parameters of the law.
+A user who changes the filter cutoffs of the sensors module should check the delays again, because they keep the acceleration and the torque in step.
