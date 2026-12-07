@@ -37,8 +37,10 @@ Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 - S398: chapter 08 committed (4 FLAG inferences for P7.6: xy PM cause, step gap cause, draw 70 framing, G5.2 cause;
   2 sentences corrected by hand: PID chatter 4.96e-4 at ~33 Hz, item 4 PID 60/60 without the guard claim).
 - S399: P7.4 DONE (figures g2_margins/g3_b150/g4_profiles, inner-loop diagram; b31babd279, scripts 10273b6758).
-  Chapters 00, 09, 10 committed f6e1d8ab81 (55 pages). In flight: chapters 01, 02 + appendix B (notes
-  report/pdf_v2/CH2_S399.md; uncommitted if the session ends: build, check, commit). Left for P7.5: appendices A, C.
+  Chapters 00, 09, 10 committed f6e1d8ab81; 01, 02, appendix B 018f1a9614 (58 pages). In flight: appendices A, C
+  (notes report/pdf_v2/CH3_S399.md; if uncommitted at the next launch: build, check, commit, mark P7.5 DONE).
+  01/02/B unverified for P7.6: B last two sentences FLAG (W_MAX refusal, gains independent of PID: check on
+  pr/indi-control); 01 gate table paraphrased from MISSION; 02 "tens of ms" rotor lag and accel filtering general.
 - P7.6 items besides the FLAG comments: CH_S399.md (09 bring-up must follow docs/en/flight_modes_mc/indi.md on
   pr/indi-control, NOT docs/en/config_mc/indi_control.md on this branch, which is the old two-module page; 20 ms
   telemetry derived; G5.8 link wording); FIGS_S399.md (G2 fig key 1 only, DM limit drawn at the loosest 7.5 ms ->
