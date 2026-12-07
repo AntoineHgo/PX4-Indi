@@ -2951,3 +2951,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
 - S387 (2026-12-07): B150 seed recorded (D-G3P6-SEED); pre-test run 0 rc 0, runs 1-2 flying; haiku scorer agent launched. Gate progress: none (pre-test still flying; G3 B150 waits on its scores).
 - S387: B150 pre-test scored, 3/3 rc 0 and g3_checks pass (44a8d0de1c); chatter reading and item 7 open before the 150 batch. Gate progress: P6.G3.B150 pre-test passed (3/3 flights, scorer runs).
 - S388 (2026-12-07): route_check_388 filed and cut in STATE; G5.10 coverage settled (D-G510-COVER); scipy in /tmp/indi_pr_pydeps; B150 runs 3-149 launched (PID 3104398, results/p6_g3_b150/README.md "B150 launch (S388)"). Gate progress: P6.G3.B150 campaign running (3/150 flown and scored), no leaf closed yet.
+- S389 (2026-12-07): B150 running, run 44/149; route_check_388 stands (blocker = CPU time); PID60 recipe deferred (budget). Gate progress: none (P6.G3.B150 batch still flying).
