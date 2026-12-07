@@ -37,8 +37,10 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
       Unverified from S387: is the sustained command chatter the G4 harness artefact, and which g3_checks item is it.
       NEXT: when finished, commit run metrics, score items 1-5 (sonnet/medium, g3_checks + rule A), then PID60.
       PID60 (S390): recipe results/p6_g3_pid60/README.md (g3p6_run.py --stack pid, draws 0-59 of b150_samples,
-      container px4-indi-g3pid60_*, status results/p6_g3_pid60/status.txt). Pre-test run 0 launched S390. NEXT: if
-      run 0 rc 0 and g3_checks runs on it, launch runs 1-59 (README resume line, haiku/low).
+      container px4-indi-g3pid60_*, status results/p6_g3_pid60/status.txt). Pre-test run 0 rc 0, g3_checks ran
+      (item 4 tracking FAIL on PID, reference only). RUNNING S390: runs 1-59 (log build/g3p6/pid60_loop_r1.log);
+      status.txt line 2 "DONE" is run 0's loop end, not the batch's. Both status files dirty = running output.
+      NEXT: when both finish, commit metrics, score B150 items 1-5 and PID60 alongside (sonnet/medium).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI

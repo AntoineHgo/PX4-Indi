@@ -10,3 +10,10 @@ Status: `indi_flight/results/p6_g3_pid60/status.txt` (lines `idx rc start end`, 
 Pre-test (run 0 only): `nohup bash indi_flight/results/p6_g3_pid60/pid60_loop.sh "0" > build/g3p6/pid60_loop_r0.log 2>&1 &`
 Full batch (after pre-test check): `nohup bash indi_flight/results/p6_g3_pid60/pid60_loop.sh "$(seq -s ' ' 1 59)" > build/g3p6/pid60_loop_r1.log 2>&1 &`
 Resume from N: same with `"N ... 59"` (check status.txt first). Do not run alongside B150 beyond what the host allows (B150 is running at launch time).
+
+## Pre-test result (S390)
+
+- Run 0 (PID, lhs): rc 0 from the flight status; scorer rc 1 (aggregate pass False). Items: 1 LOC pass, 2 oscillation pass, 3 steady pass, 4 tracking FAIL (reported only, PID is reference), 5 recovery pass, 6 rate hold pass. Command chatter flag reported as False in the summary. Output: `indi_flight/results/p6_g3_pid60/pretest_run_000_checks.json`, log `build/g3p6/pid60_pretest_r0.log`.
+- Scorer cmd: `PYTHONPATH=<scratch>/pydeps:/tmp/indi_pr_pydeps python3 indi_flight/bench/g3_checks.py build/g3p6/pid60/run_000_lhs.ulg --run-json build/g3p6/pid60/run_000_lhs.json --wind --json <out>`
+- Runs 1-59 launched at 01:09 UTC: `nohup bash indi_flight/results/p6_g3_pid60/pid60_loop.sh "$(seq -s ' ' 1 59)" > build/g3p6/pid60_loop_r1.log 2>&1 &`
+- `status.txt` still carries the `DONE` line from the run 0 pass; check it before relying on completion.
