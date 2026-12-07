@@ -23,3 +23,5 @@ Appendices: A parameters, B owner code review and architecture change from v1, C
 
 `preamble.tex` is a copy of v1 with new title metadata. `diagrams/` and `figures/` here are empty; no v1 diagram or figure
 is referenced or copied yet. Copy a v1 file here only when v2 changes it; missing files print a framed placeholder.
+
+Data figures are regenerated with `indi_flight/bench/report_figs_v2/make_all.sh` (runs the parser self-test, then the scripts; reads only committed result tables under `indi_flight/results/`, writes `figures/*.pdf`). TikZ diagrams in `diagrams/` build with the document.

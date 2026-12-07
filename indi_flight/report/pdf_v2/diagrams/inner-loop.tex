@@ -1,0 +1,42 @@
+% Inner loop: attitude P, rate INDI, blend, allocator, plant, feedback. Bare tikzpicture.
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
+  blk/.style={draw=indiblue, fill=indilight, line width=0.8pt, rounded corners=2.5pt, inner sep=3pt,
+              align=center, font=\sffamily\footnotesize, minimum height=1.1cm, minimum width=2.3cm},
+  msr/.style={draw=indiorange, fill=indiorange!10, line width=0.5pt, rounded corners=2.5pt, inner sep=3pt,
+              align=center, font=\sffamily\footnotesize, minimum height=1.0cm, minimum width=2.3cm},
+  pl/.style={draw=indigrey, fill=indigrey!10, line width=0.8pt, rounded corners=2.5pt, inner sep=3pt,
+              align=center, font=\sffamily\footnotesize, minimum height=1.1cm, minimum width=2.3cm},
+  sm/.style={draw=indiblue, fill=white, line width=0.8pt, circle, inner sep=0.5pt, font=\sffamily\footnotesize},
+  sig/.style={-{Stealth[length=1.9mm,width=1.5mm]}, line width=0.5pt, draw=indiblue},
+  mea/.style={-{Stealth[length=1.9mm,width=1.5mm]}, line width=0.5pt, draw=indiorange},
+  lb/.style={font=\sffamily\fontsize{6.5}{7.5}\selectfont, text=indigrey, inner sep=1.2pt}]
+  % forward path, left to right
+  \node[blk] (att) at (0,0) {\textbf{Attitude P}\\ $\vect{\omega}_{\mathrm{sp}}=\vect{P}\vect{e}_q+\vect{\omega}_{\mathrm{ff}}$};
+  \node[sm] (s1) at (2.7,0) {$-$};
+  \node[blk] (nu) at (5.0,0) {\textbf{Rate gain}\\ $\nu=\vect{K}(\vect{\omega}_{\mathrm{sp}}-\vect{\omega})$};
+  \node[sm] (s2) at (7.3,0) {$-$};
+  \node[blk] (g1) at (9.6,0) {\textbf{Increment}\\ $\Delta\tau=(\nu-\dot\omega_f)/G_1$};
+  \node[sm] (s3) at (11.9,0) {$+$};
+  \node[blk] (alloc) at (14.0,0) {\textbf{IndiAllocator}\\ $\Delta\vect{u}=\vect{B}^{+}\Delta\vect{\tau}$};
+  \node[pl] (plant) at (14.0,-3.0) {Motors and airframe\\ $\dot\omega\approx G_1\tau$};
+  \draw[sig] ($(att.west)+(-0.8,0)$) -- node[lb, above, pos=0.3]{$q_{\mathrm d}$} (att.west);
+  \draw[sig] (att) -- node[lb, above]{$\vect{\omega}_{\mathrm{sp}}$} (s1);
+  \draw[sig] (s1) -- (nu);
+  \draw[sig] (nu) -- node[lb, above]{$\nu$} (s2);
+  \draw[sig] (s2) -- (g1);
+  \draw[sig] (g1) -- node[lb, above]{$\Delta\tau$} (s3);
+  \draw[sig] (s3) -- node[lb, above]{$\tau_{\mathrm{cmd}}$} (alloc);
+  \draw[sig] (alloc) -- node[lb, right]{$\vect{u}$, \texttt{actuator\_motors}} (plant);
+  % measurement row
+  \node[msr] (gyr) at (2.7,-3.0) {Gyroscope\\[-1pt]{\scriptsize $\vect{\omega}$, filtered $\dot{\vect{\omega}}_f$}};
+  \node[msr] (rpm) at (9.6,-3.0) {Rotor speed (rpm)\\[-1pt]{\scriptsize $u=(\omega_i/\omega_{\max})^2$}};
+  \node[blk] (blend) at (9.6,-5.6) {\textbf{Torque feedback, blend}\\ $\tau_f=\tau_{\mathrm{meas},f}+b$\\[-1pt]{\scriptsize measured $\vect{B}_\tau\vect{u}_{\mathrm{meas}}$, model $T_{\mathrm a}$}};
+  \draw[mea] (plant.west) -- (rpm.east);
+  \draw[mea] (plant.south) -- ++(0,-0.9) -| (gyr.south) node[lb, below, pos=0.25]{angular rate and acceleration};
+  \draw[mea] (rpm) -- (blend);
+  % gyro to rate error and acceleration subtraction
+  \draw[mea] (gyr.north) -- node[lb, right, pos=0.5]{$\vect{\omega}$} (s1.south);
+  \draw[mea] (gyr.north east) -- ++(0,0.4) -| node[lb, above, pos=0.2]{$\dot{\vect{\omega}}_f$} (s2.south);
+  % feedback torque to the sum
+  \draw[sig] (blend.east) -- ++(1.9,0) |- (s3.south) node[lb, right, pos=0.2]{$\tau_f$};
+\end{tikzpicture}
