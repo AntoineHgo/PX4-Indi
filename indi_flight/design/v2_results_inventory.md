@@ -113,3 +113,12 @@ Totals: PASS 16, NOT PASSED 6, SKIPPED 1 (gate leaves). With strict G4 chatter s
 12. **FW.GAP.PROBE007** items 4-5 values "not extracted" (PLAN note); not available.
 13. **G5.8 wording:** `SCORES_G5_N.md` (s337) lines still word link on Q47 C; PLAN and REFLY2 use Q48. Wording only (digest).
 14. STATE.md line 15 says P6 rows are final with no re-fly; I did not check whether anything after S397 changed a verdict.
+
+## Settled before P7.4 (S397-S398)
+
+- Item 3: N4 holes settled by D-AUTO-C-N4HOLES (only indi_control_status gaps, GATES topics < 0.1 %): N4 PASS.
+  The v2 limits chapter mentions the status-topic gaps.
+- Item 4: no conflict. "xy 1 m, yaw 5 deg" in MODE_GATE_AMENDMENTS is the injected reset size (GATES G5.11 test column:
+  "EKF xy reset 1 m, z 0.5 m, yaw 5 deg during hold"). The pass limit is a truth excursion <= 0.5 m (GATES G5.11 row and
+  the Q12 B note). G5.11 xy NOT PASSED: 0.985-1.118 m > 0.5 m. v2 states the reset size and the 0.5 m limit.
+- Item 1: use FAILED (PLAN P6.G5.2 corrected S397, D-AUTO-A-G52).
