@@ -17,3 +17,12 @@ Resume from N: same with `"N ... 59"` (check status.txt first). Do not run along
 - Scorer cmd: `PYTHONPATH=<scratch>/pydeps:/tmp/indi_pr_pydeps python3 indi_flight/bench/g3_checks.py build/g3p6/pid60/run_000_lhs.ulg --run-json build/g3p6/pid60/run_000_lhs.json --wind --json <out>`
 - Runs 1-59 launched at 01:09 UTC: `nohup bash indi_flight/results/p6_g3_pid60/pid60_loop.sh "$(seq -s ' ' 1 59)" > build/g3p6/pid60_loop_r1.log 2>&1 &`
 - `status.txt` still carries the `DONE` line from the run 0 pass; check it before relying on completion.
+
+## Post-flight step (owner 2026-12-07, after the 02:58 disk-full stop)
+
+The loop now runs `indi_flight/bench/g3p6_post.sh build/g3p6/pid60 I` after each draw: removes `_work_*/rootfs` (duplicate ULG, only if
+byte-identical to `run_III_TAG.ulg`), scores key 1 (`g3_checks.py`) and key 2 (`g3_checks_key2.py`, staged dir flight.ulg + run.json)
+with `--wind`/`--sag` taken from the run json, writes `build/g3p6/pid60/checks/run_III_TAG.key{1,2}.{json,txt}`, then replaces the ULG
+by `run_III_TAG.ulg.zst` (zstd -10, ~31 MB; read with `zstd -d -k`). Any scorer without JSON output leaves the plain .ulg. Not a gate
+verdict: the orchestrator still decides scoring flags and the verdict. Deletion: `indi_flight/bench/g3p6_prune_ulg.sh build/g3p6/pid60`
+(dry run; `--apply` deletes) removes only draws passing both keys, and only once the G3 verdict is final.

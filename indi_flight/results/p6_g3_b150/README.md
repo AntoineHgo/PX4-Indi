@@ -39,3 +39,12 @@ PID 3104398 (loop script). Start 2026-12-06T23:23:37Z (UTC).
 Progress: `tail -f indi_flight/results/p6_g3_b150/status.txt` (lines `idx rc start end`, `DONE` at the end; appended, not overwritten) and `tail -f build/g3p6/b150_loop_r3.log`. Run outputs: `build/g3p6/b150/run_III_TAG.{json,ulg,driver.log}`.
 Resume from run N: `nohup bash indi_flight/results/p6_g3_b150/pretest_loop.sh "N ... 149" > build/g3p6/b150_loop_rN.log 2>&1 &` (check status.txt first to pick N).
 Scipy: installed to `/tmp/indi_pr_pydeps` (scipy 1.18.1), with pip warnings about existing numpy files that were left in place.
+
+## Post-flight step (owner 2026-12-07, after the 02:58 disk-full stop)
+
+The loop now runs `indi_flight/bench/g3p6_post.sh build/g3p6/b150 I` after each draw: removes `_work_*/rootfs` (duplicate ULG, only if
+byte-identical to `run_III_TAG.ulg`), scores key 1 (`g3_checks.py`) and key 2 (`g3_checks_key2.py`, staged dir flight.ulg + run.json)
+with `--wind`/`--sag` taken from the run json, writes `build/g3p6/b150/checks/run_III_TAG.key{1,2}.{json,txt}`, then replaces the ULG
+by `run_III_TAG.ulg.zst` (zstd -10, ~31 MB; read with `zstd -d -k`). Any scorer without JSON output leaves the plain .ulg. Not a gate
+verdict: the orchestrator still decides scoring flags and the verdict. Deletion: `indi_flight/bench/g3p6_prune_ulg.sh build/g3p6/b150`
+(dry run; `--apply` deletes) removes only draws passing both keys, and only once the G3 verdict is final.

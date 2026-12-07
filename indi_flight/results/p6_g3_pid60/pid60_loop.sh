@@ -11,6 +11,8 @@ for i in ${1:-0}; do
 		python3 indi_flight/bench/g3p6_run.py --samples build/g3p6/b150_samples --index "$i" --out-dir build/g3p6/pid60 --speed 1 --stack pid
 	rc=$?
 	for c in $(docker ps --filter "name=g3pid60_" --format '{{.Names}}'); do docker stop "$c" >/dev/null 2>&1; done
+	# post-flight: prune scratch, score both G3 keys, compress the ULG (deletion: bench/g3p6_prune_ulg.sh after the verdict)
+	indi_flight/bench/g3p6_post.sh build/g3p6/pid60 "$i"
 	echo "$i $rc $start $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$STATUS"
 done
 echo DONE >> "$STATUS"
