@@ -36,8 +36,10 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
         after the batch with bench/g3_checks_early_exit.py (key 1, done for 15) and key 2 wrapper
         bench/g3_checks_key2_early_exit.py (S394 agent, KEY2_EARLY_EXIT_S394.md); the key-2 wrapper needs a rule-B
         diff review (sonnet/medium) before gate use. Then zstd the plain .ulg (g3p6_post.sh step 3 by hand).
-      - 058 key 1 item 1 FAIL (tilt 85.7 deg, 0.375 s > 60 deg): LOC candidate. Reference flight = PID60 draw 58,
-        then at most one session of cause search if INDI-specific (is the peak before or after exit to stock?).
+      - Item 1 FAIL both keys: 058 (tilt 85.7 deg, peak 1.55 s AFTER exit to stock; PID ref = PID60 draw 58) and
+        070 (136 deg, 0.26 s, peak 0.8 s BEFORE exit: INDI LOC; PID ref flown S394 -> build/g3p6/pidref, note in
+        p6_g3_pid60/README.md). 062 key 2 0.189 s vs 0.2 s limit. Cause search: at most one session, INDI-only only.
+        Key-2 wrapper review S394 -> KEY2_EARLY_EXIT_REVIEW_KEY2.md (open point: drop/excursion cut at RTL start).
       - INDI non-chatter fails at 71 draws: item 2 x10 (keys disagree on 9: 10 17 21 34 35 45 55 59 60), item 5 x7,
         item 4 x4. Resolve key disagreement at scoring (rule C, S337 precedent); PID item 4 fails every draw.
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.

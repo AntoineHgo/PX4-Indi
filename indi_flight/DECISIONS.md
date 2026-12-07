@@ -1918,6 +1918,10 @@ could not score them. g3_checks.py is pinned by 7 chains, so a wrapper bench/g3_
 (never PASS); other runs go to g3_checks.main() byte-identical (cmp on pre runs 000, 019). Self-test 4/4
 (tests/test_g3_checks_early_exit.py). GATES "Scorer conformance (2026-12-05, rule B (iii))". Key 2 pending before first
 gate use (B150). Overturn: owner digest objection, or GATES requiring items 2-5 on exit draws.
+S394 key 2: bench/g3_checks_key2_early_exit.py (e6267c639b, written blind to key 1 code), review AGREES 0 BLOCKER
+(results/p6_g3_b150/KEY2_EARLY_EXIT_REVIEW_KEY2.md). Keys agree on 16/16 B150 exit draws. Disclosed with the verdict:
+drop/excursion are cut at the land/RTL start per the GATES item 1 text (both keys); RTL starts 0.12-0.99 s before the
+exit on all 16, and whole-window counting would flip 11 draws to FAIL (report both).
 
 ## D-AUTO-C-G3ITEM2 (S346, 2026-12-05, owner directive 2026-12-05 rule C, per D-OWNER-Q34-Q35)
 G3 pre-test 016/017 item 2 FAIL, INDI-only (PID passes item 2 on the same draws and seeds, PID_REF.md). Cause search
