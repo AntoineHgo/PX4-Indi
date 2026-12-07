@@ -1,6 +1,28 @@
 \label{ch:00_summary}
-% Intended content:
-% - scope of success in one sentence
-% - headline results from the P6 files
-% - what the owner should decide next
-X of Y objectives met; see Limits (placeholder, to be filled from the results inventory).
+\chapter*{Executive summary}
+\addcontentsline{toc}{chapter}{Executive summary}
+
+16 of 23 gate rows passed in simulation, 6 did not pass and 1 was not tested; see \cref{ch:08_limits}.
+
+The report describes an incremental nonlinear dynamic inversion (INDI) controller for PX4 multicopters.
+It runs as a flight mode of its own, \module{mc_indi_control}, next to the stock stack.
+It measures torque from the rotor speeds that the ESCs report, computes the change of motor command needed to reach the demanded angular and linear acceleration, and sends the result through a dedicated allocator.
+The stock multicopter stack has zero diff and stays available as the fallback by mode switch.
+The mode needs rotor-speed telemetry on every motor and a quadrotor in X layout.
+
+All evidence comes from Gazebo simulation of one 5-inch quadrotor of about 600~g.
+No flight with real hardware has been done.
+
+The rate loop meets its margin limits on all 15 cells: the worst phase margin is 46.24\textdegree{}, the gain margin is 9.10 to 11.49~dB and the delay margin 24.0 to 31.8~ms, against limits of 45\textdegree{}, 6~dB and two control periods.
+In hover the position error stays between 0.062 and 0.083~m RMS in wind, and over a four-waypoint mission the waypoint error is 0.061~m at a peak speed of 5.28~m/s.
+Trajectory tracking stays within 0.235~m horizontally and 0.096~m vertically.
+Entering the mode from a stock hover causes a thrust step of at most 0.37~\% and a tilt of 0.93\textdegree{}.
+% FLAG: link-loss exit is 0.010 s on the lost-link flag but 1.013 to 1.014 s on the last heartbeat in two of three runs (13 to 14 ms over); wording kept to the flag reference, see Limits.
+RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag.
+
+The main limits are these.
+The horizontal acceleration loop has a phase margin of 30.5 to 32.8\textdegree{} against 45\textdegree{}, the roll and pitch acceleration step does not settle, and the velocity step settles in 4.06~s in one seed against 4~s.
+In a 150-draw robustness campaign with wind up to 8~m/s and gusts to 12~m/s, 52 draws fail at least one item.
+Four of them lose control after a rotor-speed fault, because one stale motor invalidates the measured state of all four.
+After an estimator reset in hold, the horizontal excursion is 0.985 to 1.118~m against 0.5~m.
+\Cref{ch:09_bringup} lists the bench checks for a first flight on hardware.

@@ -1,6 +1,38 @@
-\label{ch:10_conclusion}
-% Intended content:
-% - what was shown
-% - what remains open
-% - next steps
-Placeholder: this chapter is not yet written.
+\chapter{Conclusion and outlook}\label{ch:10_conclusion}
+
+\section{What was delivered}
+
+The work delivers an INDI controller for PX4 multicopters as a flight mode of its own.
+The module \module{mc_indi_control} registers the mode with the commander, computes the rate and acceleration control laws, and sends motor commands through a dedicated allocator.
+It needs rotor-speed telemetry from every motor and a quadrotor in X layout.
+The stock multicopter stack has zero diff: no stock controller, allocator or commander logic changed, and with \param{MC_INDI_EN} at zero the vehicle behaves as without the mode.
+The stock modes remain the fallback at every moment.
+The change is split over stacked pull requests, one for the simulation support and one for the control module.
+
+\section{Validation outcome}
+
+Of 23 gate rows, 16 passed, 6 did not pass and 1 was not tested (\cref{ch:07_validation}).
+The rate loop meets the margin limits on all 15 cells, with a worst phase margin of 46.24\textdegree{}.
+The yaw step, hover and waypoint tracking, trajectory tracking, mode switching, link and RC loss, kill, re-arm and the properties of the mode itself pass.
+The failed rows are the acceleration-loop phase margin (30.5 to 32.8\textdegree{} against 45\textdegree{}), the roll and pitch acceleration step, the robustness campaign (52 of 150 draws fail at least one item), the velocity step settling (4.06~s against 4~s) and the EKF reset in hold.
+The saturation step could not be scored.
+The causes, where known, and the effect on use are in \cref{ch:08_limits}.
+
+\section{Main limits}
+
+All results come from one simulated airframe, and no flight with real hardware has been done.
+The mode loses the measured actuator state of all four motors when one rotor-speed sample goes stale, and in 4 of 150 draws that led to a loss of control before the hand-over to the stock stack.
+Recovery from the drawn disturbances is weaker than with the stock stack on the draws where both flew.
+The mode has no offboard-loss failsafe of its own and holds the last setpoint for 200~ms only.
+Multicopters other than the quadrotor in X layout are not supported.
+
+\section{Outlook}
+
+The following items follow from the measurements.
+\begin{itemize}
+  \item Keep the measured state of the three healthy motors when one is stale, instead of dropping all four to the model.
+  \item Interpolate setpoints inside the mode when an offboard stream is slower than the control rate, which removes the cruise chatter line seen with a 33~Hz stream.
+  \item Read the stock hover thrust estimate instead of a mode parameter.
+  \item Find the cause of the 8~Hz peak of the command-to-acceleration response, and of the missing margin in the horizontal acceleration loop.
+  \item Repeat the validation on hardware, starting with the bench checks of \cref{ch:09_bringup}.
+\end{itemize}
