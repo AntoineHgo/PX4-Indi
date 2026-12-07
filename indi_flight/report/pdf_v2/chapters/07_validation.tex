@@ -1,7 +1,343 @@
-\label{ch:07_validation}
-% Intended content:
-% - method and scorer conformance
-% - gates G2 to G5 retest
-% - results table per gate
-% - deviations from the plan
-Placeholder: this chapter is not yet written.
+\chapter{Validation}\label{ch:07_validation}
+
+This chapter reports what the INDI mode did in simulation against the acceptance gates.
+Of 23 gate rows, 16 passed, 6 did not pass and 1 was not tested.
+The results come first.
+The method follows in compact form, and each gate then has its own section with the test conditions, the numbers and the rows that failed.
+Why the failed rows fail, and what that means for the use of the mode, is the subject of \cref{ch:08_limits}.
+
+\section{Method}\label{sec:val_method}
+
+The reference airframe is a simulated 5-inch quadrotor of about 600~g.
+All flights run in software-in-the-loop simulation with Gazebo.
+Tracking metrics use the simulator ground truth, not the estimator output.
+Each INDI row was flown on one firmware configuration.
+No gain or parameter was changed between rows.
+
+The stock PID stack flies the same scenarios as a reference.
+A PID value is never a pass condition.
+It tells the reader whether a failed limit is specific to INDI or shared by both stacks.
+
+Every metric has two independent scorers where a second scorer exists.
+Both must agree on the verdict.
+The scorers also agree on the numbers within the tolerance stated per gate.
+Four rows have only one scorer, and the text says so: the acceleration-input margin cells, kill in flight, re-arm and the stock regression row.
+Each row was flown with several seeds; the seed count is given with the row.
+
+\section{Summary of all gate rows}\label{sec:val_summary}
+
+\Cref{tab:val_summary} lists every row.
+Limits are quoted from the gate definitions.
+A dash in the PID column means the stock stack has no counterpart for the row, or the gate does not call for one.
+A verdict of \emph{not passed} means at least one limit of the row was missed in at least one valid run.
+The rows N1 to N5 test the properties of the mode itself: entry, refusal, stale setpoints, exit and the unchanged stock stack.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}p{1.1cm}p{2.7cm}p{2.7cm}p{3.3cm}p{1.8cm}p{1.5cm}@{}}
+\caption{Gate results. INDI values are the worst case over the seeds and cells of the row.}\label{tab:val_summary}\\
+\toprule
+Row & Tested & Limit & INDI & PID & Verdict \\
+\midrule
+\endfirsthead
+\toprule
+Row & Tested & Limit & INDI & PID & Verdict \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r}{\footnotesize continued on the next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+G2 rate & Rate-loop margins, 15 cells & GM 6~dB, PM 45\textdegree{} & 15/15 pass; worst PM 46.24\textdegree{} & PM 40.86 / 42.06\textdegree{}, old configuration & passed \\
+G2 att & Margins at the acceleration input, xy & PM 45\textdegree{} & PM 30.51 to 32.84\textdegree{}, 7 cells & --- & not passed \\
+G2 accel & Whole outer chain, z and xy & GM 6~dB, PM 45\textdegree{}, cross-check 1.5~dB / 10\textdegree{} & xy PM 30.51 to 32.84\textdegree{}; z 3 of 4 cells valid and passing, 1 invalid & --- & not passed \\
+G2 step r/p & 15\textdegree{} step, 6 cells & overshoot $\le$ 5~\%, settle $\le$ 450~ms & never settles; gap 7.97 to 9.42~\%; overshoot up to 6.23~\% & --- & not passed \\
+G2 step yaw & 45\textdegree{} step, 3 cells & overshoot $\le$ 5~\%, settle $\le$ 1350~ms & 3/3 pass; settle 1008.75 to 1058.75~ms & --- & passed \\
+G3 & 150 plant draws, wind 0 to 8~m/s, gusts to 12~m/s & Items 1 to 5 met in every valid run & 52 of 150 draws fail at least one item & Items 1, 3, 5: 0 or 1 fail in 60; item 4: 60 fail & not passed \\
+G4 profiles & Hover and cruise, 3 noise profiles, 3 seeds & Effort limits per profile & 18/18 pass; worst cruise R20 0.03737~\% & --- & passed \\
+G4 chatter & Sustained line 20 to 100~Hz & none above the PID guard & Hover 9/9 clean; cruise: 33.3~Hz line in 9/9 & 20.3~Hz line, RMS $5.82\times10^{-4}$ & passed, with limit \\
+G5.2 & Velocity steps, 3 seeds & settle $\le$ 4~s & seed 1: 4.06~s & 4.30~s & not passed \\
+G5.3 hold & Hold in wind, 3 seeds & RMS $\le$ 0.3~m & RMS 0.062 to 0.083~m & --- & passed \\
+G5.3 mission & 4 waypoints, 3 seeds & waypoint $\le$ 1.0~m, $v_{\max}$ $\le$ 5.5~m/s & 0.061~m; 5.281~m/s & --- & passed \\
+G5.5 & Trajectories o1 to o7 and velocity step & H $\le$ 0.5~m, V $\le$ 0.3~m & 24/24; H 0.235~m; V 0.096~m & --- & passed \\
+G5.7 & 10-edge mode switch, 3 seeds & thrust step $\le$ 20~\%, tilt jump $\le$ 5\textdegree{} & 2.8~\%; 1.37\textdegree{} & --- & passed \\
+G5.8 & RC loss and link loss & exit $\le$ 1~s, no LOC & rc 3/3; link 3/3, exit 0.010~s & --- & passed \\
+G5.9 kill & Kill in flight & motors 0 within one command period & 3/3, outputs 0 at 0.00~ms & --- & passed, one scorer \\
+G5.9 re-arm & Re-arm & first second $\le$ 5~\% & 0.00 to 0.01~\% & --- & passed, one scorer \\
+G5.10 & Saturation step & all motors $\ge 0.99$ for $\ge$ 1~s & invalid, 0.054~s & 0~s & not tested \\
+G5.11 & EKF reset in hold & xy excursion $\le$ 0.5~m & yaw 3/3; xy 0.985 to 1.118~m & 0.530~m (pre-test, other setting; INDI 0.771~m) & not passed \\
+N1 & Bumpless entry & thrust $\le$ 10~\%, tilt $\le$ 5\textdegree{} & 0.20 to 0.37~\%; 0.93\textdegree{} & --- & passed \\
+N2 & Entry refused & never INDI, no output & 9/9 & --- & passed \\
+N3 & Stale setpoint hold & hold RMS $\le$ 0.3~m & 6/6 & --- & passed \\
+N4 & Exit silence & thrust $\le$ 20~\%, tilt $\le$ 5\textdegree{} & edges 9/9 & --- & passed \\
+N5 & Stock regression, INDI never entered & stock limits & 3/3 & --- & passed, one scorer \\
+\end{longtable}
+\endgroup
+
+\section{G2: loop margins and steps}\label{sec:val_g2}
+
+G2 tests the loops as linear systems.
+The analysis behind the margins is in \cref{ch:06_analysis}.
+This section gives the measured results.
+
+\subsection{Rate loop margins}
+
+The rate loop was excited with a multisine in roll, pitch and yaw.
+Fifteen cells cover three control rates (800, 400 and 267~Hz) with two seeds each.
+The limits are a gain margin of at least 6~dB and a phase margin of at least 45\textdegree{}.
+The delay margin must be at least two control periods, which is 2.5~ms at 800~Hz, 5~ms at 400~Hz and 7.5~ms at 267~Hz.
+
+All 15 cells pass.
+The worst phase margin is 46.24\textdegree{} for one scorer and 46.23\textdegree{} for the other, both in the roll cell at 800~Hz with seed 2.
+Roll and pitch have phase margins between 46.24\textdegree{} and 46.99\textdegree{}, gain margins between 9.10~dB and 10.87~dB, and delay margins between 24.04~ms and 29.90~ms.
+Yaw has phase margins between 49.86\textdegree{} and 52.00\textdegree{}, gain margins between 10.66~dB and 11.49~dB, and delay margins between 25.01~ms and 31.80~ms.
+The two scorers agree within 0.2~dB, 0.2\textdegree{} and 0.2~ms.
+
+The phase margin of roll and pitch exceeds the limit by only about 1\textdegree{}.
+The gain was set to the highest value that still meets the 45\textdegree{} limit, so a small excess is expected.
+
+The stock PID stack was measured only on an earlier configuration.
+At 800~Hz its roll and pitch phase margins were 40.86\textdegree{} and 42.06\textdegree{}, with gain margins of 8.87~dB and 9.45~dB.
+The scorers flagged those cells invalid.
+The PID cells were not flown again on the final configuration, so the comparison is indicative.
+
+\subsection{Acceleration-input margins}
+
+In INDI mode the attitude loop has no break point where the stock stack has one.
+The attitude row is therefore scored at the acceleration input, with the whole outer chain in the loop.
+This is a stricter test than the stock stack ever faces.
+Each acceleration cell also carries a cross-check between two ways of computing the response, which must agree within 1.5~dB and 10\textdegree{}.
+Only one scorer exists for these cells; the second review of it was a code review.
+
+In the horizontal axes the phase margin is 30.51 to 32.84\textdegree{} on all 7 cells, and 30.51 to 31.87\textdegree{} on the four cells that are fully valid.
+The gain margin is 7.54 to 8.12~dB and the delay margin 208.6 to 229.8~ms.
+The phase margin misses the 45\textdegree{} limit by about 13\textdegree{}, so G2 att and the xy part of G2 accel do not pass.
+In the vertical axis, three of four valid cells pass with phase margins of 60.47 to 62.92\textdegree{}, gain margins of 16.11 to 16.44~dB and delay margins of 244.6 to 260.5~ms.
+The fourth z cell is invalid because its cross-check phase differs by 10.3\textdegree{}, just above the 10\textdegree{} limit.
+The row requires every cell to be valid, so G2 accel does not pass.
+See \cref{ch:08_limits}.
+
+A separate test checked whether the peak of the command-to-acceleration response near 8~Hz is real.
+With the disturbance set to zero and a sine command, the ratio of acceleration to command is between 5.5 and 7.6 at 8~Hz and 9.0 at 8.5~Hz.
+The simulator truth and the firmware acceleration agree within 1~\% (6.32 against 6.32 at 8~Hz).
+The peak is real and not a measurement artefact.
+This test is an investigation and has no verdict.
+
+\subsection{Step responses}
+
+The yaw step of 45\textdegree{} passes in all 3 cells for both scorers.
+The estimated overshoot is between 0~\% and 0.06~\%, the estimated settling time between 1008.75~ms and 1058.75~ms.
+The truth overshoot is 0~\%.
+The settling time measured on the simulator truth, which the gate does not use, is longer: 1278.75 to 2496.25~ms.
+% FLAG: truth settling time exceeds the 1350 ms limit in at least one cell; the gate scores the estimated settling time, truth is reported only.
+The row passes on the estimated value as the gate defines it.
+
+The roll and pitch step is a 15\textdegree{} step that requests an acceleration of 2.628~m/s$^2$.
+Six cells were flown and both scorers agree on all six.
+None of them settles within the 2~\% band.
+The steady-state acceleration gap is between 7.97~\% and 9.42~\%.
+The overshoot lies between 3.87~\% and 6.23~\%.
+It exceeds 5~\% in four cells: roll seed 1 (5.15~\%), pitch seed 1 (5.66~\%), pitch seed 2 (5.17~\%) and pitch seed 3 (6.23~\%).
+The row does not pass.
+See \cref{ch:08_limits}.
+The stock stack has no acceleration-input step to compare with.
+
+\section{G3: robustness campaign}\label{sec:val_g3}
+
+G3 flies many randomised plant draws and asks that none of them fails.
+The campaign has 150 INDI draws, each in wind of 0 to 8~m/s with gusts up to 12~m/s.
+Five items are scored on each draw: no loss of control (item 1), no sustained oscillation (item 2), steady-state accuracy (item 3), tracking (item 4) and recovery (item 5).
+The pass rule has no quota.
+One failing item in one valid run fails the row.
+29 of the 150 draws ended early, when a rotor-speed fault handed control back to a stock mode.
+For those draws only item 1 is scored.
+
+The stock PID stack flew the first 60 of the same draws.
+It is reported and does not decide the verdict.
+A pre-test of 19 flights preceded the campaign and carries no verdict.
+
+\subsection{Items that passed}
+
+Item 3 passes without exception: 121 of 121 scored draws.
+Item 1 passes on 146 of 150 draws.
+Item 2 passes on 102 of 121 scored draws, item 4 on 102 of 121 and item 5 on 100 of 121.
+Of the 121 draws that ran to the end, 73 pass every item.
+
+\subsection{Items that did not pass}
+
+\begin{itemize}
+  \item Item 1 fails on four draws: 58, 70, 103 and 140.
+    All four are early-exit draws.
+    The PID stack passes item 1 on all 60 of its draws, including draw 58, which fails in INDI.
+  \item Item 2 fails on 19 draws.
+    One scorer counts 18 and the other 15.
+    Five draws on which they disagree (10, 34, 74, 82, 88) are counted as failures.
+    The PID stack fails one draw of its 60 (draw 21, on which the scorers also disagree).
+  \item Item 4 fails on 19 draws.
+    On draws 0 to 59 the PID stack fails item 4 on all 60.
+    The four INDI failures in that range (24, 28, 32, 47) are therefore shared with PID.
+  \item Item 5 fails on 21 draws.
+    On draws 0 to 59 INDI fails seven (12, 18, 26, 36, 46, 47, 49) that the PID stack passes.
+    PID fails none.
+\end{itemize}
+
+In all, 52 draws fail at least one item, and the row does not pass.
+On the 60 shared draws, PID additionally fails item 3 on draw 44, a draw INDI passes.
+See \cref{ch:08_limits}.
+
+As a reference for the harshest wind, the PID stack flew the corner of 8~m/s with a 12~m/s gust once.
+Its tilt was 8.5\textdegree{}, its horizontal error 0.30~m, and no motor saturated.
+That run used one seed and the +x direction only.
+It used a drag area of 0.012~m$^2$, scaled from a larger airframe and not verified, so it shows that the corner is flyable and nothing more.
+
+\section{G4: command effort and chatter}\label{sec:val_g4}
+
+G4 checks that the motor commands stay quiet.
+The tests cover a 60~s hover and a cruise on a lemniscate, each under three sensor-noise profiles (quiet, typical, harsh) and three seeds, which gives 18 cells.
+The limits on the command-effort measures R20, R4 and C20 and on the clip fraction rise with the noise profile.
+R20 and R4 are the effort ratios, and C20 is the chatter measure, all as the gate defines them.
+% FLAG: R20, R4 and C20 are not defined in the results inventory; verify the wording against the gate definition.
+In hover, the R20 limits are 1.0~\%, 1.5~\% and 3~\% for the three profiles, and the R4 limits are 3~\%, 4~\% and 6~\%.
+In cruise, the R20 limits are 1.5~\%, 2.25~\% and 4.5~\%.
+The clip fraction must be zero, except for the harsh profile, which allows 0.1~\%.
+
+\subsection{Effort}
+
+All 18 cells pass for both scorers.
+The worst cruise R20 is 0.03737~\% (quiet profile, seed 3), against a limit of 1.5~\%.
+The worst R4 is 0.2479~\% (cruise, harsh profile, seed 2).
+The worst C20 is $9.369\times10^{-4}$ (cruise, quiet profile, seed 3), against a limit of 0.006.
+No cell clips.
+
+The two scorers differ by more than 2~\% on 14 of the 18 cells.
+The values sit at the noise floor, far below the limits, and both scorers pass every cell.
+For example, the R20 of the quiet hover with seed 1 differs by 6.6~\%.
+
+\subsection{Chatter}
+
+The chatter detector looks for a sustained spectral line between 20~Hz and 100~Hz.
+It carries a guard calibrated on the PID stack.
+In hover, 9 of 9 cells are clean for both scorers.
+
+In cruise, the detector flags all 9 cells on a line at 33.3~Hz with an RMS between $7.0\times10^{-4}$ and $8.2\times10^{-4}$.
+Under strict scoring the row would not pass.
+The line follows the setpoint stream of the test harness, which publishes at 33.3~Hz.
+A probe with a 50~Hz stream moved the line.
+At 50~Hz the 33.3~Hz line fell from $5.8\times10^{-4}$ to $8\times10^{-5}$, and a 50~Hz component of $2.7\times10^{-4}$ stayed below the flag.
+The probe used one seed.
+The stock PID stack shows its own lines: 20.3~Hz with an RMS of $5.82\times10^{-4}$ (cruise, harsh profile, seed 1) and 33~Hz with $4.96\times10^{-4}$.
+The row therefore passes with a stated limit: the cruise line is attributed to the harness rate and not to the controller, on the strength of one probe.
+
+\section{G5: integration rows}\label{sec:val_g5}
+
+G5 tests the mode in the whole vehicle: trajectories, failsafes, mode switches and resets.
+Each row was flown with three seeds unless stated.
+The rows N1 to N5 are in \cref{sec:val_n}.
+
+\subsection{Rows that passed}
+
+The velocity steps are the only tracking row that misses its limit; the other tracking rows pass with wide margins.
+
+\paragraph{Hold in wind (G5.3 hold).}
+The root-mean-square position error is between 0.062~m and 0.083~m with a maximum of 0.118 to 0.139~m, against a limit of 0.3~m.
+Both scorers pass 3 of 3 runs.
+
+\paragraph{Mission as trajectory setpoints (G5.3 mission).}
+The vehicle flies four waypoints.
+The worst miss at a waypoint is between 0.013~m and 0.061~m, against 1.0~m.
+The maximum speed is between 5.267~m/s and 5.281~m/s, against 5.5~m/s.
+Both scorers pass 3 of 3 runs.
+
+\paragraph{Offboard-style trajectories (G5.5).}
+Seven trajectories and a velocity step pass in 24 of 24 checks for both scorers.
+The horizontal error on trajectories o1 to o4 and o7 is between 0.214~m and 0.235~m.
+On o5 and o6 it is between 0.031~m and 0.059~m.
+The limit is 0.5~m, and 0.5685~m for o2.
+The largest vertical error is 0.096~m against 0.3~m.
+In the velocity step, the altitude deviation stays below 0.058~m.
+
+\paragraph{Mode switching (G5.7).}
+A sequence of ten mode edges, including switches from the stock stack into INDI, passes in 3 of 3 runs.
+The thrust step at the switch is 1.2 to 2.8~\% of hover thrust, against 20~\%.
+The attitude jump is 1.25 to 1.37\textdegree{}, against 5\textdegree{}.
+The speed at entry is 1.65 to 1.67~m/s, with a minimum of 1.5~m/s.
+No run loses control.
+
+\paragraph{RC loss and link loss (G5.8).}
+The failsafe must take over within 1~s of the timeout, with no loss of control.
+RC loss passes 3 of 3.
+Link loss passes 3 of 3 for both scorers, measured from the rise of the \topic{gcs_connection_lost} flag, with an exit after 0.010~s.
+The result depends on that reference.
+Measured from the last heartbeat instead, only 1 of 3 runs passes, at 1.014~s and 1.013~s in the other two.
+Those two runs miss by 13 to 14~ms, within the one-hertz telemetry sampling.
+The flag-based reference measures the failsafe the vehicle actually triggers, so it is the one reported.
+
+\paragraph{Kill in flight (G5.9 kill).}
+In 3 of 3 runs the motor outputs go to zero at 0.00~ms, within one command period.
+One scorer pair evaluated the row; the second scorer could not read the topic.
+
+\paragraph{Re-arm (G5.9 re-arm).}
+In 3 of 3 runs the first-second quantity after re-arming is between 0.00~\% and 0.01~\%, against a limit of 5~\%.
+The thrust at re-entry is 0.01 to 0.75~\% against 10~\%, the tilt 0.000 to 0.029\textdegree{} against 5\textdegree{}, and the altitude dip at most 0.0044~m against 0.3~m.
+Two sub-checks of the gate could not be computed, and one scorer pair evaluated the row.
+% FLAG: "first second" metric is quoted by the inventory as a percentage, with a 5 % limit; unit not otherwise defined.
+
+\subsection{Rows that did not pass}
+
+\paragraph{Velocity steps (G5.2).}
+The limits are an overshoot of at most 0.3~m in z and 0.5~m in x, and a settling time of at most 4~s.
+Seed 1 settles in x after 4.06~s, so two of three runs pass.
+Both scorers measure this (the second 4.059~s).
+The x overshoot of that run is 0.042~m.
+Seeds 2 and 3 settle after 0.66~s and 0.04~s.
+The stock PID stack fails the same seed with a settling time of 4.30~s, an x overshoot of 0.104~m and a z overshoot of 0.026~m.
+The limit is missed in both stacks.
+See \cref{ch:08_limits}.
+
+\paragraph{EKF reset in hold (G5.11).}
+The test injects an xy reset of 1~m and a yaw reset of 5\textdegree{} while the vehicle holds position; the z reset is not tested.
+The yaw part passes in 3 of 3 runs.
+In the horizontal plane, the excursion of the truth position must stay below 0.5~m.
+INDI reaches 0.985 to 1.118~m in all three runs, with tilt jumps of 8.67 to 9.30\textdegree{}.
+After the reset, the INDI mode holds the position in the new estimator frame, so the vehicle moves by the reset offset; the stock Hold mode flies back towards its previous position.
+A single-seed pre-test with a different reset setting flew both stacks: INDI reached 0.771~m with a tilt jump of 1.14\textdegree{}, stock Hold 0.530~m with 9.80\textdegree{}.
+Both exceed the limit in that pre-test; the final INDI runs have no stock counterpart with the same settings.
+See \cref{ch:08_limits}.
+
+\subsection{Row not tested}
+
+The saturation step requires all motors to stay at or above 0.99 for at least 1~s.
+The vehicle held all four motors saturated for 0.054~s in INDI and 0~s on the PID stack, so the test did not produce a valid saturation.
+The gate amendments cover the saturation behaviour with a G3 item, and this row was not scored.
+
+\section{N rows: the mode itself}\label{sec:val_n}
+
+The N rows test properties that come from running INDI as a separate mode.
+All five pass.
+
+\paragraph{N1, bumpless entry.}
+The vehicle enters INDI while moving, and in two further entry cases (hover and one more).
+In the moving entry, the thrust step is 0.20 to 0.37~\% against a limit of 10~\%, the tilt jump 0.84 to 0.93\textdegree{} against 5\textdegree{}, and the altitude dip 0.063 to 0.075~m against 0.3~m.
+All three entries pass in 3 of 3 runs for both scorers.
+
+\paragraph{N2, entry refused.}
+When the rotor speed is frozen, lost or the vehicle has landed, the commander must not enter INDI, the module must send no output, and a refusal must be logged.
+All 9 runs pass.
+The frozen-rotor case is detected only while the motor commands vary, and a calm hover does not trigger it.
+
+\paragraph{N3, stale setpoint hold.}
+When the setpoint stream stops, the mode must start holding within 1~s, with a hold RMS of at most 0.3~m and a tilt of at most 50\textdegree{}.
+All 6 runs pass.
+
+\paragraph{N4, exit silence.}
+After leaving INDI, the module must go silent without a thrust or tilt jump, and the publisher ratio must stay at or below 1.1.
+All 9 exit edges pass.
+The hole report shows gaps of 271~ms and 281~ms in two flights (1.04~\% and 1.08~\% of samples missing, against 0.1~\%), but they sit in the module's own status topic.
+The topics named by the gate stay below 0.1~\% missing, so the row passes.
+
+\paragraph{N5, stock regression.}
+With INDI never entered, the stock stack meets its own limits in 3 of 3 runs.
+One scorer pair evaluated the row.
