@@ -1,0 +1,12 @@
+# P6.G3.PID60 launch (S390)
+
+PID60 launch (S390): reference only (F-5), not a pass condition. Flown: draws 0-59 of the B150 sample set (`build/g3p6/b150_samples`, master seed 20261207)
+with the stock PID stack: `g3p6_run.py --stack pid` sets MC_INDI_EN=0 and flies stock OFFBOARD (nav_state 14, STACK_MODE pid) on the same draw and setpoint stream.
+Binary: same frozen `/tmp/indi_pr_control/build/px4_sitl_indi` (sha 0986b4b7, as B150).
+Loop: `pid60_loop.sh` (copy of the B150 loop; container `g3pid60_I`, `--stack pid`, own out dir, own status file; never touches `g3b150_*`).
+Per run: `timeout 900 run_wt_control.sh -n g3pid60_I -t 600 -e PX4_INDI_BUILD=... -- python3 indi_flight/bench/g3p6_run.py --samples build/g3p6/b150_samples --index I --out-dir build/g3p6/pid60 --speed 1 --stack pid`
+Output (untracked): `build/g3p6/pid60/run_III_TAG.{json,ulg,driver.log}`; loop log `build/g3p6/pid60_loop*.log`.
+Status: `indi_flight/results/p6_g3_pid60/status.txt` (lines `idx rc start end`, `DONE` at the end; appended).
+Pre-test (run 0 only): `nohup bash indi_flight/results/p6_g3_pid60/pid60_loop.sh "0" > build/g3p6/pid60_loop_r0.log 2>&1 &`
+Full batch (after pre-test check): `nohup bash indi_flight/results/p6_g3_pid60/pid60_loop.sh "$(seq -s ' ' 1 59)" > build/g3p6/pid60_loop_r1.log 2>&1 &`
+Resume from N: same with `"N ... 59"` (check status.txt first). Do not run alongside B150 beyond what the host allows (B150 is running at launch time).
