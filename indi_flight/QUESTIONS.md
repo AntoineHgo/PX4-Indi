@@ -415,6 +415,10 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
   on Q47 C (PLAN P6.G5.8 already Q48 PASS): wording only.
 - Rule B (iii), P6.G3.B150 early-exit draws, key 2 (S394): independent key-2 wrapper e6267c639b, review AGREES; keys agree
   16/16; drop/excursion cut at RTL start as GATES item 1 (whole window would flip 11 draws, reported); D-AUTO-B-G3EXIT.
+- Rule B (i), P6.G3 item 2: key 1 re-scored with --skip-nav-change as GATES Q27 item 6 states (post step omitted it;
+  11/14 key disagreements); D-AUTO-B-G3NAVSKIP.
+- Rule C (per S199 counting), P6.G3 item 2 near-limit key disagreement (INDI 10 34 74, PID 21 so far): counted as
+  failures; D-AUTO-C-G3ITEM2KEYS.
 
 ## Owner directive (2026-12-05, evening): G2.RATE roll/pitch tuning pass, then a new freeze; G4 chatter probe (act on it at the next launch)
 Why: roll/pitch PM misses 45 deg by only 0.2-1.7 deg while GM keeps 1.8-3.5 dB spare and DM is 8x its limit, so a

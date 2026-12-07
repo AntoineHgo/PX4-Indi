@@ -2029,3 +2029,19 @@ as scored there) and the v2 report lists it as a limit (one run, not a campaign;
 (changes the owner-chosen option B: owner question), fly G5.10 again (INVALID both stacks at pre-test, no motor held
 >= 0.99 for 1 s). Not a row drop: the row status is unchanged, only its coverage note. Overturned by: the owner
 asking for a saturation corner, or the owner reading one draw as too thin.
+
+## D-AUTO-B-G3NAVSKIP (S395, 2026-12-07, owner directive 2026-12-05 rule B (i))
+P6.G3.B150/PID60 item 2: `g3p6_post.sh` runs key 1 (`g3_checks.py`) without `--skip-nav-change`, while GATES "Class C
+(Q27 item 6)" applies the 3 s post-`nav_state`-change skip on both keys (key 2 always skips). 11 of 14 item-2 key
+disagreements come from it (results/p6_g3_b150/ITEM2_KEYS_S395.md). Chosen: re-score key 1 with the existing flag (no
+scorer code change, limits unchanged) and table the skipped land-entry lines for both stacks as GATES requires.
+`g3p6_post.sh` is not edited while the batch runs; the final scoring re-runs key 1 with the flag on every draw.
+Alternatives: keep the flagless key 1 (contradicts GATES text); count any key-1 flag (stricter than the text).
+Overturned by: the owner reading Q27 item 6 as not applying to P6.
+
+## D-AUTO-C-G3ITEM2KEYS (S395, 2026-12-07, owner directive 2026-12-05 rule C)
+When both conformant keys disagree on G3 item 2 near the limit (window-grid offset 0.25-0.3 s from different airborne
+thresholds; INDI 10, 34, 74, PID 21 so far), the draw counts as an item-2 failure. Precedent: S199 v1 verdict counted
+"fail on at least one key" (accepted by the owner, Q26-Q35); S337 judges each key on the limit with no relative
+tolerance. "Confirmed on both keys" in Owner amendment S211b governs only the chain halt. Alternatives: pass unless
+both fail (looser than precedent); third arbiter key (new script, not needed). Overturned by: owner.
