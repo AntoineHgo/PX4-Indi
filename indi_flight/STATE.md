@@ -23,22 +23,18 @@ v2 limits and docs facts collected so far: design/v2_inputs.md (read at P7, not 
    fix, page check + reread), then write report/pdf_v2/ from design/v2_inputs.md and the P6 SCORES files.
    G3 facts for v2: B150 NOT PASSED, items 1 (58 70 103 140, all rpm-fault early-exit + INDI re-entry), 2 (19), 4 (19),
    5 (21) fail, item 3 passes; INDI-only on draws 0-59 except item 4; PID60 item 4 fails 60/60 (guard).
-   P7.1 inventory DONE: design/v2_results_inventory.md (read its "Unverified" list before P7.4). Settle before
-   P7.4: (a) N4 holes settled: D-AUTO-C-N4HOLES, PASS (status-topic gaps go to v2 limits); (b) G5.11 xy limit 1 m (amendments)
-   vs 0.5 m (scorer): find the source; NOT PASSED either way (1.118 m > 1 m), v2 states the limit used.
+   P7.1 inventory DONE: design/v2_results_inventory.md ("Unverified" items 1, 3, 4 settled in its last section).
 2. PR #2, #3 open: triage owner comments per TRIAGE.tsv when they come.
 Harness facts for every brief: DO_SET_MODE makes no action_request; first status 0.16 s after the entry edge;
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 
 ## Tasks in flight
-- S398: P7.3 part 2 running: chapters/04_inner_loop.tex and 05_outer_loop.tex (sonnet/medium, one agent each, sources
-  /tmp/indi_pr_control at f360337378 = frozen binary). If cut: check both files, rebuild with build.sh, relaunch the missing one.
-- P7.3 part 1 done S397: chapters/03_architecture.tex + diagrams/architecture_flow.tex (follows the
-  code where MODE_DESIGN.md differs: per-motor gain MC_INDI_GAIN_TC, MC_INDI_ENT_JERK, gyro freshness in the arming
-  check, NaN motor sample on kill/disarm, estimator-reset handling, rotor-loss tolerance only in mode). Chapter 03
-  uses \ref, switch to \cref once 04/05 have \chapter headings. Next P7.3 part 2: chapters 04, 05 (sonnet/medium,
-  one agent each, same brief style; sources MODE_DESIGN.md + /tmp/indi_pr_control code + v1 chapters as wording).
+- S398: P7.4 part 1 running: chapters/07_validation.tex (sonnet/medium; numbers only from design/v2_results_inventory.md).
+  If cut: check the file, rebuild with build.sh, relaunch. Next P7.4 part 2: chapter 06 analysis (G2 margins, linear
+  models) and v2 figures (none yet; v1 figure scripts in bench/report_figs as a template, v2 numbers only).
+- P7.3 DONE S398 (chapters 03-05). Chapter 04 uses \indidiagram{inner-loop} (placeholder until diagrams/inner-loop.tex
+  exists; macro fails on underscores). Chapters 00-02 still have no \chapter heading, so numbering is off until written.
 - 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 (check sha in the run.json before reuse).
