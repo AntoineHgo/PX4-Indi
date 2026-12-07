@@ -20,6 +20,8 @@ no further hole/table verification agents, no route check before that batch is s
 S388 (route_check_388): FAILED P6 rows are final verdicts, no more work on them; PID60 may fly alongside B150; B150
 scored by g3_checks + rule A, no per-run review; no route check before B150 is scored. Not acted on: v2 skeleton
 during B150 (cut S341: no v2 drafting until P6 closes). Chatter-item check folded into B150 scoring (pre-test passed).
+S390 (supervisor request, 4 sessions without a leaf): route_check_388 stands; next leaf P6.G3.B150 is blocked by CPU
+time only (run 45/149). No cut; no new route-check agent until B150 is scored (spend goes to PID60 launch only).
 
 ## Next actions (open work only; leaves in PLAN.tsv)
 R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B FAILED (G5.11 xy, N4); G5.8 link
@@ -28,28 +30,14 @@ R. P6.REFLY2 (bin 0986b4b7). G4 DONE (D-OWNER-G4CHATTER); G5A FAILED (G5.2); G5B
    b. RATE DONE S378 (HOLE_CLASS_CHECK_S378.md). v2 evidence limit: indi_control_status gaps 271-804 ms in 5 cells
       (fault bits unobserved there; torque from rpm, not the status topic). hole_report.py counts 2 extra topics in
       "controller" (not GATES); fix only with the next hole_report change.
-   c. NEXT: ACCEL / STEP. chain.sh lacked G2.STEP_RP/YAW and G2.ACCEL xy cells: fly them as one follow-up list (bin
-      0986b4b7, haiku/low runs the chain; pre-test 1 cell first), then score per leaf (sonnet/medium).
-      Follow-up chain (results/p6_refly2/FOLLOWUP_S380.md, 16 cells on 0986b4b7, PID 2684280; the first "followup
-      finished" status line is the pre-test's); FINISHED 20:54 S381, 16/16 ok=yes (status committed). ACCEL leaf
-      FAILED S381 (SCORES_ACCEL.md: xy PM 30.5-32.8, z PASS 3/4 valid).
-      STEP leaf FAILED S382 (SCORES_STEP.md: STEP_RP 6/6 never settle, gap 8-9.4 %; STEP_YAW PASS 3/3).
-      FREEZE DONE S385: D-FREEZE-0986b4b7 (pr/indi-control f360337378), flown = shipped 16/16
-      (results/p6_refly2/FREEZE_CHECK.md, chain_freeze.sha256). N1 DONE (SCORES_G5B.md).
-      NEXT: P6.G3.B150 + PID60 on bin 0986b4b7 (item 6: check option B wind in g3_run.py first; pre-test 1-3 runs).
-      S386: one sonnet agent checked wind + launched the 3-run B150 pre-test (nohup) -> results/p6_g3_b150/README.md
-      (read it first: resume command, pre-test status; score the pre-test before the 150 batch).
-      S386 result: wind OK (g3p6_sample.py 0-8 / gust 12; B150 uses g3p6_run.py, not g3_run.py). Pre-test runs 0-2
-      launched (seed D-G3P6-SEED). S387 PRE-TEST DONE: runs 0-2 rc 0, g3_checks pass=True on all 3 (README
-      "Pre-test result (S387)", 44a8d0de1c). Unverified: haiku called the sustained command chatter the G4 harness
-      artefact; check which g3_checks item that is (item 2 = body-rate detector?) before B150. scipy missing from
-      /tmp/indi_pr_pydeps (agent used a scratchpad copy): add it there for B150 scoring. Item 7 settled S388
-      (D-G510-COVER). S388: haiku launched B150 runs 3-149 (README "B150 launch (S388)": PID, status, resume).
-      NEXT: when finished, commit run metrics, score items 1-5 (sonnet/medium), then PID60; route_check_388.
-      S389 (budget $1.18): B150 at run 44/149 (~2.6 min/run, ~4.5 h left, container px4-indi-g3b150_*), status.txt
-      dirty = running chain output. Supervisor route-check request answered by route_check_388 (one session old):
-      blocker of P6.G3.B150 is CPU time only; no cut beyond S388. PID60 has no launch recipe yet (README says "per
-      plan"): next session with budget, one sonnet/medium agent writes + launches it alongside B150.
+   c. ACCEL FAILED, STEP FAILED, FREEZE DONE (D-FREEZE-0986b4b7), N1 DONE: see JOURNAL S381-S385.
+      RUNNING: P6.G3.B150 runs 3-149 on bin 0986b4b7 (g3p6_run.py, wind 0-8 / gust 12). Read
+      results/p6_g3_b150/README.md first (launch, resume line 40, status.txt). ~2.6 min/run, container
+      px4-indi-g3b150_*; status.txt dirty = running chain output (commit its progress each session).
+      Unverified from S387: is the sustained command chatter the G4 harness artefact, and which g3_checks item is it.
+      NEXT: when finished, commit run metrics, score items 1-5 (sonnet/medium, g3_checks + rule A), then PID60.
+      PID60 has no launch recipe yet (README says "per plan"): one sonnet/medium agent writes + launches it alongside
+      B150 when a session has budget (S388 allows parallel).
    Progress: tail results/p6_refly2/status.txt; console build/p6_refly2/chain_console.log; resume = rerun chain.sh.
    Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 0b. G3 (PRE DONE S345): B150/PID60 after the new freeze. Wrapper fix keyed AGREES (S346); 016/017 item 2 counted INDI
