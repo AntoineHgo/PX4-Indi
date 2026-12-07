@@ -78,17 +78,15 @@ Yaw   & 800 & 49.86 & 10.66 & 25.01 \\
 
 The worst phase margin is 46.24\textdegree{} on roll at 800~Hz, with 46.23\textdegree{} from the second scorer.
 That is about 1\textdegree{} above the limit.
-The rate gain $K=8.5$ is the highest gain that meets the 45\textdegree{} limit, so the loop is tuned to the limit by design.
-% FLAG: inference. The inventory states that 8.5 is the highest K with PM >= 45 and that the PM was accepted as a trade-off; the direction "PM falls as K rises" is not itself tabulated there.
-A higher gain would therefore trade phase margin for response speed.
+The roll and pitch rate gain $K=8.5$ is the highest gain that meets the 45\textdegree{} limit, so these loops are tuned to the limit by design and a higher gain would leave no phase margin to spare.
+The yaw loop ran at the firmware default gain of 10.
 The gain margin is 9.1 to 10.9~dB and the delay margin is 24 to 32~ms, about ten times the two-period limit at 800~Hz.
 The phase limit binds before the gain or delay limit.
 
 The phase margin decreases with the controller rate for roll and pitch, from 46.9\textdegree{} at 267~Hz to 46.2\textdegree{} at 800~Hz.
 The delay margin shrinks in the same direction, from 29.8 to 24.0~ms.
-% FLAG: inference. The inventory gives the values but no cause for this trend.
 The cells do not show whether the trend comes from the loop or from the estimator and filter delays; the margins stay within 1\textdegree{} across rates.
-Yaw has 3 to 6\textdegree{} more phase than roll and pitch at every rate.
+Yaw has about 3.5 to 5\textdegree{} more phase than roll and pitch at every rate.
 The yaw increment is a first-order low pass through $G_2$ (\cref{eq:inner_yaw}), and it keeps its margins with the spin-up term in the break point.
 
 An earlier setting of the same loop had phase margins of 43.44\textdegree{} (roll) and 43.40\textdegree{} (pitch) at 800~Hz, below the limit.
@@ -144,9 +142,8 @@ The step response is measured in the time domain.
 A 15\textdegree{} roll or pitch step (acceleration setpoint 2.63~m/s$^2$) in six cells shows a steady acceleration gap of 7.97 to 9.42\% against a band of 2\%.
 The overshoot is 3.87 to 6.23\% against a limit of 5\%.
 No cell settles within the 450~ms window, and the overshoot exceeds 5\% in four of six cells.
-% FLAG: inference. The inventory reports the 30.5-32.8 deg PM, the real 8 Hz peak, and the step gap/overshoot as separate measurements. The link (low PM consistent with the overshoot; margins not explaining the gap) is mine and is not tested in the cited files.
-The low phase margin is consistent with the overshoot of 4 to 6\%.
-The margins do not explain the steady gap, and the measurements give no cause for it.
+The low phase margin and the overshoot of 4 to 6\% are separate measurements; they are consistent, but no test links them.
+The measurements give no cause for the steady gap.
 The yaw step, in contrast, settles in 1009 to 1059~ms with an overshoot below 0.1\%.
 
 \subsection{Outlook}

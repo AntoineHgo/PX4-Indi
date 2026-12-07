@@ -97,7 +97,7 @@ Yaw has phase margins between 49.86\textdegree{} and 52.00\textdegree{}, gain ma
 The two scorers agree within 0.2~dB, 0.2\textdegree{} and 0.2~ms.
 
 The phase margin of roll and pitch exceeds the limit by only about 1\textdegree{}.
-The gain was set to the highest value that still meets the 45\textdegree{} limit, so a small excess is expected.
+The roll and pitch gain was set to the highest value that still meets the 45\textdegree{} limit, so a small excess is expected.
 
 The stock PID stack was measured only on an earlier configuration.
 At 800~Hz its roll and pitch phase margins were 40.86\textdegree{} and 42.06\textdegree{}, with gain margins of 8.87~dB and 9.45~dB.
@@ -114,7 +114,7 @@ Only one scorer exists for these cells; the second review of it was a code revie
 
 In the horizontal axes the phase margin is 30.51 to 32.84\textdegree{} on all 7 cells, and 30.51 to 31.87\textdegree{} on the four cells that are fully valid.
 The gain margin is 7.54 to 8.12~dB and the delay margin 208.6 to 229.8~ms.
-The phase margin misses the 45\textdegree{} limit by about 13\textdegree{}, so G2 att and the xy part of G2 accel do not pass.
+The phase margin misses the 45\textdegree{} limit by 13 to 14.5\textdegree{}, so G2 att and the xy part of G2 accel do not pass.
 In the vertical axis, three of four valid cells pass with phase margins of 60.47 to 62.92\textdegree{}, gain margins of 16.11 to 16.44~dB and delay margins of 244.6 to 260.5~ms.
 The fourth z cell is invalid because its cross-check phase differs by 10.3\textdegree{}, just above the 10\textdegree{} limit.
 The row requires every cell to be valid, so G2 accel does not pass.
@@ -131,8 +131,7 @@ This test is an investigation and has no verdict.
 The yaw step of 45\textdegree{} passes in all 3 cells for both scorers.
 The estimated overshoot is between 0~\% and 0.06~\%, the estimated settling time between 1008.75~ms and 1058.75~ms.
 The truth overshoot is 0~\%.
-The settling time measured on the simulator truth, which the gate does not use, is longer: 1278.75 to 2496.25~ms.
-% FLAG: truth settling time exceeds the 1350 ms limit in at least one cell; the gate scores the estimated settling time, truth is reported only.
+The settling time measured on the simulator truth, which the gate does not use, is longer: 1278.75 to 2496.25~ms, above the 1350~ms limit in at least one cell.
 The row passes on the estimated value as the gate defines it.
 
 The roll and pitch step is a 15\textdegree{} step that requests an acceleration of 2.628~m/s$^2$.
@@ -201,8 +200,8 @@ It used a drag area of 0.012~m$^2$, scaled from a larger airframe and not verifi
 G4 checks that the motor commands stay quiet.
 The tests cover a 60~s hover and a cruise on a lemniscate, each under three sensor-noise profiles (quiet, typical, harsh) and three seeds, which gives 18 cells.
 The limits on the command-effort measures R20, R4 and C20 and on the clip fraction rise with the noise profile.
-R20 and R4 are the effort ratios, and C20 is the chatter measure, all as the gate defines them.
-% FLAG: R20, R4 and C20 are not defined in the results inventory; verify the wording against the gate definition.
+R20 is the rotor-speed ripple above a 20~Hz low pass, as a percentage of the hover speed, and R4 is the same ripple above a 4~Hz low pass, which includes the control band.
+C20 is the corresponding ripple of the motor command, on a 0 to 1 thrust scale.
 In hover, the R20 limits are 1.0~\%, 1.5~\% and 3~\% for the three profiles, and the R4 limits are 3~\%, 4~\% and 6~\%.
 In cruise, the R20 limits are 1.5~\%, 2.25~\% and 4.5~\%.
 The clip fraction must be zero, except for the harsh profile, which allows 0.1~\%.
@@ -286,10 +285,9 @@ In 3 of 3 runs the motor outputs go to zero at 0.00~ms, within one command perio
 One scorer pair evaluated the row; the second scorer could not read the topic.
 
 \paragraph{Re-arm (G5.9 re-arm).}
-In 3 of 3 runs the first-second quantity after re-arming is between 0.00~\% and 0.01~\%, against a limit of 5~\%.
+In 3 of 3 runs the change of the motor command in the first second after re-arming is between 0.00~\% and 0.01~\% of full scale, against a limit of 5~\%.
 The thrust at re-entry is 0.01 to 0.75~\% against 10~\%, the tilt 0.000 to 0.029\textdegree{} against 5\textdegree{}, and the altitude dip at most 0.0044~m against 0.3~m.
 Two sub-checks of the gate could not be computed, and one scorer pair evaluated the row.
-% FLAG: "first second" metric is quoted by the inventory as a percentage, with a 5 % limit; unit not otherwise defined.
 
 \subsection{Rows that did not pass}
 

@@ -33,6 +33,10 @@ Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 - S400: P7.6 split by budget into 3 cross-check+fix parts (one agent each, sonnet/medium): A = ch 00-05 + CH3_S399
   items -> report/pdf_v2/reviews/XCHECK_P76_A.md; B = ch 06-07 + FIGS_S399 items; C = ch 08-10 + appendices +
   CH_S399 items. Each agent fixes what its check shows and logs every fix in its file. Then build + P7.7.
+  A DONE (1132fddf56), B DONE (reviews/XCHECK_P76_B.md, 0 BLOCKER, all FLAGs in 00-07 resolved). NEXT: part C
+  (08, 09, 10, A, B, C + CH_S399 items; B_review_changes FLAG W_MAX/gains on pr/indi-control), then build, mark P7.6.
+  Fact: yaw flew MC_INDI_K_Y 10 (default; 4040 sets only K_R/K_P); v2_results_inventory.md header saying K_Y 8.5 is wrong.
+  Unverified from B: G5.2/G5.5 limits, N3/N4 thresholds, PID 33 Hz values checked against inventory only.
 - S398: chapter 07 written and committed (16 passed / 6 not passed / 1 not tested of 23 rows; G5.11 text corrected by
   hand: stock 0.530 m only from the pre-test at another setting). Open FLAG comments in 07 for P7.6: R20/R4/C20
   wording vs GATES G4, G5.9 first-second unit, derived G3 counts 102/102/100 of 121 to verify. No siunitx in preamble.
