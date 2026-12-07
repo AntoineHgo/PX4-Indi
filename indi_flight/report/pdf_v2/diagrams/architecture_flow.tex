@@ -1,0 +1,44 @@
+% Architecture of the INDI flight mode: data flow while the mode is active. Bare tikzpicture.
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
+  blk/.style={draw=indiblue, fill=indilight, line width=0.8pt, rounded corners=2.5pt, inner sep=3pt,
+              align=center, font=\sffamily\footnotesize, minimum height=1.1cm, minimum width=5.2cm},
+  stk/.style={draw=indigrey, fill=indigrey!10, line width=0.5pt, rounded corners=2.5pt, inner sep=3pt,
+              align=center, font=\sffamily\footnotesize, minimum width=3.3cm},
+  msr/.style={draw=indiorange, fill=indiorange!10, line width=0.5pt, rounded corners=2.5pt, inner sep=3pt,
+              align=center, font=\sffamily\footnotesize, minimum height=1.1cm, minimum width=3.9cm},
+  src/.style={draw=indigrey, fill=white, line width=0.5pt, rounded corners=6pt, inner sep=3pt,
+              align=center, font=\sffamily\footnotesize, minimum height=0.9cm},
+  sig/.style={-{Stealth[length=1.9mm,width=1.5mm]}, line width=0.5pt, draw=indiblue},
+  mea/.style={-{Stealth[length=1.9mm,width=1.5mm]}, line width=0.5pt, draw=indiorange},
+  off/.style={-{Stealth[length=1.9mm,width=1.5mm]}, line width=0.5pt, draw=indigrey, dash pattern=on 3pt off 2pt},
+  lb/.style={font=\ttfamily\fontsize{6.5}{7.5}\selectfont, text=indigrey, inner sep=1.2pt}]
+  % main column
+  \node[src, minimum width=5.2cm] (sp) at (0,0) {External setpoint source\\[-1pt]{\ttfamily\scriptsize trajectory\_setpoint}};
+  \node[blk] (pos) at (0,-1.9) {\textbf{Position and acceleration loop}\\ position and velocity P-D, acceleration INDI\\[-1pt]{\scriptsize each position estimate}};
+  \node[blk] (rate) at (0,-4.1) {\textbf{Attitude P and rate INDI}\\ torque increment from measured rates\\[-1pt]{\scriptsize each gyro sample}};
+  \node[blk] (alloc) at (0,-6.3) {\textbf{Incremental allocator}\\ $\Delta\vect{u}=\vect{B}^{+}\Delta\vect{\tau}$ around the measured motor state};
+  \node[src, minimum width=5.2cm] (drv) at (0,-8.2) {Output driver, ESCs, motors, airframe};
+  \draw[sig] (sp) -- (pos);
+  \draw[sig] (pos) -- node[lb, right]{attitude and thrust setpoint} (rate);
+  \draw[sig] (rate) -- node[lb, right]{$\Delta\vect{\tau}$, $\Delta T$} (alloc);
+  \draw[sig] (alloc) -- node[lb, right]{actuator\_motors} (drv);
+  % measurement column
+  \node[msr] (ekf) at (6.3,-1.9) {Estimator\\[-1pt]{\ttfamily\scriptsize vehicle\_local\_position}\\[-2pt]{\ttfamily\scriptsize vehicle\_attitude, vehicle\_acceleration}};
+  \node[msr] (gyr) at (6.3,-4.1) {Gyroscope\\[-1pt]{\ttfamily\scriptsize vehicle\_angular\_velocity}};
+  \node[msr] (rot) at (6.3,-6.3) {Measured motor state\\[-1pt]$u_i=(\omega_i/\omega_{\max})^2$};
+  \node[msr] (esc) at (6.3,-8.2) {Rotor speed telemetry\\[-1pt]{\ttfamily\scriptsize esc\_status}};
+  \draw[mea] (ekf.west) -- (pos.east);
+  \draw[mea] (gyr.west) -- (rate.east);
+  \draw[mea] (rot.west) -- (alloc.east);
+  \draw[mea] (esc.north) -- (rot.south);
+  \draw[mea] (drv.east) -- (esc.west);
+  % allocator feedback upward (left side)
+  \draw[sig] ($(alloc.north west)+(0.5,0)$) -- node[lb, right, align=left, pos=0.5]{measured\\torque, thrust} ($(rate.south west)+(0.5,0)$);
+  \draw[sig] ($(alloc.west)+(0,0.2)$) -- ++(-0.35,0) |- node[lb, sloped, above, pos=0.25]{motor state, saturation} ($(pos.west)+(0,-0.3)$);
+  % mode switch and stock stack
+  \node[src, minimum width=3.3cm] (cmd) at (-6.0,0) {Commander\\[-1pt]{\ttfamily\scriptsize nav\_state}};
+  \node[stk, minimum height=4.4cm] (stock) at (-6.0,-4.1)
+    {Stock stack\\[2pt]{\ttfamily\scriptsize mc\_pos\_control}\\[-2pt]{\ttfamily\scriptsize mc\_att\_control}\\[-2pt]{\ttfamily\scriptsize mc\_rate\_control}\\[-2pt]{\ttfamily\scriptsize control\_allocator}\\[4pt]idle while the\\mode is active};
+  \draw[off] (cmd.south) -- (stock.north);
+  \draw[sig] (cmd.east) -| node[lb, above, pos=0.25]{mode active} ($(pos.west)+(-0.7,0)$) -- (pos.west);
+\end{tikzpicture}
