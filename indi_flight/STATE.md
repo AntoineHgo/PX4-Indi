@@ -63,6 +63,12 @@ Harness facts for every brief: DO_SET_MODE makes no action_request; first status
 NOT-COMPUTED / INVALID rows investigated, never dropped; G3 wind direction drawn (PID corner probe +x only).
 
 ## Tasks in flight
+- S395 item 2 keys DONE to draw 79/28: ITEM2_KEYS_S395.md (causes), NAVSKIP_RESCORE_S395.md (key 1 re-run with
+  --skip-nav-change into build/g3p6/rescore_navskip/, flips exactly 17 21 35 45 55 59 60 / PID 13 19 22).
+  Final scoring: (1) key 1 + --skip-nav-change on every draw (D-AUTO-B-G3NAVSKIP; post.sh not edited while running);
+  (2) remaining key disagreements count as item-2 FAIL (D-AUTO-C-G3ITEM2KEYS: INDI 10 34 74, PID 21 so far);
+  (3) table skipped land-entry lines both stacks (scorer gives no freq/amp: use ITEM2_KEYS_S395 recomputation, INDI
+  21 has 48 dps at 11 Hz); (4) new early-exit draws 076 079 (+ later) through both exit wrappers.
 - A-71 (PROBE007): item 5 INDI-only, bounded until B150.
 - 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md).
 - Worktree /tmp/indi_pr_control (pr/indi-control), runner bench/run_wt_control.sh, SITL binary
