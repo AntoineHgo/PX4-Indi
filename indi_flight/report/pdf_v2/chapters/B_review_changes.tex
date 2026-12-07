@@ -1,5 +1,68 @@
-\label{ch:B_review_changes}
-% Intended content:
-% - what the owner review changed and why
-% - from parameter-selected loops to own flight mode
-Placeholder: this chapter is not yet written.
+\chapter{Why the architecture changed}\label{ch:B_review_changes}
+
+The first version of this work had a different architecture from the one this report describes.
+This appendix states what it was, why it was replaced, and what the owner review of the code changed.
+It is the only place where the first version is described.
+
+\section{The first version}
+
+The first version replaced the stock controllers instead of running next to them.
+Two modules, one for the rate loop and one for the position loop, took the place of \module{mc_rate_control} and \module{mc_pos_control}.
+A parameter selected which controller flew.
+The INDI laws therefore applied in every flight mode, including take-off, landing, stabilised and acro flight, and there was no PID fallback in the controller itself.
+Rotor-speed feedback needed the motor allocation to work around the measured motor state, so the first version also changed the stock control allocator.
+After the first review comments, the code was refactored in the same direction: INDI code went into the stock position controller behind compile-time switches, the scheduling of that module changed, and the control allocator changed heavily.
+
+\section{Why it was replaced}
+
+The owner review of the pull request asked for a different structure, and the reasons were these.
+
+\begin{itemize}
+  \item \emph{Stock modules were being changed.}
+    The position controller and the control allocator are shared by every multicopter in PX4.
+    Edits there change the behaviour of airframes that never use INDI and put the burden of proof on every change.
+  \item \emph{The review burden was too high.}
+    A change that touches the scheduling of the position controller and the allocator cannot be reviewed against the INDI work alone.
+    Reviewers would have had to reason about all stock modes.
+  \item \emph{Take-off and landing were in the INDI path.}
+    The first version had to handle take-off, landing and the land detector with the INDI laws.
+    These phases depend on the stock logic for ground contact, thrust ramps and the land detector, and they raised the most open questions.
+    They had no benefit for the purpose of the work, which is flight control in the air.
+  \item \emph{Allocation needed its own treatment.}
+    Incremental allocation around the measured motor state, with its own saturation priority, does not belong in the shared allocator.
+    A separate allocator inside the module keeps the model for allocation and for the torque feedback in one place.
+\end{itemize}
+
+\section{The decision}
+
+The refactor was stopped, and the work moved to the structure that the neural-network control module \module{mc_nn_control} and the module \module{mc_raptor} already use.
+INDI became one self-contained module, \module{mc_indi_control}, with its own flight mode.
+The main points of the new design were these.
+\begin{itemize}
+  \item Every stock module is at zero diff against the main branch, including the position controller, the control allocator and the control allocation library.
+  \item The module starts next to the stock stack and does not select controllers.
+        It registers the mode and an arming check, and it publishes direct actuator setpoints while its mode is active.
+  \item The stock modes are the fallback.
+        The failsafe of the commander leaves the INDI mode and gives the vehicle back to the stock stack.
+        A PID fallback inside the controller is no longer needed.
+  \item The mode is entered in flight only.
+        Take-off and landing use the stock modes.
+        Entry starts every INDI state from the measured state, so that it is bumpless.
+  \item A dedicated allocator inside the module does the incremental allocation around the measured rotor state, with roll and pitch before yaw before thrust.
+  \item The code is split into one class per loop, each pure logic without uORB access and with its own test file, and a module shell that owns the mode registration, the activation and the only motor publication.
+  \item The code is delivered as two stacked pull requests, one with the simulation support and one with the control module, and the first pull request was closed.
+\end{itemize}
+The gates that assumed take-off, landing, all modes or the old modules were amended, and the amended gates are those of \cref{tab:intro_gates}.
+No threshold was lowered by the amendment.
+The old verdicts stand as history and no number of the first version appears in this report.
+
+\section{Changes from the owner code review}
+
+The review also changed the parameter set.
+The first version had a flag that marked the effectiveness values as identified and silently halved the gains when it was not set.
+The review asked for it to be removed.
+The module now ships conservative default gains instead, and the descriptions of the effectiveness defaults say that they belong to the simulated 5-inch quadrotor.
+The user documentation describes how a user identifies the effectiveness values for another airframe.
+The module also refuses to enter the mode when the reference rotor speed is not set, instead of using a default that is wrong for most airframes.
+The tuning parameters of the module are its own and never change the PID behaviour of the stock stack.
+% FLAG: last two sentences (W_MAX refusal, own MC_INDI_* parameters) come from MODE_DESIGN.md and the Q37/Q38 history, not from QUESTIONS.md items 1-9, 14 directly; check against the delivered module.

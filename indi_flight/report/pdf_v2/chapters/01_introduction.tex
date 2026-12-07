@@ -1,7 +1,73 @@
-\label{ch:01_introduction}
-% Intended content:
-% - problem and motivation
-% - objectives and acceptance criteria
-% - scope: simulation, reference quadcopter
-% - how to read this report
-Placeholder: this chapter is not yet written.
+\chapter{Introduction and goals}\label{ch:01_introduction}
+
+\section{Problem}
+
+The stock PX4 multicopter stack closes the angular rate loop with a PID controller and the position loop with a cascade of P and PID controllers.
+Both loops are linear controllers with fixed gains around a plant whose effectiveness changes with battery voltage, mass, motor wear and wind.
+Incremental nonlinear dynamic inversion (INDI) takes a different route.
+It does not model the plant forces.
+It measures the angular and linear acceleration that the vehicle has now, and it asks the actuators for the change that closes the gap to the demanded acceleration.
+Only the control effectiveness enters the law, and the effect of everything else is already in the measurement.
+
+For a quadrotor the actuator side of this law needs more than the motor command.
+The command is not the thrust: the rotor takes tens of milliseconds to follow it, and the command-to-thrust map is not exact.
+If the controller can read the rotor speeds, the law can work around the state the motors have, not around the one that was last requested.
+Some ESCs report these speeds as telemetry, and the simulated airframe used here reports them as well.
+
+This report describes an INDI rate and acceleration controller for a PX4 quadcopter that uses rotor-speed telemetry in this way.
+It covers the design, the identification of its parameters, the analysis of its loops and the evidence from simulation.
+
+\section{Goal as delivered}
+
+The result is a self-contained flight mode named INDI.
+The module \module{mc_indi_control} registers the mode, runs the attitude, rate and acceleration loops, and publishes the motor commands through its own allocator.
+It runs next to the stock stack and does not replace any of it.
+Every stock module is at zero diff against the PX4 main branch, and the stock modes remain the fallback by mode switch.
+Take-off and landing stay with the stock modes; the INDI mode is entered in flight.
+
+The mode requires a quadrotor in X layout with fresh rotor-speed telemetry on every motor.
+The default gains and effectiveness values are those of the simulated reference airframe.
+A user with another airframe identifies them first; \cref{ch:04_inner_loop} lists the parameters and \cref{ch:09_bringup} the bench checks.
+
+\section{Reference airframe and scope}
+
+All evidence comes from Gazebo software-in-the-loop simulation of one 5-inch quadrotor of about 600~g.
+No flight with real hardware has been done.
+The plant in the robustness campaign is drawn per run, with the effectiveness, motor time constant, delay, mass, available thrust, noise and wind varied around the reference values.
+A result on this airframe says nothing yet about airframes of other size or motor dynamics.
+The limits of that claim are in \cref{ch:08_limits}.
+
+\section{Acceptance gates}
+
+The work was planned against eight gates.
+\Cref{tab:intro_gates} lists what each one checks.
+The first and the last two are about evidence, code and documentation; the numerical verdicts come from G2 to G5 and from the rows that test the mode itself.
+\Cref{ch:07_validation} reports them row by row.
+
+\begin{table}[ht]
+\centering
+\caption{The acceptance gates.}\label{tab:intro_gates}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Gate & What it checks \\
+\midrule
+G1 & Evidence integrity: logging rates, tracking against simulator truth, every primary metric recomputed by a second script, injectors verified. \\
+G2 & Stability margins measured in simulation at each loop break point: gain margin at least 6~dB, phase margin at least 45\textdegree{}, delay margin of at least two control periods; step responses. \\
+G3 & Robustness over a randomised campaign with the plant drawn per run: no loss of control, no sustained oscillation, bounded steady-state error. \\
+G4 & Command effort and chatter under three sensor-noise profiles, in hover and cruise. \\
+G5 & Integration: mode switches, waypoint and trajectory tracking, RC and link loss, kill and re-arm, saturation, estimator reset. \\
+G6 & Default gains and the identification procedure, without manual tuning, pass G2, G3 and G5. \\
+G7 & Code: stock modules at zero diff, module tests that fail when the behaviour is broken, formatting, upstream conventions. \\
+G8 & This report and the user documentation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{How to read this report}
+
+\Cref{ch:00_summary} gives the results and the limits in one page.
+\Cref{ch:02_background} recalls the INDI principle and the PX4 control chain, so that the later chapters can refer to both.
+\Cref{ch:03_architecture} describes how the mode sits in the system, \cref{ch:04_inner_loop} the attitude, rate and allocation loop, and \cref{ch:05_outer_loop} the position, velocity and acceleration loop.
+\Cref{ch:06_analysis} analyses the loops, \cref{ch:07_validation} reports the validation against the gates, and \cref{ch:08_limits} states what does not work and what that means for use.
+\Cref{ch:09_bringup} lists the bench checks before a first flight, and \cref{ch:10_conclusion} concludes.
+The appendices hold the parameter table, the reasons for the change of architecture after the code review, and the traceability of the numbers.

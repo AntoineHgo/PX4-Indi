@@ -1,6 +1,79 @@
-\label{ch:02_background}
-% Intended content:
-% - INDI principle
-% - PX4 control chain (rate, attitude, position, allocation)
-% - external flight modes such as mc_nn_control and mc_raptor
-Placeholder: this chapter is not yet written.
+\chapter{Background}\label{ch:02_background}
+
+This chapter fixes the notation and the PX4 terms that the later chapters use.
+It assumes that the reader knows cascaded multicopter control and does not explain it.
+
+\section{The INDI principle}\label{sec:bg_indi}
+
+Take a plant whose acceleration $\dot{\vect{y}}$ depends on the state and on the actuator input $\vect{u}$ as
+\begin{equation}
+  \dot{\vect{y}} = \vect{f}(\vect{x}) + G\,\vect{u}.
+\end{equation}
+Nonlinear dynamic inversion would invert this whole model.
+INDI writes the same relation for the present instant and for the instant one sample earlier, and subtracts them.
+If the state changes little over one sample, the term $\vect{f}$ cancels and what remains is
+\begin{equation}
+  \dot{\vect{y}} - \dot{\vect{y}}_0 \approx G\,(\vect{u}-\vect{u}_0).
+\end{equation}
+The control law follows directly.
+With a virtual command $\vect{\nu}$ for the acceleration, the input becomes
+\begin{equation}
+  \vect{u} = \vect{u}_0 + G^{-1}\,(\vect{\nu}-\dot{\vect{y}}_0).
+\end{equation}
+The measured acceleration $\dot{\vect{y}}_0$ and the present input $\vect{u}_0$ carry all the model terms that are unknown or that change.
+The law needs only $G$, and an error in $G$ changes the loop gain, not the equilibrium.
+The papers of Sieberling et al.~\cite{sieberling2010} and Smeur et al.~\cite{smeur2016,smeur2018} develop this for attitude control of micro air vehicles, and Tal and Karaman~\cite{tal2021} apply it to aggressive trajectories of a quadrotor.
+
+Two conditions make the cancellation work.
+The acceleration measurement has to be fast and consistent with the actuator state in $\vect{u}_0$.
+And the actuator must not lag the command beyond what the controller accounts for.
+In practice both are handled by filtering: the angular acceleration is derived from the gyro and filtered, and the same filter is applied to the measured actuator state, so that the two keep the same phase.
+
+\subsection{Effectiveness and actuator model}
+
+For a multicopter the effectiveness is a pair of numbers per axis.
+$G_1$ is the angular acceleration per unit of normalised torque.
+$G_2$ is the rotor spin-up term, which matters only about the yaw axis, where the reaction torque of the rotors lags the command.
+Both come from the geometry and the rotors of the airframe, and both are parameters of the law.
+
+The commanded quantity is the normalised thrust of each rotor.
+The model used here takes the thrust of a rotor as proportional to the square of its speed, so that
+\begin{equation}
+  u_i = \left(\frac{\omega_i}{\omega_{\max}}\right)^2,
+\end{equation}
+with $\omega_i$ the rotor speed and $\omega_{\max}$ the speed at full command.
+When the rotor speed is measured, $u_{0}$ in the incremental law is computed from it.
+Without the measurement, $u_0$ is the last command, and the law then assumes that the rotor has reached it.
+The difference is the rotor lag, which is the reason this work uses the telemetry.
+
+\section{The PX4 multicopter control chain}\label{sec:bg_chain}
+
+In the stock stack the control is a chain of modules that communicate over uORB, the publish and subscribe message bus of PX4.
+The position controller, \module{mc_pos_control}, turns the position and velocity setpoints into an attitude setpoint and a collective thrust.
+The attitude controller, \module{mc_att_control}, turns the attitude setpoint into a body rate setpoint.
+The rate controller, \module{mc_rate_control}, turns the rate setpoint into a torque and thrust setpoint.
+The control allocator then converts this into motor commands, using the effectiveness matrix of the airframe configuration, and publishes them as actuator setpoints that the output drivers send to the ESCs.
+Each stage subscribes to the topic of the stage above and to the state estimate.
+Torque and thrust setpoints, the attitude and rate setpoints and the motor commands are all separate topics, so any stage can be replaced by a module that publishes the same topic.
+
+The state comes from the estimator in the form of the vehicle attitude, angular velocity, local position and local velocity topics.
+The ESC status topic carries the telemetry that some ESCs report, including the rotor speed.
+
+\subsection{Flight modes and the commander}
+
+The commander module owns the flight mode and the arming state.
+It decides which mode is active, applies the failsafes, and tells the controllers what the active mode needs through its status topics.
+The controllers do not select the mode.
+They read the navigation state, and they act on the setpoints that the active mode produces.
+In the stock modes the navigator or the manual control module publishes the trajectory or stick setpoints for the position controller.
+
+\subsection{External modes}
+
+PX4 also lets a separate module provide a flight mode.
+The module registers the mode with the commander through the external-component interface and declares in an arming-check reply what the mode requires, for example a valid position estimate.
+The commander then lists the mode and refuses to enter it when a requirement is not met, and it handles the failsafe exit.
+The module declares in its setpoint configuration which setpoint it provides.
+If it provides direct actuator setpoints, the stock controllers and the control allocator stay idle while the mode is active, and the module publishes the motor commands itself.
+The neural-network control module \module{mc_nn_control} and the module \module{mc_raptor} work this way.
+The INDI mode uses the same interface, which is why the stock modules need no change.
+\Cref{ch:03_architecture} gives the details for this mode.
