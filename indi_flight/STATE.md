@@ -37,8 +37,11 @@ Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 - S398: chapter 08 committed (4 FLAG inferences for P7.6: xy PM cause, step gap cause, draw 70 framing, G5.2 cause;
   2 sentences corrected by hand: PID chatter 4.96e-4 at ~33 Hz, item 4 PID 60/60 without the guard claim).
 - S399: P7.4 DONE (figures g2_margins/g3_b150/g4_profiles, inner-loop diagram; b31babd279, scripts 10273b6758).
-  Chapters 00, 09, 10 committed f6e1d8ab81; 01, 02, appendix B 018f1a9614 (58 pages). In flight: appendices A, C
-  (notes report/pdf_v2/CH3_S399.md; if uncommitted at the next launch: build, check, commit, mark P7.5 DONE).
+  P7.5 DONE: all chapters and appendices written (62 pages; appendices a163085a5f). No agent running.
+  NEXT: P7.6, one cross-check agent (sonnet/high) of v2 against the P6 results and inventory, resolving every
+  % FLAG comment and the items below, then one fix pass. Then P7.7.
+  CH3_S399.md: K_Y flown 8.5 (inventory) vs 4040 sets only K_R/K_P (default 10) -> check a frozen-config log's
+  initial params; K unit rad/s (yaml) vs 1/s (ch 04).
   01/02/B unverified for P7.6: B last two sentences FLAG (W_MAX refusal, gains independent of PID: check on
   pr/indi-control); 01 gate table paraphrased from MISSION; 02 "tens of ms" rotor lag and accel filtering general.
 - P7.6 items besides the FLAG comments: CH_S399.md (09 bring-up must follow docs/en/flight_modes_mc/indi.md on

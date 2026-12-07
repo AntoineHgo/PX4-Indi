@@ -2973,3 +2973,4 @@ behaviour, outside this row's limit (docs page, v2). Caveat kept: one hover case
   23 rows), 08 limits written by sonnet/medium agents; G5.11 text fixed by hand (stock 0.530 m is a pre-test at another
   setting; 1 m is the reset size, limit 0.5 m), ch 08 PID chatter and item 4 sentences corrected; FLAG comments left for
   P7.6. Gate progress: P7.3 DONE (verified); P7.4/P7.5 partly written (figures, 09, 10, 00-02, appendices open).
+- S399 (2026-12-08): report v2 P7.4 DONE (figures g2/g3/g4, inner-loop diagram) and P7.5 DONE (chapters 00-02, 09, 10, appendices A-C; 62 pages); P7.6 check items in STATE. Gate progress: P7.4, P7.5 leaves DONE (G8 v2 report).
