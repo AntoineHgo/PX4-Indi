@@ -36,10 +36,14 @@ Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps.
 - S398: chapter 06 committed (3 FLAG inferences for P7.6: PM vs K trend, PM/DM vs rate, xy PM vs overshoot).
 - S398: chapter 08 committed (4 FLAG inferences for P7.6: xy PM cause, step gap cause, draw 70 framing, G5.2 cause;
   2 sentences corrected by hand: PID chatter 4.96e-4 at ~33 Hz, item 4 PID 60/60 without the guard claim).
-- No agent running. Next, one agent each (sonnet/medium, <= 2 at a time): (1) P7.4 part 2 v2 figures (none yet; v1
-  scripts in bench/report_figs as template, v2 numbers only; chapter 04 \indidiagram{inner-loop}); (2) P7.5 rest:
-  09 bring-up, 10 conclusion, 00 summary ("16 of 23 rows passed; see Limits"), 01-02, appendices A-C (B = why the
-  architecture changed + owner-review changes). Then P7.6 cross-check resolves all FLAG comments.
+- S399: P7.4 DONE (figures g2_margins/g3_b150/g4_profiles, inner-loop diagram; b31babd279, scripts 10273b6758).
+  Chapters 00, 09, 10 committed f6e1d8ab81 (55 pages). In flight: chapters 01, 02 + appendix B (notes
+  report/pdf_v2/CH2_S399.md; uncommitted if the session ends: build, check, commit). Left for P7.5: appendices A, C.
+- P7.6 items besides the FLAG comments: CH_S399.md (09 bring-up must follow docs/en/flight_modes_mc/indi.md on
+  pr/indi-control, NOT docs/en/config_mc/indi_control.md on this branch, which is the old two-module page; 20 ms
+  telemetry derived; G5.8 link wording); FIGS_S399.md (G2 fig key 1 only, DM limit drawn at the loosest 7.5 ms ->
+  per-rate limits needed, accel cells assumed 800 Hz, PID60 denominators assumed 60, G4 limits hard-coded,
+  inner-loop diagram not checked against code, yaw G2/lead not drawn).
 - P7.3 DONE S398 (chapters 03-05). Chapter 04 uses \indidiagram{inner-loop} (placeholder until diagrams/inner-loop.tex
   exists; macro fails on underscores). Chapters 00-02 still have no \chapter heading, so numbering is off until written.
 - 017 probe INDI half DEFERRED (results/p6_g3_017_probe_s350/README.md).
