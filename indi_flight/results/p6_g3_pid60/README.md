@@ -27,3 +27,4 @@ by `run_III_TAG.ulg.zst` (zstd -10, ~31 MB; read with `zstd -d -k`). Any scorer 
 verdict: the orchestrator still decides scoring flags and the verdict. Deletion: `indi_flight/bench/g3p6_prune_ulg.sh build/g3p6/pid60`
 (dry run; `--apply` deletes) removes only draws passing both keys, and only once the G3 verdict is final.
 S394 relaunch 16:44Z: runs 20-59, log build/g3p6/pid60_loop_r20.log; reason: disk-full stop 2026-12-07 ~01:58Z.
+S394 PID reference draw 070 (INDI LOC both keys): out build/g3p6/pidref, item 1 key1 PASS tilt max 38.53 deg, over 60 deg 0.0 s; key2 PASS tilt max 38.53 deg, over 60 deg 0.0 s; items 2-5 pass (item 4 tracking FAIL on both keys, reported only; item 5 pass; chatter False), aggregate pass False (item 4 only)
