@@ -16,12 +16,12 @@ No flight with real hardware has been done.
 The rate loop meets its margin limits on all 15 cells: the worst phase margin is 46.24\textdegree{}, the gain margin is 9.10 to 11.49~dB and the delay margin 24.0 to 31.8~ms, against limits of 45\textdegree{}, 6~dB and two control periods.
 In hover the position error stays between 0.062 and 0.083~m RMS in wind, and over a four-waypoint mission the waypoint error is 0.061~m at a peak speed of 5.28~m/s.
 Trajectory tracking stays within 0.235~m horizontally and 0.096~m vertically.
-Entering the mode from a stock hover causes a thrust step of at most 0.37~\% and a tilt of 0.93\textdegree{}.
-RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag.
+Entering the mode from a stock hover causes a thrust step of at most 0.52~\% and a tilt jump of at most 0.04\textdegree{}; entering at 3~m/s causes at most 0.37~\% and 0.93\textdegree{}.
+RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag (measured from the last heartbeat, two of three link-loss runs exceed 1~s by 13 to 14~ms).
 
 The main limits are these.
 The horizontal acceleration loop has a phase margin of 30.5 to 32.8\textdegree{} against 45\textdegree{}, the roll and pitch acceleration step does not settle, and the velocity step settles in 4.06~s in one seed against 4~s.
 In a 150-draw robustness campaign with wind up to 8~m/s and gusts to 12~m/s, 52 draws fail at least one item.
-Four of them lose control after a rotor-speed fault, because one stale motor invalidates the measured state of all four.
+Four of them lose control on draws with a rotor-speed fault; in the one draw analysed, one stale motor invalidated the measured state of all four.
 After an estimator reset in hold, the horizontal excursion is 0.985 to 1.118~m against 0.5~m.
 \Cref{ch:09_bringup} lists the bench checks for a first flight on hardware.

@@ -21,17 +21,18 @@ The causes, where known, and the effect on use are in \cref{ch:08_limits}.
 \section{Main limits}
 
 All results come from one simulated airframe, and no flight with real hardware has been done.
-The mode loses the measured actuator state of all four motors when one rotor-speed sample goes stale, and in 4 of 150 draws that led to a loss of control before the hand-over to the stock stack.
+The mode loses the measured actuator state of all four motors when one rotor-speed sample goes stale.
+In 4 of 150 draws with a rotor-speed fault the vehicle lost control; in the one draw analysed, that loss came before the hand-over to the stock stack.
 Recovery from the drawn disturbances is weaker than with the stock stack on the draws where both flew.
-The mode has no offboard-loss failsafe of its own and holds the last setpoint for 200~ms only.
+The mode has no offboard-loss failsafe of its own; when the setpoint is older than 200~ms it holds the position where the setpoint went stale.
 Multicopters other than the quadrotor in X layout are not supported.
 
 \section{Outlook}
 
 The following items follow from the measurements.
 \begin{itemize}
-  \item Keep the measured state of the three healthy motors when one is stale, instead of dropping all four to the model.
-  \item Interpolate setpoints inside the mode when an offboard stream is slower than the control rate, which removes the cruise chatter line seen with a 33~Hz stream.
+  \item Keep the measured state of the three healthy motors when one is stale, instead of dropping all four to the model; this was not tested.
+  \item Interpolate setpoints inside the mode when an offboard stream is slower than the control rate, since a probe with a 50~Hz stream reduced the cruise chatter line seen with a 33~Hz stream; the interpolation itself was not tested.
   \item Read the stock hover thrust estimate instead of a mode parameter.
   \item Find the cause of the 8~Hz peak of the command-to-acceleration response, and of the missing margin in the horizontal acceleration loop.
   \item Repeat the validation on hardware, starting with the bench checks of \cref{ch:09_bringup}.

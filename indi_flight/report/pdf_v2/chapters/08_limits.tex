@@ -23,20 +23,19 @@ The acceleration rebuilt from simulator truth equals the firmware estimate withi
 The cause of the peak is not explained in the measurements.
 
 \paragraph{Likely cause.}
-% FLAG: inference. The sources give no cause for the xy phase margin; the lag-of-outer-chain reading is mine.
+The measurements give no cause for the $xy$ shortfall.
 The rate loop was tuned for a phase margin of at least 45\textdegree{}, and it reaches 46.2\textdegree{} at its worst cell.
-The outer chain adds its own lag on top of the rate loop.
-This reading is an inference: no experiment separated the contribution of each stage to the $xy$ phase.
-The $z$ loop shows that the same chain can reach 60\textdegree{} when it carries only thrust, so the shortfall comes from the tilt path of the $xy$ loop.
+The $z$ loop, which carries only thrust through the same chain, reaches 60.5 to 62.9\textdegree{}, so the shortfall lies in the part that only the $xy$ loop uses, the tilt path through the attitude and rate loops.
+No experiment separated the contribution of each stage to the $xy$ phase.
 
 \paragraph{Impact.}
 A phase margin of 31\textdegree{} leaves less damping than the design target.
-It is consistent with the overshoot of 4 to 6\% in the roll and pitch steps (\cref{sec:lim_step}).
+It is consistent with the overshoot of 3.9 to 6.2\% in the roll and pitch steps (\cref{sec:lim_step}), but no test links the two measurements.
 The delay margin of more than 200~ms and the gain margin above 7~dB mean that the loop stays stable with wide tolerance to added delay and gain.
 The stock stack has no acceleration-input break point, so there is no stock figure to compare against.
-Raising the phase margin means lowering the rate gain, and the rate-loop margins rise as the gain falls.
-The project chose the highest gain that keeps the rate-loop phase margin at or above 45\textdegree{}, which favours response speed over the acceleration margin.
-A later tuning pass can trade some of that response for $xy$ margin.
+The rate-loop phase margin rises as the rate gain falls (44.1\textdegree{} at 10~rad/s, 46.2\textdegree{} at 8.5, about 49\textdegree{} at 7 in the tuning grid).
+The project chose the highest gain that keeps the rate-loop phase margin at or above 45\textdegree{}, which favours response speed over margin.
+Whether a lower rate gain also raises the $xy$ acceleration margin was not measured.
 The next test should measure the phase of each stage of the $xy$ chain to find which stage limits it.
 
 \section{Roll and pitch acceleration step}\label{sec:lim_step}
@@ -49,12 +48,12 @@ An earlier flight on a previous binary gave a gap of 9.0 to 10.2\%.
 
 The measurements give no cause for the steady gap.
 The margins do not explain it.
-% FLAG: inference. Missing integrating term or drag model is a guess; the sources say only that the gap is under drag and unexplained.
-A steady gap of this size under drag suggests that the loop lacks an integrating term in the acceleration path, or that the drag model in the acceleration estimate is too small; neither idea was tested.
-The yaw step is not affected: it settles in 1009 to 1059~ms with less than 0.1\% overshoot.
+The step fails at every rate gain that was tried, and the gap appears under drag.
+Which part of the acceleration path leaves the gap was not tested.
+The yaw step is not affected: its estimated settling time is 1009 to 1059~ms with less than 0.1\% overshoot.
 
 In flight, the gap means that the vehicle accelerates about 8 to 9\% less than commanded during a sustained tilt.
-The outer position loop corrects this over time, as the tracking rows show (\cref{ch:07_validation}), so the effect appears as slower acceleration and not as a position error.
+The outer position loop acts on this gap, and the tracking rows show no position error that can be attributed to it (\cref{ch:07_validation}).
 The overshoot is small enough to be seen only in step tests.
 
 \section{Robustness campaign}\label{sec:lim_g3}
@@ -65,23 +64,23 @@ The four items below did not pass.
 For each, the text separates failures that only INDI shows from failures that the stock PID stack shares on draws 0 to 59.
 
 \paragraph{Item 1, loss of control (draws 58, 70, 103 and 140).}
-All four are draws that ended early through the rotor-speed fault exit.
+All four are draws that ended early through the rotor-speed fault exit; the failure of draw 58 occurs after the mode was entered again, and the one of draw 70 before the exit.
 The PID stack passes item 1 on all 60 of its draws, so draw 58 is an INDI-only failure; draws 70, 103 and 140 lie outside the PID range and have no stock counterpart.
 Draw 70 is explained.
 During a 2~s loss of rotor-speed telemetry on one motor, the mode declares that motor stale after 53~ms.
 One stale motor invalidates the measured actuator state of all four motors, so the law runs on its command model alone.
-With the drawn actuator (time constant 1.27 times nominal, asymmetric rise and fall, 4~ms delay) and a gusting wind of 5.9 to 9.4~m/s, that model-only loop diverged in about 0.1~s.
+With the drawn actuator (falling time constant 1.27 times and rising 0.58 times nominal, 4~ms delay) and a wind of 5.9~m/s gusting to 9.4~m/s, that model-only loop diverged in about 0.1~s.
 The motor commands saturated, the roll rate passed 600\textdegree{}/s, and the tilt reached 82\textdegree{} when the failsafe took over.
 The mode bridges a rotor-speed loss for 100~ms before it hands over, and the failsafe took about 0.44~s from the fault onset, longer than the bridge.
 Why the hand-over lags the bridge by about 0.3~s is not explained.
 Draws 62 and 58 show the same early signature (stale flag, saturation, rate above 100\textdegree{}/s); the analysis of draw 58 stops at a later event after re-entry that was not examined.
 Draws 103 and 140 were not investigated.
 
-% FLAG: inference. Draw 70 cause is from the log analysis; the framing as a design choice and the per-motor remedy are mine.
-The cause is a design choice and not a tuning error: the measured state is all-or-nothing across the four motors, and the mode has no estimator that carries the state of a lost motor.
-The impact is a loss of control before the stock stack takes over, in 4 of 150 draws, all with a telemetry fault in strong wind.
-The impact is limited to rotor-speed faults, but those faults are the cases that the early exit is meant to protect.
-A per-motor stale state, which keeps measured feedback for the three healthy motors, is the obvious change to test.
+For draw 70 the cause is the design of the measured state, which is all-or-nothing across the four motors, and the mode flew on the model alone for the bridge time.
+Only draw 70 has this analysis; the cause for draws 58, 103 and 140 is not established.
+The impact is a loss of control in 4 of 150 draws, all of them draws with a rotor-speed fault.
+These are the cases that the early exit is meant to protect.
+Keeping the measured state of the three healthy motors when one is stale is a change that could be tested; it was not.
 A second open question is whether the divergence comes from the model-state path or from the allocator-valid flag that goes false at the same moment; the allocator path was not traced.
 
 \paragraph{The early exit to the stock stack.}
@@ -105,8 +104,9 @@ The impact is that the mode amplifies a low-frequency disturbance that the stock
 \paragraph{Item 4, tracking (19 draws).}
 The PID reference also fails item 4, on all 60 of its draws, so a comparison between the stacks says nothing for this item.
 Four INDI failures in draws 0 to 59 (24, 28, 32, 47) are therefore shared.
-The pre-test also shows a horizontal RMS of 0.58 to 0.65~m against 0.5~m on 12 of 19 runs.
-The cause of the INDI tracking error in the remaining draws is not explained.
+The pre-test showed a horizontal RMS of 0.58 to 0.65~m against 0.5~m on 12 of its 19 runs.
+The logs trace this to a mismatch of the GNSS delay in the pre-test set-up, which was corrected afterwards; no matched flight of one of those draws confirmed that the correction is sufficient.
+The cause of the INDI tracking error in the draws of the campaign is not explained.
 
 \paragraph{Item 5, recovery (21 draws).}
 INDI fails seven draws in the shared range (12, 18, 26, 36, 46, 47, 49) that PID passes, and PID fails none.
@@ -126,8 +126,7 @@ Seeds 2 and 3 settle after 0.66 and 0.04~s.
 The stock PID stack fails the same seed at 4.30~s, so the 4~s limit is missed in both stacks on that seed.
 The overshoot is 0.042~m in INDI and 0.104~m in PID.
 The measurements give no cause for the slow tail in seed 1.
-% FLAG: inference. Test-side cause is a guess; the sources give none.
-The shared failure suggests that the cause lies in the test and not in either controller, but this was not tested.
+The stock stack misses the same seed, so the miss is not specific to INDI; the cause was not analysed.
 In use, the mode follows a velocity step with a small overshoot and settles slightly more slowly than 4~s in one case in three.
 An earlier flight on a previous binary reached 3.06~s on the same seed, which shows that the settling time is sensitive to small changes of the configuration.
 
@@ -136,45 +135,44 @@ An earlier flight on a previous binary reached 3.06~s on the same seed, which sh
 After an injected 1~m horizontal reset of the estimator, the truth position moves by 0.985 to 1.118~m in all three runs, against 0.5~m.
 The tilt jump is 8.67 to 9.30\textdegree{}.
 The yaw reset of 5\textdegree{} passes in 3 of 3 runs.
-The cause is the design: INDI holds the position in the new estimator frame, so the vehicle follows the reset offset.
+In the pre-test, INDI re-anchored its setpoint to the reset estimate, and the truth position ended at the reset offset.
 The row states the limit as an excursion of the truth position, which assumes that the vehicle returns to its previous place.
-The stock Hold mode flies back to its previous place, and the INDI mode does not.
+In the same pre-test the estimate itself returned toward the true position within about 2 to 5~s in both stacks, so the reset was not persistent; the row is counted as not passed as written, with a defect of the test on both stacks.
 The stock value is known only from a single-seed pre-test at another reset setting, where stock Hold shows 0.530~m with a 9.80\textdegree{} tilt jump and INDI shows 0.771~m with 1.14\textdegree{}.
 No stock run has the same setting as the final INDI runs, so the two stacks cannot be compared on this row.
 The z reset is not tested.
 
 In use, an estimator reset moves the vehicle by the size of the reset.
 The tilt jump of about 9\textdegree{} in the final runs is large compared with 1.14\textdegree{} in the pre-test, and the difference between the two settings is not explained.
-Holding the previous place after a reset needs a change in the outer loop that shifts the setpoint with the reset, or a different limit for the row.
 
 \section{Saturation step (G5.10)}\label{sec:lim_g510}
 
 The saturation step did not run as a valid test.
 The row requires all motors at or above 0.99 for at least 1~s, and the vehicle reached 0.054~s in INDI and 0~s in PID.
-The scorer's way of measuring the span was identified as the likely problem and was not fixed.
+The step did not drive all four motors to full command for the required time in the pre-test flight.
+The scorers also report no recovery time, because they read the position error to the end of the log, which includes the landing.
 The gate amendments assign the saturation behaviour to the robustness campaign, so no row score exists.
 The mode therefore has no dedicated test of a sustained full-thrust saturation.
-The campaign flights that saturate (for example draw 70 above) show the behaviour only in the failure case.
+The campaign draws that saturate (for example draw 70 above) show the behaviour only in a failure case.
 
 \section{Limits attached to passing rows}\label{sec:lim_passed}
 
 \paragraph{Command chatter in cruise (G4).}
-The strict detector flags all 9 cruise cells on a 33.3~Hz line with an RMS of $7.0\times10^{-4}$ to $8.2\times10^{-4}$, against a limit of $5\times10^{-4}$. The stock PID stack shows a line at about 33~Hz too, with an RMS of $4.96\times10^{-4}$, not sustained and therefore not flagged.
+The strict detector flags all 9 cruise cells on a 33.3~Hz line with an RMS of $7.0\times10^{-4}$ to $8.2\times10^{-4}$, against a limit of $5\times10^{-4}$. The stock PID stack flown with the same 33~Hz stream shows a line there too, with an RMS of $4.96\times10^{-4}$, below the threshold and not flagged.
 The row passes with this limit stated.
 The line follows the setpoint stream of the test harness, which publishes at about 33~Hz.
 A probe at 50~Hz reduced the line from $5.8\times10^{-4}$ to $8\times10^{-5}$ and left a 50~Hz component of $2.7\times10^{-4}$ below the flag.
 The probe used one seed.
-The stock stack shows a 33~Hz line of $4.96\times10^{-4}$, so a similar line exists there, and the sustained RMS of $5.0\times10^{-4}$ in PID is not reproduced.
 The impact is that a low-rate offboard setpoint stream appears in the motor commands of the INDI mode.
 The outlook is to interpolate setpoints inside the mode when the offboard stream is slower than the control rate.
 Hover is clean in 9 of 9 cells.
 
 \paragraph{Logging gaps in the status topic.}
-The mode's status topic shows gaps of 271 to 804~ms in five cells.
+The mode's status topic shows silent gaps of 271 to 804~ms in five rate-loop cells, and of 271 and 281~ms in two exit-silence runs.
 Fault bits are not observed during those gaps.
-The controller itself takes the torque from the rotor speed and not from the status topic, so the control is unaffected.
-The hole report counts two further topics under the controller that the gate does not list; this is a reporting issue that is fixed at the next change of the report.
-The rows pass on the topics that the gate lists, with holes below 0.1\%.
+In the one cell that was checked, the motor command topic has no gap in the same window.
+The hole report script counts the status topic and some further topics as controller topics, which the gate does not list.
+The rows pass on the topics that the gate lists, with holes below 0.1\% (at most 0.053\%).
 
 \paragraph{Rows with a single scorer pair.}
 The kill and re-arm rows pass on one scorer pair, because the second scorer could not be computed.
@@ -189,11 +187,13 @@ The PID wind reference at 8~m/s with gusts of 12~m/s rests on one seed in $+x$ w
 It shows that PID flies that corner; it does not give a PID tracking figure for it.
 
 \paragraph{Entry and mode usage.}
-The moving entry produces a thrust step of 7.9 to 9.1\% against the 10\% limit, and the vehicle tilts by about 42\textdegree{} at peak when it stops from 3~m/s.
-The mode needs the failsafe parameters set after the ground link is up before it will arm, and it refuses a re-arm while the INDI mode stays selected.
+The moving entry at 3~m/s produces a thrust step of 0.20 to 0.37\% against the 10\% limit.
+In the simulation set-up, arming needed the failsafe parameters to be set after the ground link was up; this belongs to the set-up and the stock commander, not to the module.
+A re-arm is refused while the INDI mode is selected, which is consistent with the arming check of the mode reporting that it cannot run on the ground.
 The hover thrust is a mode parameter and not the stock estimate; reading the stock estimate is an outlook item.
 Setpoints in global coordinates work in offboard mode only.
-The mode has no offboard-loss failsafe of its own and holds the last setpoint for 200~ms when the stream stops.
+The mode has no offboard-loss failsafe of its own.
+When no setpoint newer than 200~ms is available, it holds the position and yaw at the point where the setpoint went stale.
 The rotor speed in a calm hover is not observable for a frozen-value fault.
 
 \section{Scope}\label{sec:lim_scope}

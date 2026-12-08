@@ -8,7 +8,9 @@ The bench checks cover them in that order.
 \section{Bench checks}\label{sec:bring_bench}
 
 Remove the propellers for the checks in \cref{tab:bring_bench}.
-The mode is entered only while every check of the arming check holds (\cref{sec:arch_mode}), so a failed check shows up as a refused mode and an event that names the reason.
+The mode can be entered only while it reports itself available (\cref{sec:arch_mode}).
+When it is not, the module sends the warning ``INDI control: mode not available'' with a reason code: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, stale or frozen on a motor, 4 vehicle landed, 5 angular velocity data stale.
+Missing rotor-speed telemetry prevents entering the mode; it does not prevent arming.
 
 \begin{table}[tbp]
 \caption{Bench checks before the first flight.}\label{tab:bring_bench}
@@ -23,7 +25,7 @@ Rotor-speed rate and latency
   & Every motor delivers a sample at least every 20~ms. The latency is similar on all motors. Set \param{MC_INDI_ERPM_DLY} (in control samples, default 1) to the measured delay. \\
 Missing telemetry
   & Unplug the telemetry of one motor, or disable it in the ESC, and try to select the mode.
-  & The mode is refused with an event naming the rotor speed. \\
+  & The mode is refused with the warning and reason code 3. \\
 Frozen values
   & Check that the ESC driver does not repeat the last value when a frame is lost.
   & A motor whose speed stays bit-identical for \param{MC_INDI_FRZ_T} (default 0.5~s) while its command varies by more than 2~\% is flagged frozen. A driver that repeats stale values with a constant command hides the fault. \\
@@ -32,18 +34,22 @@ Loop timing
   & The module runs at its configured rate without missed cycles. The margins in \cref{ch:06_analysis} are for 800, 400 and 267~Hz, with a delay margin of at least two control periods. \\
 Speed scale
   & Rotor speed at full command.
-  & \param{MC_INDI_W_MAX} is set to that value in rad/s. With the default of zero the mode cannot be entered. \\
+  & \param{MC_INDI_W_MAX} is set to that value in rad/s. With the default of zero the mode cannot be entered (reason code 1). \param{THR_MDL_FAC} is in the range from 0 (excluded) to 1 and matches the propulsion; 1 is for a command that is linear in rotor speed with thrust proportional to its square. \\
 Control effectiveness
   & Roll, pitch and yaw control effectiveness $G_1$ and the yaw spin-up term $G_2$ of the airframe.
   & \param{MC_INDI_G1_R}, \param{MC_INDI_G1_P}, \param{MC_INDI_G1_Y} and \param{MC_INDI_G2_Y} hold the identified values. The defaults are those of the reference 5-inch quadrotor. \\
 Motor time constant
   & Step response of the motor speed to a command step.
   & \param{MC_INDI_ACT_TC} equals the identified time constant. The reference airframe uses 0.033~s. \\
+Hover thrust
+  & Collective thrust that balances gravity at level attitude.
+  & \param{MC_INDI_THR_HOV} equals it. The default is 0.5; the reference airframe uses 0.137. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-% FLAG: the rule "round the time constant up; an over-estimate up to twice keeps the margins, an under-estimate does not" and the in-flight identification procedure are from the docs page, which still describes the earlier two-module design; not repeated here as not verified in v2 sources.
+The user documentation of the mode gives a general way to identify the effectiveness values from logged flight data in a stock mode.
+It advises rounding the actuator time constant up when unsure, because an over-estimate of up to twice the true value keeps the stability margins and an under-estimate does not; this report did not test that rule.
 The simulation results hold for the reference airframe only.
 An airframe with other propellers, motors or inertia needs its own $G_1$, $G_2$ and time constant, and the margins of \cref{ch:06_analysis} have to be checked again for it.
 The frozen-value check works on the bench only while the command varies; a frozen speed in a calm hover is not observable by the mode (\cref{sec:lim_passed}).
@@ -51,11 +57,12 @@ The frozen-value check works on the bench only while the command varies; a froze
 \section{First flight}\label{sec:bring_flight}
 
 \begin{enumerate}
-  \item Take off in a stock mode, such as Position or Hold.
+  \item Take off in a stock mode, such as Takeoff or Position.
     The INDI mode cannot be selected on the ground.
+    The mode follows only the trajectory setpoints of an external source; without one it holds position.
   \item Reach a stable hover at a safe height and clear space.
   \item Select the INDI mode from the ground station or a switch.
-    The entry is bumpless in simulation: the thrust step is at most 0.37~\% and the tilt at most 0.93\textdegree{} in hover.
+    The entry is bumpless in simulation: from hover the thrust step is at most 0.52~\% and the tilt jump at most 0.04\textdegree{}; at 3~m/s they are at most 0.37~\% and 0.93\textdegree{}.
   \item Hold the hover for some time and watch the rotor speeds and the setpoint tracking in the log before any manoeuvre.
   \item Return to a stock mode to land.
     The mode has no touchdown logic.
@@ -64,6 +71,7 @@ The frozen-value check works on the bench only while the command varies; a froze
 The stock modes are the fallback.
 Selecting any other mode, or a failsafe of the commander, returns the motors to the stock stack, and the module stops publishing.
 The mode refuses a re-arm while it is selected, so select a stock mode first.
-It also needs the failsafe parameters set after the ground link is up before it arms.
-A loss of rotor speed in flight makes the commander leave the mode.
-In simulation, a fault of this kind with strong wind led to a loss of control before the hand-over in 4 of 150 draws, so keep the first flights in calm air with a pilot ready to switch (\cref{sec:lim_g3}).
+A loss of rotor speed for more than 100~ms makes the mode unavailable, and the commander leaves it.
+In simulation, four of 150 draws, all with a rotor-speed fault, lost control; in the one draw analysed, the loss came before the hand-over, in strong wind (\cref{sec:lim_g3}).
+Keep the first flights in calm air with a pilot ready to switch to a stock mode.
+This is a recommendation drawn from that finding; it is not a validated procedure.

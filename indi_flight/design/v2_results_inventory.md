@@ -3,7 +3,7 @@
 Built 2026-12-07 from `PLAN.tsv` rows `P6.*`, `design/pr_review/MODE_GATE_AMENDMENTS.md`, the "Decided under the 2026-12-05 directive"
 digest in `QUESTIONS.md`, and the cited evidence files. Paths are relative to `indi_flight/`. No log was re-scored.
 
-**Which value is final.** Final = frozen config D-FREEZE-0986b4b7 (binary sha 0986b4b7, K_R=K_P=K_Y 8.5, ACT_TC 0.033, W_MAX 2700,
+**Which value is final.** Final = frozen config D-FREEZE-0986b4b7 (binary sha 0986b4b7, K_R=K_P 8.5 (K_Y 10, firmware default), ACT_TC 0.033, W_MAX 2700,
 attitude P 6.5/6.5/2.8), flown in `results/p6_refly2/` (REFLY2). Where a REFLY2 leaf exists it supersedes the earlier
 `p6_refly_frozen_s337` / s341 / s343 value (those were K 8.5 on binary 356c9d3a). Old values are kept in the "earlier" column text.
 "Both keys" = two independent scorers agree. The limits come from the SCORES files, which quote GATES.md; the amended rows are in

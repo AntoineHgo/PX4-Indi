@@ -2,7 +2,7 @@
 
 This appendix links the report to its evidence and to the code.
 It is the only place where development identifiers appear.
-Paths in the first and fourth tables are relative to the \texttt{indi\_flight} directory of the repository.
+Paths in the first table are relative to the \texttt{indi\_flight} directory of the repository.
 \texttt{R2} abbreviates the directory \texttt{results/p6\_refly2}, the re-fly of the frozen configuration.
 
 \section{Results and their evidence}
@@ -24,12 +24,15 @@ Report item & Leaf & Evidence file \\
 \cref{sec:lim_pm} & P6.G2.ACCEL\_INV & \path{results/p6_g2_accel_inv_s304/README.md} \\
 \cref{sec:val_g2}, \cref{sec:lim_step} & P6.G2.STEP\_RP, P6.G2.STEP\_YAW & \path{R2/SCORES_STEP.md} \\
 \cref{sec:val_g3}, \cref{sec:lim_g3}, \cref{fig:g3_items} & P6.G3.B150, P6.G3.PID60 & \path{results/p6_g3_b150/SCORES_P6_G3.md}, \path{results/p6_g3_b150/TALLY_FINAL.md} \\
-\cref{sec:val_g3} & P6.G3.PRE & \path{results/p6_g3_pre/README.md} \\
+\cref{sec:val_g3}, \cref{sec:lim_g3} & P6.G3.PRE & \path{results/p6_g3_pre/README.md}, \path{results/p6_g3_pre/A70_CHECK.md}, \path{results/p6_g3_pre/OSC016_017_CAUSE.md} \\
+\cref{sec:lim_g3} & P6.G3.B150 (draw 70) & \path{results/p6_g3_b150/LOC070_CAUSE.md} \\
+\cref{sec:lim_passed} & P6.G2.RATE holes & \path{R2/HOLE_CLASS_CHECK_S378.md} \\
 \cref{sec:lim_g3} & P6.G3.WIND\_PID & \path{results/g3_wind_corner_pid_s293/README.md} \\
 \cref{sec:val_g4}, \cref{fig:g4_profiles} & P6.G4.PROFILES, P6.G4.CHATTER & \path{R2/SCORES_G4.md}, \path{results/p6_g4_s320/CHATTER_SCORES.md} \\
 \cref{sec:val_g5}, \cref{sec:lim_g52} & P6.G5.2 & \path{R2/SCORES_G5A.md}, \path{R2/G52_PID_REF.md} \\
 \cref{sec:val_g5} & P6.G5.3H, G5.3M, G5.5 & \path{R2/SCORES_G5A.md} \\
-\cref{sec:val_g5}, \cref{sec:lim_ekf} & P6.G5.7, G5.8, G5.9K, G5.11 & \path{R2/SCORES_G5B.md} \\
+\cref{sec:val_g5}, \cref{sec:lim_ekf} & P6.G5.7, G5.8, G5.9K, G5.9R, G5.11 & \path{R2/SCORES_G5B.md}, \path{results/p6_g5_11_q49_s342/README.md} \\
+\cref{sec:lim_g510} & P6.G5.10 & \path{results/p6_g5_10_s311/README.md} \\
 \cref{sec:val_n} & P6.G5.N1 and the other N rows & \path{R2/SCORES_G5B.md} \\
 \cref{sec:val_summary} & all rows & \path{design/v2_results_inventory.md} \\
 Frozen configuration & P6.REFLY2, .DIFF, .FREEZE & \path{R2/FREEZE_CHECK.md}, \path{R2/DEFAULTS_DIFF.md} \\
@@ -102,8 +105,8 @@ Identifier & Effect \\
 \endhead
 \bottomrule
 \endfoot
-D-FREEZE-0986b4b7 & Freezes the configuration of the re-fly: rate bandwidth 8.5, actuator time constant 0.033, rotor speed 2700, attitude gains 6.5, 6.5 and 2.8. \\
-D-OWNER-K-RESPONSIVE & Rate bandwidth 8.5: the highest bandwidth whose rate-loop phase margin is at least 45 degrees; responsiveness preferred over a larger margin. \\
+D-FREEZE-0986b4b7 & Freezes the configuration of the re-fly: roll and pitch rate bandwidth 8.5 (yaw 10, the default), actuator time constant 0.033, rotor speed 2700, attitude gains 6.5, 6.5 and 2.8. \\
+D-OWNER-K-RESPONSIVE & Roll and pitch rate bandwidth 8.5: the highest bandwidth whose rate-loop phase margin is at least 45 degrees; responsiveness preferred over a larger margin. \\
 D-OWNER-ACTC-TUNE & Actuator time constant tuning, then a bounded grid on the rate bandwidth, before the freeze. \\
 D-OWNER-G4CHATTER & Cruise chatter at 33.3 Hz is attributed to the setpoint stream of the test harness; row passes with this stated limit. Supersedes D-AUTO-A-G4CHATTER. \\
 D-OWNER-Q48 & Link-loss exit time is measured from the rise of the connection-lost flag. \\
