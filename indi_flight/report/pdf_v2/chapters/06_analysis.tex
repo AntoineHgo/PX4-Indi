@@ -1,7 +1,5 @@
 \chapter{Stability margins}\label{ch:06_analysis}
 
-This chapter explains how the loops behave in frequency.
-It states how the margins are measured in simulation, gives the measured margins of the rate loop and of the acceleration loop, and interprets them.
 The pass and fail verdicts are in \cref{ch:07_validation}.
 The laws and symbols are those of \cref{ch:04_inner_loop,ch:05_outer_loop}.
 
@@ -87,7 +85,7 @@ The phase margin decreases with the controller rate for roll and pitch, from 46.
 The delay margin shrinks in the same direction, from 29.8 to 24.0~ms.
 The cells do not show whether the trend comes from the loop or from the estimator and filter delays; the margins stay within 1\textdegree{} across rates.
 Yaw has about 3.5 to 5\textdegree{} more phase than roll and pitch at every rate.
-The yaw increment is a first-order low pass through $G_2$ (\cref{eq:inner_yaw}), and it keeps its margins with the spin-up term in the break point.
+The yaw increment is a first-order low pass through $G_2$ (\cref{eq:inner_yaw}).
 
 An earlier setting of the same loop had phase margins of 43.44\textdegree{} (roll) and 43.40\textdegree{} (pitch) at 800~Hz, below the limit.
 The stock PID rate loop measured on an earlier configuration gave 40.86\textdegree{} (roll) and 42.06\textdegree{} (pitch) at 800~Hz, with gain margins of 8.87 and 9.45~dB.
@@ -125,7 +123,7 @@ Its gain and delay margins meet the limits, and its phase margin does not meet t
 The crossover frequency is about 0.4~Hz for $xy$ and about 0.7~Hz for $z$.
 \Cref{fig:margins_all} shows all cells against the limits.
 
-\indifigure{g2_margins}{Phase, gain and delay margins of the frozen configuration for the three rate loops (15 cells, key 1) and the acceleration loops ($xy$ 7 cells, $z$ 4 cells). Marker shape gives the controller rate, open markers are invalid cells. Dashed lines are the limits of 45\textdegree{}, 6~dB and, for the delay margin, 7.5~ms, the loosest of 2.5, 5 and 7.5~ms (2 control periods at 800, 400 and 267~Hz). The gain margin of the acceleration cells is the smaller of the classic and plateau readings. Sources: \texttt{results/p6\_refly2/SCORES\_RATE.md} and \texttt{SCORES\_ACCEL.md}.}{fig:margins_all}
+\indifigure{g2_margins}{Phase, gain and delay margins of the frozen configuration for the three rate loops (15 cells) and the acceleration loops ($xy$ 7 cells, $z$ 4 cells). Marker shape gives the controller rate, open markers are invalid cells. Dashed lines are the limits of 45\textdegree{}, 6~dB and, for the delay margin, 7.5~ms, the loosest of 2.5, 5 and 7.5~ms (2 control periods at 800, 400 and 267~Hz). The gain margin of the acceleration cells is the smaller of the classic and plateau readings.}{fig:margins_all}
 
 \section{Interpretation}\label{sec:margin_interp}
 
@@ -146,7 +144,3 @@ The low phase margin and the overshoot of 4 to 6\% are separate measurements; th
 The measurements give no cause for the steady gap.
 The yaw step, in contrast, settles in 1009 to 1059~ms with an overshoot below 0.1\%.
 
-\subsection{Outlook}
-
-The two margin shortfalls, the $xy$ phase margin and the roll and pitch step gap, are limits of the present design.
-They are discussed in \cref{ch:08_limits}.

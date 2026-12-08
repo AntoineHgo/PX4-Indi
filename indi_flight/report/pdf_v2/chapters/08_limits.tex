@@ -1,9 +1,7 @@
 \chapter{Limits}\label{ch:08_limits}
 
-This chapter lists every objective the mode did not meet in simulation, the likely cause where the measurements give one, and the effect on use.
-It then lists the limits that come with rows that passed, and the scope of the evidence.
-The measurements are in \cref{ch:06_analysis,ch:07_validation}; this chapter does not repeat their tables.
-Where the measurements give no cause, the text says so.
+This chapter lists every objective the mode did not meet in simulation, with the likely cause where the measurements give one and the effect on use, then the limits attached to passing rows and the scope of the evidence.
+The tables are in \cref{ch:06_analysis,ch:07_validation}.
 
 \section{Acceleration loop phase margin}\label{sec:lim_pm}
 
@@ -31,7 +29,7 @@ No experiment separated the contribution of each stage to the $xy$ phase.
 \paragraph{Impact.}
 A phase margin of 31\textdegree{} leaves less damping than the design target.
 It is consistent with the overshoot of 3.9 to 6.2\% in the roll and pitch steps (\cref{sec:lim_step}), but no test links the two measurements.
-The delay margin of more than 200~ms and the gain margin above 7~dB mean that the loop stays stable with wide tolerance to added delay and gain.
+The delay margin of more than 200~ms and the gain margin above 7~dB mean that the loop tolerates 208~ms of added delay and 7~dB of added gain before it becomes unstable.
 The stock stack has no acceleration-input break point, so there is no stock figure to compare against.
 The rate-loop phase margin rises as the rate gain falls (44.1\textdegree{} at 10~rad/s, 46.2\textdegree{} at 8.5, about 49\textdegree{} at 7 in the tuning grid).
 The project chose the highest gain that keeps the rate-loop phase margin at or above 45\textdegree{}, which favours response speed over margin.
@@ -54,7 +52,6 @@ The yaw step is not affected: its estimated settling time is 1009 to 1059~ms wit
 
 In flight, the gap means that the vehicle accelerates about 8 to 9\% less than commanded during a sustained tilt.
 The outer position loop acts on this gap, and the tracking rows show no position error that can be attributed to it (\cref{ch:07_validation}).
-The overshoot is small enough to be seen only in step tests.
 
 \section{Robustness campaign}\label{sec:lim_g3}
 
@@ -87,7 +84,7 @@ A second open question is whether the divergence comes from the model-state path
 In 29 of 150 draws, a rotor-speed fault handed control back to a stock mode before the end of the run.
 Only item 1 is scored on those draws, so items 2, 4 and 5 are unobserved for 29 draws.
 The mode therefore has no demonstrated behaviour for the remainder of a flight after such a fault.
-The exit protects the vehicle, and it also limits what the campaign can say about faulted flight.
+The exit hands control to the stock stack, and it also limits what the campaign can say about faulted flight.
 
 \paragraph{Item 2, sustained oscillation (19 draws).}
 One scorer counts 18 failing draws and the other 15.
@@ -149,9 +146,8 @@ The tilt jump of about 9\textdegree{} in the final runs is large compared with 1
 
 The saturation step did not run as a valid test.
 The row requires all motors at or above 0.99 for at least 1~s, and the vehicle reached 0.054~s in INDI and 0~s in PID.
-The step did not drive all four motors to full command for the required time in the pre-test flight.
 The scorers also report no recovery time, because they read the position error to the end of the log, which includes the landing.
-The gate amendments assign the saturation behaviour to the robustness campaign, so no row score exists.
+The robustness campaign covers the saturation behaviour instead, so no row score exists.
 The mode therefore has no dedicated test of a sustained full-thrust saturation.
 The campaign draws that saturate (for example draw 70 above) show the behaviour only in a failure case.
 
@@ -164,14 +160,14 @@ The line follows the setpoint stream of the test harness, which publishes at abo
 A probe at 50~Hz reduced the line from $5.8\times10^{-4}$ to $8\times10^{-5}$ and left a 50~Hz component of $2.7\times10^{-4}$ below the flag.
 The probe used one seed.
 The impact is that a low-rate offboard setpoint stream appears in the motor commands of the INDI mode.
-The outlook is to interpolate setpoints inside the mode when the offboard stream is slower than the control rate.
+Interpolating setpoints inside the mode when the offboard stream is slower than the control rate was not tested.
 Hover is clean in 9 of 9 cells.
 
 \paragraph{Logging gaps in the status topic.}
 The mode's status topic shows silent gaps of 271 to 804~ms in five rate-loop cells, and of 271 and 281~ms in two exit-silence runs.
 Fault bits are not observed during those gaps.
 In the one cell that was checked, the motor command topic has no gap in the same window.
-The hole report script counts the status topic and some further topics as controller topics, which the gate does not list.
+The hole report counts the status topic and some further topics as controller topics, which the gate does not list.
 The rows pass on the topics that the gate lists, with holes below 0.1\% (at most 0.053\%).
 
 \paragraph{Rows with a single scorer pair.}
@@ -190,7 +186,7 @@ It shows that PID flies that corner; it does not give a PID tracking figure for 
 The moving entry at 3~m/s produces a thrust step of 0.20 to 0.37\% against the 10\% limit.
 In the simulation set-up, arming needed the failsafe parameters to be set after the ground link was up; this belongs to the set-up and the stock commander, not to the module.
 A re-arm is refused while the INDI mode is selected, which is consistent with the arming check of the mode reporting that it cannot run on the ground.
-The hover thrust is a mode parameter and not the stock estimate; reading the stock estimate is an outlook item.
+The hover thrust is a mode parameter and not the stock estimate.
 Setpoints in global coordinates work in offboard mode only.
 The mode has no offboard-loss failsafe of its own.
 When no setpoint newer than 200~ms is available, it holds the position and yaw at the point where the setpoint went stale.

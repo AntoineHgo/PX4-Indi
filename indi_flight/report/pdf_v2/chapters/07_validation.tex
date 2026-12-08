@@ -2,8 +2,6 @@
 
 This chapter reports what the INDI mode did in simulation against the acceptance gates.
 Of 23 gate rows, 16 passed, 6 did not pass and 1 was not tested.
-The results come first.
-The method follows in compact form, and each gate then has its own section with the test conditions, the numbers and the rows that failed.
 Why the failed rows fail, and what that means for the use of the mode, is the subject of \cref{ch:08_limits}.
 
 \section{Method}\label{sec:val_method}
@@ -18,7 +16,6 @@ The stock PID stack flies the same scenarios as a reference.
 A PID value is never a pass condition.
 It tells the reader whether a failed limit is specific to INDI or shared by both stacks.
 
-Every metric has two independent scorers where a second scorer exists.
 Both must agree on the verdict.
 The scorers also agree on the numbers within the tolerance stated per gate.
 Four rows have only one scorer, and the text says so: the acceleration-input margin cells, kill in flight, re-arm and the stock regression row.
@@ -81,7 +78,6 @@ N5 & Stock regression, INDI never entered & stock limits & 3/3 & --- & passed, o
 
 G2 tests the loops as linear systems.
 The analysis behind the margins is in \cref{ch:06_analysis}.
-This section gives the measured results.
 
 \subsection{Rate loop margins}
 
@@ -108,7 +104,6 @@ The PID cells were not flown again on the final configuration, so the comparison
 
 In INDI mode the attitude loop has no break point where the stock stack has one.
 The attitude row is therefore scored at the acceleration input, with the whole outer chain in the loop.
-This is a stricter test than the stock stack ever faces.
 Each acceleration cell also carries a cross-check between two ways of computing the response, which must agree within 1.5~dB and 10\textdegree{}.
 Only one scorer exists for these cells; the second review of it was a code review.
 
@@ -159,7 +154,7 @@ It is reported and does not decide the verdict.
 A pre-test of 19 flights preceded the campaign and carries no verdict.
 \Cref{fig:g3_items} gives the failing draws per item.
 
-\indifigure{g3_b150}{G3 failing draws per item, as a percentage of the scored draws. INDI: 150-draw campaign (items 2 to 5 are scored on the 121 draws that did not exit early). PID: the first 60 draws, reported only. Labels give failing/scored draws. Source: \texttt{results/p6\_g3\_b150/SCORES\_P6\_G3.md}.}{fig:g3_items}
+\indifigure{g3_b150}{G3 failing draws per item, as a percentage of the scored draws. INDI: 150-draw campaign (items 2 to 5 are scored on the 121 draws that did not exit early). PID: the first 60 draws, reported only. Labels give failing/scored draws.}{fig:g3_items}
 
 \subsection{Items that passed}
 
@@ -215,7 +210,7 @@ The worst C20 is $9.369\times10^{-4}$ (cruise, quiet profile, seed 3), against a
 No cell clips.
 \Cref{fig:g4_profiles} shows R20 and C20 of all cells against their limits.
 
-\indifigure{g4_profiles}{G4 rpm ripple R20 (left) and command RMS C20 (right) of the 18 cells, with the limit of each profile as a dashed line in the colour of the flight phase. Log scale. Source: \texttt{results/p6\_refly2/SCORES\_G4.md}.}{fig:g4_profiles}
+\indifigure{g4_profiles}{G4 rpm ripple R20 (left) and command RMS C20 (right) of the 18 cells, with the limit of each profile as a dashed line in the colour of the flight phase. Log scale.}{fig:g4_profiles}
 
 The two scorers differ by more than 2~\% on 14 of the 18 cells.
 The values sit at the noise floor, far below the limits, and both scorers pass every cell.
@@ -315,7 +310,7 @@ See \cref{ch:08_limits}.
 
 The saturation step requires all motors to stay at or above 0.99 for at least 1~s.
 The vehicle held all four motors saturated for 0.054~s in INDI and 0~s on the PID stack, so the test did not produce a valid saturation.
-The gate amendments cover the saturation behaviour with a G3 item, and this row was not scored.
+The saturation behaviour is covered by a G3 item instead, and this row was not scored.
 
 \section{N rows: the mode itself}\label{sec:val_n}
 
@@ -323,7 +318,7 @@ The N rows test properties that come from running INDI as a separate mode.
 All five pass.
 
 \paragraph{N1, bumpless entry.}
-The vehicle enters INDI while moving, and in two further entry cases (hover and one more).
+Three entry cases were flown: while moving, from hover and a third case.
 In the moving entry, the thrust step is 0.20 to 0.37~\% against a limit of 10~\%, the tilt jump 0.84 to 0.93\textdegree{} against 5\textdegree{}, and the altitude dip 0.063 to 0.075~m against 0.3~m.
 All three entries pass in 3 of 3 runs for both scorers.
 

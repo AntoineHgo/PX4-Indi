@@ -2,10 +2,7 @@
 
 The outer loop turns a position, velocity or acceleration setpoint into an attitude setpoint and a collective thrust.
 The inner loop of \cref{ch:04_inner_loop} then follows that attitude.
-The chapter goes from the problem to the idea and then to the design.
-It ends with a table of the parameters that a user can set.
-The margins of the finished loop are analysed in \cref{ch:06_analysis}.
-Flight results are in \cref{ch:07_validation}.
+The margins of the finished loop are analysed in \cref{ch:06_analysis}, and the simulation results are in \cref{ch:07_validation}.
 
 \section{Problem and idea}\label{sec:outer_problem}
 
@@ -41,7 +38,6 @@ The module starts from a nominal period of 10~ms.
 It then follows the measured period of the estimate.
 The acceleration filter of \cref{sec:outer_filters} runs at the accelerometer sample rate instead.
 Mode entry and exit are described in \cref{sec:arch_entry}.
-They are not repeated here.
 
 \section{Position and velocity controller}\label{sec:outer_cascade}
 
@@ -360,8 +356,7 @@ They are the age limit of the setpoint (200~ms), the jerk hold time (0.1~s), the
 
 Two parameters need care for each airframe.
 \param{MC_INDI_THR_HOV} must be close to the real hover thrust.
-The default of 0.5 suits few vehicles.
-A light quadrotor with large propellers hovers at a much lower value, as the quadrotor of the table does.
+The default of 0.5 is far from the 0.137 of the simulated quadrotor.
 \param{MC_INDI_THR_MIN} must lie below \param{MC_INDI_THR_HOV}.
 The loop refuses a configuration that violates this.
 The previous configuration then stays active.

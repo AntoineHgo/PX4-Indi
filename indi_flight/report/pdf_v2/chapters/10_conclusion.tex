@@ -6,7 +6,6 @@ The work delivers an INDI controller for PX4 multicopters as a flight mode of it
 The module \module{mc_indi_control} registers the mode with the commander, computes the rate and acceleration control laws, and sends motor commands through a dedicated allocator.
 It needs rotor-speed telemetry from every motor and a quadrotor in X layout.
 The stock multicopter stack has zero diff: no stock controller, allocator or commander logic changed, and with \param{MC_INDI_EN} at zero the vehicle behaves as without the mode.
-The stock modes remain the fallback at every moment.
 The change is split over stacked pull requests, one for the simulation support and one for the control module.
 
 \section{Validation outcome}
@@ -29,7 +28,6 @@ Multicopters other than the quadrotor in X layout are not supported.
 
 \section{Outlook}
 
-The following items follow from the measurements.
 \begin{itemize}
   \item Keep the measured state of the three healthy motors when one is stale, instead of dropping all four to the model; this was not tested.
   \item Interpolate setpoints inside the mode when an offboard stream is slower than the control rate, since a probe with a 50~Hz stream reduced the cruise chatter line seen with a 33~Hz stream; the interpolation itself was not tested.

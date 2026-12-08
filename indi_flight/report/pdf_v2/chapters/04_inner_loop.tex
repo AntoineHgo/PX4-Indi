@@ -6,8 +6,7 @@ A proportional loop turns the attitude error into a body-rate setpoint.
 An incremental law (INDI) turns the rate error into a torque increment.
 The allocator turns that increment into motor commands.
 The outer loop, which produces the attitude setpoint, follows in \cref{ch:05_outer_loop}.
-The margins of the finished loop are analysed in \cref{ch:06_analysis}, and flight results are in \cref{ch:07_validation}.
-The module layout and the signal flow are in \cref{ch:03_architecture}.
+The margins of the finished loop are analysed in \cref{ch:06_analysis}, and the simulation results are in \cref{ch:07_validation}.
 
 \section{Problem and idea}\label{sec:inner_problem}
 
@@ -49,7 +48,6 @@ The controller also limits each component of the rate setpoint.
 The gains are \param{MC_INDI_ROLL_P}, \param{MC_INDI_PITCH_P} and \param{MC_INDI_YAW_P}.
 \Cref{tab:inner_params} lists their values.
 
-The attitude loop is deliberately simple.
 The rate loop below is much faster than it, so the attitude loop sees an almost ideal rate response.
 The attitude gains set how hard the vehicle tilts for a given error.
 The rate bandwidth sets how well it follows.

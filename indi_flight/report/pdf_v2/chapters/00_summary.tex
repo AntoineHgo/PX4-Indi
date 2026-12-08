@@ -19,7 +19,6 @@ Trajectory tracking stays within 0.235~m horizontally and 0.096~m vertically.
 Entering the mode from a stock hover causes a thrust step of at most 0.52~\% and a tilt jump of at most 0.04\textdegree{}; entering at 3~m/s causes at most 0.37~\% and 0.93\textdegree{}.
 RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag (measured from the last heartbeat, two of three link-loss runs exceed 1~s by 13 to 14~ms).
 
-The main limits are these.
 The horizontal acceleration loop has a phase margin of 30.5 to 32.8\textdegree{} against 45\textdegree{}, the roll and pitch acceleration step does not settle, and the velocity step settles in 4.06~s in one seed against 4~s.
 In a 150-draw robustness campaign with wind up to 8~m/s and gusts to 12~m/s, 52 draws fail at least one item.
 Four of them lose control on draws with a rotor-speed fault; in the one draw analysed, one stale motor invalidated the measured state of all four.

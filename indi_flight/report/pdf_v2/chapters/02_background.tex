@@ -1,6 +1,6 @@
 \chapter{Background}\label{ch:02_background}
 
-This chapter fixes the notation and the PX4 terms that the later chapters use.
+This chapter fixes the notation and PX4 terms used later.
 It assumes that the reader knows cascaded multicopter control and does not explain it.
 
 \section{The INDI principle}\label{sec:bg_indi}
@@ -15,7 +15,6 @@ If the state changes little over one sample, the term $\vect{f}$ cancels and wha
 \begin{equation}
   \dot{\vect{y}} - \dot{\vect{y}}_0 \approx G\,(\vect{u}-\vect{u}_0).
 \end{equation}
-The control law follows directly.
 With a virtual command $\vect{\nu}$ for the acceleration, the input becomes
 \begin{equation}
   \vect{u} = \vect{u}_0 + G^{-1}\,(\vect{\nu}-\dot{\vect{y}}_0).

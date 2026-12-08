@@ -11,7 +11,7 @@ Only the control effectiveness enters the law, and the effect of everything else
 
 For a quadrotor the actuator side of this law needs more than the motor command.
 The command is not the thrust: the rotor follows it with a lag (a time constant of 0.033~s on the reference airframe), and the command-to-thrust map is not exact.
-If the controller can read the rotor speeds, the law can work around the state the motors have, not around the one that was last requested.
+If the controller can read the rotor speeds, the law can start from the rotor state the motors have instead of the one last requested.
 Some ESCs report these speeds as telemetry, and the simulated airframe used here reports them as well.
 
 This report describes an INDI rate and acceleration controller for a PX4 quadcopter that uses rotor-speed telemetry in this way.
@@ -65,8 +65,7 @@ G8 & This report and the user documentation. \\
 
 \section{How to read this report}
 
-The executive summary gives the results and the limits in one page.
-\Cref{ch:02_background} recalls the INDI principle and the PX4 control chain, so that the later chapters can refer to both.
+\Cref{ch:02_background} recalls the INDI principle and the PX4 control chain.
 \Cref{ch:03_architecture} describes how the mode sits in the system, \cref{ch:04_inner_loop} the attitude, rate and allocation loop, and \cref{ch:05_outer_loop} the position, velocity and acceleration loop.
 \Cref{ch:06_analysis} analyses the loops, \cref{ch:07_validation} reports the validation against the gates, and \cref{ch:08_limits} states what does not work and what that means for use.
 \Cref{ch:09_bringup} lists the bench checks before a first flight, and \cref{ch:10_conclusion} concludes.

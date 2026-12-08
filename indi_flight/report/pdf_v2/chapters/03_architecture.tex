@@ -5,7 +5,6 @@ It does not replace any part of the stock PX4 multicopter stack.
 It sits next to that stack, in the way PX4's neural-network and RAPTOR controllers do.
 When a pilot or an application selects the mode, the INDI module computes the motor commands.
 When any other mode is selected, the stock stack computes them again.
-This chapter describes how the pieces fit together.
 The control laws themselves follow in \cref{ch:04_inner_loop,ch:05_outer_loop}.
 
 \section{An external flight mode}\label{sec:arch_mode}
@@ -81,7 +80,6 @@ The rate INDI law then computes a torque increment from the measured angular acc
 \Cref{ch:04_inner_loop} describes this loop.
 
 The allocator takes the torque and thrust increments and turns them into motor commands.
-It also hands the loops what they need to close the incremental form.
 The rate loop receives the torque the motors currently produce.
 The acceleration loop receives the mean motor state and a flag that tells whether the allocator was limited.
 Both values come from the same effectiveness model that the allocator uses.
@@ -89,7 +87,7 @@ Both values come from the same effectiveness model that the allocator uses.
 The motors report their speed through the ESC telemetry in \topic{esc_status}.
 The module converts each speed to a measured motor state.
 This is the only feedback from the actuators.
-It is what makes the incremental law work around the real state of the motors and not around the last command.
+The incremental law therefore starts from the real motor state, not from the last command.
 The module checks that each sample is fresh, that the telemetry frame is valid and that the speed changes when the command does.
 A sample that fails a check is marked unusable.
 The rate loop then falls back on a first-order actuator model, and the acceleration loop stops using the motor state until the sample recovers.
@@ -212,4 +210,3 @@ The stock multicopter stack is untouched.
 No stock controller, no stock allocator and no commander logic changes.
 The mode adds a module, two libraries that hold the rate and acceleration control laws, one status message for logging, one entry in the start-up script that is guarded by \param{MC_INDI_EN}, and one logged topic.
 With \param{MC_INDI_EN} at zero, the vehicle behaves as without the mode.
-This separation lets the INDI mode be reviewed, tested and removed on its own, and it keeps the stock modes available as the fallback at every moment.
