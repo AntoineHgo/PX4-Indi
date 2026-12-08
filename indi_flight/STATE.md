@@ -19,15 +19,13 @@
 - No open question. Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-0. Owner directive 2026-12-08 (QUESTIONS.md), PLAN P8: step 0 trim (P8.0), step 1 diagnosis (P8.1.a-e, no flight),
-   then owner question with the step 2-4 plan and WAIT_OWNER (P8.1.f). Robustness work paused. Step 2 freeze lift
-   only after the owner answer. Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
+0. WAIT_OWNER on Q58 (step 1 diagnosis, plan for steps 2-4; design/tuning/DIAG_STEP1.md). On the answer: act on
+   it, close Q58, start P8.2 (freeze lifted for tuning per the 2026-12-08 directive). Robustness work paused.
+   Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
-## Tasks in flight (S402)
-- P8.0 trim (sonnet/medium): archives + results/trim_s402/SIZES.md; uncommitted until checked.
-- P8.1.a-b outer diagnosis (sonnet/high): design/tuning/diag_ab.md, results/tuning_diag_s402/,
-  bench/diag_outer_tracking.py. Queued: P8.1.c-e (STEP_RP gap, yaw offset, PID reference tuning) -> diag_cde.md.
+## Tasks in flight
+None.
 
 ## Notes
 - Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps. Worktree /tmp/indi_pr_control

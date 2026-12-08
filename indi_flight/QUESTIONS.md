@@ -182,3 +182,28 @@ max(2 %, 0.10 m)); STEP_RP steady gap if step 1c shows reason iv.
 
 Done: tuning note (design, training/held-out scores, sensitivity), tuned PID note, comparison set with figures, gate
 rows of step 5 re-scored. Then write an owner question proposing the report v3 scope (do not start it). Then `DONE`.
+
+## Q58 (2026-12-08, S402): step 1 diagnosis done, tuning plan for steps 2-4 (BLOCKING for P8.2-P8.5)
+Context (design/tuning/DIAG_STEP1.md; details diag_ab.md, diag_cde.md, figures results/tuning_diag_s402/):
+- xy: feed-forward is used in full and on time; feedback is only 11-15 % of it. The overshoot (path/ref 1.03 x, 1.08 y)
+  is reproduced by a linear model from the measured achieved/commanded acceleration (gain 0.91/0.97, delay 25/38 ms),
+  not by peaking from outer gains. Open: why x gets 91 %; why G2.ACCEL PM 31 deg vs ~59 deg implied by the lemniscate.
+- z: the 0.2-0.3 s lag is the tilt lag: collective jumps to g/cos(desired tilt) at once, real tilt arrives 0.22-0.28 s
+  later -> vertical excess ~1.1 m/s2, a 5-6 cm climb on the velocity step. Rotor chain only 25-42 ms.
+- STEP_RP: ramp still rising at release (8.1-9.5 %), not a definition mismatch: no amendment under (iv).
+- Yaw 1.3 deg: estimator heading bias vs truth, not a controller error (report only).
+- PID reference: x500 rate gains hand-scaled in 4040, stock MPC_*; not tuned for quad5in.
+Proposed plan (about 30 INDI + 30 PID tuning flights, then ~70 comparison flights, 3 seeds where gate evidence):
+1. INDI firmware fixes first (freeze lifted per directive, unit-tested, two keys): (z) size the collective from the
+   achieved tilt (c = -t_c,z / z_b,z with the measured attitude); (xy) one session of cause search for the x 91 % /
+   25-38 ms shortfall (attitude P vs rate blend) and for the G2.ACCEL 31 vs 59 deg discrepancy (measurement check),
+   then fix the cause. Feed-forward lead/gain compensation only if no cause is found (it would be a tuned plant
+   correction, against "identified, never tuned").
+2. Then outer gains from the model (bandwidth separation 3-5x, PM >= 45, GM >= 6 dB; diag model hint Kp 1.2, Kv 3.6),
+   checked at the break points; training/held-out/sensitivity as the directive says.
+3. PID: mc_autotune_attitude_control for the rate/attitude loops on quad5in, then MPC_XY/Z gains by the same rule,
+   PID params file, same budget.
+4. Comparison set as step 4; step 5 re-fly.
+Options: A plan as written (recommended); B skip the cause search in 1 and compensate feed-forward lead/gain directly
+(faster, but a tuned correction); C as A but no firmware change, gains only (z climb and x shortfall likely stay).
+Meanwhile: nothing (step 2 waits for this answer per the directive). Blocked: yes, WAIT_OWNER.

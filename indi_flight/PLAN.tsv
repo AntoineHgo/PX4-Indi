@@ -88,14 +88,14 @@ P7.5	v2 limits, bring-up, why the architecture changed, owner-review changes, co
 P7.6	One cross-check agent against the P6 results, one fix pass	DONE	file:report/pdf_v2/reviews/XCHECK_P76_A.md; file:report/pdf_v2/reviews/XCHECK_P76_B.md; file:report/pdf_v2/reviews/XCHECK_P76_C.md	addendum 8 economy
 P7.7	Page check, skeptical-expert reread, PDF committed, DONE	DONE	file:report/pdf_v2/indi_report_v2.pdf; file:report/pdf_v2/reviews/REREAD_P77.md; file:report/pdf_v2/reviews/PAGECHECK_P77.md	
 P8	INDI tuning against a tuned PID (owner directive 2026-12-08)	ACTIVE		steps 0-5; robustness work paused
-P8.0	Step 0: trim working set (archives, DECISIONS index, UNREFERENCED list), size before/after	TODO		one commit
+P8.0	Step 0: trim working set (archives, DECISIONS index, UNREFERENCED list), size before/after	DONE	commit:1d290b617d@feat/indi-flight; file:results/trim_s402/SIZES.md	QUESTIONS 56.5->16.8 kB, DECISIONS 199->22 kB, JOURNAL 404->12 kB
 P8.1	Step 1: diagnosis from flown logs (no flight)	TODO		note + figures, then owner question
-P8.1.a	xy tracking budget on lemniscate (ff vs feedback, closed-loop peaking)	TODO		
-P8.1.b	z / thrust path lag and tilt-transient dip	TODO		
-P8.1.c	STEP_RP steady gap: definition mismatch or defect	TODO		
-P8.1.d	yaw 1.3 deg offset: estimate vs truth or steady error	TODO		
-P8.1.e	PID reference tuning today and its margins	TODO		
-P8.1.f	Owner question: diagnosis and tuning plan for steps 2-4	TODO		WAIT_OWNER after
+P8.1.a	xy tracking budget on lemniscate (ff vs feedback, closed-loop peaking)	DONE	file:design/tuning/diag_ab.md	
+P8.1.b	z / thrust path lag and tilt-transient dip	DONE	file:design/tuning/diag_ab.md	
+P8.1.c	STEP_RP steady gap: definition mismatch or defect	DONE	file:design/tuning/diag_cde.md	
+P8.1.d	yaw 1.3 deg offset: estimate vs truth or steady error	DONE	file:design/tuning/diag_cde.md	
+P8.1.e	PID reference tuning today and its margins	DONE	file:design/tuning/diag_cde.md	
+P8.1.f	Owner question: diagnosis and tuning plan for steps 2-4	WAITING OWNER		Q58
 P8.2	Step 2: INDI tuning (model design, ff first, training/held-out, sensitivity)	TODO		after owner answer
 P8.3	Step 3: tuned PID reference, same method and budget	TODO		
 P8.4	Step 4: comparison set INDI vs tuned PID	TODO		
