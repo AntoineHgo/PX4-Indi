@@ -1,0 +1,27 @@
+# Result folders not referenced by PLAN.tsv or report/pdf_v2 sources (list only, nothing deleted; S402)
+
+- results/g511_fix_s161
+- results/g5_freeze_s157
+- results/g7_defaults_s336
+- results/p6_actc_fix_s335
+- results/p6_actc_tune_s335
+- results/p6_entry_probe_s347
+- results/p6_g2_accel_z_s317
+- results/p6_g2_rate_pid_s333
+- results/p6_g2_rate_s329
+- results/p6_g2_rate_s330
+- results/p6_g2_rate_s335
+- results/p6_g2_rate_tool_s312
+- results/p6_g2_rate_yaw_s336
+- results/p6_g3_017_probe_s350
+- results/p6_g3_pid60
+- results/p6_g4_pretest_s319
+- results/p6_g4_reuse_s313
+- results/p6_g5_11_s308
+- results/p6_g5_5_s311
+- results/p6_g5_5_s315
+- results/p6_g5_shaped_ff_s309
+- results/p6_k_resp_s336
+- results/p6_thrhov_probe_s318
+- results/tracking_nominal
+- results/trim_s402

@@ -43,3 +43,5 @@ pace_slack=0.15        # how far ahead of an even weekly spread the orchestrator
 A missing key or file falls back to the defaults at the top of `run_orchestrator.sh`; an invalid value is logged
 and ignored. The spend cap of a session is the smallest of the 5-hour headroom, the weekly headroom (converted to $
 with a per-week calibration in `logs/week_usd`) and `max_session_usd`. Follow progress in `indi_flight/STATE.md` or with `indi_flight/logview.py --dashboard` (status screen: owner decisions and blockers, gates, usage against targets, supervisor, agents, flights) or `--last --follow` (live transcript).
+
+*_ARCHIVE.md files hold closed history; sessions do not read them, only grep for a specific entry.
