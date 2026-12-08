@@ -1,0 +1,383 @@
+{
+ "log": "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/build/p6_refly_frozen_s337/indi_o1_lemniscate_s3.ulg",
+ "scenario": "o1_lemniscate",
+ "seed": 3,
+ "gains": {
+  "MC_INDI_XY_P": 1.2000000476837158,
+  "MC_INDI_XY_VP": 2.4000000953674316,
+  "MC_INDI_Z_P": 1.0,
+  "MC_INDI_Z_VP": 4.0
+ },
+ "params": {
+  "MC_INDI_ACT_BLD": 1.0,
+  "MC_INDI_ACT_TC": 0.032999999821186066,
+  "MC_INDI_DELAY": 0.0,
+  "MC_INDI_EN": 1.0,
+  "MC_INDI_ERPM_DLY": 1.0,
+  "MC_INDI_FRZ_T": 0.5,
+  "MC_INDI_G1_P": 1640.0,
+  "MC_INDI_G1_R": 1757.0,
+  "MC_INDI_G1_Y": 205.0,
+  "MC_INDI_G2_Y": 27.0,
+  "MC_INDI_INC_MAX": 1.0,
+  "MC_INDI_K_P": 8.5,
+  "MC_INDI_K_R": 8.5,
+  "MC_INDI_K_Y": 10.0,
+  "MC_INDI_LEAD": 1.0,
+  "MC_INDI_PITCH_P": 6.5,
+  "MC_INDI_POS_DLY": 1.0,
+  "MC_INDI_POS_LPF": 10.0,
+  "MC_INDI_POS_TB": 0.30000001192092896,
+  "MC_INDI_ROLL_P": 6.5,
+  "MC_INDI_THR_HOV": 0.13699999451637268,
+  "MC_INDI_THR_MIN": 0.05000000074505806,
+  "MC_INDI_TILT_MAX": 45.0,
+  "MC_INDI_VMAX_DN": 1.5,
+  "MC_INDI_VMAX_UP": 3.0,
+  "MC_INDI_W_MAX": 2700.0,
+  "MC_INDI_XY_P": 1.2000000476837158,
+  "MC_INDI_XY_VMAX": 12.0,
+  "MC_INDI_XY_VP": 2.4000000953674316,
+  "MC_INDI_YAW_CUT": 0.0,
+  "MC_INDI_YAW_P": 2.799999952316284,
+  "MC_INDI_YAW_WT": 0.4000000059604645,
+  "MC_INDI_Z_P": 1.0,
+  "MC_INDI_Z_VP": 4.0
+ },
+ "xy": {
+  "gains": {
+   "MC_INDI_XY_P": 1.2000000476837158,
+   "MC_INDI_XY_VP": 2.4000000953674316
+  },
+  "cruise_s": [
+   9.00575,
+   20.807
+  ],
+  "omega_rad_s": 0.848528137423857,
+  "line_hz": {
+   "x": 0.13504744742356592,
+   "y": 0.27009489484713184
+  },
+  "stream_period_ms": {
+   "median": 30.00000000000025,
+   "p95": 30.000000000001137
+  },
+  "stream_latency_s": 0.001999999999999981,
+  "stream_latency_note": "logged timestamp minus analytic reference time; includes the 30 ms sample-and-hold only as its mean 15 ms if sampled at send",
+  "axes": {
+   "x": {
+    "rms_a_c": 2.9971443021021518,
+    "rms_ff": 2.6159441660490166,
+    "rms_fb": 0.419363970970661,
+    "fb_over_ff_rms": 0.1603107499056626,
+    "peak_a_c": 4.366174697875977,
+    "peak_ff": 3.5999789237976074,
+    "fb_model_resid_rms": 0.1328024838403651,
+    "fb_model_corr": 0.9595515454126076,
+    "rms_fb_from_pos_err": 0.3724282807305013,
+    "rms_fb_from_vel_err": 0.28519638286522697,
+    "a_ach_minus_a_c_rms": 0.3566298710375224,
+    "a_ach_minus_a_ff_rms": 0.21789366328854287,
+    "lag_s_a_c_vs_ff": -7.157880168996834e-05,
+    "lag_s_a_ach_vs_a_c": 0.00018861123999201808,
+    "lag_s_a_ach_vs_ff": 8.436817127313327e-05
+   },
+   "y": {
+    "rms_a_c": 5.568314058893014,
+    "rms_ff": 4.971637798443626,
+    "rms_fb": 0.6227848720322141,
+    "fb_over_ff_rms": 0.1252675470902521,
+    "peak_a_c": 8.405898094177246,
+    "peak_ff": 7.199832439422607,
+    "fb_model_resid_rms": 0.1803947506364928,
+    "fb_model_corr": 0.9696674242429763,
+    "rms_fb_from_pos_err": 0.46155930660655775,
+    "rms_fb_from_vel_err": 0.6212827027677257,
+    "a_ach_minus_a_c_rms": 0.4475396525924454,
+    "a_ach_minus_a_ff_rms": 0.5275928847928543,
+    "lag_s_a_c_vs_ff": -0.02204277291669598,
+    "lag_s_a_ach_vs_a_c": 0.05005073841616762,
+    "lag_s_a_ach_vs_ff": 0.03867066258816574
+   }
+  },
+  "lines": {
+   "x": {
+    "line_hz": 0.13504744742356592,
+    "ach_amp": 3.7329677581566707,
+    "a_c_amp": 4.1035067034993755,
+    "a_ff_amp": 3.599651312484025,
+    "fb_amp": 0.5042034205538684,
+    "fb_over_ff_complex": [
+     0.13995985043602818,
+     0.005555672301317364
+    ],
+    "G_ach_over_a_c": {
+     "gain": 0.9097018788767377,
+     "delay_s": 0.019948804328551915
+    },
+    "ach_over_ff": {
+     "gain": 1.037035933233391,
+     "delay_s": 0.014205294363691678
+    },
+    "path_over_ref_measured": {
+     "gain": 1.0339877401251703,
+     "delay_s": 0.017834172341168537
+    },
+    "T_model_with_measured_G": {
+     "gain": 1.0209244396583204,
+     "delay_s": 0.015888592423682145
+    },
+    "estimator_p": {
+     "gain": 0.9940053867232558,
+     "delay_s": 0.007785802361773491
+    },
+    "estimator_v": {
+     "gain": 0.9934881150302077,
+     "delay_s": 0.0035266729884106587
+    },
+    "T_model_with_measured_G_and_estimator": {
+     "gain": 1.03172759853892,
+     "delay_s": 0.00963265857147883
+    },
+    "T_gain_part_only": 1.0284378544948012,
+    "T_phase_part_only": 1.0131257858631424,
+    "S_mag": 0.27218865247631335,
+    "T_model_delay_0p213": {
+     "gain": 1.0271408341882617,
+     "delay_s": -0.041687742634829404
+    },
+    "peak_ref_m": 4.999556199754646,
+    "err_amp_measured_m": 0.18652745534430118,
+    "err_amp_model_m": 0.12482829007900274,
+    "err_amp_model_with_estimator_m": 0.16396465157595172,
+    "accelerometer_over_a_c": {
+     "gain": 0.9078155727221894,
+     "delay_s": 0.019024439577749613
+    },
+    "truth_over_accelerometer": {
+     "gain": 1.0020778517258657,
+     "delay_s": 0.0009243647508023001
+    }
+   },
+   "y": {
+    "line_hz": 0.27009489484713184,
+    "ach_amp": 7.83099991612841,
+    "a_c_amp": 8.067741177151008,
+    "a_ff_amp": 7.198839662459396,
+    "fb_amp": 0.8790520399563143,
+    "fb_over_ff_complex": [
+     0.1205290336403425,
+     0.019587312175685052
+    ],
+    "G_ach_over_a_c": {
+     "gain": 0.9706558185464496,
+     "delay_s": 0.03919786928454534
+    },
+    "ach_over_ff": {
+     "gain": 1.0878141871898621,
+     "delay_s": 0.028898485107176426
+    },
+    "path_over_ref_measured": {
+     "gain": 1.0904588956067356,
+     "delay_s": 0.0288242255407581
+    },
+    "T_model_with_measured_G": {
+     "gain": 1.0506612649607725,
+     "delay_s": 0.012237896929019354
+    },
+    "estimator_p": {
+     "gain": 0.9715487565714058,
+     "delay_s": 0.009000125646918159
+    },
+    "estimator_v": {
+     "gain": 0.9788874042035841,
+     "delay_s": 0.0018142138845859016
+    },
+    "T_model_with_measured_G_and_estimator": {
+     "gain": 1.0861203010385274,
+     "delay_s": 0.02365440704344011
+    },
+    "T_gain_part_only": 1.0318237753703379,
+    "T_phase_part_only": 1.085163714819315,
+    "S_mag": 0.7653894011318618,
+    "T_model_delay_0p213": {
+     "gain": 1.3309892288370384,
+     "delay_s": -0.035860738259585155
+    },
+    "peak_ref_m": 2.4995807540638895,
+    "err_amp_measured_m": 0.25966241006315915,
+    "err_amp_model_m": 0.13735703315662737,
+    "err_amp_model_with_estimator_m": 0.23931705823687405,
+    "accelerometer_over_a_c": {
+     "gain": 0.959150776259241,
+     "delay_s": 0.03828389296476566
+    },
+    "truth_over_accelerometer": {
+     "gain": 1.0119950299493883,
+     "delay_s": 0.0009139763197796742
+    }
+   }
+  },
+  "loop_margins_model": {
+   "unity_plant": {
+    "wc_rad_s": 2.6354526254671904,
+    "fc_hz": 0.41944531262761686,
+    "pm_deg": 65.51881293922054,
+    "dm_s": 0.43389852533772966
+   },
+   "delay_0p213s": {
+    "wc_rad_s": 2.6354526254671904,
+    "fc_hz": 0.41944531262761686,
+    "pm_deg": 33.35574636693488,
+    "dm_s": 0.22089852533772963
+   }
+  },
+  "T_delay_model_sweep": {
+   "0.050Hz": 1.0005230031947068,
+   "0.100Hz": 1.0082993620623342,
+   "0.135Hz": 1.0271035953933687,
+   "0.200Hz": 1.120483468147971,
+   "0.270Hz": 1.3306370257280902,
+   "0.400Hz": 1.8286970536276894,
+   "0.600Hz": 2.045403497576813,
+   "1.000Hz": 1.639043719857276
+  },
+  "attitude_path_lag_s": {
+   "x": 0.4778797708364138,
+   "y": 0.22314722267506668,
+   "note": "horizontal thrust direction of the truth attitude vs the direction of a_c - g (model-only reconstruction of q_d: attitude_setpoint_q is not in these logs)"
+  },
+  "tilt_deg": {
+   "max_cmd": 43.6522216796875,
+   "max_truth": 44.04464275274094
+  }
+ },
+ "z": {
+  "window_s": [
+   9.0,
+   20.80960979386122
+  ],
+  "tilt_deg_max_truth": 44.04453788509842,
+  "tilt_deg_max_demand": 43.65222930908203,
+  "lag_s": {
+   "az_truth_vs_a_c_z": 0.2948263131079891,
+   "motor_cmd_to_motor_measured": 0.04224793067792195,
+   "collective_cmd_to_collective_measured": 0.04224792325747156,
+   "vertical_thrust_meas_to_az_truth": -0.13105301319643978,
+   "cos_tilt_truth_vs_demand": 0.22845169839280619
+  },
+  "rms": {
+   "a_c_z": 0.20919686555862427,
+   "az_truth": 0.1972232196450959
+  },
+  "force_model": {
+   "kappa_m_s2_per_norm": 71.58138972646469,
+   "resid_rms_m_s2_after_mean": 0.48919299664054827,
+   "az_truth_rms_m_s2": 0.1972232196450959
+  },
+  "vertical_force_error_from_tilt_lag": {
+   "rms_m_s2": 0.6663325777284974,
+   "peak_m_s2": 1.2247243555327532,
+   "note": "kappa * collective_cmd * (cos tilt truth - cos tilt demanded); demanded tilt is reconstructed from a_c (model-only, q_d not logged)"
+  },
+  "stage_table_k4": {
+   "s0_a_c_z_up": {
+    "amp_m_s2": 0.27336782975640683,
+    "gain_vs_s0": 1.0,
+    "delay_vs_s0_s": -0.0,
+    "hz": 0.5401897896942637
+   },
+   "s1_collective_cmd_at_demanded_tilt": {
+    "amp_m_s2": 0.1271287602716913,
+    "gain_vs_s0": 0.46504652864594,
+    "delay_vs_s0_s": 0.2907547592737569,
+    "hz": 0.5401897896942637
+   },
+   "s2_collective_cmd_at_truth_tilt": {
+    "amp_m_s2": 1.007698731899591,
+    "gain_vs_s0": 3.686237450827822,
+    "delay_vs_s0_s": 0.40552821825301527,
+    "hz": 0.5401897896942637
+   },
+   "s3_measured_thrust_at_truth_tilt": {
+    "amp_m_s2": 0.8638962587940175,
+    "gain_vs_s0": 3.160197231560934,
+    "delay_vs_s0_s": 0.42132582440637933,
+    "hz": 0.5401897896942637
+   },
+   "s4_az_truth_up": {
+    "amp_m_s2": 0.2691096840379535,
+    "gain_vs_s0": 0.9844233839722556,
+    "delay_vs_s0_s": 0.2866485500247295,
+    "hz": 0.5401897896942637
+   }
+  },
+  "stage_table_k2": {
+   "s0_a_c_z_up": {
+    "amp_m_s2": 0.11399468908209143,
+    "gain_vs_s0": 1.0,
+    "delay_vs_s0_s": 3.121797214920959e-17,
+    "hz": 0.27009489484713184
+   },
+   "s1_collective_cmd_at_demanded_tilt": {
+    "amp_m_s2": 0.033992246119108616,
+    "gain_vs_s0": 0.2981914893827172,
+    "delay_vs_s0_s": 0.5909033194844598,
+    "hz": 0.27009489484713184
+   },
+   "s2_collective_cmd_at_truth_tilt": {
+    "amp_m_s2": 0.36181754055633303,
+    "gain_vs_s0": 3.173985941536066,
+    "delay_vs_s0_s": 0.8842130953702966,
+    "hz": 0.27009489484713184
+   },
+   "s3_measured_thrust_at_truth_tilt": {
+    "amp_m_s2": 0.3417140517228774,
+    "gain_vs_s0": 2.997631332428106,
+    "delay_vs_s0_s": 0.9052576102462939,
+    "hz": 0.27009489484713184
+   },
+   "s4_az_truth_up": {
+    "amp_m_s2": 0.04316794578740255,
+    "gain_vs_s0": 0.378683832860984,
+    "delay_vs_s0_s": 0.5656402777647028,
+    "hz": 0.27009489484713184
+   }
+  },
+  "stage_table_k6": {
+   "s0_a_c_z_up": {
+    "amp_m_s2": 0.03262408120621472,
+    "gain_vs_s0": 1.0,
+    "delay_vs_s0_s": 0.0,
+    "hz": 0.8102846845413955
+   },
+   "s1_collective_cmd_at_demanded_tilt": {
+    "amp_m_s2": 0.040397312779579864,
+    "gain_vs_s0": 1.2382666817260246,
+    "delay_vs_s0_s": 0.013734640073809857,
+    "hz": 0.8102846845413955
+   },
+   "s2_collective_cmd_at_truth_tilt": {
+    "amp_m_s2": 0.04571100367063347,
+    "gain_vs_s0": 1.4011430201419974,
+    "delay_vs_s0_s": 0.14509905695724404,
+    "hz": 0.8102846845413955
+   },
+   "s3_measured_thrust_at_truth_tilt": {
+    "amp_m_s2": 0.04633994880698729,
+    "gain_vs_s0": 1.4204215749119629,
+    "delay_vs_s0_s": 0.16230097484809927,
+    "hz": 0.8102846845413955
+   },
+   "s4_az_truth_up": {
+    "amp_m_s2": 0.036137280327924376,
+    "gain_vs_s0": 1.107687296984793,
+    "delay_vs_s0_s": 0.2938073346042781,
+    "hz": 0.8102846845413955
+   }
+  },
+  "z_dev_rms_cm": 3.0482265828422768,
+  "vz_peak_m_s": 0.1145739704370445,
+  "z_kv_gain": 4.0
+ }
+}
