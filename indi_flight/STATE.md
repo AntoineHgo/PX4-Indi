@@ -1,6 +1,6 @@
 # STATE (budget 8000 bytes: read at every launch, resume essentials only)
 
-## Final summary (S401, 2026-12-08): DONE recreated
+## Summary of the v2 deliverable (S401, 2026-12-08; DONE removed by the owner for the 2026-12-08 tuning directive)
 - Deliverable: INDI as its own PX4 flight mode, `mc_indi_control` (rate INDI + acceleration INDI + own allocator),
   stock stack at zero diff; stacked PRs on the owner's fork: #2 `pr/indi-sim`, #3 `pr/indi-control` (open, owner review).
 - Report v2: `report/pdf_v2/indi_report_v2.pdf` (63 pages, builds from a clean checkout with `report/pdf_v2/build.sh`),
@@ -19,11 +19,15 @@
 - No open question. Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come (DONE removed by the owner
-   if a new round starts).
+0. Owner directive 2026-12-08 (QUESTIONS.md), PLAN P8: step 0 trim (P8.0), step 1 diagnosis (P8.1.a-e, no flight),
+   then owner question with the step 2-4 plan and WAIT_OWNER (P8.1.f). Robustness work paused. Step 2 freeze lift
+   only after the owner answer. Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
+1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
-## Tasks in flight
-None.
+## Tasks in flight (S402)
+- P8.0 trim (sonnet/medium): archives + results/trim_s402/SIZES.md; uncommitted until checked.
+- P8.1.a-b outer diagnosis (sonnet/high): design/tuning/diag_ab.md, results/tuning_diag_s402/,
+  bench/diag_outer_tracking.py. Queued: P8.1.c-e (STEP_RP gap, yaw offset, PID reference tuning) -> diag_cde.md.
 
 ## Notes
 - Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps. Worktree /tmp/indi_pr_control
