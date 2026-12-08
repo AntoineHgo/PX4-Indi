@@ -529,3 +529,99 @@ Applies to the P6.REFLY2 scores (results/p6_refly2/SCORES_G5B.md, SCORES_G4.md).
    strict detector flags 9/9 cruise cells at 33.3 Hz (RMS ~8e-4 vs 5e-4); line follows the setpoint stream (cause shown
    on a log); stock PID shows the same line at 5.0e-4 (not sustained); outlook: setpoint interpolation/filtering in
    the mode for low-rate offboard streams. No firmware change in this freeze.
+
+## Owner directive (2026-12-08): trim the working set, then a principled INDI tuning against a well-tuned PID (act on it at the next launch)
+Why: report v2 shows the INDI inner loop works (angular acceleration estimate matches truth; xy acceleration follows
+its setpoint closely on the lemniscate, results/tracking_nominal/outer_lemniscate_accel.png), but the vehicle-level
+results do not show it: lemniscate horizontal RMS 0.17 m (max 0.36 m) with the path outside the reference, z lagging,
+xy acceleration-loop PM 31 deg. The gap is in the outer loop and the thrust path, not in INDI itself. Goal: a very good,
+not overfitted, INDI tuning that shows what INDI brings over a correctly tuned PID. Robustness work (G3 campaign, EKF
+reset, saturation step, faults) is paused: no new flights or analysis on it in this directive, verdicts stay as they are.
+
+### Step 0: trim the working set (before any flight)
+Every session re-reads its context; JOURNAL.md (404 kB), DECISIONS.md (199 kB), GATES.md (109 kB), QUESTIONS.md
+(48 kB), ANOMALIES_CLOSED.md are mostly closed history.
+a) Move closed history to archive files (JOURNAL_ARCHIVE.md, DECISIONS_ARCHIVE.md, QUESTIONS_ARCHIVE.md, ...): keep in
+   the live files only what this directive and the open rows need (active decisions, current freeze, open questions,
+   current GATES rows and amendments). Leave a one-line pointer per archived block. Move, do not delete; git keeps all.
+b) DECISIONS.md: keep the decisions still in force as a short index (id, one line, pointer); superseded ones go to the
+   archive.
+c) Sessions must not read archive files unless a row needs a specific entry (grep, not full read). State this in
+   README/STATE.
+d) Results: no deletion. Optionally list result folders no longer referenced by PLAN.tsv or the v2 report in
+   results/UNREFERENCED.md for the owner; do not remove them.
+e) One commit, then check that the next session starts with a smaller context (report the size before/after).
+
+### Step 1: diagnose from the logs already flown (no flight)
+Use bench/plot_tracking.py and results/tracking_nominal/ (commit them). Write a short note with figures:
+a) **xy tracking budget on the lemniscate.** The achieved acceleration tracks the acceleration setpoint, yet the path
+   overshoots outward (x 5.1 vs 5.0 m, y 2.7 vs 2.5 m). So the setpoint itself is too large/late. Split the
+   acceleration setpoint into trajectory feed-forward and position/velocity feedback, plot both: is the feed-forward
+   used in full and on time (POS_DLY, POS_LPF, POS_TB, the 33 Hz offboard stream), and does feedback do most of the work?
+   Check whether the outward overshoot is closed-loop peaking (lemniscate at ~0.27 Hz is near the 0.4 Hz crossover with
+   PM 31 deg).
+b) **z / thrust path.** z acceleration lags its setpoint by about 0.25 s on the lemniscate, and the velocity step
+   shows a 4 cm altitude dip at each tilt transient (vz -0.18 m/s). Find where the collective/tilt coupling loses
+   time (thrust increment from filtered specific force, tilt compensation, ACT_TC, z gains).
+c) **Roll/pitch acceleration step (STEP_RP).** During the 1.5 s hold the roll setpoint rises from 15 to 22 deg as the
+   controller adds tilt against drag. Check whether the 8-9 % "steady gap" is a definition mismatch (specific force vs
+   kinematic acceleration under growing drag) rather than a controller defect.
+d) **Yaw.** Inner step log shows a constant ~1.3 deg yaw offset (setpoint 91.1, truth 89.8). Say whether it is
+   estimate vs truth or a controller steady-state error.
+e) **PID reference.** State how the stock PID used as reference is tuned today (stock 4040 values, not tuned for
+   quad5in?) and its margins on the same break points where they exist.
+f) **STOP after step 1.** Commit the note and its figures, write an owner question (WAIT_OWNER) summarising the
+   diagnosis and the proposed tuning plan for steps 2-4 (gains to change, flight budget), and wait. Do not start
+   step 2 before the owner answers. Do not create `DONE` here.
+
+### Step 2: tuning method (the core of this directive; only after the owner answers the step 1 question)
+Firmware freeze lifted for tuning and for fixes found in step 1 (small, unit-tested changes; stock code still
+untouched). One new freeze at the end.
+a) **Design from the model, then verify.** With INDI the xy acceleration loop is close to unity with a delay; use this
+   to set the outer gains analytically (velocity and position bandwidth from the measured acceleration-loop bandwidth
+   and delay, bandwidth separation about 3-5x between loops, target PM >= 45 deg and GM >= 6 dB at each break point).
+   Then confirm the margins by the existing break-point measurement. Same for z. Record the design calculation.
+b) **Feed-forward first, feedback second.** Get the trajectory feed-forward exact and on time before raising feedback
+   gains; feedback should only correct residuals.
+c) **No overfitting.** Tune on a training set, judge on a held-out set:
+   - training: velocity step 2 m/s, lemniscate 10x5 m at one speed, hover, seeds 1-2;
+   - held-out (never used to choose gains): lemniscate at a second speed and size, a different path (e.g. circle or
+     square with corners), seed 3, light wind (e.g. 3 m/s steady + light turbulence);
+   - sensitivity: each final gain +-20 % must degrade the held-out scores smoothly (no cliff), and hold margins;
+   - prefer round, physically explained values; no gain chosen for one seed or one manoeuvre.
+d) **Budget.** About 30 tuning flights for INDI; stop and write an owner question with the best point and the
+   table if targets are not met.
+
+### Step 3: a correctly tuned PID reference
+The comparison is only meaningful against a PID tuned with the same care.
+a) Tune the stock PID stack for quad5in with the same method and budget (rate loop via mc_autotune_attitude_control
+   or the same margin targets, then velocity/position loops with the same bandwidth-separation rule), same
+   feed-forward available (stock offboard accepts acceleration feed-forward), same setpoint stream, same targets
+   (PM >= 45 deg, GM >= 6 dB). Stock code unchanged: parameters only, in a separate PID params file.
+b) Record the PID tuning in the same format as INDI's, so a reader sees both had equal effort.
+c) Keep the old stock-default PID results as a second reference only.
+
+### Step 4: comparison set (the showcase)
+Same manoeuvres, same seeds, same setpoint stream, INDI vs tuned PID, both on their final tuning:
+a) nominal tracking at increasing aggressiveness (lemniscate at 3 speeds up to about 40 deg tilt, velocity steps, a
+   path with corners): position, velocity, attitude and acceleration vs setpoint, error vs time;
+b) disturbance rejection, the classic INDI benefit, kept nominal (not the fault campaign): steady wind and gusts at a
+   few levels, a step wind gust in hover, a payload mass change (e.g. +20 %) without re-tuning;
+c) one summary figure: tracking RMS / max error vs aggressiveness and vs wind level, both stacks.
+Report the result whatever it is: if tuned PID matches INDI somewhere, say so.
+
+### Step 5: gates touched by tuning
+Re-fly and re-score the rows the tuning changes (G2 margins and steps, G4 profiles, G5.2, G5.3, G5.5) on the new
+freeze, both stacks. Test changes follow the amendment rules below. Rows of the paused robustness work keep their
+current verdicts, marked "not re-flown on the new tuning".
+
+### Rules for changing a test
+A row may be amended only because: (i) the limit sits at the noise/measurement level; (ii) the stock PID fails it in
+the same conditions; (iii) it cannot be run validly as built; (iv) it measures the wrong quantity. Decide from the
+reason before re-scoring, same criterion for both stacks, record in GATES "Owner amendment 2026-12-08 <row>" and
+DECISIONS, keep the original criterion and result next to the new ones. A tuning shortfall is fixed by tuning, not by
+loosening. Candidates already known: G5.2 xy settle band 2 % of 3 m = 6 cm (reasons i, ii; align with z rule Q10 B:
+max(2 %, 0.10 m)); STEP_RP steady gap if step 1c shows reason iv.
+
+Done: tuning note (design, training/held-out scores, sensitivity), tuned PID note, comparison set with figures, gate
+rows of step 5 re-scored. Then write an owner question proposing the report v3 scope (do not start it). Then `DONE`.
