@@ -30,7 +30,13 @@ Simulation study on a 5-inch reference quadcopter (Gazebo SITL). No real flight 
 % ---------------------------------------------------------------- abstract
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Placeholder: abstract to be written from the results inventory.
+This report describes an incremental nonlinear dynamic inversion (INDI) controller for PX4 quadrotors, delivered as a self-contained flight mode, \module{mc_indi_control}, that runs next to the stock multicopter stack without changing it.
+The mode feeds back the torque and collective thrust measured from ESC rotor-speed telemetry, inverts the actuator model incrementally in both the angular-rate loop and the linear-acceleration loop, and drives the motors through its own allocator.
+All evidence comes from Gazebo simulation of one 5-inch quadrotor of about 600~g; no hardware flight has been made.
+16 of 23 gate rows passed, 6 did not pass and 1 was not tested.
+The rate loop meets its margin limits on all 15 cells (worst phase margin 46.24\textdegree{}), mode entry is bumpless (thrust step at most 0.52~\% from hover), and hover holds 0.062 to 0.083~m RMS in wind.
+The horizontal acceleration loop misses its phase-margin limit (30.5 to 32.8\textdegree{} against 45\textdegree{}), the 150-draw robustness campaign fails on 52 draws, four of them with loss of control after a rotor-speed fault, and an estimator reset in hold exceeds its excursion limit.
+The report gives the design, the margin analysis, the validation results, these limits and a bench checklist for a first hardware flight.
 
 \tableofcontents
 \listoffigures
@@ -58,6 +64,7 @@ Placeholder: abstract to be written from the results inventory.
 
 % ---------------------------------------------------------------- bibliography
 \begin{thebibliography}{9}
+\addtocontents{toc}{\protect\enlargethispage{3\baselineskip}}
 \addcontentsline{toc}{chapter}{Bibliography}
 \bibitem{sieberling2010}
 S.~Sieberling, Q.~P.~Chu and J.~A.~Mulder.
