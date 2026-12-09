@@ -207,3 +207,26 @@ Proposed plan (about 30 INDI + 30 PID tuning flights, then ~70 comparison flight
 Options: A plan as written (recommended); B skip the cause search in 1 and compensate feed-forward lead/gain directly
 (faster, but a tuned correction); C as A but no firmware change, gains only (z climb and x shortfall likely stay).
 Meanwhile: nothing (step 2 waits for this answer per the directive). Blocked: yes, WAIT_OWNER.
+
+### Owner answer Q58 (2026-12-09): A, amended
+1. **Settle G2.ACCEL PM 31 deg vs 59 deg first, before any model-based gain; take 31 deg as real until shown
+   otherwise.** The plant G (0.91/0.97, 25-38 ms) was identified on the lemniscate, where a_c is almost all
+   feed-forward and the jerk -> body-rate feed-forward is active; that rate ff is built from the ff alone
+   (IndiPositionLoop.cpp "the feedback part of the acceleration must not enter it"). Feedback content gets no rate ff,
+   so the feedback loop sees the full tilt lag: step tilt lag 0.22-0.28 s, G2.ACCEL DM 0.213 s and stock att P 6.5
+   (tau ~0.15 s + rate loop) all agree. If so, the 59 deg and the hint (Kp 1.2, Kv 3.6 -> PM 64) rest on the wrong
+   plant, and raising Kv would lower the real margin below 31 deg. Check: identify G on the feedback part alone
+   and/or show a ~0.2 s attitude lag model reproduces the G2 break point. Report the result before step 2 gains.
+2. **z fix: use the projection c = t_c . z_b (measured attitude), not c = -t_c,z / z_b,z.** Same vertical balance
+   at the start of a step, within a few % through the transient, no division, no extra clamp to tune. Unit-tested,
+   two keys, as planned. Do not oversell it: the climb is a step artefact (no jerk ff on a step); on the lemniscate
+   tilt arrives on time, the 0.30 s z "lag" compares feedback-only a_c,z with its own cause, and the tilt-lag model
+   there failed (0.66 predicted vs 0.20 achieved). Claim only what the step and disturbance flights show.
+3. **Add attitude P (and the rate ff / blend settings that go with it) to the step 2 gain set**, designed with the
+   same 3-5x bandwidth-separation rule and margin targets. It acts on the shared cause (tilt lag in the feedback
+   path) for xy feedback, the z climb and the G2 margin, and matches my responsiveness preference
+   (D-OWNER-K-RESPONSIVE). Not just a suspect for the x 91 %.
+4. **x 91 % cause search: keep, one bounded session** as written.
+5. **B (feed-forward lead/gain compensation) is the fallback only**, if 1-4 leave a measured shortfall; state it as
+   a tuned plant correction if used.
+Rest of the plan (PID via mc_autotune_attitude_control + same rule, budgets, comparison set, step 5) as written.
