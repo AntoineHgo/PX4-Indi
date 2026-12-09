@@ -26,7 +26,12 @@
 
 ## Tasks in flight
 - S403 agent P8.2.a -> design/tuning/G2ACCEL_PM.md (analysis of existing logs; relaunch with same leaf if missing).
-- S403 agent P8.2.b -> design/tuning/ZFIX.md + commit on pr/indi-control in /tmp/indi_pr_control (not pushed).
+- P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
+  ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
+  (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
+- P8.2.b2 key 2 AGREES (ZFIX_KEY2.md, 0 BLOCKER/MAJOR). MINORs to fold into the next pr/indi-control commit
+  batch: hpp header comment lacks c = -t_c.z_b (1); keep MC_INDI_THR_MIN > 0 (2); tests for z_only tilted path /
+  blend freeze at thr_min (3). pr/indi-control push deferred to the end-of-P8.2 freeze.
 - /tmp/indi_pr_control has an UNCOMMITTED diagnostic diff (IndiControlStatus extra fields, 400 Hz status; S402,
   "not for merge"): never commit it, never discard it without a decision.
 
