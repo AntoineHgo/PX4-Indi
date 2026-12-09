@@ -14,18 +14,21 @@
 - GATE_STATUS.tsv holds the v1 verdicts (history, G3/G6 NOT PASSED there); not edited for P6 (owner directive 2026-12-03).
 
 ## Status
-- FROZEN S385: D-FREEZE-0986b4b7. Firmware changes only per freeze discipline.
+- Freeze D-FREEZE-0986b4b7 LIFTED for tuning (directive 2026-12-08 step 2, D-OWNER-Q58). New freeze at the end of P8.2.
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - No open question. Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-0. WAIT_OWNER on Q58 (step 1 diagnosis, plan for steps 2-4; design/tuning/DIAG_STEP1.md). On the answer: act on
-   it, close Q58, start P8.2 (freeze lifted for tuning per the 2026-12-08 directive). Robustness work paused.
-   Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
+0. P8.2 per D-OWNER-Q58 order (leaves in PLAN.tsv): a (G2.ACCEL PM 31 vs 59) and b (z collective projection) first,
+   then b2 (key 2 of b), c (x 91 %, one session), then d (gain design incl. att P) only after a is reported, then e.
+   Robustness work paused. Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-None.
+- S403 agent P8.2.a -> design/tuning/G2ACCEL_PM.md (analysis of existing logs; relaunch with same leaf if missing).
+- S403 agent P8.2.b -> design/tuning/ZFIX.md + commit on pr/indi-control in /tmp/indi_pr_control (not pushed).
+- /tmp/indi_pr_control has an UNCOMMITTED diagnostic diff (IndiControlStatus extra fields, 400 Hz status; S402,
+  "not for merge"): never commit it, never discard it without a decision.
 
 ## Notes
 - Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps. Worktree /tmp/indi_pr_control

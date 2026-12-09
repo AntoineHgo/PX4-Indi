@@ -52,3 +52,51 @@ Older entries (S1 to S3xx, closed Q sections, stage ledgers): JOURNAL_ARCHIVE.md
 - S400 (2026-12-08): P7.6 cross-check parts A (ch 00-05, 1132fddf56) and B (ch 06-07, e307fabff3) done, 0 BLOCKER, yaw K flown 10 corrected; part C next. Gate progress: none (P7 report work; P7.6 leaf pending part C).
 - S401 (2026-12-08): P7.6 part C (4e47568e81, 1 BLOCKER fixed: moving-entry thrust step 0.20-0.37 %), skeptical-expert reread (5dec997ec8, 42 cuts, 3 misleading emphases fixed), page check + abstract (7669667ee1, 63 pages), clean-checkout build OK; v2 PDF committed, P7 DONE, DONE recreated. Gate progress: P7.6, P7.7 leaves DONE (G8 v2 report complete).
 - S402 (2026-12-08): owner directive 2026-12-08 steps 0-1: trim (1d290b617d, QUESTIONS 56.5->16.8 kB, DECISIONS 199->22 kB, JOURNAL 404->12 kB, 79 verified leaves kept); step 1 diagnosis from flown logs (design/tuning/DIAG_STEP1.md): xy overshoot = achieved/commanded accel shortfall (0.91/0.97, 25-38 ms) not outer-gain peaking; z lag = collective sized for desired tilt; STEP_RP ramp lag, no (iv) amendment; yaw offset = estimator bias; PID reference untuned. Q58 asked, WAIT_OWNER. Gate progress: none (diagnosis step of the tuning directive; P8.0, P8.1.a-e DONE)
+- S403 (2026-12-09): Q58 closed (owner answer A amended, D-OWNER-Q58). Full text:
+    ## Q58 (2026-12-08, S402): step 1 diagnosis done, tuning plan for steps 2-4 (BLOCKING for P8.2-P8.5)
+    Context (design/tuning/DIAG_STEP1.md; details diag_ab.md, diag_cde.md, figures results/tuning_diag_s402/):
+    - xy: feed-forward is used in full and on time; feedback is only 11-15 % of it. The overshoot (path/ref 1.03 x, 1.08 y)
+      is reproduced by a linear model from the measured achieved/commanded acceleration (gain 0.91/0.97, delay 25/38 ms),
+      not by peaking from outer gains. Open: why x gets 91 %; why G2.ACCEL PM 31 deg vs ~59 deg implied by the lemniscate.
+    - z: the 0.2-0.3 s lag is the tilt lag: collective jumps to g/cos(desired tilt) at once, real tilt arrives 0.22-0.28 s
+      later -> vertical excess ~1.1 m/s2, a 5-6 cm climb on the velocity step. Rotor chain only 25-42 ms.
+    - STEP_RP: ramp still rising at release (8.1-9.5 %), not a definition mismatch: no amendment under (iv).
+    - Yaw 1.3 deg: estimator heading bias vs truth, not a controller error (report only).
+    - PID reference: x500 rate gains hand-scaled in 4040, stock MPC_*; not tuned for quad5in.
+    Proposed plan (about 30 INDI + 30 PID tuning flights, then ~70 comparison flights, 3 seeds where gate evidence):
+    1. INDI firmware fixes first (freeze lifted per directive, unit-tested, two keys): (z) size the collective from the
+       achieved tilt (c = -t_c,z / z_b,z with the measured attitude); (xy) one session of cause search for the x 91 % /
+       25-38 ms shortfall (attitude P vs rate blend) and for the G2.ACCEL 31 vs 59 deg discrepancy (measurement check),
+       then fix the cause. Feed-forward lead/gain compensation only if no cause is found (it would be a tuned plant
+       correction, against "identified, never tuned").
+    2. Then outer gains from the model (bandwidth separation 3-5x, PM >= 45, GM >= 6 dB; diag model hint Kp 1.2, Kv 3.6),
+       checked at the break points; training/held-out/sensitivity as the directive says.
+    3. PID: mc_autotune_attitude_control for the rate/attitude loops on quad5in, then MPC_XY/Z gains by the same rule,
+       PID params file, same budget.
+    4. Comparison set as step 4; step 5 re-fly.
+    Options: A plan as written (recommended); B skip the cause search in 1 and compensate feed-forward lead/gain directly
+    (faster, but a tuned correction); C as A but no firmware change, gains only (z climb and x shortfall likely stay).
+    Meanwhile: nothing (step 2 waits for this answer per the directive). Blocked: yes, WAIT_OWNER.
+    
+    ### Owner answer Q58 (2026-12-09): A, amended
+    1. **Settle G2.ACCEL PM 31 deg vs 59 deg first, before any model-based gain; take 31 deg as real until shown
+       otherwise.** The plant G (0.91/0.97, 25-38 ms) was identified on the lemniscate, where a_c is almost all
+       feed-forward and the jerk -> body-rate feed-forward is active; that rate ff is built from the ff alone
+       (IndiPositionLoop.cpp "the feedback part of the acceleration must not enter it"). Feedback content gets no rate ff,
+       so the feedback loop sees the full tilt lag: step tilt lag 0.22-0.28 s, G2.ACCEL DM 0.213 s and stock att P 6.5
+       (tau ~0.15 s + rate loop) all agree. If so, the 59 deg and the hint (Kp 1.2, Kv 3.6 -> PM 64) rest on the wrong
+       plant, and raising Kv would lower the real margin below 31 deg. Check: identify G on the feedback part alone
+       and/or show a ~0.2 s attitude lag model reproduces the G2 break point. Report the result before step 2 gains.
+    2. **z fix: use the projection c = t_c . z_b (measured attitude), not c = -t_c,z / z_b,z.** Same vertical balance
+       at the start of a step, within a few % through the transient, no division, no extra clamp to tune. Unit-tested,
+       two keys, as planned. Do not oversell it: the climb is a step artefact (no jerk ff on a step); on the lemniscate
+       tilt arrives on time, the 0.30 s z "lag" compares feedback-only a_c,z with its own cause, and the tilt-lag model
+       there failed (0.66 predicted vs 0.20 achieved). Claim only what the step and disturbance flights show.
+    3. **Add attitude P (and the rate ff / blend settings that go with it) to the step 2 gain set**, designed with the
+       same 3-5x bandwidth-separation rule and margin targets. It acts on the shared cause (tilt lag in the feedback
+       path) for xy feedback, the z climb and the G2 margin, and matches my responsiveness preference
+       (D-OWNER-K-RESPONSIVE). Not just a suspect for the x 91 %.
+    4. **x 91 % cause search: keep, one bounded session** as written.
+    5. **B (feed-forward lead/gain compensation) is the fallback only**, if 1-4 leave a measured shortfall; state it as
+       a tuned plant correction if used.
+    Rest of the plan (PID via mc_autotune_attitude_control + same rule, budgets, comparison set, step 5) as written.

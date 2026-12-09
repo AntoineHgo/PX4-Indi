@@ -223,6 +223,20 @@ Open, to be written before code (MISSION "Decisions that are yours"):
 ## D-AUTO-C-G3ITEM2KEYS (S395, 2026-12-07, owner directive 2026-12-05 rule C)  [archive]
 ## D-AUTO-C-N4HOLES (S397, 2026-12-07, owner directive 2026-12-05 rule C)  [archive]
 
+## D-OWNER-Q58 (S403, 2026-12-09): step 2 order, owner answer A amended
+Freeze D-FREEZE-0986b4b7 lifted for tuning (directive 2026-12-08 step 2). Order of work:
+1. Settle G2.ACCEL PM 31 vs ~59 deg first; 31 deg is taken as real until shown otherwise. Suspect: the lemniscate plant
+   (gain 0.91/0.97, delay 25-38 ms) was seen through the jerk->rate ff, which is built from the ff part of a_c only;
+   feedback content sees the full tilt lag (~0.2 s). Check by identifying G on the feedback part and/or a ~0.2 s
+   attitude-lag model reproducing the break point. No model-based gain before this is reported (P8.2.a).
+2. z fix: collective c = projection of t_c on the measured thrust axis (c = -t_c . z_b, NED), replacing c = |t_c|.
+   Unit-tested with a break check, two keys. Claim only what step and disturbance flights show (P8.2.b).
+3. Attitude P (with rate ff / blend settings) joins the step 2 gain set, same 3-5x separation and margin rule (P8.2.d).
+4. x 91 % cause search: one bounded session (P8.2.c).
+5. Feed-forward lead/gain compensation (option B) only as fallback, stated as a tuned plant correction.
+Rest (PID via mc_autotune_attitude_control, budgets, comparison set, step 5) as the directive.
+Overturned by: the owner.
+
 # Current freeze, full text (kept live)
 
 ## D-FREEZE-0986b4b7 (S385, 2026-12-06): new freeze after the Q56/Q57 re-fly (D-OWNER-Q56, D-OWNER-Q57 item 3)
