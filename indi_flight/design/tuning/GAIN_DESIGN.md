@@ -1,62 +1,39 @@
 # Step-2 gain candidates: predicted margins (model only, no flight)
 
-Tool: `bench/g2accel_plant.py` model functions (`plant_T` feedback plant, `outer_F`, F lag 8.7 ms, ACT_TC 0.033, inner=False) driven by a throwaway script (/tmp, not in the repo). Same margin routine as the scorer (`K.margins`), dense grid 0.02-30 Hz. Tags: [model] unless noted. Model over-predicts PM by 1.5-2.5 deg [G2ACCEL_PM.md], so read the "x0.905" column minus ~2 deg.
+Tool: `bench/g2accel_plant.py` model functions (`plant_T` feedback plant, `outer_F`, F lag 8.7 ms, ACT_TC 0.033, inner=False) driven by a throwaway script (/tmp, not in the repo). Same margin routine as the scorer (`K.margins`), dense grid 0.02-30 Hz. Tags: [model] unless noted. Model over-predicts PM by 1.5-2.5 deg [G2ACCEL_PM.md].
 
-## 1. xy acceleration loop L = Kv (Kp+s)/s^2 x T_fb(att P, K)
-"x0.905" scales the plant by the x gain 0.905 (X91.md; applies to x only, y is 0.97 with lag, not modelled). Loop crossover in Hz.
+## 0. Rate K 8.5 table (S405, supersedes the K 12 table of the S404 draft, kept in git history)
+Rate K 8.5 is the owner-chosen K (highest K with rate PM >= 45, D-OWNER-K-RESPONSIVE). Raw sweep: `gain_sweep_k85.csv` (40 rows, incl. PM at plant gain 0.905). Throwaway sweep script /tmp/sw/sweep.py (not in repo) driving `plant_T(inner=False, delay_s=8.7 ms)`, ACT_TC 0.033. It reproduces the draft's current set (6.5/8.5/1.2/2.4: PM 33.2, att fc 0.90, att PM 56.7). Targets: pred PM >= 47 (model over-predicts 1.5-2.5 deg), GM >= 6 dB, separation 3-5x.
 
-| set (att P / K / Kp / Kv) | PM gain 1.0 | PM x0.905 | GM x0.905 dB | fc x0.905 Hz | vel xover Hz | pos xover Hz | vel/pos |
-|---|---|---|---|---|---|---|---|
-| current (6.5 / 8.5 / 1.2 / 2.4) | 33.2 | 34.3 | 7.8 | 0.40 | 0.35 | 0.19 | 1.9 |
-| A (10 / 12 / 0.9 / 2.4) | 48.4 | 48.8 | 11.1 | 0.38 | 0.35 | 0.14 | 2.5 |
-| B (8 / 12 / 0.6 / 2.4) | 51.3 | 52.3 | 11.0 | 0.36 | 0.35 | 0.095 | 3.7 |
-| N1 A, Kv 2.0 | 48.8 | 48.6 | 12.6 | 0.32 | 0.29 | 0.14 | 2.1 |
-| N2 A, Kv 2.8 | 47.2 | 48.1 | 9.7 | 0.43 | 0.41 | 0.14 | 2.9 |
-| N3 A, Kp 1.08 (+20 %) | 44.9 | 45.0 | 10.9 | 0.38 | 0.35 | 0.17 | 2.1 |
-| N4 B, Kp 0.72 (+20 %) | 48.6 | 49.4 | 10.9 | 0.37 | 0.35 | 0.11 | 3.1 |
-| N5 B, Kv 2.0 | 52.9 | 53.4 | 12.6 | 0.30 | 0.29 | 0.094 | 3.1 |
-| N6 B, Kv 2.8 | 48.9 | 50.5 | 9.7 | 0.42 | 0.41 | 0.095 | 4.3 |
+Columns: PM/GM/fc of L = F T (gain 1.0); vel/pos = velocity xover (Kv/s x T) over position xover (Kp/s x closed velocity loop); att/vel = attitude-loop xover over velocity xover. Velocity xover here is 10 % above the draft's (0.39 vs 0.35 Hz current), ratios are not comparable to the K 12 table to better than ~10 %.
 
-The 0.905 gain raises PM slightly (lower crossover, less tilt lag) and GM rises by 0.8-1 dB; the model sees the gain loss as benign, the real tracking shortfall is not a margin effect.
+| att P / Kp / Kv | PM | GM dB | fc Hz | vel/pos | att/vel | att-loop PM |
+|---|---|---|---|---|---|---|
+| **8 / 0.6 / 2.0 (recommended)** | 52.5 | 9.6 | 0.34 | 3.5 | 3.3 | 51.9 |
+| 10 / 0.6 / 2.4 (runner-up) | 54.3 | 8.3 | 0.41 | 4.2 | 3.2 | 46.5 |
+| 8 / 0.6 / 2.4 | 50.4 | 8.0 | 0.41 | 4.2 | 2.7 | 51.9 |
+| 8 / 0.7 / 2.2 | 49.2 | 8.7 | 0.38 | 3.3 | 2.9 | 51.9 |
+| 10 / 0.7 / 2.4 | 52.1 | 8.2 | 0.41 | 3.6 | 3.2 | 46.5 |
+| 10 / 0.8 / 2.4 | 50.0 | 8.1 | 0.42 | 3.2 | 3.2 | 46.5 |
+| 10 / 0.9 / 2.4 | 47.9 | 8.1 | 0.42 | 2.8 | 3.2 | 46.5 |
 
-## 2. Separation (definitions are mine [?], approximate)
-- vel xover: crossover of Kv/s x T (position loop opened). pos xover: Kp/s x closed velocity loop. Since L = F T has the velocity loop inside, the combined loop crossover (fc) is ~ the velocity crossover.
-- position/velocity: current 1.9x (below the 3-5x target), A 2.5x, B 3.7x (in range). Kp +-20 % moves A 2.1-3.1 [derived], B 3.1-4.6.
-- attitude-loop crossover (rate-setpoint break, Hz): current 0.90, A 1.39, B 1.16 -> att/velocity ratio 2.6 / 4.0 / 3.3. B and A are both near the 3-5x band between attitude and velocity; the accel-to-velocity separation of the cascade is set by the attitude loop, not by Kv.
-- Raising Kv alone does not widen separation; lowering Kp does.
+Findings from the 40-row grid:
+- PM >= 47 holds everywhere for att P 10 except Kp 0.9 at Kv >= 2.6 (47.2, 46.3); for att P 8 it needs Kp <= 0.6 (all Kv), Kp 0.7 up to Kv 2.4, Kp 0.8 up to Kv 2.0, Kp 0.9 never.
+- GM 6.4-9.8 dB, always >= 6; it falls ~1.5 dB per +0.4 Kv.
+- vel/pos >= 3 needs Kp <= 0.7 (att/vel falls with Kv: P 8 needs Kv <= 2.0, P 10 Kv <= 2.4 for >= 3x). Kv moves PM by only 1-2 deg per 0.2; Kp by 2-3 deg per 0.1.
+- Attitude-loop PM at K 8.5: P 6.5 56.7, P 8 51.9, P 10 46.5 (GM 19.2 / 17.4 / 15.4 dB; fc 0.90 / 1.06 / 1.25 Hz) [model, `att_parts`]. P 10 is thin on the attitude loop after the model bias.
+- Recommended = lowest Kp, highest Kv with both ratios >= 3 at P 8 (safer attitude loop). Runner-up = P 10: more bandwidth (fc 0.41 vs 0.34 Hz, owner prefers responsiveness) but attitude PM 46.5 is below 47 before bias.
 
-## 3. Sensitivity of PM (x0.905, +-20 %)
-| set | Kv -20 % | Kv +20 % | Kp -20 % | Kp +20 % |
-|---|---|---|---|---|
-| current | 35.2 | 31.9 | 39.3 | 29.7 |
-| A | 48.4 | 47.9 | 52.8 | 45.0 |
-| B | 53.5 | 50.1 | 55.3 | 49.4 |
-A is insensitive to Kv (-0.9 / -0.5 deg), sensitive to Kp +20 % (-3.8 deg, below 47). B stays >= 49.4 on every corner. GM >= 9.4 dB on every corner for A and B.
-
-## 4. Attitude loop margin (attitude loop at the rate setpoint, `att_parts`/`margins_models.L_att_indi`, ACT_TC 0.033) [model]
-| att P / K | PM deg | GM dB | fc Hz |
-|---|---|---|---|
-| 6.5 / 8.5 (current) | 56.7 | 19.2 | 0.90 |
-| 8 / 12 | 58.9 | 17.0 | 1.16 |
-| 10 / 12 | 53.4 | 15.1 | 1.39 |
-(P 10 / K 8.5: 46.5.) Not available: rate-loop (G2.RATE) PM at K 12; `margins_models.L_indi` exists (rate loop) but I did not run it, so the cost of K 8.5 -> 12 on G2.RATE is [?]. Note: the current G2ACCEL_PM.md quotes attitude PM 42/49/54 for P 12 at K 8.5/12/16; the 53.4 here at P 10 K 12 is consistent with its ">= 53".
-
-## 5. z
+## z
 Current z gains: Z_P 1, Z_VP 4 (diag_ab.md; MPC_Z_* stock 1.0 / 4.0 / 2.0 / 0.0 in diag_cde.md). No script predicts z margins; G2ACCEL_PM.md only states "z has no tilt lag, PM 60" (measured, not a model I can vary). Not modelled here.
 
-## Recommendation (agent suggestion)
-Set B (att P 8, K 12, Kp 0.6, Kv 2.4) or its Kp 0.72 variant N4: predicted PM 49-52 (>= 47 after the 2 deg bias), GM ~ 11 dB, robust to +-20 % Kp/Kv, pos/vel separation 3.1-3.7x, att-loop PM 59. Set A fails the 47 target at Kp +20 % (45.0). Cost of B: softer position hold (pos xover 0.1 Hz vs 0.19 now) [?], which the owner may weigh against his stated preference for responsiveness; N4 is the compromise.
-
 ## Unverified
-- All numbers are model output; K 12 and att P 8/10 are extrapolations beyond the 8.5/6.5 logs.
+- All numbers are model output; att P 8/10 are extrapolations beyond the 6.5 logs, K 8.5 is the logged K.
 - Velocity/position crossovers use my own cascade split, not a scorer definition.
-- 0.905 applied as a pure plant gain; y axis (gain 0.97 + 42 ms lag) not run, and the X91 gain loss is itself unexplained.
-- G2.RATE PM at K 12 not run; the real rate loop margin may fall below target.
-- Tracking/hold quality at Kp 0.6-0.72 not predicted.
-- z margins not available.
+- Plant gain 0.905 (x axis) only as a CSV column; y axis (gain 0.97 + 42 ms lag) not run.
+- G2.RATE PM with att P 8/10 not re-checked (attitude P should not enter the rate loop, not verified).
+- Tracking/hold quality at Kp 0.6 (pos xover 0.09 Hz vs 0.19 now) not predicted; z margins not available.
 
-## Orchestrator note (S404): draft, P8.2.d not done
-Both candidates use rate K 12, but the G2.RATE grid of S335/S337 (D-OWNER-K-RESPONSIVE) found K 8.5 to be the highest
-K with rate-loop PM >= 45 (10/10 both keys). K 12 therefore very likely fails G2.RATE. Next: redo this table at K 8.5
-(att P 8 and 10, Kp 0.6-0.9, Kv 2.0-2.8), keeping the separation 3-5x and predicted PM >= 47; B's direction (lower Kp)
-is preferred for separation. Then pick the set and fly P8.2.e.
+## Status (S405)
+K 8.5 table done, recommended 8 / 8.5 / Kp 0.6 / Kv 2.0, runner-up 10 / 8.5 / 0.6 / 2.4 (model only).
+Next: P8.2.e tuning flights with the recommended set first; the owner picks between them if responsiveness is short.

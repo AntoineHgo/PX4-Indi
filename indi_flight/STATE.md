@@ -19,11 +19,13 @@
 - No open question. Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-0. P8.2 per D-OWNER-Q58 (leaves in PLAN.tsv): a, b, b2, c DONE (c: drag ruled out, x gain 0.905 cause open, A-73,
-   residual for feedback). Next: d gain design (draft design/tuning/GAIN_DESIGN.md S404 used K 12, which breaks the K 8.5 rate-loop PM limit of D-OWNER-K-RESPONSIVE: redo the table at K 8.5, see its orchestrator note) on the FEEDBACK plant of
-   design/tuning/G2ACCEL_PM.md (bench/g2accel_plant.py; raising Kv lowers PM; candidates att P 10/K 12/Kp 0.9/Kv 2.4
-   pred 48.4, att P 8/K 12/Kp 0.6/Kv 2.4 pred 51.3; model over-predicts 1.5-2.5 deg, aim pred >= 47; attitude loop
-   PM >= 45 at K 12 to confirm), then e with the z fix binary (first flight = velocity-step probe for the climb).
+0. P8.2 per D-OWNER-Q58 (leaves in PLAN.tsv): a, b, b2, c, d DONE. d (S405, design/tuning/GAIN_DESIGN.md at K 8.5,
+   sweep gain_sweep_k85.csv): set A att P 8/Kp 0.6/Kv 2.0 pred PM 52.5, GM 9.6 dB, sep 3.5/3.3 (att PM 51.9);
+   set B att P 10/Kp 0.6/Kv 2.4 pred PM 54.3, sep 4.2/3.2, att PM 46.5 (owner prefers responsiveness, but att PM
+   near limit). Position crossover drops 0.19 -> 0.09 Hz: tracking must come from feed-forward (step 2b).
+   Next: e with the z fix binary: first flight = velocity-step probe (climb) with set A, then measure G2.ACCEL xy
+   and attitude PM for A and B on the break points, pick, then training set. Unverified in d: y axis (gain 0.97),
+   rate PM at att P 8/10, z gains unchanged (no z model).
    Robustness work paused. Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
