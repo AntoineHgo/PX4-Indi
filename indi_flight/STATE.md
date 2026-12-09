@@ -19,13 +19,15 @@
 - No open question. Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-0. P8.2 per D-OWNER-Q58 order (leaves in PLAN.tsv): a (G2.ACCEL PM 31 vs 59) and b (z collective projection) first,
-   then b2 (key 2 of b), c (x 91 %, one session), then d (gain design incl. att P) only after a is reported, then e.
+0. P8.2 per D-OWNER-Q58 (leaves in PLAN.tsv): a, b, b2 DONE. Next: c (x 91 % cause, one bounded session; G2ACCEL_PM
+   notes a 3-5 % unexplained gain deficit, drag candidate), then d gain design on the FEEDBACK plant of
+   design/tuning/G2ACCEL_PM.md (bench/g2accel_plant.py; raising Kv lowers PM; candidates att P 10/K 12/Kp 0.9/Kv 2.4
+   pred 48.4, att P 8/K 12/Kp 0.6/Kv 2.4 pred 51.3; model over-predicts 1.5-2.5 deg, aim pred >= 47; attitude loop
+   PM >= 45 at K 12 to confirm), then e with the z fix binary (first flight = velocity-step probe for the climb).
    Robustness work paused. Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S403 agent P8.2.a -> design/tuning/G2ACCEL_PM.md (analysis of existing logs; relaunch with same leaf if missing).
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
