@@ -237,6 +237,13 @@ Freeze D-FREEZE-0986b4b7 lifted for tuning (directive 2026-12-08 step 2). Order 
 Rest (PID via mc_autotune_attitude_control, budgets, comparison set, step 5) as the directive.
 Overturned by: the owner.
 
+## D-TUNE-E2-SETB (S407, 2026-12-10): xy outer gain set B picked for the training set
+Choice: set B (MC_INDI_ROLL_P = PITCH_P 10, XY_P 0.6, XY_VP 2.4). Evidence design/tuning/TUNING_RESULTS.md e2: both sets
+PM 48.5-51.5 deg on all cells (frozen 30.5-33.9), B crossover 0.38-0.41 vs A 0.30-0.34 Hz, GM 8.9 vs 10.2 dB.
+Alternatives: A (more GM/DM, slower), keep frozen gains (PM < 45). Reason: same PM, more bandwidth; owner preference
+for responsiveness (D-OWNER-K-RESPONSIVE, rule C). Overturned by: B failing the e3 training set or the e4 +-20 %
+sensitivity (PM < 45 or a cliff) -> set A.
+
 # Current freeze, full text (kept live)
 
 ## D-FREEZE-0986b4b7 (S385, 2026-12-06): new freeze after the Q56/Q57 re-fly (D-OWNER-Q56, D-OWNER-Q57 item 3)

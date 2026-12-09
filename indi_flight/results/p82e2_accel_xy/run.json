@@ -1,0 +1,38 @@
+{
+ "binary": "/tmp/indi_pr_control/build/px4_sitl_indi/bin/px4",
+ "binary_sha256": "c7a23bd98cd7c4eeab770a8a2913fe698ff3011af6f28eae1ec802829f374548",
+ "gain_sets": {
+  "A": {
+   "MC_INDI_ROLL_P": 8,
+   "MC_INDI_PITCH_P": 8,
+   "MC_INDI_XY_P": 0.6,
+   "MC_INDI_XY_VP": 2.0
+  },
+  "B": {
+   "MC_INDI_ROLL_P": 10,
+   "MC_INDI_PITCH_P": 10,
+   "MC_INDI_XY_P": 0.6,
+   "MC_INDI_XY_VP": 2.4
+  }
+ },
+ "other_params": "as s318 drive (MC_INDI_EN 1, W_MAX 2700, K_R/K_P 8.5 default, GPS delay 110)",
+ "cells": [
+  "x_amp1.0_s1_setA",
+  "x_amp1.0_s1_setB",
+  "y_amp1.0_s1_setA",
+  "y_amp1.0_s1_setB",
+  "x_amp1.0_s2_setA",
+  "y_amp1.0_s2_setA",
+  "x_amp1.0_s2_setB",
+  "y_amp1.0_s2_setB",
+  "x_amp1.0_s3_setA",
+  "y_amp1.0_s3_setA",
+  "x_amp1.0_s3_setB",
+  "y_amp1.0_s3_setB"
+ ],
+ "axis_amp_seed_Tp": "x|y, 1.0, 1, 10",
+ "fly": "indi_flight/bench/run_wt_control.sh -n p82e2_<cell> -t 900 -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi -- python3 indi_flight/results/p82e2_accel_xy/drive.py 4 ../../../build/p82e2_accel_xy/<cell> 1 <x|y> 10 1.0 <A|B>",
+ "score": "indi_flight/bench/run_wt_control.sh -n p82e2_sc_<cell> -t 600 -- python3 indi_flight/bench/g2_accel_cell.py build/p82e2_accel_xy/<cell>/z.ulg --axis <x|y> --Tp 10 --dist-csv build/p82e2_accel_xy/<cell>/disturbance.csv --mass 0.61 --out-json score_<cell>.json --out-md score_<cell>.md",
+ "raw": "build/p82e2_accel_xy/<cell>/",
+ "note": "score --out-json is relative to repo root; files moved here afterwards; S407 seeds 2-3 added (8 cells, see README)"
+}
