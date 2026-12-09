@@ -101,3 +101,4 @@ Older entries (S1 to S3xx, closed Q sections, stage ledgers): JOURNAL_ARCHIVE.md
        a tuned plant correction if used.
     Rest of the plan (PID via mc_autotune_attitude_control + same rule, budgets, comparison set, step 5) as written.
 - S403 (2026-12-09): D-OWNER-Q58 acted on. P8.2.a: owner hypothesis confirmed, feedback sees ~0.2 s tilt lag (no rate ff), parameter-free model PM 33-34 vs measured 30.5-32.8; raising Kv lowers PM; PM 45 needs lower Kp and/or att P ~10-12 with K 12 (design/tuning/G2ACCEL_PM.md). P8.2.b: collective = -t_c.z_b (46dc60edf1 pr/indi-control, unpushed), 228/0 tests, key 2 AGREES. Gate progress: P8.2.a, P8.2.b, P8.2.b2 DONE (G2.ACCEL tuning basis).
+- S404 (2026-12-09): P8.2.c done (X91.md: x gain 0.905, drag ruled out, A-73); P8.2.d draft table (GAIN_DESIGN.md) invalid at K 12 vs rate-loop limit K 8.5, redo at K 8.5. Gate progress: P8.2.c leaf DONE (tuning step 2 toward G2.ACCEL xy PM).
