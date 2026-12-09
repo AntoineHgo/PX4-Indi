@@ -32,8 +32,11 @@
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S407 P8.2.e3 agent (sonnet): training set on set B (o1_lemniscate, offb_vel_step, hover; seeds 1-2), output
-  results/p82e3_training/README.md (drive copy of p82e1 drive_setA.py). If cut: fly the missing cells per that README.
+- S409 e3 scoring agent (sonnet): all 6 cells flown (raw build/p82e3_training/), writes
+  results/p82e3_training/README.md + TUNING_RESULTS.md e3 section. If cut: re-run with the scripts there (no re-fly).
+- S409 e4a scoring agent (sonnet): all held-out cells flown (raw build/p82e4_heldout/, h1-h3 seed 3, B and base),
+  writes results/p82e4_heldout/README.md. If cut: re-run track_metrics.py there (no re-fly).
+  Then e4b: +-20 % sensitivity (att P, XY_P, XY_VP) on H1, margins from the gain_sweep model.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
