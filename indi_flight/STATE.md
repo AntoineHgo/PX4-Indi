@@ -23,9 +23,11 @@
    sweep gain_sweep_k85.csv): set A att P 8/Kp 0.6/Kv 2.0 pred PM 52.5, GM 9.6 dB, sep 3.5/3.3 (att PM 51.9);
    set B att P 10/Kp 0.6/Kv 2.4 pred PM 54.3, sep 4.2/3.2, att PM 46.5 (owner prefers responsiveness, but att PM
    near limit). Position crossover drops 0.19 -> 0.09 Hz: tracking must come from feed-forward (step 2b).
-   Next: e with the z fix binary: first flight = velocity-step probe (climb) with set A, then measure G2.ACCEL xy
-   and attitude PM for A and B on the break points, pick, then training set. Unverified in d: y axis (gain 0.97),
-   rate PM at att P 8/10, z gains unchanged (no z model).
+   e split into e1-e4 (PLAN.tsv). e1 DONE (results/p82e1_vstep_probe: set A flies, no oscillation, rise 0.72 vs
+   0.43 s, settle 1.09 vs 0.52 s, z up-excursion 1.0 vs 6.4 cm then 3.9 cm dip; params MC_INDI_ROLL_P/PITCH_P 8,
+   XY_P 0.6, XY_VP 2.0 via drive_setA.py). Next e2: G2.ACCEL xy + attitude PM for A and B on the break points
+   (reuse the P6 break-point scripts, params via a drive copy like drive_setA.py), pick. Unverified in d: y axis
+   (gain 0.97), rate PM at att P 8/10, z gains unchanged (no z model).
    Robustness work paused. Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 

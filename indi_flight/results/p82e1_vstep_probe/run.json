@@ -1,0 +1,25 @@
+{
+ "scenario": "offb_vel_step",
+ "seed": 1,
+ "plant": "nominal quad5in, SIM_GZ_GPS_DLY 110, SENS_GNSS0_DELAY 110 (driver default)",
+ "binary": "/tmp/indi_pr_control/build/px4_sitl_indi/bin/px4",
+ "binary_sha256": "c7a23bd98cd7c4eeab770a8a2913fe698ff3011af6f28eae1ec802829f374548",
+ "source": "pr/indi-control 46dc60edf1 + uncommitted diagnostic diff (untouched)",
+ "params_set_at_boot": {
+  "MC_INDI_ROLL_P": 8.0,
+  "MC_INDI_PITCH_P": 8.0,
+  "MC_INDI_XY_P": 0.6,
+  "MC_INDI_XY_VP": 2.0,
+  "MC_INDI_W_MAX": 2700
+ },
+ "params_unchanged_defaults": {
+  "MC_INDI_K_R": 8.5,
+  "MC_INDI_K_P": 8.5,
+  "MC_INDI_Z_P": 1.0,
+  "MC_INDI_Z_VP": 4.0
+ },
+ "command": "indi_flight/bench/run_wt_control.sh -n p82e1 -t 420 -e PX4_INDI_BUILD=/tmp/indi_pr_control/build/px4_sitl_indi -- python3 indi_flight/results/p82e1_vstep_probe/drive_setA.py offb_vel_step vstep_setA_s1 1 indi",
+ "driver": "drive_setA.py = p6_g5_5_s311/drive.py with OUT -> build/p82e1_vstep_probe/ and the 4 gain params added to the boot env (no bench file edited)",
+ "ulg": "build/p82e1_vstep_probe/vstep_setA_s1/flight.ulg",
+ "note": "first attempt died in offboard_settle on a host wall-clock jump (35 min), rerun identical; log in build/.../failed_try1"
+}
