@@ -199,7 +199,8 @@ TEST_F(IndiAccelControlTest, ThrustSaturationKeepsVertical)
 	EXPECT_NEAR(out.t_c(2), -z, 1e-4f);
 	EXPECT_NEAR(out.t_c.norm(), 12.f, 1e-4f);
 	EXPECT_NEAR(out.t_c(0), sqrtf(144.f - z * z), 1e-3f);
-	EXPECT_NEAR(out.thrust, 0.6f, 1e-5f);
+	// level attitude: the thrust axis is vertical, so the thrust is the vertical demand, below the maximum
+	EXPECT_NEAR(out.thrust, z / kGt, 1e-5f);
 
 	// vertical demand alone above the maximum: all horizontal part dropped, thrust at the maximum
 	in.a_ref = Vector3f(8.f, 0.f, -5.f);
@@ -220,6 +221,60 @@ TEST_F(IndiAccelControlTest, ThrustPointsUpAndMinimumThrust)
 	EXPECT_NEAR(out.t_c(2), -kGt * 0.1f, 1e-4f);
 	EXPECT_NEAR(out.omega_ff.norm(), 0.f, 1e-6f);
 	EXPECT_NEAR(out.q_d.norm(), 1.f, 1e-5f);
+}
+
+TEST_F(IndiAccelControlTest, CollectiveFollowsMeasuredThrustAxisOnTiltStep)
+{
+	// level measured attitude, 30 deg tilt demanded at once: the vertical component stays g, not g / cos(30 deg)
+	const float tilt_cmd = M_PI_F / 6.f;
+	IndiAccelControl::Input in = hoverInput();
+	in.a_ref = Vector3f(kG * tanf(tilt_cmd), 0.f, 0.f);
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+
+	// the attitude setpoint still takes the full desired direction
+	EXPECT_NEAR(tilt(out.t_c), tilt_cmd, 1e-4f);
+	EXPECT_NEAR(out.t_c.norm(), kG / cosf(tilt_cmd), 1e-3f);
+	EXPECT_NEAR(out.thrust, kG / kGt, 1e-5f);
+	EXPECT_LT(out.thrust, out.t_c.norm() / kGt - 0.05f);
+}
+
+TEST_F(IndiAccelControlTest, CollectiveProjectsOnTiltedMeasuredAttitude)
+{
+	// measured pitch 15 deg, accelerometer consistent with zero acceleration
+	const float tilt_meas = M_PI_F / 12.f;
+	const Quatf q(Eulerf(0.f, -tilt_meas, 0.f));
+	const Vector3f z_b = Dcmf(q).col(2);
+	IndiAccelControl::Input in = hoverInput();
+	in.q = q;
+	in.f_b = Dcmf(q).transpose() * Vector3f(0.f, 0.f, -kG);
+	in.a_ref = Vector3f(kG * tanf(0.35f), 0.f, 0.f);
+	_ctrl.reset(in.f_b, kG / kGt, kG / kGt);
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+
+	// t_c = t_f + a_c, t_f = -g z_b: thrust = g - a_c . z_b
+	const float expected = kG - in.a_ref.dot(z_b);
+	EXPECT_NEAR(out.thrust * kGt, expected, 1e-3f);
+	EXPECT_NEAR(out.thrust * kGt, -out.t_c.dot(z_b), 1e-3f);
+	EXPECT_LT(out.thrust * kGt, out.t_c.norm() - 0.1f);
+}
+
+TEST_F(IndiAccelControlTest, CollectiveBelowMinimumWhenMeasuredAttitudeFarFromDemand)
+{
+	// measured roll 100 deg: the demanded force (limited upright direction) has no useful component on the thrust axis
+	const Quatf q(Eulerf(1.745f, 0.f, 0.f));
+	const Vector3f z_b = Dcmf(q).col(2);
+	IndiAccelControl::Input in = hoverInput();
+	in.q = q;
+	in.f_b = Dcmf(q).transpose() * Vector3f(0.f, 0.f, -kG);
+	_ctrl.reset(in.f_b, kG / kGt, kG / kGt);
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+
+	EXPECT_LT(-out.t_c.dot(z_b), kGt * 0.1f);
+	EXPECT_NEAR(out.thrust, 0.1f, 1e-6f);
+	EXPECT_LT(out.t_c(2), 0.f);
 }
 
 TEST_F(IndiAccelControlTest, NonFiniteInputReturnsFalseAndLeavesOutputUntouched)
@@ -1223,10 +1278,10 @@ TEST_F(IndiAccelZOnlyTest, CollectiveLimitsApplyNoTiltLimit)
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_NEAR(tilt(out.t_c), atan2f(2.f, 1.f), 1e-4f);
 
-	// thrust max: |t_c| limited to g_t * thr_max, direction kept
+	// thrust max: |t_c| limited to g_t * thr_max, direction kept; the level body z axis sees its vertical part
 	in.a_ref = Vector3f(0.f, 0.f, -30.f);
 	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.thrust, 1.f, 1e-6f);
+	EXPECT_NEAR(out.thrust, -out.t_c(2) / kGt, 1e-6f);
 	EXPECT_NEAR(out.t_c.norm(), kGt, 1e-3f);
 	EXPECT_NEAR(tilt(out.t_c), atan2f(2.f, 1.f), 1e-4f);
 }
@@ -1377,7 +1432,7 @@ TEST_F(IndiAccelZOnlyTest, VerticalFloorAndMinCollective)
 	ASSERT_TRUE(_ctrl.update(in, out));
 	const float c_min = kGt * 0.1f;
 	EXPECT_NEAR(out.t_c(2), -c_min, 1e-4f);
-	EXPECT_NEAR(out.thrust, c_min / cosf(tilt_rad) / kGt, 1e-5f);
+	EXPECT_NEAR(out.thrust, c_min / kGt, 1e-5f); // level body z axis: the vertical part
 	EXPECT_NEAR(out.t_c.normalized().dot(n), 1.f, 1e-5f);
 
 	// thr_min = 0: c_min = 0, the up-thrust floor 0.1 applies on the vertical component (not a sign flip)

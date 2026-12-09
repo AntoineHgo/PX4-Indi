@@ -489,7 +489,12 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 		c = t_c.norm();
 	}
 
-	const float thrust = math::constrain(c / (_thrust_gain_mps2 * _mean_thrust_per_command), _thr_min, _thr_max);
+	// The thrust acts along the measured body z axis: size it from the desired force projected there. While the
+	// attitude lags a tilt step the vertical component then stays balanced instead of jumping to g / cos(tilt).
+	// A projection at or below zero is limited by _thr_min, like any other low thrust.
+	const float thrust_along_z_b = -t_c.dot(z_b);
+	const float thrust = math::constrain(thrust_along_z_b / (_thrust_gain_mps2 * _mean_thrust_per_command), _thr_min,
+					     _thr_max);
 	const bool coll_clamped = clamped || (thrust <= _thr_min) || (thrust >= _thr_max);
 
 	// Attitude
