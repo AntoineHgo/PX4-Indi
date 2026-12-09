@@ -32,6 +32,8 @@
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
+- S407 P8.2.e3 agent (sonnet): training set on set B (o1_lemniscate, offb_vel_step, hover; seeds 1-2), output
+  results/p82e3_training/README.md (drive copy of p82e1 drive_setA.py). If cut: fly the missing cells per that README.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.

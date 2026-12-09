@@ -1,0 +1,92 @@
+{
+ "log": "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/build/p82e3_training/vstep_s1/flight.ulg",
+ "scenario": "offb_vel_step",
+ "seed": 1,
+ "gains": {
+  "MC_INDI_XY_P": 0.6000000238418579,
+  "MC_INDI_XY_VP": 2.4000000953674316,
+  "MC_INDI_Z_P": 1.0,
+  "MC_INDI_Z_VP": 4.0
+ },
+ "params": {
+  "MC_INDI_ACT_BLD": 1.0,
+  "MC_INDI_ACT_TC": 0.032999999821186066,
+  "MC_INDI_DELAY": 0.0,
+  "MC_INDI_EN": 1.0,
+  "MC_INDI_ENT_JERK": 30.0,
+  "MC_INDI_ERPM_DLY": 1.0,
+  "MC_INDI_FRZ_T": 0.5,
+  "MC_INDI_G1_P": 1640.0,
+  "MC_INDI_G1_R": 1757.0,
+  "MC_INDI_G1_Y": 205.0,
+  "MC_INDI_G2_Y": 27.0,
+  "MC_INDI_GAIN_TC": 0.20000000298023224,
+  "MC_INDI_INC_MAX": 1.0,
+  "MC_INDI_K_P": 8.5,
+  "MC_INDI_K_R": 8.5,
+  "MC_INDI_K_Y": 10.0,
+  "MC_INDI_LEAD": 1.0,
+  "MC_INDI_PITCH_P": 10.0,
+  "MC_INDI_POS_DLY": 1.0,
+  "MC_INDI_POS_LPF": 10.0,
+  "MC_INDI_POS_TB": 0.30000001192092896,
+  "MC_INDI_ROLL_P": 10.0,
+  "MC_INDI_THR_HOV": 0.13699999451637268,
+  "MC_INDI_THR_MIN": 0.05000000074505806,
+  "MC_INDI_TILT_MAX": 45.0,
+  "MC_INDI_VMAX_DN": 1.5,
+  "MC_INDI_VMAX_UP": 3.0,
+  "MC_INDI_W_MAX": 2700.0,
+  "MC_INDI_XY_P": 0.6000000238418579,
+  "MC_INDI_XY_VMAX": 12.0,
+  "MC_INDI_XY_VP": 2.4000000953674316,
+  "MC_INDI_YAW_CUT": 0.0,
+  "MC_INDI_YAW_P": 2.799999952316284,
+  "MC_INDI_YAW_WT": 0.4000000059604645,
+  "MC_INDI_Z_P": 1.0,
+  "MC_INDI_Z_VP": 4.0
+ },
+ "step": {
+  "t_step_s": 6.0,
+  "z_excursion_up_cm": 1.407484859227548,
+  "t_excursion_peak_s": 0.365000000000995,
+  "z_min_after_peak_cm": -4.233880192041806,
+  "vz_up_peak_m_s": 0.07056563347577231,
+  "vz_up_min_m_s": -0.1403457969427052,
+  "vx_peak_m_s": 2.0174939632415763,
+  "note": "NED z is down: the excursion is measured upward",
+  "z_chain": {
+   "window_s": [
+    5.0,
+    9.0
+   ],
+   "tilt_deg_max_truth": 28.500179274542063,
+   "tilt_deg_max_demand": 26.25438117980957,
+   "lag_s": {
+    "az_truth_vs_a_c_z": 0.16234689296500512,
+    "motor_cmd_to_motor_measured": 0.03819412673639868,
+    "collective_cmd_to_collective_measured": 0.03819411041610071,
+    "vertical_thrust_meas_to_az_truth": -0.0333985293995015,
+    "cos_tilt_truth_vs_demand": 0.22467472336581223
+   },
+   "rms": {
+    "a_c_z": 0.11282267421483994,
+    "az_truth": 0.25161919978091274
+   },
+   "force_model": {
+    "kappa_m_s2_per_norm": 71.58138972646469,
+    "resid_rms_m_s2_after_mean": 0.11536196980047461,
+    "az_truth_rms_m_s2": 0.25161919978091274
+   },
+   "vertical_force_error_from_tilt_lag": {
+    "rms_m_s2": 0.28835773094772477,
+    "peak_m_s2": 1.0093281913823895,
+    "note": "kappa * collective_cmd * (cos tilt truth - cos tilt demanded); demanded tilt is reconstructed from a_c (model-only, q_d not logged)"
+   }
+  },
+  "t_tilt_half_max_s": 0.20124999999999993,
+  "tilt_max_deg": 28.500179274542063,
+  "vz_est_up_peak_m_s": 0.023373294621698668,
+  "vz_est_lag_behind_truth_s": 0.014314912982473588
+ }
+}
