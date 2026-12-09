@@ -20,7 +20,7 @@
 
 ## Next actions (open work only)
 0. P8.2 per D-OWNER-Q58 (leaves in PLAN.tsv): a, b, b2, c DONE (c: drag ruled out, x gain 0.905 cause open, A-73,
-   residual for feedback). Next: d gain design on the FEEDBACK plant of
+   residual for feedback). Next: d gain design (draft design/tuning/GAIN_DESIGN.md S404 used K 12, which breaks the K 8.5 rate-loop PM limit of D-OWNER-K-RESPONSIVE: redo the table at K 8.5, see its orchestrator note) on the FEEDBACK plant of
    design/tuning/G2ACCEL_PM.md (bench/g2accel_plant.py; raising Kv lowers PM; candidates att P 10/K 12/Kp 0.9/Kv 2.4
    pred 48.4, att P 8/K 12/Kp 0.6/Kv 2.4 pred 51.3; model over-predicts 1.5-2.5 deg, aim pred >= 47; attitude loop
    PM >= 45 at K 12 to confirm), then e with the z fix binary (first flight = velocity-step probe for the climb).
