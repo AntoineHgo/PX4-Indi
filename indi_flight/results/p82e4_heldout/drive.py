@@ -50,7 +50,7 @@ meta = {"scenario": SCEN, "seed": SEED, "controller": MODE, "events": [], "exit_
 try:
     sim.load_env()
     e = sim.env
-    for k, v in {"MC_INDI_EN": 1 if INDI else 0, "MC_INDI_W_MAX": 2700, "MC_INDI_ROLL_P": 6.5 if BASE else 10.0, "MC_INDI_PITCH_P": 6.5 if BASE else 10.0, "MC_INDI_XY_P": 1.2 if BASE else 0.6, "MC_INDI_XY_VP": 2.4, "SIM_GZ_ESC_FB": 2, "SIM_GZ_ERPM_DRP": 0, "SIM_GZ_SEED": 0,
+    for k, v in {"MC_INDI_EN": 1 if INDI else 0, "MC_INDI_W_MAX": 2700, "MC_INDI_ROLL_P": 6.5 if BASE else float(os.environ.get("ATT_P", 10.0)), "MC_INDI_PITCH_P": 6.5 if BASE else float(os.environ.get("ATT_P", 10.0)), "MC_INDI_XY_P": 1.2 if BASE else float(os.environ.get("XY_P_OVR", 0.6)), "MC_INDI_XY_VP": float(os.environ.get("XY_VP_OVR", 2.4)), "SIM_GZ_ESC_FB": 2, "SIM_GZ_ERPM_DRP": 0, "SIM_GZ_SEED": 0,
                  "SIM_GZ_GPS_DLY": 110, "SENS_GNSS0_DELAY": 110, "IMU_GYRO_RATEMAX": 800, "IMU_GYRO_CUTOFF": rs.IMU_GYRO_CUTOFF_HZ, "IMU_DGYRO_CUTOFF": rs.IMU_DGYRO_CUTOFF_HZ}.items():
         e[f"PX4_PARAM_{k}"] = str(v)
     sim.start_gz(); sim.start_px4()
