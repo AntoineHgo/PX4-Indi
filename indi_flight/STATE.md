@@ -44,8 +44,9 @@
 - P8.3.c: harness ready (26ececddd7, design/tuning/PID_HARNESS.md). Pre-test done (results/p83c_pid/PRETEST.md):
   flies, ff present; lemniscate PID 0.644 m vs INDI 0.213 (LEMNISCATE_GAP.md: structural, no jerk ff + att lag;
   no harness unfairness) -> D-P83-ATTP: att P 12, XY 0.8/3.0 (552b79cb48, model only, not flown).
-  Scorer: g2_accel_cell --c-source pid (af1d777f46); key 2 running -> results/p83c_pid/CSOURCE_KEY2.md (if absent,
-  re-launch key 2). PID xy crossover 0.25 Hz at band edge (first line 0.20 Hz): PID cells need lines below 0.2 Hz /
+  Scorer: g2_accel_cell --c-source pid (af1d777f46); key 2 DISAGREES (results/p83c_pid/CSOURCE_KEY2.md): MAJOR
+  PID path skips the saturation-share check (g2_accel_cell.py:225-232); MINOR VELD_LP<=0 NaN passes silently; tests
+  miss I-term drop and z/xy gain swap. FIRST next: one sonnet/high agent fixes these, then a fresh key 2 on the diff. PID xy crossover 0.25 Hz at band edge (first line 0.20 Hz): PID cells need lines below 0.2 Hz /
   longer Tp (check drive_accel_pid.py band options; say why in one line if a new option is needed).
   NEXT: (1) one rate cell per axis s1 at att 12 + one att-12 lemniscate s1 (pre-test of the new set); (2) campaign
   = INDI set-B cells (xy break points s1-3 x/y, vel step s1-2, H1, lemniscate training s1-2 + held-out, +-20 %
