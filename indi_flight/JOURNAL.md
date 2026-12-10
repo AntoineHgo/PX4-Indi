@@ -167,3 +167,4 @@ Do, in order:
 P8.3 (tuned PID) continues in parallel; it does not depend on this answer.
 
 - S419: P8.2.f step 1 (vel-step stall: small P command + 1.4 deg attitude undershoot, no limit; overshoot window fixed, key 2 pending) and step 2 (set F 8 flights, xy PM 48.4-52.8) done. Gate progress: P8.2.f steps 1-2 (tuning evidence for G2.ACCEL xy / vel step).
+- S420 2026-12-10: route check 100 (step 3 kept, Q59 condition holds); window fix key 2 AGREES; PLAN P8.2.f1, f2 DONE. Gate progress: P8.2.f1, P8.2.f2 leaves verified.
