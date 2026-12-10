@@ -28,3 +28,22 @@ Unverified
 - Binary sha is NOT in any run.json. fly.sh used /tmp/indi_pr_control/build/px4_sitl_indi (pr/indi-control 46dc60edf1); its bin/px4 today has sha256 c7a23bd98cd7c4eeab770a8a2913fe698ff3011af6f28eae1ec802829f374548, mtime 2026-12-09 19:31, before the flights (2026-12-10 00:30 onward). Assumed unchanged, not proven.
 - H2 base is a different campaign (p6 re-fly), so its binary/driver may differ from the other four; it is not a paired flight.
 - One seed, one flight per cell: differences of a few percent are within unknown run-to-run noise.
+
+## P8.2.e4b sensitivity on H1 (seed 3, set B, one gain at a time +-20 %)
+
+Lengths in m, tilt in deg. Ratios are cell / H1 B. Source: m_<cell>.json (track_metrics.py).
+
+| cell | changed gain and value | h_rms | h_max | z_rms | z_max | tilt_max | h_rms ratio | z_rms ratio |
+|---|---|---|---|---|---|---|---|---|
+| h1_B | B reference: ROLL/PITCH_P 10, XY_P 0.6, XY_VP 2.4 | 0.184 | 0.310 | 0.020 | 0.054 | 38.7 | 1.00 | 1.00 |
+| h1_B_r2 | B repeat 2, same gains | 0.190 | 0.313 | 0.048 | 0.078 | 38.6 | 1.03 | 2.43 |
+| h1_B_r3 | B repeat 3, same gains | 0.193 | 0.384 | 0.034 | 0.075 | 38.5 | 1.05 | 1.72 |
+| s_attp08 | ROLL_P and PITCH_P 8 (B 10, -20 %) | 0.186 | 0.307 | 0.085 | 0.117 | 38.7 | 1.02 | 4.36 |
+| s_attp12 | ROLL_P and PITCH_P 12 (B 10, +20 %) | 0.182 | 0.314 | 0.051 | 0.091 | 38.5 | 0.99 | 2.59 |
+| s_xyp08 | XY_P 0.48 (-20 %) | 0.176 | 0.308 | 0.026 | 0.061 | 38.3 | 0.96 | 1.34 |
+| s_xyp12 | XY_P 0.72 (+20 %) | 0.180 | 0.290 | 0.020 | 0.048 | 38.7 | 0.98 | 1.03 |
+| s_xyvp08 | XY_VP 1.92 (-20 %) | 0.208 | 0.386 | 0.048 | 0.100 | 38.5 | 1.13 | 2.46 |
+| s_xyvp12 | XY_VP 2.88 (+20 %) | 0.161 | 0.281 | 0.042 | 0.080 | 38.3 | 0.88 | 2.16 |
+
+Spread of the three H1 B flights (min-max): h_rms 0.184-0.193 m, z_rms 0.020-0.048 m.
+
