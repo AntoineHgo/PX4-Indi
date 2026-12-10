@@ -69,5 +69,7 @@ stacks go through the same function. After the fix B overshoots 0.9-1.2 % agains
 - Frozen early z (collective +0.013 at the step, z up 6 cm) vs B/F (z down 4-7 cm) is not explained here (builds differ).
 - No fix was flown. Candidate levers (unverified, model margins decide): raise XY_VP (larger a_c in the tail, costs xy PM), or lower att P (the stall shrinks 10 -> 9 -> 8, but
   lower att P lowers the xy PM, Q59 trade-off), or accept the 0.93 s settle as a limit.
-- The GATES/DECISIONS amendment record for the scorer window ("Owner amendment 2026-12-08", row vel-step overshoot) is not written here
-  (orchestrator). Notes quoting PID vel-step overshoot (PID_TUNING_RESULTS.md, results/p83c_pid/*.md) used the old window.
+- The scorer-window record is in GATES.md ("Scorer fix 2026-12-10") and DECISIONS.md (D-VSTEP-WINDOW, S419). The GATES heading does not
+  yet carry the "Owner amendment 2026-12-08 <row>" form the amendment rule asks for (open, key-2 MINOR). Notes quoting vel-step overshoot
+  (PID_TUNING_RESULTS.md, results/p83c_pid/*.md, results/p82f2_confirm/README.md) now give the new-window value with the old one in brackets;
+  pidz s1 (ZRETUNE.md) has no new-window value and is marked "old window, not re-scored".

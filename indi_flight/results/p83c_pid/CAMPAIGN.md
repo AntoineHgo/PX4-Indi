@@ -30,8 +30,8 @@ Crossover is near the low band edge (0.2 Hz line start): exactly 2-3 lines below
 |---|---|---|
 | lemniscate s1 h_rms/h_max/z_rms/tilt | 0.513 / 0.839 / 0.042 / 38.9 | 0.213 / 0.385 / 0.035 / 43.1 (m_lem_s1_B.json) |
 | lemniscate s2 | 0.512 / 0.864 / 0.039 / 39.0 | 0.214 / 0.378 / 0.022 / 43.0 (m_lem_s2_B.json) |
-| vstep s1 rise / overshoot % / settle s / tilt | 1.09 s / 2.98 / 4.80 / 30.8 | 0.43 / 5.96 / 0.93 / 28.5 (m_vstep_s1_B.json) |
-| vstep s2 | 1.22 s / 2.51 / 4.80 / 30.8 | 0.45 / 5.70 / 0.97 / 28.5 (m_vstep_s2_B.json) |
+| vstep s1 rise / overshoot % / settle s / tilt | 1.09 s / -5.96 [old window: 2.98] / 4.80 / 30.8 | 0.43 / 1.20 [old window: 5.96] / 0.93 / 28.5 (m_vstep_s1_B.json) |
+| vstep s2 | 1.22 s / -6.48 [old window: 2.51] / 4.80 / 30.8 | 0.45 / 0.93 [old window: 5.70] / 0.97 / 28.5 (m_vstep_s2_B.json) |
 | hover s1 xy_rms / z_rms / tilt | 0.042 / 0.038 / 0.41 | 0.040 / 0.066 / 0.40 (m_hover_s1_B.json) |
 | hover s2 | 0.057 / 0.036 / 0.36 | 0.043 / 0.027 / 0.64 (m_hover_s2_B.json) |
 INDI source files under results/p82e3_training/ (TUNING_RESULTS.md e3 lines 24-33). Lengths in m. PID vstep settle 4.80 s equals the scorer's window cap (|e|>0.1 until tt<4.8): the PID never settles within +-0.1 m/s in the 5 s step, because its rise is slow (t90 1.1-1.2 s) and overshoot small; read as "not settled", not 4.8 exact.
@@ -52,6 +52,6 @@ PID h_rms ratio to INDI B: H1 2.2x, H2 3.1x, H3 2.5x.
 ## Summary
 1. Six xy break points (Tp 20) are all valid and pass: PM 48.6-49.8 deg, GM 16.1 dB, DM 452-468 ms, crossover 0.30 Hz; INDI B (Tp 10) has similar PM, lower GM (8.9), higher crossover (0.38-0.41), 3/6 valid.
 2. Lemniscate tracking: PID h_rms 0.51 m vs INDI B 0.21 m (2.4x), h_max 2.2x; tilt 39 vs 43 deg.
-3. Velocity step: PID is slow (rise 1.1-1.2 s vs 0.43-0.45) with lower overshoot (2.5-3 % vs 5.7-6 %) and no settle within 4.8 s; INDI settles in 0.93-0.97 s.
+3. Velocity step: PID is slow (rise 1.1-1.2 s vs 0.43-0.45) and no settle within 4.8 s; INDI settles in 0.93-0.97 s. Overshoot (new window): PID -5.96 / -6.48 % (never reaches the step) vs INDI 1.20 / 0.93 % [old window: PID 2.98 / 2.51 %, INDI 5.96 / 5.70 %].
 4. Hover is comparable (xy rms 0.04-0.06 m both; PID z rms 0.036-0.038, INDI 0.027-0.066).
 5. Held-out h_rms is 2.2x (H1), 3.1x (H2), 2.5x (H3, wind) INDI B; z rms 2.2x/1.2x/2.4x. Sensitivity flights (+-20 %) not flown, as instructed.

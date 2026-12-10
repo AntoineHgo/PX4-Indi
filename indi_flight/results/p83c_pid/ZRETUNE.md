@@ -18,7 +18,7 @@ Old (1.2 / 5): PM 42.2 / 42.8 (s2 invalid) / 42.2, GM ~17, fc 0.48. New: PM 51.8
 ## 4. Vel step and hover/H1 (cells as CAMPAIGN.md: drive.py ... pid, outputs build/p82e4_heldout/pidz_*, metrics camp/m_pidz_*.json; one seed each)
 | cell | old (Z 1.2 / 5) | new (Z 0.8 / 6) |
 |---|---|---|
-| vstep s1 rise / overshoot % / settle s / tilt | 1.09 s / 2.98 / 4.80 (cap) / 30.8 | 1.075 s / 2.82 / 4.80 (cap) / 30.9 |
+| vstep s1 rise / overshoot % / settle s / tilt | 1.09 s / -5.96 [old window: 2.98] / 4.80 (cap) / 30.8 | 1.075 s / 2.82 (old window, not re-scored) / 4.80 (cap) / 30.9 |
 | vstep s1 vz up peak m/s | 0.217 | 0.212 |
 | hover s1 z_rms / z_rms about mean / xy_rms | 0.038 / 0.018 / 0.042 | 0.056 / 0.013 / 0.044 |
 | H1 traj_lemniscate s3 h_rms / h_max / z_rms / z_max / tilt | 0.411 / 0.668 / 0.043 / 0.086 / 34.9 | 0.403 / 0.657 / 0.052 / 0.085 / 35.4 |

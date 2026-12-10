@@ -8,12 +8,13 @@ Score: score_vh.sh (track_metrics.py) -> m_*_F.json; bp: g2_accel_cell.py --Tp 2
 ## Vel step 2 m/s and hover (F vs set B from p82e3_training; B settle/overshoot in README there)
 | cell | t90 s | rise 10-90 s | overshoot % | settle s | z dip min vz / z down cm (z up cm) | tilt max deg |
 |---|---|---|---|---|---|---|
-| vstep s1 F | 0.439 | 0.414 | 4.95 | 0.946 | vz -0.136 / 12.9 (1.3) | 27.6 |
-| vstep s2 F | 0.436 | 0.411 | 5.64 | 0.956 | vz -0.131 / 11.1 (1.4) | 27.5 |
-| vstep s1 B | - | 0.431 | 5.96 | 0.93 | z cm up/down 1.3 / 8.9 (sign as in e3 table) | 28.5 |
-| vstep s2 B | - | 0.450 | 5.70 | 0.97 | 0.7 / 11.6 | 28.5 |
+| vstep s1 F | 0.439 | 0.414 | 0.76 [old window: 4.95] | 0.946 | vz -0.136 / 12.9 (1.3) | 27.6 |
+| vstep s2 F | 0.436 | 0.411 | 1.20 [old window: 5.64] | 0.956 | vz -0.131 / 11.1 (1.4) | 27.5 |
+| vstep s1 B | - | 0.431 | 1.20 [old window: 5.96] | 0.93 | z cm up/down 1.3 / 8.9 (sign as in e3 table) | 28.5 |
+| vstep s2 B | - | 0.450 | 0.93 [old window: 5.70] | 0.97 | 0.7 / 11.6 | 28.5 |
 | hover s1 F (30 s) | | | | | z_rms 0.070 (about mean 0.014), xy_rms 0.043 (about mean 0.029) | 0.4 |
 Hover B s1: xy_rms 0.040, z_rms 0.066 (s2 0.043 / 0.027). F hover z_rms about mean is small; the 0.07 z_rms is mostly a mean offset.
+Overshoot column: new window (ends at the step-down edge), see the scorer fix in GATES.md ("Scorer fix 2026-12-10"); re-scores in results/p82f1_vstep_diag/README.md. Old-window values in brackets.
 
 ## xy break points, Tp 20, amp 1.0 (xcheck tol 1.5 dB / 10 deg)
 | cell | valid | PM deg | GM dB (plateau) | DM ms | crossover Hz | xcheck dB/deg |

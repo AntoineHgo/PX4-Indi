@@ -41,7 +41,7 @@ z loop: no outer break point flown (not in the sources).
 | lemniscate z_rms m (s1 / s2) | 0.042 / 0.039 | 0.035 / 0.022 |
 | lemniscate tilt max deg | 38.9 / 39.0 | 43.1 / 43.0 |
 | vel step 2 m/s rise s (s1 / s2) | 1.09 / 1.22 | 0.43 / 0.45 |
-| vel step overshoot % | 2.98 / 2.51 | 5.96 / 5.70 |
+| vel step overshoot % (new window; old in brackets) | -5.96 / -6.48 [old window: 2.98 / 2.51] | 1.20 / 0.93 [old window: 5.96 / 5.70] |
 | vel step settle s | 4.80 / 4.80 (window cap) | 0.93 / 0.97 |
 | hover xy_rms m (s1 / s2) | 0.042 / 0.057 | 0.040 / 0.043 |
 | hover z_rms m (s1 / s2) | 0.038 / 0.036 | 0.066 / 0.027 |
@@ -78,7 +78,7 @@ Stock rate baseline s333 (2 flights) not counted. INDI step 2: about 32 (TR e4).
 | xy bp DM ms / crossover Hz | 452-468 / 0.29-0.30 | 330-375 / 0.38-0.41 | PID DM, INDI bandwidth |
 | lemniscate h_rms s1 / s2 m | 0.513 / 0.512 | 0.213 / 0.214 | INDI 2.4x |
 | vel step rise / settle s | 1.09-1.22 / not settled in 4.8 | 0.43-0.45 / 0.93-0.97 | INDI |
-| vel step overshoot % | 2.5-3.0 | 5.7-6.0 | PID |
+| vel step overshoot % (new window; old in brackets) | -6.5 to -6.0 [old window: 2.5-3.0] | 0.9-1.2 [old window: 5.7-6.0] | new window: PID never reaches the step (negative), see results/p82f1_vstep_diag/README.md |
 | hover xy / z rms m | 0.042-0.057 / 0.036-0.038 | 0.040-0.043 / 0.027-0.066 | equal |
 | H1 / H2 / H3 h_rms m | 0.411 / 0.706 / 0.540 | 0.184 / 0.230 / 0.217 | INDI 2.2-3.1x |
 | H1 / H2 / H3 z_rms m | 0.043 / 0.086 / 0.087 | 0.020 / 0.070 / 0.036 | INDI (H2 1.2x) |
