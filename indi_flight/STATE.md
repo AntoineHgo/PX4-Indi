@@ -29,11 +29,11 @@
 ## Tasks in flight
 - P8.4.a DONE (results/p84a_pretest, 2ab5860f45): both stacks fly H1 and H3 wind, scorer ok, 33 Hz stream both.
   INDI h_rms 0.19/0.23 vs tuned PID 0.41/0.55 m; INDI H1 z_rms 0.071 vs PID 0.024 (A-74).
-- P8.4.b pre-test (results/p84b_campaign, 79d915de2a): driver additions done (seed -> gz --seed, SIM_GZ_SEED 0 as
-  earlier sets), 4 INDI cells flown s1 (corner, wind6 lem, gust hover, payload 1.2). Open: gust cell dh_max ==
-  dh_before_gust (gust effect not visible?), check_cell.py outputs, slow-lemniscate and vel-step cells, README with
-  the cell list (results/p84b_campaign/CELLS.tsv). S423 agent "p84b pretest finish" writes README.md there.
-  Then the campaign (2 stacks x 3 seeds x ~10 cells) in batches of <= 20 per haiku agent via fly.sh.
+- P8.4.b/c (results/p84b_campaign, CELLS.tsv, CAMPAIGN.txt = 53 runs, one fly.sh line each; raw build/p84b/):
+  pre-test s1 metrics committed S425 (566a667a5b; 5 of 53 CAMPAIGN lines done). S425: detached serial loop
+  build/p84b/loop.sh over CAMPAIGN.txt (skips existing m_*.json, log build/p84b/loop.log, survives the session);
+  results/p84b_campaign may be dirty while it runs. Resume: if `pgrep -f build/p84b/loop.sh` is empty and runs are
+  missing, restart it (nohup); when done: summarize.py, README.md, commit. Route check 101: design/route_check_101.md.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
   P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.
