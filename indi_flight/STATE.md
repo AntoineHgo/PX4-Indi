@@ -39,20 +39,12 @@
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- P8.3.a: autotune never starts in SITL (4 flights, results/p83a_pid_rate/README.md, 561743594d) ->
-  D-P83-RATE-MARGIN: rate/att gains from pid_outer_model.py to PM>=45/GM>=6, then rate cells roll/pitch s1-3
-  (drive_pid.py with the new params file, s333 scorer). Not yet flown.
-- P8.3.b model done (9cccbe4173, design/tuning/PID_GAIN_DESIGN.md, self-test 7/7): rate loop validated only; model
-  over-predicts PM +7.1/+7.7 deg, GM +2.2 dB vs measured stock rate (40.9/42.1, i.e. stock rate FAILS PM 45).
-  Provisional outer set on stock att/rate: XY_P 0.7, XY_VEL_P_ACC 2.4, Z_P 1.2, Z_VEL_P_ACC 5 (sep 3.3-3.9).
-  Next (one sonnet agent, medium): sweep MC_ROLLRATE/PITCHRATE K/P/D (+ MC_ROLL_P) with the model to model PM >= 52,
-  GM >= 8.2 dB (bias added); write bench/params/quad5in_pid_tuned.params; fly the 6 rate cells; if PM >= 45 measured,
-  re-run the outer design on that file. Agent at ~$1; needs a fresh session budget (D-P83-RATE-MARGIN), write bench/params/quad5in_pid_tuned.params, fly the 6 rate cells,
-  re-run the outer design on that file (command in the note), then P8.3.c.
-  S414 sweep DONE (9484fac8a8, design/tuning/PID_RATE_SWEEP.md): rate K 1/P 0.025/D 0.0009 roll+pitch, model PM
-  54.7/57.4 GM 10.0/10.6 (~47/50 after bias). NEXT: one haiku/sonnet agent flies the 6 rate cells with the command
-  in that note (check run_wt_control.sh passes PID_PARAMS into the container, output dir exists); if PM >= 45
-  measured, re-run the outer design on the new file, then P8.3.c. If PM < 45: lower K one step, re-fly.
+- P8.3.a DONE (S415): tuned PID rate cells PM 51.5-54.0, GM 7.3-7.9 dB. P8.3.b DONE: outer set = provisional
+  (XY_P 0.7, XY_VP 2.4, Z_P 1.2, Z_VP 5), all in bench/params/quad5in_pid_tuned.params; outer loops model-only.
+- P8.3.c: harness ready (26ececddd7, design/tuning/PID_HARNESS.md). Pre-test (lemniscate s1 + xy break point x s1)
+  -> results/p83c_pid/PRETEST.md. Open: g2_accel_cell.py on PID logs (no indi_control_status; recon c source?).
+  After pre-test: campaign = INDI set-B cells (xy break points Tp 20 s1-3 x/y, vel step s1-2, H1, lemniscate
+  training s1-2 + held-out, +-20 % on the PID outer gains), then P8.3.d note.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
