@@ -49,6 +49,7 @@ XCHK_FMAX_HZ = 3.0       # cross-check -c/a against F: bins up to here (above, Z
 XCHK_MAG_DB = 1.5        # tolerance on 20 log10 |(-c/a)/F|
 XCHK_PHASE_DEG = 10.0    # tolerance on arg((-c/a)/F)
 SAT_SHARE_MAX = 0.01     # allocator saturated / thrust_unachieved share of status samples allowed in the window
+SAT_THR_REL = 0.02       # PID log: |thrust| / |acc - g e_z| may deviate this far (relative) from its whole-log median before a sample counts as saturated
 GM_BOUND_MIN_DB = 6.0    # "GM > X dB" without phase crossover needs X >= this
 T_PEAK_MAX = 1.25        # |T| = |(G_ad - 1)/(G_cd - 1)| of the c -> a response may not exceed this (a passive unit-DC lag, 2 dB of peaking)
 MIN_PERIODS = 3          # GATES G2: NP >= 3, first period discarded
@@ -210,12 +211,46 @@ def outer_law(f, kp, kv, tau=0.0, ki=0.0, kd=0.0, fd=0.0):
     PID source: ki, kd = MPC_*_VEL_I_ACC / D_ACC, fd = MPC_VELD_LP give F = (kv + ki/s)(kp + s)/s^2 + kd/(1 + s/(2 pi fd))
     (the D term is the first-order AlphaFilter of the velocity derivative, MulticopterPositionControl.hpp _vel_deriv_xy_lp_filter)."""
     s = 2j * np.pi * np.asarray(f, float)
+    if np.isnan(fd) or np.isnan(ki) or np.isnan(kd):
+        raise SystemExit("outer_law: NaN PID gain/MPC_VELD_LP")
     if ki or kd:
+        if fd <= 0:     # stock: MPC_VELD_LP <= 0 -> derivative filter alpha = 1 (unfiltered D), MulticopterPositionControl.cpp:117-121
+            return ((kv + ki / s) * (kp + s) / s ** 2 + kd) * np.exp(-s * tau)
         return ((kv + ki / s) * (kp + s) / s ** 2 + kd / (1 + s / (2 * np.pi * fd))) * np.exp(-s * tau)
     return kv * (kp + s) / s ** 2 * np.exp(-s * tau)
 
 
+def pid_gains(params, ax):
+    """Cross-check law gains (kp, kv, ki, kd, fd) of the stock PID for axis ax from the log parameters; None if one is missing.
+    xy: MPC_XY_P, MPC_XY_VEL_{P,I,D}_ACC; z: MPC_Z_P, MPC_Z_VEL_{P,I,D}_ACC; fd = MPC_VELD_LP (<= 0: unfiltered D, see outer_law)."""
+    g = "XY" if ax in "xy" else "Z"
+    v = [params.get(n) for n in (f"MPC_{g}_P", f"MPC_{g}_VEL_P_ACC", f"MPC_{g}_VEL_I_ACC", f"MPC_{g}_VEL_D_ACC", "MPC_VELD_LP")]
+    return None if any(x is None for x in v) else tuple(float(x) for x in v)
+
+
 # ------------------------------------------------------------------ run validity (GATES G2 "Validity of each run")
+def pid_saturation_share(sp, t0, t1, g=9.80665):
+    """Share of vehicle_local_position_setpoint samples in [t0, t1) where the stock thrust/tilt limiting acted (None = not checkable).
+    Unsaturated, PositionControl gives thrust = (acc - g e_z) * hover / g, so |thrust| / |acc - g e_z| is the constant hover / g;
+    tilt limit, thrust min/max and xy margin change it. A sample deviating from the window median by more than SAT_THR_REL
+    (or non-finite) counts as saturated: the hover-thrust-free form of the ARW condition (PositionControl.cpp:195-201)."""
+    if sp is None or not all(f in sp for f in [f"acceleration[{i}]" for i in range(3)] + [f"thrust[{i}]" for i in range(3)] + ["timestamp"]):
+        return None
+    t = np.asarray(sp["timestamp"], float) * 1e-6
+    m = (t >= t0) & (t < t1)
+    if not m.any():
+        return None
+    acc = np.column_stack([np.asarray(sp[f"acceleration[{i}]"], float) for i in range(3)])
+    thr = np.column_stack([np.asarray(sp[f"thrust[{i}]"], float) for i in range(3)])
+    with np.errstate(all="ignore"):
+        r = np.linalg.norm(thr, axis=1) / np.linalg.norm(acc - np.array([0.0, 0.0, g]), axis=1)
+    ok = np.isfinite(r)
+    if not ok[m].any():
+        return 1.0
+    sat = ~ok[m] | (np.abs(r[m] / np.median(r[ok]) - 1.0) > SAT_THR_REL)
+    return float(np.mean(sat))
+
+
 def run_validity(dd, t0, t1, pid=False):
     """GATES G2 conditions that the log carries, over [t0, t1): -> list of failure strings (empty = valid).
     Not on the log, therefore not checked here: injected d == generator on timestamp_sample, the sim-hole leave-out
@@ -232,6 +267,11 @@ def run_validity(dd, t0, t1, pid=False):
         seen = np.concatenate([[held], nv[(tv >= t0) & (tv < t1)]])
         if np.any(seen != 14):
             bad.append(f"nav_state != 14 (OFFBOARD) inside the window (states {sorted(set(int(x) for x in seen))})")
+        sat = pid_saturation_share(dd.get("vehicle_local_position_setpoint"), t0, t1)
+        if sat is None:
+            bad.append("saturation not checkable: vehicle_local_position_setpoint thrust/acceleration missing or empty in the window")
+        elif sat > SAT_SHARE_MAX:
+            bad.append(f"PID thrust/tilt saturation share {sat:.3f} > {SAT_SHARE_MAX} in the window")
         st = None
     elif st is None:
         return ["indi_control_status missing: mode_active, setpoint_hold, allocator state not checkable"]
@@ -504,19 +544,15 @@ def main(argv=None):
     ainfo.update(filter=f"2nd-order low-pass {cut} Hz divided out (IMU_ACCEL_CUTOFF)" if cut else "none")
     gk = [params.get(n) for n in ("MC_INDI_XY_P", "MC_INDI_Z_P", "MC_INDI_XY_VP", "MC_INDI_Z_VP")]
     pid = a.c_source == "pid"
-    if pid:     # cross-check law from the stock gains: P, Vp, Vi, Vd per axis group
-        gk = [params.get(n) for n in ("MPC_XY_P", "MPC_Z_P", "MPC_XY_VEL_P_ACC", "MPC_Z_VEL_P_ACC")]
-        gi = [params.get(n) for n in ("MPC_XY_VEL_I_ACC", "MPC_Z_VEL_I_ACC", "MPC_XY_VEL_D_ACC", "MPC_Z_VEL_D_ACC", "MPC_VELD_LP")]
-        if any(g is None for g in gi):
-            gk = [None] * 4
     axes = [k for k in "xyz" if np.max(np.abs(d_ned[:, AXES[k]])) > 1e-9] if a.axis == "auto" else a.axis.split(",")
     out = {"ulg": a.ulg, "mass_kg": mass, "mass_src": msrc, "c_info": info, "a_info": ainfo, "rate_hz": a.rate_hz, "axes": {}}
     for ax in axes:
         i = AXES[ax]
         t0, t1 = window_of(t_d, d_ned[:, i])
-        gains = None if any(g is None for g in gk) else ((gk[0], gk[2]) if ax in "xy" else (gk[1], gk[3]))
-        if pid and gains is not None:
-            gains = gains + ((gi[0], gi[2], gi[4]) if ax in "xy" else (gi[1], gi[3], gi[4]))
+        if pid:
+            gains = pid_gains(params, ax)
+        else:
+            gains = None if any(g is None for g in gk) else ((gk[0], gk[2]) if ax in "xy" else (gk[1], gk[3]))
         out["axes"][ax] = score_cell(t_c, c_ned[:, i], t_d, d_ned[:, i], t_a, a_ned[:, i], a.Tp, a.np, a.rate_hz, a.latency_ms,
                                      a.fmin, a.fmax, gains, a_filter, run_validity(dd, t0, t0 + a.np * a.Tp, pid))
     why = flown_mass_check(run_dir, mass)

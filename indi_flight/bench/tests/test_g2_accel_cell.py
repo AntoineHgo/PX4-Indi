@@ -428,6 +428,91 @@ def test_pid_c_source_known_margins():
 
 
 
+def _pid_sp(n=1000, t_start=59.0, rate=100.0, sat_share=0.0, hover=0.137, drop=None, seed=3):
+    """Synthetic vehicle_local_position_setpoint of a stock PID log: thrust = (acc - g e_z) hover / g (unsaturated PositionControl);
+    the last sat_share of the samples have the thrust cut by 20 % (tilt / thrust limiting acting)."""
+    g = 9.80665
+    rng = np.random.default_rng(seed)
+    acc = 0.5 * rng.standard_normal((n, 3))
+    thr = (acc - np.array([0.0, 0.0, g])) * hover / g
+    k = int(round(sat_share * n))
+    if k:
+        thr[n - k:] *= 0.8
+    sp = {"timestamp": ((t_start + np.arange(n) / rate) * 1e6).astype(np.uint64)}
+    for i in range(3):
+        sp[f"acceleration[{i}]"], sp[f"thrust[{i}]"] = acc[:, i], thr[:, i]
+    if drop:
+        del sp[drop]
+    return sp
+
+
+def test_pid_saturation_check():
+    """The PID path applies a saturation validity check equivalent to the INDI one (share <= SAT_SHARE_MAX in the window), from
+    vehicle_local_position_setpoint thrust vs acceleration; a missing signal makes the cell invalid (never silently valid)."""
+    def dd(sp):
+        d = {"vehicle_status": {"timestamp": np.array([1e6], np.uint64), "nav_state": np.array([14], np.uint8)},
+             "vehicle_land_detected": {"timestamp": np.array([1e6], np.uint64), "landed": np.array([0], np.uint8)}}
+        if sp is not None:
+            d["vehicle_local_position_setpoint"] = sp
+        return d
+    t0, t1 = 60.0, 65.0                                              # inside the 59 .. 69 s synthetic stream
+    assert G.run_validity(dd(_pid_sp()), t0, t1, pid=True) == []
+    assert G.run_validity(dd(_pid_sp(hover=0.2)), t0, t1, pid=True) == []                  # any hover thrust: ratio is hover free
+    assert G.run_validity(dd(_pid_sp(sat_share=0.005)), t0, t1, pid=True) == []            # below SAT_SHARE_MAX in the window
+    bad = G.run_validity(dd(_pid_sp(sat_share=0.4)), 65.5, 68.0, pid=True)                 # saturated throughout the window (from 65 s on)
+    assert any("saturation share" in b for b in bad), bad
+    for drop in ("thrust[2]", "acceleration[0]"):
+        assert any("saturation not checkable" in b for b in G.run_validity(dd(_pid_sp(drop=drop)), t0, t1, pid=True)), drop
+    assert any("saturation not checkable" in b for b in G.run_validity(dd(None), t0, t1, pid=True))
+    assert any("saturation not checkable" in b for b in G.run_validity(dd(_pid_sp()), 100.0, 101.0, pid=True))   # no sample in window
+    sp = _pid_sp(); sp["thrust[0]"][::50] = np.nan                                         # non-finite samples count as saturated
+    assert any("saturation share" in b for b in G.run_validity(dd(sp), t0, t1, pid=True))
+    # INDI path unchanged: no vehicle_local_position_setpoint needed
+    assert G.run_validity(_status(), 60.5, 61.5, pid=False) == []
+
+
+def test_pid_gain_mapping():
+    """pid_gains() picks MPC_XY_* for x, y and MPC_Z_* for z, as (kp, kv, ki, kd, fd); a missing parameter gives None."""
+    par = {"MPC_XY_P": 0.95, "MPC_Z_P": 1.1, "MPC_XY_VEL_P_ACC": 1.8, "MPC_Z_VEL_P_ACC": 4.0, "MPC_XY_VEL_I_ACC": 0.4,
+           "MPC_Z_VEL_I_ACC": 2.0, "MPC_XY_VEL_D_ACC": 0.2, "MPC_Z_VEL_D_ACC": 0.0, "MPC_VELD_LP": 5.0}
+    for ax in "xy":
+        assert G.pid_gains(par, ax) == (0.95, 1.8, 0.4, 0.2, 5.0), ax
+    assert G.pid_gains(par, "z") == (1.1, 4.0, 2.0, 0.0, 5.0)
+    del par["MPC_XY_VEL_D_ACC"]
+    assert G.pid_gains(par, "x") is None and G.pid_gains(par, "z") is not None
+
+
+def test_pid_integral_term_is_scored():
+    """A ki-dominant PID loop (leaving the I term out is 2.7 dB / 48 deg off in the 0.2..3 Hz cross-check, above the 1.5 dB / 10 deg tolerance):
+    the cross-check with the right ki passes, with the I term left out it breaches; outer_law carries the I term exactly."""
+    kp, kv, ki, kd, fi = 1.2, 2.4, 3.0, 0.2, 10.0
+    t_c, c, t_a, a, d = simulate_pid(kp, kv, ki, kd, fi)
+    t_d, d_ned = csv_ned({"x": np.zeros_like(d), "y": np.zeros_like(d), "z": d})
+    r = G.score_cell(t_c, c, t_d, d_ned[:, 2], t_a, a, TP, NP, 800.0, gains=(kp, kv, ki, kd, FD), a_filter=(1, FM))
+    assert r["xcheck"]["worst_mag_db"] < XCHK_TOL and r["xcheck"]["worst_phase_deg"] < 10.0, r["xcheck"]
+    noi = G.score_cell(t_c, c, t_d, d_ned[:, 2], t_a, a, TP, NP, 800.0, gains=(kp, kv, 0.0, kd, FD), a_filter=(1, FM))
+    assert not noi["valid"] and any("cross-check" in x for x in noi["flags"]), noi["flags"]
+    f = np.array([0.1, 0.3, 1.0])
+    s = 2j * np.pi * f
+    assert np.allclose(G.outer_law(f, kp, kv, 0.0, ki, kd, FD), (kv + ki / s) * (kp + s) / s ** 2 + kd / (1 + s / (2 * np.pi * FD)))
+
+
+def test_outer_law_veld_lp_guard():
+    """MPC_VELD_LP <= 0 is the stock 'unfiltered D' (alpha = 1): F = (kv + ki/s)(kp + s)/s^2 + kd, finite; NaN fails loudly."""
+    f = np.array([0.2, 1.0, 3.0])
+    s = 2j * np.pi * f
+    for fd in (0.0, -1.0):
+        F = G.outer_law(f, 1.2, 2.4, 0.0, 0.4, 0.2, fd)
+        assert np.all(np.isfinite(F)) and np.allclose(F, (2.4 + 0.4 / s) * (1.2 + s) / s ** 2 + 0.2), fd
+    for bad in ({"fd": float("nan")}, {"ki": float("nan"), "fd": 5.0}):
+        kw = {"ki": 0.4, "kd": 0.2, "fd": 5.0}; kw.update(bad)
+        try:
+            G.outer_law(f, 1.2, 2.4, 0.0, **kw)
+        except SystemExit:
+            continue
+        raise AssertionError(f"NaN {bad} must fail loudly")
+
+
 def test_pid_c_source_log_paths():
     """commanded_accel(pid) reads vehicle_local_position_setpoint.acceleration and refuses a log without it; run_validity(pid=True)
     needs nav_state 14 over the whole window (state in force at the start included), keeps the landed check, and does not need
@@ -446,7 +531,7 @@ def test_pid_c_source_log_paths():
         raise AssertionError("pid source must refuse a log without vehicle_local_position_setpoint")
 
     def dd(nav_t, nav):
-        d = {"vehicle_status": {"timestamp": np.array(nav_t, np.uint64), "nav_state": np.array(nav, np.uint8)},
+        d = {"vehicle_local_position_setpoint": _pid_sp(), "vehicle_status": {"timestamp": np.array(nav_t, np.uint64), "nav_state": np.array(nav, np.uint8)},
              "vehicle_land_detected": {"timestamp": np.array([1e6], np.uint64), "landed": np.array([0], np.uint8)}}
         return d
     assert G.run_validity(dd([1e6], [14]), 60.5, 61.5, pid=True) == []                      # held since before the window
