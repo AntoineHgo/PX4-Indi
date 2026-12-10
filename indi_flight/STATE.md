@@ -40,8 +40,12 @@
   fixed (GATES "Scorer fix 2026-12-10", D-VSTEP-WINDOW): KEY 2 of track_metrics.py diff + self-test still to do
   (sonnet medium). PID notes (PID_TUNING_RESULTS.md, p83c_pid) quote old-window overshoot: update after key 2.
   Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
-- S419 agent f2b (sonnet medium): resume flights (fly_rest.sh: vstep s2, hover s1, xy bp x/y s1-3 Tp 20, set F) ->
-  results/p82f2_confirm/README.md; raw in build/p82f2_confirm/.
+- P8.2.f step (2) DONE S419 (results/p82f2_confirm/README.md, binary 43fbe784...8be): set F 8 flights; xy bp PM
+  48.4-52.8, GM 8.6-8.8 dB, xover 0.39-0.40 Hz (x s1, y s3 invalid on cross-check 14.8/12.0 deg > 10, coherence
+  >= 0.94); vstep t90 0.44 s, settle 0.95 s, overshoot (new window) 0.76/1.20 %, z dip 11-13 cm; hover z_rms 0.070.
+  README overshoot 4.95/5.64 is the OLD window. Set F confirmed only from driver.log, not ulg params.
+- NEXT: P8.2.f step (3): set F still plateaus (1.87 m/s), cause named -> <= 4 flights testing it (e.g. att P / XY_VP
+  so delivered tilt meets demand), then step (4) freeze. First: key 2 of the window fix (above).
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
