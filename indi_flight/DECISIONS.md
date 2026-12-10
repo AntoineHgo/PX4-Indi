@@ -281,3 +281,11 @@ Chosen: re-select the PID outer set with att P free, highest round value keeping
 measured model bias, GM >= 6 (same rule as D-OWNER-K-RESPONSIVE for INDI), so the reference gets equal care.
 Alternatives: keep stock att P 8 (under-tuned reference, unfair to PID); add jerk ff (stock code change, forbidden).
 Overturned by: the re-selected set failing the measured margins in P8.3.c, or the owner preferring stock att P.
+
+## D-P83-Z (S416, 2026-12-10): re-tune the PID z loop instead of reporting it below target
+Measured PID z break point (results/p83c_pid/GAPS.md) PM 42.2-42.8 deg < 45 at Z_P 1.2 / Z_VEL_P_ACC 5 (set kept
+from stock in P8.3.b, model only). Directive step 3 asks the same targets for PID as INDI, and a shortfall is fixed by
+tuning. Chosen: re-pick z gains from bench/pid_outer_model.py after measuring its z bias on these 3 cells, fly z s1-3,
+re-check vel step and H1 if z moves them. Alternatives: report PID z below target (reference not tuned with equal
+care); copy INDI z gains (different law, not comparable). Overturned by: no z set reaching PM 45 with GM 6 in the
+model and the flights (then report it as a PID limit).
