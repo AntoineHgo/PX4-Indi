@@ -116,3 +116,4 @@ Older entries (S1 to S3xx, closed Q sections, stage ledgers): JOURNAL_ARCHIVE.md
   INDI 0.21 m, held-out 2.2-3.1x INDI, vel step no settle (644bcd1e58); +-20 % smooth, att P +20 % fails model att PM
   like INDI (b80323e0a2). P8.3.d note PID_TUNING_RESULTS.md (994adc8160). P8.3.e added (z bp, rate s2-3).
   Gate progress: none (gates frozen for tuning; plan leaves P8.3.c, P8.3.d DONE).
+- S417 2026-12-10: P8.3.f PID z re-tune done (Z_P 0.8, Z_VP 6, z bp PM 51.8-53.0 s1-3, 73f29e7fee); P8.3 complete; WAIT_OWNER on Q59. Gate progress: P8.3.f (PID reference z break point now PM >= 45).

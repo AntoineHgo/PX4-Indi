@@ -54,9 +54,10 @@
   flights at Tp 20 come with Q59. +-20 % (SENS.md, b80323e0a2): smooth 0.85-1.19; margins not held at att P +20 %
   (model att PM 44.2), same structure as INDI. P8.3.c, P8.3.d DONE (PID_TUNING_RESULTS.md, 994adc8160).
   P8.3.e DONE (GAPS.md, 0b322d7097): rate s2-3 pass; PID z bp PM 42.2-42.8 < 45 (s2 invalid, cross-check 10.4/10).
-  S417: P8.3.f agent launched (sonnet, writes results/p83c_pid/ZRETUNE.md as it goes; if cut, resume from that file).
-  NEXT: P8.3.f re-pick PID z gains from bench/pid_outer_model.py (model bias vs measured z first), 3 z cells, then
-  vel step/H1 if z moves them; update PID_TUNING_RESULTS.md. Then wait Q59 for P8.2.f.
+  P8.3.f DONE (S417, ZRETUNE.md, 73f29e7fee): Z_P 0.8 / Z_VP 6, z bp PM 51.8-53.0 GM 17.2 s1-3 all valid; model
+  overpredicts z PM 13-18 deg (not constant). Vel step unchanged; PID hover z_rms 0.038 -> 0.056 m (single seed,
+  ~5 cm mean offset, not investigated: bound = report as single-seed, reopen if step 4 hover shows it).
+  P8.3 complete. Blocked on Q59 (P8.2.f freeze, steps 4-5): WAIT_OWNER set S417.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
