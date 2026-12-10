@@ -272,3 +272,12 @@ PM >= 45, GM >= 6, then confirmed by the s333 PID rate break-point cells (drive_
 Alternatives: more autotune debugging (restart after arming, command with confirmation, debug build); a session
 or more on tooling that no gate needs (F-9). The tuning method is reported as "model + measured margins".
 Overturned by: a cheap shown cause of the autotune start failure, or measured rate margins that the model misses.
+
+## D-P83-ATTP (S415, 2026-12-10): PID attitude P chosen like INDI's (highest value meeting the margins)
+Pre-test (results/p83c_pid/LEMNISCATE_GAP.md): tuned PID lemniscate h_rms 0.644 m vs INDI 0.213 m; no clipping, no
+harness unfairness; cause is structural (stock PositionControl ignores jerk ff; acceleration ff passes the attitude
+loop at stock P 8, ~110 ms lag vs INDI ~30 ms). P8.3.b held MC_ROLL_P/PITCH_P at stock 8 (rate/att 5.5-5.9).
+Chosen: re-select the PID outer set with att P free, highest round value keeping rate/att >= 3.3, PM >= 45 after the
+measured model bias, GM >= 6 (same rule as D-OWNER-K-RESPONSIVE for INDI), so the reference gets equal care.
+Alternatives: keep stock att P 8 (under-tuned reference, unfair to PID); add jerk ff (stock code change, forbidden).
+Overturned by: the re-selected set failing the measured margins in P8.3.c, or the owner preferring stock att P.
