@@ -1,0 +1,14 @@
+# quad5in stock-PID rate gains tuned from the linear model (P8.3 rate retune). Source: design/tuning/PID_RATE_SWEEP.md
+# Model targets with the +7.5 deg PM / +2.2 dB GM bias of D-P83-RATE-MARGIN: rate PM >= 52, GM >= 8.2 dB, attitude PM >= 52.
+# Changed vs the PID reference (K 1, P 0.03, I 0.06, D 0.0006): P 0.03 -> 0.025, D 0.0006 -> 0.0009. K, I, MC_ROLL_P/MC_PITCH_P (8) unchanged.
+# Use: PID_PARAMS=<this file> with results/p83a_pid_rate/drive_pid.py (applied after the driver defaults). Not flown.
+MC_ROLLRATE_K 1.0
+MC_ROLLRATE_P 0.025
+MC_ROLLRATE_I 0.06
+MC_ROLLRATE_D 0.0009
+MC_PITCHRATE_K 1.0
+MC_PITCHRATE_P 0.025
+MC_PITCHRATE_I 0.06
+MC_PITCHRATE_D 0.0009
+MC_ROLL_P 8.0
+MC_PITCH_P 8.0

@@ -272,9 +272,9 @@ def sweep(base_path, family, overrides, axes=("roll", "pitch"), plant=PLANT, tar
     return rows
 
 
-def write_csv(rows, path):
+def write_csv(rows, path, cols=None):
     with open(path, "w", newline="") as fh:
-        wr = csv.DictWriter(fh, fieldnames=COLS)
+        wr = csv.DictWriter(fh, fieldnames=cols or COLS)
         wr.writeheader()
         for r in rows:
             wr.writerow({k: ("%.4g" % v if isinstance(v, float) else v) for k, v in r.items()})
@@ -302,6 +302,32 @@ def select(path, fix=None, min_sep=0.0):
     return out
 
 
+def rate_sweep(base_path=None, ks=(0.8, 1.0, 1.2), ps=(0.02, 0.025, 0.03, 0.035, 0.04, 0.05),
+               ds=(0.0003, 0.0006, 0.0009, 0.0012, 0.0016), atts=(8.0,), pm_min=52.0, gm_min=8.2, att_pm_min=52.0):
+    """P8.3 rate/attitude sweep: MC_{ROLL,PITCH}RATE_{K,P,D} (+ MC_ROLL_P=MC_PITCH_P) with I at its file value.
+    Returns rows sorted by min rate crossover (high first); ok = rate PM/GM and att PM/GM targets on both axes."""
+    rows = []
+    for k in ks:
+        for pp in ps:
+            for d in ds:
+                for a in atts:
+                    ov = {}
+                    for ax in ("ROLL", "PITCH"):
+                        ov.update({"MC_%sRATE_K" % ax: k, "MC_%sRATE_P" % ax: pp, "MC_%sRATE_D" % ax: d, "MC_%s_P" % ax: a})
+                    p = get_params(base_path, **ov)
+                    row = dict(K=k, P=pp, D=d, ATT_P=a)
+                    for ax in ("roll", "pitch"):
+                        r = margins(lambda w: L_rate(w, p, ax, PLANT), 0.05, 0.45 * FS, 4000)
+                        t = margins(lambda w: L_att(w, p, ax, PLANT), 0.02, 100.0, 4000)
+                        row.update({ax + "_pm": r["pm"], ax + "_gm": r["gm"], ax + "_fc": r["fc"], ax + "_att_pm": t["pm"], ax + "_att_gm": t["gm"], ax + "_att_fc": t["fc"]})
+                    row["ok"] = all(row[x + "_pm"] >= pm_min and row[x + "_gm"] >= gm_min and row[x + "_att_pm"] >= att_pm_min and row[x + "_att_gm"] >= gm_min
+                                    for x in ("roll", "pitch"))
+                    row["fc_min"] = min(row["roll_fc"], row["pitch_fc"])
+                    rows.append(row)
+    rows.sort(key=lambda r: (not r["ok"], -r["fc_min"]))
+    return rows
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--params", help="bench/params-format file overriding the defaults")
@@ -311,6 +337,7 @@ def main(argv=None):
     ap.add_argument("--grid", action="append", default=[], help="NAME=v1,v2,... replaces a default sweep grid")
     ap.add_argument("--out", help="sweep CSV path")
     ap.add_argument("--bias-pm", type=float, default=0.0, help="PM (deg) subtracted from the model before the >= 45 test")
+    ap.add_argument("--rate-sweep", action="store_true", help="P8.3 rate/attitude gain sweep (K,P,D; --grid K=..,P=..,D=..,ATT_P=..); prints the best 10")
     ap.add_argument("--select", metavar="CSV")
     ap.add_argument("--fix", action="append", default=[], help="select only: NAME=value filter, e.g. MC_ROLL_P=8")
     ap.add_argument("--min-sep", type=float, default=0.0, help="select only: separation margin above the target")
@@ -322,6 +349,14 @@ def main(argv=None):
     axes = ("roll", "pitch") if a.axis == "both" else (a.axis,)
     if a.validate:
         print(validate())
+    elif a.rate_sweep:
+        kw = {}
+        for g in a.grid:
+            n, v = g.split("=")
+            kw[{"K": "ks", "P": "ps", "D": "ds", "ATT_P": "atts"}[n]] = tuple(float(x) for x in v.split(","))
+        rows = rate_sweep(a.params, pm_min=a.pm, gm_min=a.gm, att_pm_min=a.pm, **kw)
+        write_csv(rows, a.out or "/dev/stdout", cols=list(rows[0]))
+        print("%d rows, %d ok" % (len(rows), sum(r["ok"] for r in rows)), file=sys.stderr)
     elif a.sweep:
         ov = {}
         for g in a.grid:
