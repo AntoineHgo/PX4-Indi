@@ -25,7 +25,7 @@ sim.wall0 = t0
 try:
     sim.load_env()
     e = sim.env
-    for k, v in {"MC_INDI_EN": 1, "MC_AT_EN": 1, "MC_INDI_W_MAX": 2700, "SIM_GZ_ESC_FB": 2, "SIM_GZ_ERPM_DRP": 0, "SIM_GZ_SEED": 0,
+    for k, v in {"MC_INDI_EN": 0, "MC_AT_EN": 1, "MC_INDI_W_MAX": 2700, "SIM_GZ_ESC_FB": 2, "SIM_GZ_ERPM_DRP": 0, "SIM_GZ_SEED": 0,
                  "SIM_GZ_GPS_DLY": 110, "SENS_GNSS0_DELAY": 110, "IMU_GYRO_RATEMAX": int(RATE), "IMU_GYRO_CUTOFF": rs.IMU_GYRO_CUTOFF_HZ, "IMU_DGYRO_CUTOFF": rs.IMU_DGYRO_CUTOFF_HZ}.items():
         e[f"PX4_PARAM_{k}"] = str(v)
     if os.environ.get("S296_SCHED", "1") == "1":  # fresh held setpoint for the INDI mode: the player publishes trajectory_setpoint after nav_state 23
@@ -63,6 +63,11 @@ try:
     sim.run(5.0, what="pid_settle")
     note("MC_AT_EN=%s MC_AT_APPLY=%s" % (sim.get_param("MC_AT_EN"), sim.get_param("MC_AT_APPLY")))
     r = sim.cmd(220, 1, 0, wait_ack=False); note(f"DO_AUTOTUNE_ENABLE ack {r} main={sim.main_mode} sub={sim.sub_mode}")
+    # Run() of the autotune module is only scheduled by parameter_update while idle (torque callback registered after start): nudge a param to wake it
+    _rt = sim.get_param_float("MC_AT_RISE_TIME"); sim.set_param("MC_AT_RISE_TIME", _rt + 0.001); sim.run(0.5, what="wake"); sim.set_param("MC_AT_RISE_TIME", _rt); note(f"wake nudge MC_AT_RISE_TIME {_rt}")
+    for cmdl in (("px4-mc_autotune_attitude_control","status"),("px4-listener","vehicle_command","-n","1"),("px4-param","show","MC_INDI_EN")):
+        try: note("diag " + " ".join(cmdl) + ": " + sim.cli(*cmdl)[-400:].replace("\n"," | "))
+        except Exception as ex: note(f"diag {cmdl} failed {ex}")
     for k in range(int(AT_MAX_S / 5)):
         sim.run(5.0, what="autotune")
         out = sim.cli("px4-listener", "autotune_attitude_control_status", "-n", "1")
