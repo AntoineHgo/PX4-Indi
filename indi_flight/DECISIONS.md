@@ -308,3 +308,15 @@ analysable. Alternatives: re-create the diff from memory (unreviewable, not the 
 confirming-flight scorer needing a lost field (then derive it from a logged topic in the bench, or ask).
 - D-VSTEP-WINDOW (S419, per D-OWNER-Q59): vel-step overshoot window ends at the step-down edge, both stacks; GATES
   "Scorer fix 2026-12-10"; results/p82f1_vstep_diag. Overturn: second key finds the edge detection wrong.
+
+## D-FREEZE-F (S421, 2026-12-10): freeze gain set F (att P 9 / XY_P 0.6 / XY_VP 2.4) per D-OWNER-Q59 step 4
+Step 3 (results/p82f3_vp_test, 4 flights): XY_VP 2.88 (+20 %) removes the vel-step plateau (t95 0.59 vs 1.18 s,
+t90 0.33 vs 0.44 s) at overshoot 2.4-2.9 % (F 0.8-1.2), z dip 15 vs 11-13 cm, xy bp s2 PM 48.0 (F 49.0-49.6), GM 7.3
+(F 8.6-8.8), crossover 0.46 Hz. Chosen: freeze F, the owner's pick. Reason: with F final, its +20 % sensitivity
+point is now measured and holds margins (directive 2026-12-08 step 2c); with 2.88 final, the +20 % point (3.46)
+extrapolates to GM ~6 dB, untested, and the flight budget of step 3 is spent. Plateau (vx 1.87 m/s 0.77-1.05 s,
+structural: P-law tail + 1.1-1.3 deg attitude undershoot) and its measured remedy go to the report limits.
+Alternatives: freeze 2.88 per the responsiveness precedent D-OWNER-K-RESPONSIVE (needs 2 more seeds and a 3.46
+sensitivity point). Firmware: airframe 4040 defaults bc212d2c7f on pr/indi-control + pre-freeze MINOR closures;
+binary sha in results/p82f3_freeze/README.md. Overturned by: the owner preferring 2.88 (digest line), or P8.5 G2
+xy margins on 3 seeds below PM 45 / GM 6.

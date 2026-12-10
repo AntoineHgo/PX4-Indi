@@ -186,3 +186,8 @@ rows of step 5 re-scored. Then write an owner question proposing the report v3 s
 Q58 closed S403 (owner answer A amended 2026-12-09; DECISIONS D-OWNER-Q58; full text in JOURNAL.md S403).
 
 Q59 closed S418 (owner answer A + vel-step log diagnosis first, 2026-12-10; DECISIONS D-OWNER-Q59; full text in JOURNAL.md S418).
+
+## Owner digest, not blocking (S421)
+- D-OWNER-Q59 step 4, P8.2.f3 freeze: set F frozen (XY_VP 2.4). Step 3 showed XY_VP 2.88 removes the vel-step plateau
+  (PM 48, GM 7.3 one seed) but its own +20 % point is untested: kept as report limit + remedy. Say if you prefer
+  2.88 (then P8.5 re-flies on it); D-FREEZE-F.
