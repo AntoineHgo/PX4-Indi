@@ -93,3 +93,8 @@ Stock rate baseline s333 (2 flights) not counted. INDI step 2: about 32 (TR e4).
 - PID rate break points at att 12: s1 only (2 cells); 6 cells exist only at att 8. PID saturation share computed on one cell. PID z loop and outer I/D gains not tuned or measured.
 - PID campaign: single seed per sensitivity point, held-out seed 3 only; no stock-gain PID reference on tracking cells.
 - PID rate-loop validity flag false on every cell (INDI-mode checks only); INDI h_max (and PID) comparisons use one seed each on s1-s2.
+
+## Gaps closed (P8.3.e)
+Source: indi_flight/results/p83c_pid/GAPS.md (2026-12-10, att 12 set, same binary and scorers as PRETEST_ATT12.md).
+- z break point (Tp 20, seeds 1/2/3): PM 42.2 / 42.8 / 42.2 deg (target 45: MISSED), GM 17.0 / 17.1 / 16.7 dB (plateau 15.2-15.3), DM 245-248 ms, crossover 0.48 Hz. Seeds 1, 3 valid; seed 2 invalid (cross-check phase 10.4 deg vs 10.0 tolerance, otherwise same numbers).
+- Rate seeds 2-3: roll PM 50.4 / 50.5, GM 7.31 / 7.31 dB, fc 7.06 / 7.04 Hz; pitch PM 52.7 / 52.8, GM 7.88 / 7.90 dB, fc 6.50 / 6.48 Hz. All pass PM >= 45, GM >= 6; spread across seeds negligible.
