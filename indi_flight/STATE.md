@@ -30,9 +30,11 @@
 2. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S420: PLAN P8.2.f2 marked DONE (results/p82f2_confirm/README.md). Agents: route check -> design/route_check_100.md;
-  key 2 of the overshoot window -> design/tuning/VSTEP_WINDOW_KEY2.md + bench/tests/test_vstep_window_key2.py.
-  If cut: re-launch the missing one (same briefs, sonnet low / medium).
+- S420: PLAN P8.2.f1 and f2 DONE. Window fix key 2 AGREES (design/tuning/VSTEP_WINDOW_KEY2.md, self-test
+  bench/tests/test_vstep_window_key2.py; MINORs: negative step collapses window, silent vhold fallback -> add
+  edge_source field, p82f1 README line 72 stale). Still to do (haiku/sonnet medium): PID notes
+  (PID_TUNING_RESULTS.md, p83c_pid) and p82f2 README to quote the new-window overshoot.
+- NEXT: step (3) <= 4 flights (one session) on the plateau cause, then f3 freeze.
 - Route check 100 done (design/route_check_100.md): on path; only blocker of f1 is key 2. Its item 6 (skip step 3)
   NOT taken: the Q59 condition for step 3 holds (cause named, set F plateau 1.87 m/s), so step 3 stays, capped at
   <= 4 flights in ONE session, then f3 freeze whatever it shows (plateau goes to report limits if not removed).
