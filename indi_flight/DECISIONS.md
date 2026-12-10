@@ -289,3 +289,12 @@ tuning. Chosen: re-pick z gains from bench/pid_outer_model.py after measuring it
 re-check vel step and H1 if z moves them. Alternatives: report PID z below target (reference not tuned with equal
 care); copy INDI z gains (different law, not comparable). Overturned by: no z set reaching PM 45 with GM 6 in the
 model and the flights (then report it as a PID limit).
+
+## D-OWNER-Q59 (S418, 2026-12-10): final INDI gain set att P 9 / XY_P 0.6 / XY_VP 2.4 (owner answer A)
+Owner picked A over B (B's attitude loop is 44.0/42.5 deg after the model bias, below 45 at nominal gains) and C
+(12-flight search not granted). Order: (1) no-flight diagnosis of the B vel-step stall (vx plateau ~91 % 0.5-0.8 s,
+coincides with the 9-12 cm z dip; tilt/thrust coupling first suspect, unverified) and fix of the track_metrics
+overshoot window (peak at ~4.9 s before step-down, both stacks; amendment reason iv); (2) ~6 confirming flights;
+(3) <= 4 extra flights only if (1) names a cause and att P 9 still stalls; (4) freeze. Limits stated in the report:
++-20 % margin shortfall (structural), any remaining vel-step settle regression. Supersedes D-TUNE-E4-Q59.
+Overturned by: the confirming flights showing att P 9 below PM 45 on a measured xy break point (then ask).

@@ -110,7 +110,10 @@ P8.2.e4	held-out set + +-20 % sensitivity	DONE	file:results/p82e4_heldout/README
 P8.3	Step 3: tuned PID reference, same method and budget	ACTIVE		
 P8.4	Step 4: comparison set INDI vs tuned PID	TODO		
 P8.5	Step 5: re-fly gate rows touched by tuning on the new freeze	TODO		
-P8.2.f	owner pick of the final gain set (Q59), confirming flights, freeze	WAITING OWNER		Q59
+P8.2.f	owner pick of the final gain set (Q59 A: att P 9 / XY_P 0.6 / XY_VP 2.4), confirming flights, freeze	ACTIVE		D-OWNER-Q59
+P8.2.f1	no flight: vel-step stall diagnosis on e3 logs + overshoot-window fix, re-score B and frozen (TUNING_RESULTS e5)	TODO		results/p82f1_vstep_diag/README.md
+P8.2.f2	confirming flights att P 9: xy bp s1-3 Tp 20, vel step s1-2, H1	TODO		results/p82f2_confirm/README.md
+P8.2.f3	freeze declared (D-FREEZE-*), limits listed for the report	TODO		
 P8.3.a	PID rate loop: gains from model sweep (autotune does not start in SITL, D-P83-RATE-MARGIN), params file, rate break points roll/pitch seeds 1-3 at PM>=45 GM>=6	DONE	file:results/p83a_pid_rate/key1_tuned;commit:2d5d8e835f	PM 51.5-54.0 GM 7.27-7.86 dB 800 Hz s1-3; scorer valid=false only on INDI-mode checks (n/a for PID)
 P8.3.b	PID outer gain design from the model on the tuned rate file (3-5x separation, PM>=45, GM>=6, xy and z); confirmed by the P8.3.c cells	DONE	file:design/tuning/PID_GAIN_DESIGN.md;file:bench/params/quad5in_pid_tuned.params;commit:a2ed5401ca	model set = provisional; worst PM 54.7, sep 3.3-3.9, rate/att 5.5-5.9; outer loops confirmed in P8.3.c
 P8.3.c	PID outer break points, training and held-out set (same cells and ff as INDI)	DONE	file:results/p83c_pid/CAMPAIGN.md;file:results/p83c_pid/SENS.md;commit:644bcd1e58;commit:b80323e0a2	att P 12: xy bp 6/6 valid PM 48.6-49.8 (Tp 20); lem h_rms 0.51 vs INDI 0.21; held-out 2.2-3.1x INDI; +-20 % smooth (0.85-1.19), margins not held at att P +20 % (model att PM 44.2)

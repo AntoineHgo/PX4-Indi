@@ -185,48 +185,4 @@ rows of step 5 re-scored. Then write an owner question proposing the report v3 s
 
 Q58 closed S403 (owner answer A amended 2026-12-09; DECISIONS D-OWNER-Q58; full text in JOURNAL.md S403).
 
-## Q59 (2026-12-10, S412): INDI tuning targets not all met after ~32 flights: which gain set to freeze?
-Context (design/tuning/TUNING_RESULTS.md e2-e4, SENS_MARGINS.md, GAIN_DESIGN.md):
-- Set B (MC_INDI_ROLL_P = PITCH_P 10, XY_P 0.6, XY_VP 2.4; rate K 8.5, z gains unchanged) raises the measured xy
-  accel-loop PM from 30.5-33.9 deg (frozen) to 48.9-51.5 deg, GM 8.9 dB, crossover 0.38-0.41 Hz.
-- Lemniscate training and held-out: horizontal RMS equal or better (ratio 0.91-1.01), no overfitting; feed-forward
-  carries ~90 % of the acceleration. +-20 % flights: smooth, no cliff.
-- Not met: (1) "hold margins at +-20 %": the xy loop holds them at every point, but the attitude loop (model only,
-  not a measured break point) is 46.5 deg at att P 10 (44 after the model bias) and 42 at att P 12. Lowering att P
-  fixes it but drops the xy PM below 45 at -20 %. No att P satisfies both loops at +-20 % (structural trade-off).
-  (2) Velocity step 2 m/s settles slower than the frozen gains (0.93 vs 0.49 s, overshoot 6 vs 4 %, z dip 9-12 cm).
-- Flight budget of step 2 used (about 32 of ~30).
-Options:
-- A (recommended): att P 9 / XY_P 0.6 / XY_VP 2.4, the balance point (model: both loops >= 45 nominal even with
-  the 4 deg bias; +20 % att P fails the attitude loop). About 6 confirming flights (xy break points 3 seeds at Tp 20,
-  vel step, H1), then freeze. Report states the +-20 % shortfall and the vel-step settle regression as limits.
-- B: freeze set B as flown (no more flights); same limits, attitude PM 46.5 model nominal, at the limit after bias.
-- C: B or A plus up to ~12 more flights to find the vel-step settle cause (XY_P 0.6 vs 1.2 suspected) before freezing.
-Meanwhile: step 3 (tuned PID reference, P8.3), which does not depend on this answer. Blocking: the INDI freeze and
-steps 4-5 only; not blocking P8.3.
-
-### Owner answer Q59 (2026-12-10): A, with a log diagnosis of the vel-step first (act on it at the next launch)
-Why A and not B: B's attitude loop is 46.5 deg model nominal, 44.0 / 42.5 after the 2.5 / 4 deg bias, i.e. below 45
-at nominal gains, not only at +-20 %. att P 9 passes both loops nominal at both biases (att 46.6 / 45.1). The +-20 %
-margin shortfall is structural (att P trade-off): report it as a limit, do not loosen the criterion.
-Vel-step finding (owner check of the e3 logs, build/p82e3_training/vstep_s{1,2} and p6_refly_frozen_s337
-indi_offb_vel_step_s{1,2}; script results/p82e3_training/settle_bands.py):
-- The B regression is a stall, not an overshoot: vx holds at ~1.81-1.82 m/s (91 %) from 0.5 to 0.8 s, then creeps to
-  2.0 by ~1.2 s. Frozen gains reach 2.01-2.04 by 0.6-0.7 s (true overshoot ~1.5-2 %). The stall coincides with B's
-  9-12 cm altitude dip (frozen: 6-7 cm up). Shape does not fit "XY_P too low" well; tilt/thrust coupling is the
-  first suspect. Unverified.
-- The track_metrics.py "overshoot" (6.0/5.7 % B, 3.4/4.4 % frozen) is the peak at ~4.9 s, just before the setpoint
-  returns to 0, on both stacks: not step overshoot. Scorer defect, reason (iv); fix for both stacks (overshoot over a
-  window that ends before the step-down) and record per the amendment rules.
-- Settle 0.93 s is real (still 0.84 s with a 7 % band).
-Do, in order:
-1. No flight: diagnose the stall from the existing e3 logs (accel setpoint vs achieved x and z, ff/fb split, collective
-   and tilt saturation or limiting, timing of the z dip vs the plateau). Fix the overshoot window, re-score B and
-   frozen. Short note in TUNING_RESULTS.md (e5).
-2. Fly the A confirmation on att P 9 / XY_P 0.6 / XY_VP 2.4, about 6 flights: xy break points 3 seeds at Tp 20,
-   vel step 2 m/s seeds 1-2, H1.
-3. Only if step 1 names a cause (XY_P or a thrust-path item) and the att P 9 vel step still stalls: at most 4 extra
-   flights to test it. No open-ended search; option C's 12-flight budget is not granted.
-4. Freeze the result. The report states as limits: the +-20 % margin shortfall (structural) and any vel-step settle
-   regression that remains.
-P8.3 (tuned PID) continues in parallel; it does not depend on this answer.
+Q59 closed S418 (owner answer A + vel-step log diagnosis first, 2026-12-10; DECISIONS D-OWNER-Q59; full text in JOURNAL.md S418).
