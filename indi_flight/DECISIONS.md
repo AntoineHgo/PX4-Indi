@@ -263,3 +263,12 @@ D-TUNE-E2-SETB ("-> set A"). Not applied: set A has the same XY_P 0.6 (suspected
 and lower att P, which lowers the xy PM at -20 % (SENS_MARGINS.md). The step-2 flight budget is used and the +-20 %
 margin target is not met by any tested set: per D-OWNER-Q58 step 2d this goes to the owner (Q59, recommendation att P 9).
 Overturned by: the owner answer.
+
+## D-P83-RATE-MARGIN (S413, 2026-12-10): PID rate loop tuned to the margin targets, not by autotune
+mc_autotune_attitude_control never started in SITL: 4 flights (results/p83a_pid_rate/README.md); the module is
+alive and receives command 220, but Run() never executes, cause not found. Directive 2026-12-08 step 3a allows
+"autotune or the same margin targets". Chosen: rate/attitude gains from bench/pid_outer_model.py (P8.3.b) to
+PM >= 45, GM >= 6, then confirmed by the s333 PID rate break-point cells (drive_pid.py, keyed scorer), seeds 1-3.
+Alternatives: more autotune debugging (restart after arming, command with confirmation, debug build); a session
+or more on tooling that no gate needs (F-9). The tuning method is reported as "model + measured margins".
+Overturned by: a cheap shown cause of the autotune start failure, or measured rate margins that the model misses.
