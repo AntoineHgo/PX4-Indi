@@ -33,8 +33,12 @@
 - S418: /tmp wiped by reboot (2026-12-10 12:34): worktree /tmp/indi_pr_control, its SITL build and the UNCOMMITTED
   S402 diagnostic diff are LOST (D-DIAGDIFF-LOST). 46dc60edf1 was on no branch: local pr/indi-control fast-forwarded
   to it (still unpushed). New flights use a rebuild from pr/indi-control without the diagnostic fields.
-- S418 agent f1 (sonnet high): vel-step stall diagnosis + overshoot window fix -> results/p82f1_vstep_diag/README.md.
-- S418 agent f2 (sonnet medium): rebuild worktree + SITL, confirming flights att P 9 -> results/p82f2_confirm/README.md.
+- S418 agents f1/f2 were cut by the session end; partial outputs committed S419 (5266d72cc2). Worktree
+  /tmp/indi_pr_control and its SITL build were rebuilt by f2 (build/p82f2_confirm/build.out).
+- S419 agent f1b (sonnet high): resume vel-step diagnosis (vstep_diag.py) + overshoot window fix ->
+  results/p82f1_vstep_diag/README.md.
+- S419 agent f2b (sonnet medium): resume flights (fly_rest.sh: vstep s2, hover s1, xy bp x/y s1-3 Tp 20, set F) ->
+  results/p82f2_confirm/README.md; raw in build/p82f2_confirm/.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
