@@ -23,20 +23,20 @@
    sweep gain_sweep_k85.csv): set A att P 8/Kp 0.6/Kv 2.0 pred PM 52.5, GM 9.6 dB, sep 3.5/3.3 (att PM 51.9);
    set B att P 10/Kp 0.6/Kv 2.4 pred PM 54.3, sep 4.2/3.2, att PM 46.5 (owner prefers responsiveness, but att PM
    near limit). Position crossover drops 0.19 -> 0.09 Hz: tracking must come from feed-forward (step 2b).
-   e split into e1-e4 (PLAN.tsv). e1 DONE (results/p82e1_vstep_probe: set A flies, no oscillation, rise 0.72 vs
-   0.43 s, settle 1.09 vs 0.52 s, z up-excursion 1.0 vs 6.4 cm then 3.9 cm dip; params MC_INDI_ROLL_P/PITCH_P 8,
-   XY_P 0.6, XY_VP 2.0 via drive_setA.py). Next e2: G2.ACCEL xy + attitude PM for A and B on the break points
-   (reuse the P6 break-point scripts, params via a drive copy like drive_setA.py), pick. Unverified in d: y axis
-   (gain 0.97), rate PM at att P 8/10, z gains unchanged (no z model).
+   e1-e4 DONE (TUNING_RESULTS.md): set B flown; +-20 % margins not held by any set, vel-step settle regression,
+   budget used -> Q59 asked (P8.2.f WAITING OWNER; blocks the INDI freeze and P8.4/P8.5 only, D-TUNE-E4-Q59).
+   On the answer: confirming flights (xy break points Tp 20 seeds 1-3, vel step, H1) on the picked set, freeze.
    Robustness work paused. Archive files (*_ARCHIVE.md): grep a specific entry only, never read in full.
+0b. P8.3 tuned PID reference (directive step 3), meanwhile: a rate loop (autotune + break points, in flight),
+   b outer-loop gain design from a model (same rules: 3-5x separation, PM >= 45, GM >= 6, z too),
+   c break points + training + held-out with the PID set, d PID_TUNING_RESULTS.md in the INDI format.
+   Feed-forward: check the stock offboard path gets the same acceleration ff before c.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S409 e3 scoring agent (sonnet): all 6 cells flown (raw build/p82e3_training/), writes
-  results/p82e3_training/README.md + TUNING_RESULTS.md e3 section. If cut: re-run with the scripts there (no re-fly).
-- S409 e4a scoring agent (sonnet): all held-out cells flown (raw build/p82e4_heldout/, h1-h3 seed 3, B and base),
-  writes results/p82e4_heldout/README.md. If cut: re-run track_metrics.py there (no re-fly).
-  Then e4b: +-20 % sensitivity (att P, XY_P, XY_VP) on H1, margins from the gain_sweep model.
+- S412 P8.3.a agent (sonnet): PID rate loop for quad5in via one mc_autotune_attitude_control flight, gains into
+  bench/params/quad5in_pid_tuned.params, then PID rate break-point cells (results/p6_g2_rate_pid_s333/drive_pid.py)
+  roll/pitch seeds 1-3. Writes results/p83a_pid_rate/README.md. If cut: read that README, resume from its last line.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.

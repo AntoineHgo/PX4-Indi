@@ -184,3 +184,23 @@ Done: tuning note (design, training/held-out scores, sensitivity), tuned PID not
 rows of step 5 re-scored. Then write an owner question proposing the report v3 scope (do not start it). Then `DONE`.
 
 Q58 closed S403 (owner answer A amended 2026-12-09; DECISIONS D-OWNER-Q58; full text in JOURNAL.md S403).
+
+## Q59 (2026-12-10, S412): INDI tuning targets not all met after ~32 flights: which gain set to freeze?
+Context (design/tuning/TUNING_RESULTS.md e2-e4, SENS_MARGINS.md, GAIN_DESIGN.md):
+- Set B (MC_INDI_ROLL_P = PITCH_P 10, XY_P 0.6, XY_VP 2.4; rate K 8.5, z gains unchanged) raises the measured xy
+  accel-loop PM from 30.5-33.9 deg (frozen) to 48.9-51.5 deg, GM 8.9 dB, crossover 0.38-0.41 Hz.
+- Lemniscate training and held-out: horizontal RMS equal or better (ratio 0.91-1.01), no overfitting; feed-forward
+  carries ~90 % of the acceleration. +-20 % flights: smooth, no cliff.
+- Not met: (1) "hold margins at +-20 %": the xy loop holds them at every point, but the attitude loop (model only,
+  not a measured break point) is 46.5 deg at att P 10 (44 after the model bias) and 42 at att P 12. Lowering att P
+  fixes it but drops the xy PM below 45 at -20 %. No att P satisfies both loops at +-20 % (structural trade-off).
+  (2) Velocity step 2 m/s settles slower than the frozen gains (0.93 vs 0.49 s, overshoot 6 vs 4 %, z dip 9-12 cm).
+- Flight budget of step 2 used (about 32 of ~30).
+Options:
+- A (recommended): att P 9 / XY_P 0.6 / XY_VP 2.4, the balance point (model: both loops >= 45 nominal even with
+  the 4 deg bias; +20 % att P fails the attitude loop). About 6 confirming flights (xy break points 3 seeds at Tp 20,
+  vel step, H1), then freeze. Report states the +-20 % shortfall and the vel-step settle regression as limits.
+- B: freeze set B as flown (no more flights); same limits, attitude PM 46.5 model nominal, at the limit after bias.
+- C: B or A plus up to ~12 more flights to find the vel-step settle cause (XY_P 0.6 vs 1.2 suspected) before freezing.
+Meanwhile: step 3 (tuned PID reference, P8.3), which does not depend on this answer. Blocking: the INDI freeze and
+steps 4-5 only; not blocking P8.3.

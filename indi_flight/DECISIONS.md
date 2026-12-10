@@ -256,3 +256,10 @@ ACCEL FAILED (xy PM 30.5-32.8), STEP FAILED (STEP_RP 6/6 never settle, YAW PASS)
 FAILED (G5.11 xy, D-Q49-FALLBACK-B), N1 PASS 3/3. These REFLY2 leaves supersede the s337 evidence of the P6.G* rows for
 v2. No firmware change is pending (none of the failed rows has a log-shown fix). Next: P6.G3.B150 and P6.G3.PID60 on
 this binary. Overturned by: a gate failure with a cause shown on a log that needs a firmware fix.
+
+## D-TUNE-E4-Q59 (S412, 2026-12-10): D-TUNE-E2-SETB overturn condition met, not applied; owner asked (Q59)
+e3 (vel-step settle regression) and e4 (attitude-loop model PM 42 at att P +20 %) meet the overturn condition of
+D-TUNE-E2-SETB ("-> set A"). Not applied: set A has the same XY_P 0.6 (suspected settle cause; e1 settle 1.09 s, worse)
+and lower att P, which lowers the xy PM at -20 % (SENS_MARGINS.md). The step-2 flight budget is used and the +-20 %
+margin target is not met by any tested set: per D-OWNER-Q58 step 2d this goes to the owner (Q59, recommendation att P 9).
+Overturned by: the owner answer.

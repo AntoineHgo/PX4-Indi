@@ -31,3 +31,19 @@ Evidence: results/p82e3_training/ (README.md, m_*.json). 6 flights on set B (10/
 - Feed-forward (seed 1 lemniscate): fb/ff accel RMS x 0.11, y 0.09 on B (base 0.15, 0.11); ff carries ~90 %.
 - Verdict: set B does NOT beat the baseline on every training cell (vel-step settle/overshoot regress, lem seed 2 h_max
   +0.02 m). Decision for the owner/e4 held-out: accept the settle regression or fall back to set A. Hover untested vs base.
+
+## e4: held-out set and +-20 % sensitivity on set B (S410-S412, 2026-12-10)
+Evidence: results/p82e4_heldout/README.md (m_*.json), design/tuning/SENS_MARGINS.md (bench/gain_margin_points.py, self-test PASS).
+- Held-out, seed 3 (H1 lemniscate, H2 circle + z, H3 lemniscate in 3 m/s wind), B vs frozen gains: h_rms ratio 0.91-1.01,
+  h_max 0.82-1.06; z_rms 0.78 / 1.69 / 0.43. No horizontal overfitting. The H2 z regression (0.070 vs 0.042 m) is inside
+  the run-to-run spread measured on H1 (three B flights: z_rms 0.020-0.048 m, factor 2.4); horizontal spread 0.184-0.193 m.
+- Flown sensitivity (H1, one gain at a time +-20 %): h_rms ratio 0.88-1.13, monotonic in XY_VP, flat in XY_P and att P:
+  no cliff. z_rms 0.020-0.085 m: only att P 8 (0.085) is outside the repeat spread.
+- Model margins at +-20 % (bias of the model: measured xy PM is 3-4 deg below it, e2):
+  xy accel loop holds PM >= 45 and GM >= 6 dB at every +-20 % point of B (worst 51.4 / 6.7 dB at Kv 2.88, 47.4 after -4).
+  The attitude loop (att P alone; not a measured break point, P6.G2.ATT is scored by the accel cells) is 46.5 deg at
+  B (44.0 / 42.5 after -2.5 / -4) and 42.1 at att P 12. Lower att P raises the attitude PM and lowers the xy PM:
+  no att P keeps both loops >= 45 at +-20 % (C, att P 8: 2 of 7 points fail; att P 9: 1 of 3 tested fails).
+- Verdict against the D-OWNER-Q58 step 2c rule: horizontal scores degrade smoothly (pass); "hold margins at +-20 %" is
+  NOT met by B nor by any tested set (attitude loop at high att P vs xy loop at low att P); training vstep settle
+  regresses (e3). Flights used in step 2: about 32 (e1 1, e2 12, e3 6, e4a 5, e4b 8), the ~30 budget. Owner question Q59.
