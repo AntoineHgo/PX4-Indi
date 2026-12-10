@@ -35,7 +35,7 @@
    trajectory_setpoint.acceleration on one PID log.
    Route check 100 (S415, design/route_check_100.md): P8.3.a/b leaf text fixed (no autotune; b confirmed by c cells).
    Cut NOT taken: merging training/held-out and dropping +-20 % for PID (owner step 3 asks the same care as INDI).
-   P8.3.c/d do not wait for Q59; run P8.3 to the end meanwhile.
+   P8.3 does not wait for Q59; only P8.3.e left.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
@@ -44,13 +44,16 @@
 - P8.3.c: harness ready (26ececddd7, design/tuning/PID_HARNESS.md). Pre-test done (results/p83c_pid/PRETEST.md):
   flies, ff present; lemniscate PID 0.644 m vs INDI 0.213 (LEMNISCATE_GAP.md: structural, no jerk ff + att lag;
   no harness unfairness) -> D-P83-ATTP: att P 12, XY 0.8/3.0 (552b79cb48, model only, not flown).
-  Scorer: g2_accel_cell --c-source pid (af1d777f46); key 2 DISAGREES (results/p83c_pid/CSOURCE_KEY2.md): MAJOR
-  PID path skips the saturation-share check (g2_accel_cell.py:225-232); MINOR VELD_LP<=0 NaN passes silently; tests
-  miss I-term drop and z/xy gain swap. FIRST next: one sonnet/high agent fixes these, then a fresh key 2 on the diff. PID xy crossover 0.25 Hz at band edge (first line 0.20 Hz): PID cells need lines below 0.2 Hz /
+  Scorer: g2_accel_cell --c-source pid (af1d777f46) + saturation/VELD_LP fix 82ad98bf4d (CSOURCE_FIX.md), key 2
+  AGREES 06f0cca92b (CSOURCE_FIX_KEY2.md; MINOR 1: DECOUPLE 1 can flag a cell invalid with no limiter, conservative).
+  PID xy crossover 0.25 Hz at band edge (first line 0.20 Hz): PID cells need lines below 0.2 Hz /
   longer Tp (check drive_accel_pid.py band options; say why in one line if a new option is needed).
-  NEXT: (1) one rate cell per axis s1 at att 12 + one att-12 lemniscate s1 (pre-test of the new set); (2) campaign
-  = INDI set-B cells (xy break points s1-3 x/y, vel step s1-2, H1, lemniscate training s1-2 + held-out, +-20 %
-  on PID outer gains), then P8.3.d note.
+  S416: att-12 pre-test PASS (PRETEST_ATT12.md, 2bfefebf16: rate PM 50.5/52.7); campaign block 1 done
+  (CAMPAIGN.md, 644bcd1e58: xy bp 6/6 valid PM 48.6-49.8 at Tp 20 vs INDI B Tp 10 3/6 valid; lemniscate h_rms
+  0.51 vs INDI 0.21; held-out 2.2-3.1x INDI; vel step PID no settle in 4.8 s). Tp mismatch noted: INDI confirming
+  flights at Tp 20 come with Q59. +-20 % (SENS.md, b80323e0a2): smooth 0.85-1.19; margins not held at att P +20 %
+  (model att PM 44.2), same structure as INDI. P8.3.c, P8.3.d DONE (PID_TUNING_RESULTS.md, 994adc8160).
+  NEXT: P8.3.e (PID z break point s1-3, att-12 rate s2-3; results/p83c_pid/GAPS.md), then wait Q59 for P8.2.f.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.

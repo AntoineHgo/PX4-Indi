@@ -111,3 +111,8 @@ Older entries (S1 to S3xx, closed Q sections, stage ledgers): JOURNAL_ARCHIVE.md
   roll/pitch s1-3 PM 51.5-54.0 GM 7.3-7.9 dB -> P8.3.a DONE; outer model set on tuned rate -> P8.3.b DONE. PID harness +
   pre-test: lemniscate 0.644 vs INDI 0.213 m, structural (no jerk ff, att lag) -> D-P83-ATTP att P 12 (model). Scorer
   --c-source pid (af1d777f46), key 2 launched. Gate progress: none (gates frozen; plan leaves P8.3.a, P8.3.b DONE).
+- S416 (2026-12-10): PID c-source scorer fixed (82ad98bf4d, saturation share + VELD_LP guard), key 2 AGREES (06f0cca92b).
+  Att-12 PID pre-test PASS (2bfefebf16). P8.3.c campaign: xy bp 6/6 valid PM 48.6-49.8 (Tp 20), lemniscate 0.51 vs
+  INDI 0.21 m, held-out 2.2-3.1x INDI, vel step no settle (644bcd1e58); +-20 % smooth, att P +20 % fails model att PM
+  like INDI (b80323e0a2). P8.3.d note PID_TUNING_RESULTS.md (994adc8160). P8.3.e added (z bp, rate s2-3).
+  Gate progress: none (gates frozen for tuning; plan leaves P8.3.c, P8.3.d DONE).
