@@ -309,7 +309,7 @@ confirming-flight scorer needing a lost field (then derive it from a logged topi
 - D-VSTEP-WINDOW (S419, per D-OWNER-Q59): vel-step overshoot window ends at the step-down edge, both stacks; GATES
   "Scorer fix 2026-12-10"; results/p82f1_vstep_diag. Overturn: second key finds the edge detection wrong.
 
-## D-FREEZE-F (S421, 2026-12-10): freeze gain set F (att P 9 / XY_P 0.6 / XY_VP 2.4) per D-OWNER-Q59 step 4
+## D-FREEZE-F = D-FREEZE-8bd32ce9 (S421, 2026-12-10): freeze gain set F (att P 9 / XY_P 0.6 / XY_VP 2.4) per D-OWNER-Q59 step 4
 Step 3 (results/p82f3_vp_test, 4 flights): XY_VP 2.88 (+20 %) removes the vel-step plateau (t95 0.59 vs 1.18 s,
 t90 0.33 vs 0.44 s) at overshoot 2.4-2.9 % (F 0.8-1.2), z dip 15 vs 11-13 cm, xy bp s2 PM 48.0 (F 49.0-49.6), GM 7.3
 (F 8.6-8.8), crossover 0.46 Hz. Chosen: freeze F, the owner's pick. Reason: with F final, its +20 % sensitivity

@@ -19,50 +19,21 @@
 - Q59 answered A (vel-step log diagnosis first). Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-0. P8.2.f per Q59 owner answer A (2026-12-10), in order: (1) no flight: vel-step stall diagnosis from e3 logs
-   (build/p82e3_training/vstep_s{1,2}, frozen p6_refly_frozen_s337 indi_offb_vel_step_s{1,2}) + overshoot window
-   fix (ends before step-down, both stacks, GATES "Owner amendment 2026-12-08" note), re-score B and frozen ->
-   TUNING_RESULTS.md e5; (2) ~6 flights on att P 9 / XY_P 0.6 / XY_VP 2.4: xy bp 3 seeds Tp 20, vel step s1-2, H1;
-   (3) only if (1) names a cause and att P 9 still stalls: <= 4 flights; (4) freeze, limits in report.
-   Then P8.4 (comparison set), P8.5 (gate rows). Robustness work paused. Archive files (*_ARCHIVE.md): grep only.
+0. P8.4 comparison set (directive 2026-12-08 step 4, PLAN P8.4.a-d), then P8.5 gate rows on the new freeze
+   (G2 margins and steps, G4 profiles, G5.2, G5.3, G5.5, both stacks), then owner question on report v3 scope.
+   Robustness work paused. Archive files (*_ARCHIVE.md): grep only.
 1. P8.3 tuned PID DONE (bench/params/quad5in_pid_tuned.params, PID_TUNING_RESULTS.md, ZRETUNE.md). PID hover
    z_rms 0.056 single seed: report as single-seed, reopen if step 4 hover shows it.
 2. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S420: PLAN P8.2.f1 and f2 DONE. Window fix key 2 AGREES (design/tuning/VSTEP_WINDOW_KEY2.md, self-test
-  bench/tests/test_vstep_window_key2.py; MINORs: negative step collapses window, silent vhold fallback -> add
-  edge_source field, p82f1 README line 72 stale). Still to do (haiku/sonnet medium): PID notes
-  (PID_TUNING_RESULTS.md, p83c_pid) and p82f2 README to quote the new-window overshoot.
-- NEXT: step (3) <= 4 flights (one session) on the plateau cause, then f3 freeze.
-- Route check 100 done (design/route_check_100.md): on path; only blocker of f1 is key 2. Its item 6 (skip step 3)
-  NOT taken: the Q59 condition for step 3 holds (cause named, set F plateau 1.87 m/s), so step 3 stays, capped at
-  <= 4 flights in ONE session, then f3 freeze whatever it shows (plateau goes to report limits if not removed).
-  New worktrees/builds outside /tmp is wiped at reboot: use build/ or ~/indi_wt (not inside the repo tree watched).
-- S418: /tmp wiped by reboot (2026-12-10 12:34): worktree /tmp/indi_pr_control, its SITL build and the UNCOMMITTED
-  S402 diagnostic diff are LOST (D-DIAGDIFF-LOST). 46dc60edf1 was on no branch: local pr/indi-control fast-forwarded
-  to it (still unpushed). New flights use a rebuild from pr/indi-control without the diagnostic fields.
-- S418 agents f1/f2 were cut by the session end; partial outputs committed S419 (5266d72cc2). Worktree
-  /tmp/indi_pr_control and its SITL build were rebuilt by f2 (build/p82f2_confirm/build.out).
-- P8.2.f step (1) DONE S419 (ac42b3ad3d, results/p82f1_vstep_diag/README.md): stall = small P command 2.4*(2-vx)
-  + ~1.4 deg attitude undershoot at att P 9-10, no limit active; set F plateau 1.87 m/s (milder). Overshoot window
-  fixed (GATES "Scorer fix 2026-12-10", D-VSTEP-WINDOW): KEY 2 of track_metrics.py diff + self-test still to do
-  (sonnet medium). PID notes (PID_TUNING_RESULTS.md, p83c_pid) quote old-window overshoot: update after key 2.
-  Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
-- P8.2.f step (2) DONE S419 (results/p82f2_confirm/README.md, binary 43fbe784...8be): set F 8 flights; xy bp PM
-  48.4-52.8, GM 8.6-8.8 dB, xover 0.39-0.40 Hz (x s1, y s3 invalid on cross-check 14.8/12.0 deg > 10, coherence
-  >= 0.94); vstep t90 0.44 s, settle 0.95 s, overshoot (new window) 0.76/1.20 %, z dip 11-13 cm; hover z_rms 0.070.
-  README overshoot 4.95/5.64 is the OLD window. Set F confirmed only from driver.log, not ulg params.
-- NEXT: P8.2.f step (3): set F still plateaus (1.87 m/s), cause named -> <= 4 flights testing it (e.g. att P / XY_VP
-  so delivered tilt meets demand), then step (4) freeze. First: key 2 of the window fix (above).
-- P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
-  ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
-  (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
-- P8.2.b2 key 2 AGREES (ZFIX_KEY2.md, 0 BLOCKER/MAJOR). MINORs to fold into the next pr/indi-control commit
-  batch: hpp header comment lacks c = -t_c.z_b (1); keep MC_INDI_THR_MIN > 0 (2); tests for z_only tilted path /
-  blend freeze at thr_min (3). pr/indi-control push deferred to the end-of-P8.2 freeze.
-- /tmp/indi_pr_control has an UNCOMMITTED diagnostic diff (IndiControlStatus extra fields, 400 Hz status; S402,
-  "not for merge"): never commit it, never discard it without a decision.
+- S421: P8.4.a pre-test agent (INDI vs tuned PID, H1 lemniscate ~39 deg + one wind/payload cell, seed 1) ->
+  results/p84a_pretest/README.md (raw build/p84a_pretest). Next: P8.4.b/c on the pre-test's driver, then P8.4.d.
+- Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
+  /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
+  P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.
+- Digest line in QUESTIONS.md (S421): owner may prefer XY_VP 2.88 (D-FREEZE-F); then P8.5 re-flies on it.
+- Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
 
 ## Notes
 - Unit-test build /tmp/indi_pr_control_build_s293, PYTHONPATH=/tmp/indi_pr_pydeps. Worktree /tmp/indi_pr_control
