@@ -43,7 +43,8 @@
  *   t_f = -g_t u_f z_b                u_f = LPF(delay(mean_u)), same filter as f_b
  *   t_c = t_f + (a_c - a_f)           thrust vector with vertical priority saturation
  *   z_b,d = -t_c / |t_c|              q_d from z_b,d and the yaw reference
- *   omega_ff = (j.y_b, -j.x_b, 0) / c rate feedforward from the jerk reference (optional)
+ *   c = -t_c . z_b                    collective: t_c projected on the measured body z axis, then limited
+ *   omega_ff = (j.y_b, -j.x_b, 0) / |t_c|   rate feedforward from the jerk reference (optional)
  *
  * Library only: no uORB, no parameters. All memory is statically allocated, there are no loops of variable bound.
  */
