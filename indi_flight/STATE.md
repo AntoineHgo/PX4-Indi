@@ -30,7 +30,9 @@
 0b. P8.3 tuned PID reference (directive step 3), meanwhile: a rate loop (autotune + break points, in flight),
    b outer-loop gain design from a model (same rules: 3-5x separation, PM >= 45, GM >= 6, z too),
    c break points + training + held-out with the PID set, d PID_TUNING_RESULTS.md in the INDI format.
-   Feed-forward: check the stock offboard path gets the same acceleration ff before c.
+   Feed-forward checked (design/tuning/PID_FF_CHECK.md): same pva stream, stock adds acc ff. Before c, drive.py
+   must set the PID params file, match MPC_XY_VEL_MAX/TILTMAX_AIR/z limits to INDI, pin MPC_ACC_DECOUPLE, check
+   trajectory_setpoint.acceleration on one PID log.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
