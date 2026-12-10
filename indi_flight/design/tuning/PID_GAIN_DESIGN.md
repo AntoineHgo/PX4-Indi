@@ -46,3 +46,22 @@ Model bias check on the tuned rate loop: model minus measured (mean of 3 seeds) 
 
 ## Unverified
 Outer-loop (att, vel, pos) margins unvalidated; Fd modelled first order (the PX4 filter type not checked); I/D gains held at stock and not swept; z tilt/collective coupling and drag not in the model; outer loops flown only after P8.3.c; MPC_THR_HOVER 0.137 assumed right (T/W check Q50).
+
+## Attitude P re-selection (D-P83-ATTP)
+Rule: highest round MC_ROLL_P = MC_PITCH_P with rate/att >= 3.3, every PM >= 45 after the measured model bias (rate -3.1 roll / -3.4 pitch deg, applied to every row of that axis), every GM >= 6 dB. Tuned rate loop (K 1, P 0.025, I 0.06, D 0.0009). Outer xy/z set picked per att P by `--select ... --min-sep 3.3`; z set is 1.2 / 5.0 for all. Worst values are roll/pitch over all loops (model PM, then PM after bias). Time constant = 1/(2 pi fc_att); DM = attitude delay margin.
+
+| att P | xy P / vel P acc | rate/att roll / pitch | att fc Hz | att tau ms (DM ms) | att PM roll / pitch (after bias) | worst PM, all loops, after bias | worst GM dB | att/xyvel | xyvel/xypos |
+|---|---|---|---|---|---|---|---|---|---|
+| 8 | 0.7 / 2.4 | 5.93 / 5.54 | 1.35 | 118 (131) | 63.6 / 62.7 (60.5 / 59.3) | 51.6 (rate roll) | 15.3 | 3.52 | 3.32 |
+| 9 | 0.7 / 2.4 | 5.37 / 5.02 | 1.49 | 107 (113) | 60.7 / 59.7 (57.6 / 56.3) | 51.6 (rate roll) | 14.6 | 3.87 | 3.35 |
+| 10 | 0.8 / 3.0 | 4.92 / 4.60 | 1.63 | 98 (99) | 58.1 / 57.0 (55.0 / 53.6) | 51.6 (rate roll) | 12.5 | 3.33 | 3.77 |
+| 11 | 0.8 / 3.0 | 4.56 / 4.26 | 1.76 | 91 (88) | 55.6 / 54.6 (52.5 / 51.2) | 51.2 (att pitch) | 12.1 | 3.58 | 3.80 |
+| **12** | 0.8 / 3.0 | 4.26 / 3.98 | 1.88 | 85 (79) | 53.4 / 52.3 (50.3 / 48.9) | 48.9 (att pitch) | 11.6 | 3.82 | 3.81 |
+
+All five rows pass; 12 is the highest value swept, so it is picked (the margin ahead of the PM 45 limit is 3.9 deg, ahead of rate/att 3.3 is 0.7). Attitude lag falls from about 118 to 85 ms (about 28 %). Worst GM is xyacc pitch (model; GM bias +2.7 dB applied to the rate loop only, outer GM >= 11.6 leaves > 8 dB after it). 13 and above were not swept.
+
+Commands (repo root; `<a>` in 8 9 10 11 12, xy set from the select line, then the table from the full model run):
+    python3 indi_flight/bench/pid_outer_model.py --sweep all --params indi_flight/bench/params/quad5in_pid_tuned.params --grid MC_ROLL_P=<a> --out /tmp/sw_<a>.csv
+    python3 indi_flight/bench/pid_outer_model.py --select /tmp/sw_<a>.csv --fix MC_ROLL_P=<a> --min-sep 3.3
+    python3 indi_flight/bench/pid_outer_model.py --params <tuned params with MC_ROLL_P/MC_PITCH_P=<a> and the selected xy pair>
+Picked set written to quad5in_pid_tuned.params: att P 12, MPC_XY_P 0.8, MPC_XY_VEL_P_ACC 3.0 (previous att 8 set kept as a comment). Unverified: outer-loop margins are model only (bias for att/vel/pos loops never measured), the att PM bias is assumed equal to the rate PM bias, not flown (P8.3.c).

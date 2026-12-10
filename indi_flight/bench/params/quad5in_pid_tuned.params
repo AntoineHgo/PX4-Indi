@@ -1,6 +1,6 @@
 # quad5in stock-PID rate gains tuned from the linear model (P8.3 rate retune). Source: design/tuning/PID_RATE_SWEEP.md
 # Model targets with the +7.5 deg PM / +2.2 dB GM bias of D-P83-RATE-MARGIN: rate PM >= 52, GM >= 8.2 dB, attitude PM >= 52.
-# Changed vs the PID reference (K 1, P 0.03, I 0.06, D 0.0006): P 0.03 -> 0.025, D 0.0006 -> 0.0009. K, I, MC_ROLL_P/MC_PITCH_P (8) unchanged.
+# Changed vs the PID reference (K 1, P 0.03, I 0.06, D 0.0006): P 0.03 -> 0.025, D 0.0006 -> 0.0009. K, I unchanged; MC_ROLL_P/MC_PITCH_P 8 -> 12 (D-P83-ATTP).
 # Use: PID_PARAMS=<this file> with results/p83a_pid_rate/drive_pid.py (applied after the driver defaults). Not flown.
 MC_ROLLRATE_K 1.0
 MC_ROLLRATE_P 0.025
@@ -10,10 +10,12 @@ MC_PITCHRATE_K 1.0
 MC_PITCHRATE_P 0.025
 MC_PITCHRATE_I 0.06
 MC_PITCHRATE_D 0.0009
-MC_ROLL_P 8.0
-MC_PITCH_P 8.0
+# Previous att 8 set (P8.3.b): MC_ROLL_P 8, MC_PITCH_P 8, MPC_XY_P 0.7, MPC_XY_VEL_P_ACC 2.4 (z set unchanged).
+# D-P83-ATTP (S416): att P 12 with xy 0.8 / 3.0, table in design/tuning/PID_GAIN_DESIGN.md.
+MC_ROLL_P 12.0
+MC_PITCH_P 12.0
 # Outer gains from the model on the tuned rate loop (P8.3.b, S415): design/tuning/PID_GAIN_DESIGN.md. Same as the provisional set. MPC_XY_VEL_I/D_ACC (0.4/0.2) and MPC_Z_VEL_I/D_ACC (2/0) stay at stock.
-MPC_XY_P 0.7
-MPC_XY_VEL_P_ACC 2.4
+MPC_XY_P 0.8
+MPC_XY_VEL_P_ACC 3.0
 MPC_Z_P 1.2
 MPC_Z_VEL_P_ACC 5.0
