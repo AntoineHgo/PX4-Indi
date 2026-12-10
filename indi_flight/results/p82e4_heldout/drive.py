@@ -61,6 +61,10 @@ try:
     for k, v in {**rs.BASE_PARAMS, **FS}.items():
         try: sim.set_param(k, v)
         except rs.RunError as ex: note(f"PARAM SKIPPED {k}: {ex}")
+    if not INDI:   # P8.3.c: pin MPC limits to INDI's and apply the PID params file (PID_PARAMS) before arming; INDI path untouched
+        sys.path.insert(0, "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/results/p83c_pid")
+        import pid_cfg
+        meta["pid_params"] = pid_cfg.apply(sim, note)
     sim.cli("px4-logger", "stop"); time.sleep(1)
     sim.cli("px4-logger", "start", "-b", "200", "-t", "-p", "actuator_motors", "-f")
     sim.wait_log("Ready for takeoff", 180)
