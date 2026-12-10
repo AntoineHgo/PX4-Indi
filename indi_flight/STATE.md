@@ -54,6 +54,7 @@
   flights at Tp 20 come with Q59. +-20 % (SENS.md, b80323e0a2): smooth 0.85-1.19; margins not held at att P +20 %
   (model att PM 44.2), same structure as INDI. P8.3.c, P8.3.d DONE (PID_TUNING_RESULTS.md, 994adc8160).
   P8.3.e DONE (GAPS.md, 0b322d7097): rate s2-3 pass; PID z bp PM 42.2-42.8 < 45 (s2 invalid, cross-check 10.4/10).
+  S417: P8.3.f agent launched (sonnet, writes results/p83c_pid/ZRETUNE.md as it goes; if cut, resume from that file).
   NEXT: P8.3.f re-pick PID z gains from bench/pid_outer_model.py (model bias vs measured z first), 3 z cells, then
   vel step/H1 if z moves them; update PID_TUNING_RESULTS.md. Then wait Q59 for P8.2.f.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
