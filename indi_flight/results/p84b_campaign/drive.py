@@ -6,7 +6,7 @@ scenario segments of bench/scenarios.py (settle 3 s / traj / hold, or settle / v
 (traj_pva + send_pva, send_vel). run.json is written in the v1 layout (events, trajectory, hold_pos_ned) so g55_check / key 2 read it.
 P8.4.b additions over p84a_pretest/drive.py (copy): (1) raw dir build/p84b/OUTNAME; (2) scenario corner_square (corner_path.py, new: no corner path in bench);
 (3) env WIND_STEADY / WIND_PEAK (m/s, gust_x profile of bench/disturbance.py, trigger at the traj or dist segment; WIND=1 = steady 3 peak 4.5 as p84a);
-scenario gust_x (bench, position mode, hover) uses 3 / 9 unless WIND_* given; (4) env MASS (e.g. 1.2) -> sim.apply_model_variant({"mass": MASS}) before start_gz.
+scenario gust_x (bench, position mode, hover) uses 3 / 9 unless WIND_* given; (5) scenario lem_slow (peak 3 m/s lemniscate); (4) env MASS (e.g. 1.2) -> sim.apply_model_variant({"mass": MASS}) before start_gz.
 Seed: SEED goes to Sim(a.seed) = gz sim --seed (sensor noise), SIM_GZ_SEED stays 0 as in all earlier seeds 1-3 sets.
 usage: drive.py SCENARIO OUTNAME SEED indi|pid   (PID needs PID_PARAMS=<file>)"""
 import os, sys, time, json, argparse, math
@@ -29,6 +29,9 @@ MASS = float(os.environ["MASS"]) if os.environ.get("MASS") else None
 if SCEN == "corner_square":
     sc = dict(mode="trajectory", axis=None, traj=dict(shape="corner_square", **{k: getattr(corner_path, k) for k in ("SIDE", "V", "A", "LAPS")}),
               segments=[("settle", 3.0, 0.0), ("traj", corner_path.DUR, 0.0), ("hold", 3.0, 0.0)])
+elif SCEN == "lem_slow":   # third lemniscate speed: traj_lemniscate geometry (8 x 4 m), peak speed 3 m/s (traj_lemniscate 5, o1 6)
+    _t = dict(shape="lemniscate", ax=4.0, ay=2.0, w=3.0 / math.sqrt(32.0), laps=2, ramp_s=3.0)
+    sc = dict(mode="trajectory", axis=None, traj=_t, segments=[("settle", 3.0, 0.0), ("traj", scenarios._traj_dur(_t), 0.0), ("hold", 3.0, 0.0)])
 else:
     sc = scenarios.SCENARIOS[SCEN]
 OUT = "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/build/p84b/" + NAME

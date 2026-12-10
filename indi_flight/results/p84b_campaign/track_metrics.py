@@ -21,7 +21,7 @@ tilt = np.degrees(np.arccos(np.clip(1 - 2 * (q[:, 1] ** 2 + q[:, 2] ** 2), -1, 1
 def tilt_max(a, b): m = (ta >= a) & (ta <= b); return float(tilt[m].max())
 res = {"log": os.path.abspath(log), "scenario": run["scenario"], "seed": run["seed"], "truth_source": src}
 sc = run["scenario"]
-if sc in ("o1_lemniscate", "traj_lemniscate", "o2_circle_z"):   # e4: held-out path scenarios, same metrics
+if sc in ("o1_lemniscate", "traj_lemniscate", "o2_circle_z", "lem_slow"):   # e4: held-out path scenarios, same metrics
     t0 = ev["traj"]["t_us"]; t1 = t0 + ev["traj"]["dur_s"] * 1e6
     m = (t_us >= t0) & (t_us < t1)
     pos = np.column_stack([gt[k][m] for k in ("x", "y", "z")])
@@ -59,7 +59,8 @@ elif sc == "offb_vel_step":
     mm = (t >= t00 - 0.3) & (t <= t00 + 5.0); tt = t[mm] - t00; v = vx[mm]
     r = lambda fr: float(tt[np.argmax(v >= fr * 2)])
     e = v - 2; bad = (np.abs(e) > 0.1) & (tt > 0.3) & (tt < 4.8)  # step lasts 5 s, then setpoint returns to 0
-    res.update(t90_s=r(.9), rise_10_90_s=r(.9) - r(.1), overshoot_pct=float((v.max() - 2) / 2 * 100), vx_peak=float(v.max()),
+    ms = (t_us >= ts) & (t_us < ts + 5e6)   # P8.4.b: vx error RMS vs the 2 m/s step reference over the 5 s step
+    res.update(vx_err_rms=float(np.sqrt(np.mean((gt['vx'][ms] - 2.0) ** 2))), t90_s=r(.9), rise_10_90_s=r(.9) - r(.1), overshoot_pct=float((v.max() - 2) / 2 * 100), vx_peak=float(v.max()),
                settle_s=float(tt[np.where(bad)[0].max()]) if bad.any() else 0.0, vz_up_peak=float(-vz[mm].min()), vz_dip_min=float(-vz[mm].max()),
                tilt_max_deg=tilt_max(t00 * 1e6, (t00 + 5) * 1e6))
     z_up = -gt["z"]; base = np.mean(z_up[(t_us >= ts - 0.5e6) & (t_us < ts)])
