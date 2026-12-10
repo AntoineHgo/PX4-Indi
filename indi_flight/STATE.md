@@ -35,8 +35,11 @@
   to it (still unpushed). New flights use a rebuild from pr/indi-control without the diagnostic fields.
 - S418 agents f1/f2 were cut by the session end; partial outputs committed S419 (5266d72cc2). Worktree
   /tmp/indi_pr_control and its SITL build were rebuilt by f2 (build/p82f2_confirm/build.out).
-- S419 agent f1b (sonnet high): resume vel-step diagnosis (vstep_diag.py) + overshoot window fix ->
-  results/p82f1_vstep_diag/README.md.
+- P8.2.f step (1) DONE S419 (ac42b3ad3d, results/p82f1_vstep_diag/README.md): stall = small P command 2.4*(2-vx)
+  + ~1.4 deg attitude undershoot at att P 9-10, no limit active; set F plateau 1.87 m/s (milder). Overshoot window
+  fixed (GATES "Scorer fix 2026-12-10", D-VSTEP-WINDOW): KEY 2 of track_metrics.py diff + self-test still to do
+  (sonnet medium). PID notes (PID_TUNING_RESULTS.md, p83c_pid) quote old-window overshoot: update after key 2.
+  Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
 - S419 agent f2b (sonnet medium): resume flights (fly_rest.sh: vstep s2, hover s1, xy bp x/y s1-3 Tp 20, set F) ->
   results/p82f2_confirm/README.md; raw in build/p82f2_confirm/.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
