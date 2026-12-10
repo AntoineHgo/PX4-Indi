@@ -306,3 +306,5 @@ the object store; local pr/indi-control now points to it. Chosen: rebuild from p
 P8.2.f2 on it, which is also the code the freeze will deliver. The e-series logs (with the extra fields) stay
 analysable. Alternatives: re-create the diff from memory (unreviewable, not the delivered code). Overturned by: a
 confirming-flight scorer needing a lost field (then derive it from a logged topic in the bench, or ask).
+- D-VSTEP-WINDOW (S419, per D-OWNER-Q59): vel-step overshoot window ends at the step-down edge, both stacks; GATES
+  "Scorer fix 2026-12-10"; results/p82f1_vstep_diag. Overturn: second key finds the edge detection wrong.

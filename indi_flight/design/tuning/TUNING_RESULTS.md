@@ -47,3 +47,20 @@ Evidence: results/p82e4_heldout/README.md (m_*.json), design/tuning/SENS_MARGINS
 - Verdict against the D-OWNER-Q58 step 2c rule: horizontal scores degrade smoothly (pass); "hold margins at +-20 %" is
   NOT met by B nor by any tested set (attitude loop at high att P vs xy loop at low att P); training vstep settle
   regresses (e3). Flights used in step 2: about 32 (e1 1, e2 12, e3 6, e4a 5, e4b 8), the ~30 budget. Owner question Q59.
+
+## e5: vel-step stall diagnosis and overshoot-window fix (S421, 2026-12-10, no flight, Q59 A item 1)
+Evidence: results/p82f1_vstep_diag/README.md (vstep_diag.py with --selftest, figures, rescore/m_*.json).
+- Stall cause (B, 2 seeds, truth): no limit is active (saturated 0, thrust_unachieved 0, motors 0.12-0.155, tilt max 28.5 of 45 deg).
+  The commanded accel in the plateau is the pure velocity P law 2.4 (2 - vx) = 0.47 m/s2 (residual 0.035), and the delivered accel is
+  0.03-0.04 (7 % of it): the attitude setpoint 7.8 deg is right (8.0 deg needed against drag k = 0.49 1/s) but the achieved tilt is
+  6.5 deg, 1.4-1.5 deg (0.25 m/s2) short, an undershoot after the 22 deg fall in 0.5 s. The z dip starts before the plateau (vz min at
+  0.55 s vs plateau 0.72 s) and is not a thrust limit: a bystander. Frozen (att P 6.5) has no plateau because its slower tilt over-delivers
+  accel (2.1 vs a_c 0.6 at 0.7 s); set F (att P 9) shows the same shape, milder (plateau 1.87, shortfall 1.1-1.3 deg); set A (att P 8,
+  XY_VP 2.0, same build as B) has none. XY_P is not in the vel-step path (position setpoint NaN). Unverified: build confound (frozen
+  56a25bc633, A/B f360337378, F 46dc60edf1), attitude-loop undershoot inferred from tilt traces only.
+- Scorer defect (reason iv): track_metrics.py scored overshoot over t00 .. t00 + 5.0 s, 0.17-0.25 s past the step-down setpoint edge, so the
+  down-edge vx spike (2.02-2.12 m/s) counted as overshoot. Window now ends at the step-down edge (trajectory_setpoint), same function for both
+  stacks, self-test with a 6 % edge spike (old 6.0 %, fixed 3.0 % true), old values kept as *_old.
+- Re-scored overshoot old -> new [%]: B 5.96 / 5.70 -> 1.20 / 0.93; frozen 3.36 / 4.41 / 4.03 -> 1.53 / 1.97 / 1.89; F 4.95 / 5.64 -> 0.76 / 1.20;
+  PID stock 1.02 / 0.89 / 0.53 -> -5.4 to -5.8 and PID tuned 2.98 / 2.51 -> -6.0 / -6.5 (never reach 2 m/s, plateau 1.87-1.89). Settle unchanged
+  (B 0.93-0.97, frozen 0.49-0.50, F 0.95-0.96 s). Vel-step "overshoot regression" of e3 is gone; the settle regression is the stall.

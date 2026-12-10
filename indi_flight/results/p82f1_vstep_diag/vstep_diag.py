@@ -119,6 +119,23 @@ def analyse(s, step=2.0, stall_acc=0.3):
             out["stall_tilt_sp_mean"] = float(np.nanmean(s["tilt_sp"][m]))
         out["stall_a_cz_mean"] = float(np.mean(s["a_cz"][m]))
         out["stall_a_gtz_mean"] = float(np.mean(s["a_gtz"][m]))
+    # drag identified from steady flight at the step (t 2.5..4.5 s: a ~ 0): a_gt = g tan(tilt) - k vx
+    st = (t > 2.5) & (t < 4.5)
+    k = float(np.mean(G * np.tan(np.radians(s["tilt_ach"][st])) / s["vx"][st]))
+    out["drag_k"] = k
+    out["steady_vx"] = float(np.mean(vx[st]))
+    out["steady_tilt"] = float(np.mean(s["tilt_ach"][st]))
+    tilt_req = np.degrees(np.arctan((a_c + k * vx) / G))  # tilt that would deliver a_c against drag k*vx
+    s["tilt_req"] = tilt_req
+    if stall:
+        out["stall_tilt_req_mean"] = float(np.mean(tilt_req[m]))
+        out["stall_tilt_short_deg"] = float(np.mean(tilt_req[m] - s["tilt_ach"][m]))
+        out["stall_tilt_short_ms2"] = float(np.mean(G * (np.tan(np.radians(tilt_req[m])) - np.tan(np.radians(s["tilt_ach"][m])))))
+    # integrals: speed gained from delivered accel above / below commanded accel over [0,1.5] s
+    w = (t >= 0) & (t <= 1.5)
+    dtm = float(np.median(np.diff(t)))
+    out["int_a_gt"] = float(np.sum(a_gt[w]) * dtm)
+    out["int_a_c"] = float(np.sum(a_c[w]) * dtm)
     # altitude chain
     z0 = float(np.mean(s["z_up"][pre])) if pre.any() else float(s["z_up"][0])
     dz = s["z_up"] - z0
@@ -176,6 +193,9 @@ def load(path, kv=2.4):
     u = ULog(path)
     tp = lambda n: _topic(u, n)
     ts, ic = tp("trajectory_setpoint"), tp("indi_control_status")
+    pid = ic is None  # PID stack: no indi_control_status; use the position-controller output + attitude setpoint
+    if pid:
+        lps, asp = tp("vehicle_local_position_setpoint"), tp("vehicle_attitude_setpoint")
     gt, est = tp("vehicle_local_position_groundtruth"), tp("vehicle_local_position")
     qg, qe = tp("vehicle_attitude_groundtruth"), tp("vehicle_attitude")
     va, am = tp("vehicle_acceleration"), tp("actuator_motors")
@@ -188,15 +208,21 @@ def load(path, kv=2.4):
     dt = 1 / 400.0
     t = np.arange(t0 - 1.0, t0 + 3.5, dt)
     s = {"t": t - t0, "step": step, "t0_abs": t0}
-    t_ic = ic["timestamp"] * 1e-6
     rs = lambda ts_, y: resample(ts_, y, t)
-    s["a_c"] = rs(t_ic, ic["acceleration_setpoint[0]"])
-    s["a_cz"] = -rs(t_ic, ic["acceleration_setpoint[2]"])  # NED -> up positive
-    s["a_cy"] = rs(t_ic, ic["acceleration_setpoint[1]"])
-    s["thrust_meas"] = rs(t_ic, ic["thrust_measured"])
-    s["thrust_inc"] = rs(t_ic, ic["thrust_increment"])
-    s["flag_sat"] = rs(t_ic, ic["saturated"].astype(float))
-    s["flag_unach"] = rs(t_ic, ic["thrust_unachieved"].astype(float))
+    if pid:
+        t_ic = lps["timestamp"] * 1e-6
+        s["a_c"] = rs(t_ic, lps["acceleration[0]"])
+        s["a_cz"] = -rs(t_ic, lps["acceleration[2]"])
+        s["thrust_inc"] = np.full_like(t, np.nan)
+        s["flag_sat"] = s["flag_unach"] = np.full_like(t, np.nan)
+        ic = {}
+    else:
+        t_ic = ic["timestamp"] * 1e-6
+        s["a_c"] = rs(t_ic, ic["acceleration_setpoint[0]"])
+        s["a_cz"] = -rs(t_ic, ic["acceleration_setpoint[2]"])  # NED -> up positive
+        s["thrust_inc"] = rs(t_ic, ic["thrust_increment"])
+        s["flag_sat"] = rs(t_ic, ic["saturated"].astype(float))
+        s["flag_unach"] = rs(t_ic, ic["thrust_unachieved"].astype(float))
     # feed-forward from the setpoint stream (zero order hold)
     a_ff = np.nan_to_num(ts["acceleration[0]"], nan=0.0)
     k = np.clip(np.searchsorted(t_ts, t, side="right") - 1, 0, len(t_ts) - 1)
@@ -220,7 +246,12 @@ def load(path, kv=2.4):
     s["tilt_ach"] = tilt_x_deg(quat_zb(qgt))
     s["tilt_ach_total"] = tilt_total_deg(quat_zb(qgt))
     s["tilt_dem"] = np.degrees(np.arctan2(s["a_c"], G + s["a_cz"]))  # a_cz is up-positive
-    if "attitude_setpoint_q[0]" in ic:
+    if pid:
+        ta_ = asp["timestamp"] * 1e-6
+        qsp = np.stack([rs(ta_, asp["q_d[%d]" % i]) for i in range(4)], axis=1)
+        qsp /= np.linalg.norm(qsp, axis=1, keepdims=True)
+        s["tilt_sp"] = tilt_x_deg(quat_zb(qsp))
+    elif "attitude_setpoint_q[0]" in ic:
         qsp = np.stack([rs(t_ic, ic["attitude_setpoint_q[%d]" % i]) for i in range(4)], axis=1)
         qsp /= np.linalg.norm(qsp, axis=1, keepdims=True)
         s["tilt_sp"] = tilt_x_deg(quat_zb(qsp))
@@ -240,8 +271,9 @@ def load(path, kv=2.4):
     mx = np.max([resample(t_am, am["control[%d]" % i], t) for i in range(4)], axis=0)
     mn = np.min([resample(t_am, am["control[%d]" % i], t) for i in range(4)], axis=0)
     s["coll"], s["motor_max"], s["motor_min"] = mc, mx, mn
+    s["stack"] = "pid" if pid else "indi"
     s["params"] = {k_: round(v, 3) for k_, v in u.initial_parameters.items()
-                   if k_ in ("MC_INDI_ROLL_P", "MC_INDI_PITCH_P", "MC_INDI_XY_P", "MC_INDI_XY_VP", "MC_INDI_Z_P",
+                   if k_ in ("MC_ROLL_P", "MPC_XY_P", "MPC_XY_VEL_P_ACC", "MPC_Z_P", "MPC_Z_VEL_P_ACC", "MC_INDI_ROLL_P", "MC_INDI_PITCH_P", "MC_INDI_XY_P", "MC_INDI_XY_VP", "MC_INDI_Z_P",
                              "MC_INDI_Z_VP", "MC_INDI_K_R", "MC_INDI_TILT_MAX", "MC_INDI_THR_MIN")}
     return s
 
@@ -262,13 +294,13 @@ def report(label, s, grid=0.05):
            np.min(s["motor_min"][(t >= 0) & (t <= 3)]), np.max(s["motor_max"][(t >= 0) & (t <= 3)])))
     print("   delay of delivered accel (truth deriv) behind a_c: %.0f ms ; delay of achieved tilt behind tilt demand: %.0f ms"
           % (lag_s(t, s["a_c"], s["a_gt"]) * 1e3, lag_s(t, s["tilt_dem"], s["tilt_ach"]) * 1e3))
-    hdr = "    t     vx   vxest  a_c   a_ff  a_gt  a_sens | tilt_dem tilt_sp tilt_ach | a_cz  a_gtz  z_cm | coll  thr_inc"
+    hdr = "    t     vx   vxest  a_c   a_ff  a_gt  a_sens | tilt_dem tilt_req tilt_sp tilt_ach | a_cz  a_gtz  z_cm | coll  thr_inc"
     print(hdr)
     for x in np.arange(0.0, 1.61, grid):
         i = int(np.argmin(np.abs(t - x)))
-        print("%5.2f %6.3f %6.3f %5.2f %5.2f %5.2f %5.2f | %7.2f %7.2f %7.2f | %5.2f %5.2f %6.2f | %.4f %7.4f" % (
+        print("%5.2f %6.3f %6.3f %5.2f %5.2f %5.2f %5.2f | %7.2f %7.2f %7.2f %7.2f | %5.2f %5.2f %6.2f | %.4f %7.4f" % (
             x, s["vx"][i], s["vx_est"][i], s["a_c"][i], s["a_ff"][i], s["a_gt"][i], s["a_sens"][i],
-            s["tilt_dem"][i], s["tilt_sp"][i], s["tilt_ach"][i], s["a_cz"][i], s["a_gtz"][i],
+            s["tilt_dem"][i], s["tilt_req"][i], s["tilt_sp"][i], s["tilt_ach"][i], s["a_cz"][i], s["a_gtz"][i],
             (s["z_up"][i] - np.mean(s["z_up"][t < -0.05])) * 100, s["coll"][i], s["thrust_inc"][i]))
     print("   summary:", json.dumps({k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()}))
     return r
@@ -286,14 +318,14 @@ def figure(runs, path):
         ax[0].plot(t, s["vx"], color=c, label=lab)
         ax[1].plot(t, s["a_c"], color=c, ls="--", lw=1.0)
         ax[1].plot(t, s["a_gt"], color=c, lw=1.2)
-        ax[2].plot(t, s["tilt_dem"], color=c, ls="--", lw=1.0)
+        ax[2].plot(t, s["tilt_req"], color=c, ls="--", lw=1.0)
         ax[2].plot(t, s["tilt_ach"], color=c, lw=1.2)
         ax[3].plot(t, (s["z_up"] - np.mean(s["z_up"][t < -0.05])) * 100, color=c)
     ax[0].axhline(2.0, color="k", lw=0.5)
     ax[0].set_ylabel("vx truth [m/s]")
     ax[0].legend(fontsize=8, ncol=3)
     ax[1].set_ylabel("x accel [m/s2]\ndashed a_c, solid delivered")
-    ax[2].set_ylabel("tilt x [deg]\ndashed from a_c, solid truth")
+    ax[2].set_ylabel("tilt x [deg]\ndashed needed for a_c vs drag, solid truth")
     ax[3].set_ylabel("altitude change [cm]")
     ax[3].set_xlabel("time since step command [s]")
     for a in ax:
@@ -334,6 +366,15 @@ def selftest():
     r0 = analyse(s0)
     assert r0["stall"] is None, r0["stall"]  # smooth first-order approach: delivered accel falls below the threshold only
     # near the end where vx > 0.97*step, which does not count
+    # known-answer drag: plant a = g tan(tilt) - k vx with k = 0.5 -> tilt_ach built from a_gt; stall shortfall is known analytically
+    k0 = 0.5
+    s2 = dict(s)
+    s2["tilt_ach"] = np.degrees(np.arctan((s["a_gt"] + k0 * s["vx"]) / G))
+    r2 = analyse(s2)
+    assert abs(r2["drag_k"] - k0) < 0.02, r2["drag_k"]
+    sm = (s["t"] >= r2["stall"][0]) & (s["t"] <= r2["stall"][1])
+    short = np.mean(G * (np.tan(np.radians(np.degrees(np.arctan((s["a_c"] + r2["drag_k"] * s["vx"]) / G)))) - np.tan(np.radians(s2["tilt_ach"])))[sm])
+    assert abs(r2["stall_tilt_short_ms2"] - short) < 1e-6 and abs(r2["stall_tilt_short_ms2"] - 0.9 * r["stall_a_c_mean"]) < 0.15, r2
     assert abs(lag_s(s["t"], s["a_c"], np.roll(s["a_c"], 40)) - 0.1) < 0.01  # 40 samples at 400 Hz = 100 ms
     # helpers
     zb = quat_zb(np.array([[np.cos(np.radians(15)), 0.0, np.sin(np.radians(15)), 0.0]]))  # 30 deg nose up (about +y)

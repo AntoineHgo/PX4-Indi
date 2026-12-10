@@ -909,3 +909,9 @@ New `bench/g3_checks_early_exit.py` (g3_checks.py is chain-pinned, untouched; no
 item 1 over [fault onset, exit + 5 s], limits unchanged; items 2-5 reported "NOT REACHED (exit at t s, reason)", never PASS; result = item 1 + list of
 items not reached. These cells are reported, not skipped silently. Synthetic self-test `bench/tests/test_g3_checks_early_exit.py`.
 Second key later (not yet done). Details: results/p6_g3_pre/CHECKER_EXIT.md.
+
+### Scorer fix 2026-12-10 (S419, per D-OWNER-Q59 item 1): velocity-step overshoot window
+The overshoot window of `results/p82e3_training/track_metrics.py` ran 0.17-0.25 s past the step-down setpoint edge
+and counted the post-edge vx spike as overshoot. It now ends at the step-down edge read from `trajectory_setpoint`,
+same rule for both stacks; old values kept as `*_old` in each metric file. Self-test: synthetic 6 % edge spike, old
+6.0 %, fixed 3.0 % (true). No limit changed. Re-scores: results/p82f1_vstep_diag/README.md. Second key pending.
