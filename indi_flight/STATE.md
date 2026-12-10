@@ -30,6 +30,11 @@
 2. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
+- S418: /tmp wiped by reboot (2026-12-10 12:34): worktree /tmp/indi_pr_control, its SITL build and the UNCOMMITTED
+  S402 diagnostic diff are LOST (D-DIAGDIFF-LOST). 46dc60edf1 was on no branch: local pr/indi-control fast-forwarded
+  to it (still unpushed). New flights use a rebuild from pr/indi-control without the diagnostic fields.
+- S418 agent f1 (sonnet high): vel-step stall diagnosis + overshoot window fix -> results/p82f1_vstep_diag/README.md.
+- S418 agent f2 (sonnet medium): rebuild worktree + SITL, confirming flights att P 9 -> results/p82f2_confirm/README.md.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.

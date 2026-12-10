@@ -298,3 +298,11 @@ overshoot window (peak at ~4.9 s before step-down, both stacks; amendment reason
 (3) <= 4 extra flights only if (1) names a cause and att P 9 still stalls; (4) freeze. Limits stated in the report:
 +-20 % margin shortfall (structural), any remaining vel-step settle regression. Supersedes D-TUNE-E4-Q59.
 Overturned by: the confirming flights showing att P 9 below PM 45 on a measured xy break point (then ask).
+
+## D-DIAGDIFF-LOST (S418, 2026-12-10): S402 diagnostic diff lost with /tmp; fly the confirming set without it
+The host /tmp was cleared (uptime since 2026-12-10 12:34): the worktree, its build and the uncommitted
+IndiControlStatus diagnostic diff (extra fields, 400 Hz status; "not for merge") are gone. 46dc60edf1 survived in
+the object store; local pr/indi-control now points to it. Chosen: rebuild from pr/indi-control as committed and fly
+P8.2.f2 on it, which is also the code the freeze will deliver. The e-series logs (with the extra fields) stay
+analysable. Alternatives: re-create the diff from memory (unreviewable, not the delivered code). Overturned by: a
+confirming-flight scorer needing a lost field (then derive it from a logged topic in the bench, or ask).
