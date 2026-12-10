@@ -24,7 +24,7 @@ Verdict rules (INVALID = re-fly or fix, never a pass):
   - run-validity conditions of GATES G2 available on the log (run_validity()): each failing one makes the run INVALID.
 Frames: disturbance.csv force is the gz world frame (ENU); NED = (fy, fx, -fz).
 Usage: g2_accel_cell.py run.ulg --axis z|x|y|auto|x,y --Tp S [--dist-csv F --mass KG --np 5 --rate-hz 800
-       --latency-ms 0 --c-source status --out-json F --out-md F]
+       --latency-ms 0 --c-source status|recon|pid --out-json F --out-md F]
 """
 import argparse
 import json
@@ -116,7 +116,7 @@ def recon_accel(t_lp, p, v, psp, vsp, asp, kp, kv):
 def read_ulog(path, c_source):
     from pyulog import ULog
     names = ["indi_control_status", "vehicle_local_position", "trajectory_setpoint", "vehicle_acceleration", "vehicle_attitude",
-             "vehicle_land_detected"]
+             "vehicle_land_detected", "vehicle_local_position_setpoint", "vehicle_status"]
     ul = ULog(path, names)
     dd = {d.name: d.data for d in ul.data_list if d.multi_id == 0}
     params = dict(ul.initial_parameters)
@@ -136,6 +136,14 @@ def commanded_accel(dd, params, c_source, window=None):
     if c_source == "status":
         raise SystemExit(f"indi_control_status has no {STATUS_FIELD}[3] field in this log (IndiControlStatus.msg does not "
                          "publish the commanded acceleration); use --c-source recon or add the field to the firmware")
+    if c_source == "pid":
+        # stock PID: mc_pos_control publishes the PID acceleration output (_acc_sp = ff + P/I/D velocity terms, NED), set before
+        # _accelerationControl() tilt/thrust limiting; the break-point force enters at the plant, not on this signal
+        sp = dd.get("vehicle_local_position_setpoint")
+        if sp is None or not all(f"acceleration[{i}]" in sp for i in range(3)):
+            raise SystemExit("--c-source pid needs vehicle_local_position_setpoint.acceleration[3] in the log")
+        c = np.column_stack([np.asarray(sp[f"acceleration[{i}]"], float) for i in range(3)])
+        return np.asarray(sp["timestamp"], float) * 1e-6, c, {"c_source": "pid", "field": "vehicle_local_position_setpoint.acceleration[3]"}
     lp, ts = dd.get("vehicle_local_position"), dd.get("trajectory_setpoint")
     if lp is None or ts is None:
         raise SystemExit("recon needs vehicle_local_position and trajectory_setpoint in the log")
@@ -197,41 +205,57 @@ def filter_response(f, kind):
     return 1.0 / (1 + 1j * x) if kind[0] == 1 else 1.0 / (1 - x * x + 1j * np.sqrt(2.0) * x)
 
 
-def outer_law(f, kp, kv, tau=0.0):
-    """F(j 2 pi f) = kv (kp + s) / s^2 e^{-s tau}: c = -F a for the stock P-PI position law with a constant setpoint."""
+def outer_law(f, kp, kv, tau=0.0, ki=0.0, kd=0.0, fd=0.0):
+    """F(j 2 pi f) = kv (kp + s) / s^2 e^{-s tau}: c = -F a for the stock P-PI position law with a constant setpoint.
+    PID source: ki, kd = MPC_*_VEL_I_ACC / D_ACC, fd = MPC_VELD_LP give F = (kv + ki/s)(kp + s)/s^2 + kd/(1 + s/(2 pi fd))
+    (the D term is the first-order AlphaFilter of the velocity derivative, MulticopterPositionControl.hpp _vel_deriv_xy_lp_filter)."""
     s = 2j * np.pi * np.asarray(f, float)
+    if ki or kd:
+        return ((kv + ki / s) * (kp + s) / s ** 2 + kd / (1 + s / (2 * np.pi * fd))) * np.exp(-s * tau)
     return kv * (kp + s) / s ** 2 * np.exp(-s * tau)
 
 
 # ------------------------------------------------------------------ run validity (GATES G2 "Validity of each run")
-def run_validity(dd, t0, t1):
+def run_validity(dd, t0, t1, pid=False):
     """GATES G2 conditions that the log carries, over [t0, t1): -> list of failure strings (empty = valid).
     Not on the log, therefore not checked here: injected d == generator on timestamp_sample, the sim-hole leave-out
     comparison, the two-amplitude linearity pre-test (these stay with disturbance.py, hole_report.py and the second run)."""
     bad = []
     st = dd.get("indi_control_status")
-    if st is None:
+    if pid:   # PID log: no INDI status; OFFBOARD (nav_state 14) held over the window replaces mode_active, the rest is identical
+        vs = dd.get("vehicle_status")
+        if vs is None:
+            return ["vehicle_status missing: nav_state not checkable"]
+        tv, nv = np.asarray(vs["timestamp"], float) * 1e-6, np.asarray(vs["nav_state"]).astype(int)
+        before = np.flatnonzero(tv < t0)
+        held = nv[before[-1]] if before.size else -1       # state in force at the window start (published on change)
+        seen = np.concatenate([[held], nv[(tv >= t0) & (tv < t1)]])
+        if np.any(seen != 14):
+            bad.append(f"nav_state != 14 (OFFBOARD) inside the window (states {sorted(set(int(x) for x in seen))})")
+        st = None
+    elif st is None:
         return ["indi_control_status missing: mode_active, setpoint_hold, allocator state not checkable"]
-    m = (np.asarray(st["timestamp"], float) * 1e-6 >= t0) & (np.asarray(st["timestamp"], float) * 1e-6 < t1)
-    if not m.any():
-        return ["no indi_control_status sample in the scored window"]
-    n = int(m.sum())
-    for key, want, text in (("mode_active", 1, "mode_active false"), ("allocator_valid", 1, "allocator_valid false"),
-                            ("setpoint_hold", 0, "setpoint_hold true")):
-        if key not in st:
-            bad.append(f"{key} not in the log")
-        elif np.any(np.asarray(st[key])[m].astype(int) != want):
-            bad.append(f"{text} on {int(np.sum(np.asarray(st[key])[m].astype(int) != want))}/{n} status samples in the window")
-    for key in ("saturated", "thrust_unachieved"):
-        if key in st:
-            share = float(np.mean(np.asarray(st[key])[m].astype(bool)))
-            if share > SAT_SHARE_MAX:
-                bad.append(f"allocator {key} share {share:.3f} > {SAT_SHARE_MAX} in the window")
-        else:
-            bad.append(f"{key} not in the log")
-    for key in ("motor_rpm_stale_mask", "motor_rpm_frozen_mask"):
-        if key in st and np.any(np.asarray(st[key])[m] != 0):
-            bad.append(f"{key} nonzero in the window")
+    if st is not None:
+        m = (np.asarray(st["timestamp"], float) * 1e-6 >= t0) & (np.asarray(st["timestamp"], float) * 1e-6 < t1)
+        if not m.any():
+            return ["no indi_control_status sample in the scored window"]
+        n = int(m.sum())
+        for key, want, text in (("mode_active", 1, "mode_active false"), ("allocator_valid", 1, "allocator_valid false"),
+                                ("setpoint_hold", 0, "setpoint_hold true")):
+            if key not in st:
+                bad.append(f"{key} not in the log")
+            elif np.any(np.asarray(st[key])[m].astype(int) != want):
+                bad.append(f"{text} on {int(np.sum(np.asarray(st[key])[m].astype(int) != want))}/{n} status samples in the window")
+        for key in ("saturated", "thrust_unachieved"):
+            if key in st:
+                share = float(np.mean(np.asarray(st[key])[m].astype(bool)))
+                if share > SAT_SHARE_MAX:
+                    bad.append(f"allocator {key} share {share:.3f} > {SAT_SHARE_MAX} in the window")
+            else:
+                bad.append(f"{key} not in the log")
+        for key in ("motor_rpm_stale_mask", "motor_rpm_frozen_mask"):
+            if key in st and np.any(np.asarray(st[key])[m] != 0):
+                bad.append(f"{key} nonzero in the window")
     ld = dd.get("vehicle_land_detected")
     if ld is None:
         bad.append("vehicle_land_detected missing: landed not checkable")
@@ -385,7 +409,7 @@ def score_cell(t_c, c_axis, t_d, d_axis, t_a, a_axis, Tp, np_=5, rate_hz=800.0, 
         res["valid"] = False; res["flags"].append("cross-check -c/a vs F impossible: MC_INDI position/velocity gains not given")
         res["xcheck"] = None
     else:
-        ratio = (-gcd / gad) / outer_law(f, gains[0], gains[1], ctrl_delay_s)
+        ratio = (-gcd / gad) / outer_law(f, gains[0], gains[1], ctrl_delay_s, *gains[2:])  # PID: ki, kd, fd
         mag, ph = 20 * np.log10(np.abs(ratio)), np.degrees(np.angle(ratio))
         sel = (f <= XCHK_FMAX_HZ) & keep                           # kept lines only (dropped lines are not judged)
         res["xcheck"] = {"bins": int(sel.sum()), "worst_mag_db": float(np.max(np.abs(mag[sel]))) if sel.any() else float("nan"),
@@ -459,7 +483,8 @@ def main(argv=None):
     ap.add_argument("--fmax", type=float, default=8.0)
     ap.add_argument("--rate-hz", type=float, default=800.0, help="controller (rate-loop) rate for the delay-margin threshold of 2 periods")
     ap.add_argument("--latency-ms", type=float, default=0.0, help="telemetry latency added to the delay-margin threshold")
-    ap.add_argument("--c-source", choices=("status", "recon"), default="status", help="gate evidence uses status; recon is a stock-law replay")
+    ap.add_argument("--c-source", choices=("status", "recon", "pid"), default="status",
+                    help="gate evidence uses status; recon is a stock-law replay; pid = vehicle_local_position_setpoint.acceleration of a stock PID log")
     ap.add_argument("--out-json", default=None)
     ap.add_argument("--out-md", default=None)
     a = ap.parse_args(argv)
@@ -478,14 +503,22 @@ def main(argv=None):
     a_filter = (2, float(cut)) if cut else None
     ainfo.update(filter=f"2nd-order low-pass {cut} Hz divided out (IMU_ACCEL_CUTOFF)" if cut else "none")
     gk = [params.get(n) for n in ("MC_INDI_XY_P", "MC_INDI_Z_P", "MC_INDI_XY_VP", "MC_INDI_Z_VP")]
+    pid = a.c_source == "pid"
+    if pid:     # cross-check law from the stock gains: P, Vp, Vi, Vd per axis group
+        gk = [params.get(n) for n in ("MPC_XY_P", "MPC_Z_P", "MPC_XY_VEL_P_ACC", "MPC_Z_VEL_P_ACC")]
+        gi = [params.get(n) for n in ("MPC_XY_VEL_I_ACC", "MPC_Z_VEL_I_ACC", "MPC_XY_VEL_D_ACC", "MPC_Z_VEL_D_ACC", "MPC_VELD_LP")]
+        if any(g is None for g in gi):
+            gk = [None] * 4
     axes = [k for k in "xyz" if np.max(np.abs(d_ned[:, AXES[k]])) > 1e-9] if a.axis == "auto" else a.axis.split(",")
     out = {"ulg": a.ulg, "mass_kg": mass, "mass_src": msrc, "c_info": info, "a_info": ainfo, "rate_hz": a.rate_hz, "axes": {}}
     for ax in axes:
         i = AXES[ax]
         t0, t1 = window_of(t_d, d_ned[:, i])
         gains = None if any(g is None for g in gk) else ((gk[0], gk[2]) if ax in "xy" else (gk[1], gk[3]))
+        if pid and gains is not None:
+            gains = gains + ((gi[0], gi[2], gi[4]) if ax in "xy" else (gi[1], gi[3], gi[4]))
         out["axes"][ax] = score_cell(t_c, c_ned[:, i], t_d, d_ned[:, i], t_a, a_ned[:, i], a.Tp, a.np, a.rate_hz, a.latency_ms,
-                                     a.fmin, a.fmax, gains, a_filter, run_validity(dd, t0, t0 + a.np * a.Tp))
+                                     a.fmin, a.fmax, gains, a_filter, run_validity(dd, t0, t0 + a.np * a.Tp, pid))
     why = flown_mass_check(run_dir, mass)
     if why:
         out["mass_invalid"] = why

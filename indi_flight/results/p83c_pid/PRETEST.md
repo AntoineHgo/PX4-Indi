@@ -30,3 +30,23 @@ for logs without indi_control_status (use vehicle_status nav_state 14 and trajec
 Campaign CAN start mechanically (both cells fly, params and OFFBOARD verified, ff present), with two conditions: (a) scoring xy cells needs the wrapper
 or a scorer change plus a validity-gate decision (valid=False flag is structural); (b) lemniscate PID h_rms 0.64 m is 3x INDI B: a result, not a harness fault
 as far as checked (ff present, limits matched), but cause not diagnosed (PID acc clamp 5 vs 7.2 requested is a candidate).
+
+## Scorer PID c-source (S415)
+Edit: indi_flight/bench/g2_accel_cell.py `--c-source pid` (not pinned: `grep -rl g2_accel_cell indi_flight --include='*.sha256'` empty), test in bench/tests/test_g2_accel_cell.py. Uncommitted.
+Signal chosen: vehicle_local_position_setpoint.acceleration[3] (NED), published by mc_pos_control every cycle (PositionControl::_acc_sp = trajectory feed-forward + P/I/D velocity
+terms, MulticopterPositionControl.cpp getLocalPositionSetpoint). It is the PID output c of the same break point: drive_accel_pid.py injects nothing into the controller, the
+break-point d is a plant force (disturbance.csv, as for INDI), so c is measured after the disturbance acts and before it is added anywhere. It is taken before _accelerationControl()
+tilt / thrust limiting (limits change thrust_sp / attitude_sp only; _acc_sp is unchanged, saturation only feeds the integrator anti-windup), so L is the unsaturated loop gain.
+Logged rate in the cell window: 88.9 Hz (8889 samples in 100 s, max gap 15 ms, no NaN) >= 8 x fmax = 64 Hz, so the scorer's rate check passes unchanged.
+Validity path: run_validity(pid=True) replaces the indi_control_status checks (mode_active, setpoint_hold, allocator_valid, saturated, thrust_unachieved, motor masks) by
+vehicle_status.nav_state == 14 over the whole window (state in force at the window start included); the landed check and every other check are unchanged.
+Cross-check -c/a vs F: F_pid = (Kv + Ki/s)(Kp + s)/s^2 + Kd/(1 + s/(2 pi f_d)) from MPC_XY_P, MPC_XY_VEL_{P,I,D}_ACC, MPC_VELD_LP (D term = 1st-order AlphaFilter of the velocity
+derivative); with an unfiltered D the worst phase was 26 deg (breach), with the filter 3.8 deg, so the model of the stock law is confirmed by the log. Tolerances unchanged.
+Re-score of the pre-test cell (`--axis x --Tp 20 --dist-csv build/p83c_pid/bp_x_s1/disturbance.csv --mass 0.61 --c-source pid`): PM 44.10 deg, GM 19.13 dB (plateau GM 18.92),
+DM 499 ms, crossover 0.25 Hz, coherence min kept 0.991, 29/29 kept, xcheck 0.21 dB / 3.8 deg, valid=False (PASS no). The only flag: "fewer than 2 coherent lines on each side of
+crossover 0.25 Hz within 0.08..0.78 Hz (1 below, 9 above)". That is the cell design, not the scorer: the crossover sits at the lower edge of the injected band (first line 0.20 Hz),
+so the stock PID needs lower-frequency excitation (lines below 0.2 Hz, longer Tp) for a valid cell; margins above are a candidate value, not a valid measurement. (Wrapper result
+44.4 deg was the P-only recon; the full PID law moves PM by 0.3 deg here.)
+INDI byte-identical: build/p6_g2_accel_xy_s341/x_amp1.0_s1 scored before/after the edit with the README command (--c-source status): `cmp` of out-json and out-md identical (md5 json d9c2e9b7..., md 2bff41c0...).
+Self-test: `python3 indi_flight/bench/tests/test_g2_accel_cell.py` 18/18 passed (16 existing + test_pid_c_source_known_margins: synthetic PID loop with known L = F_pid T, inner lag 2 and 10 Hz,
+PM 56.2/65.6 true vs 56.1/65.5 scored, GM 24.65 vs 24.61, valid, xcheck < 0.11 dB / 1.3 deg, same log vs P-PI law breaches the cross-check; test_pid_c_source_log_paths: signal read, refusal, nav_state cases).

@@ -371,6 +371,95 @@ def test_one_coherent_line_on_a_side_is_invalid():
     assert any("fewer than 2 coherent lines" in f for f in r["flags"]), r["flags"]
 
 
+# ---------------------------------------------------------------------------------------------- PID c source (S415)
+FD = 5.0                                         # MPC_VELD_LP [Hz]
+
+
+def simulate_pid(kp, kv, ki, kd, f_in, m=16, amp=0.5, seed=1, noise_c=0.001, noise_a=0.003, proc=0.002):
+    """simulate() with the stock PID acceleration output c = -(kv (kp p + v) + ki int(kp p + v) + kd LP_fd(a))."""
+    rng = np.random.default_rng(seed)
+    N = len(T_G)
+    d = d_fun(T_G, TP, 0.5 if amp is None else amp)
+    al, be, ad = np.exp(-2 * np.pi * f_in * TS), np.exp(-2 * np.pi * FM * TS), np.exp(-2 * np.pi * FD * TS)
+    y = np.zeros(N); a = np.zeros(N); c = np.zeros(N); e = np.zeros(N); am = np.zeros(N)
+    p = v = ii = dl = 0.0
+    w = proc * rng.standard_normal(N)
+    for k in range(N):
+        c[k] = -(kv * (kp * p + v) + ki * ii + kd * dl)
+        e[k] = c[k] - d[k]
+        y[k] = al * (y[k - 1] if k else 0.0) + (1 - al) * (e[k - 1 - m] if k - 1 - m >= 0 else 0.0)
+        a[k] = d[k] + y[k] + w[k]
+        am[k] = be * (am[k - 1] if k else 0.0) + (1 - be) * a[k]
+        ii += TS * (kp * p + v)
+        dl = ad * dl + (1 - ad) * a[k]
+        p, v = p + TS * v, v + TS * a[k]
+    ic, ia = np.arange(3, N, 8), np.arange(1, N, 3)
+    return (T_G[ic], c[ic] + noise_c * rng.standard_normal(len(ic)), T_G[ia], am[ia] + noise_a * rng.standard_normal(len(ia)), d)
+
+
+def law_F_pid(f, kp, kv, ki, kd):
+    """Discrete PID law of simulate_pid (c = -F a), same Euler integrals as law_F."""
+    z = np.exp(2j * np.pi * np.asarray(f) * TS)
+    V = TS / z / (1 - 1 / z)
+    ad = np.exp(-2 * np.pi * FD * TS)
+    return kv * (kp * V * V + V) + ki * V * (kp * V * V + V) + kd * (1 - ad) / z / (1 - ad / z)
+
+
+XCHK_TOL = 1.5
+
+
+def test_pid_c_source_known_margins():
+    """PID c source: a synthetic closed loop with c = the stock PID output (P, I, D with the 5 Hz D filter) has a known L = F_pid T;
+    the scorer (c = vehicle_local_position_setpoint.acceleration) returns its PM / GM within the stated bounds, valid, cross-check
+    against the PID law inside; the same log checked against the P-PI law (I, D left out) breaches the cross-check (INVALID)."""
+    kp, kv, ki, kd = 1.2, 2.4, 0.4, 0.2
+    for fi in (2.0, 10.0):
+        fg = np.geomspace(0.2, 8.0, 20000)
+        ra = K.margins(fg, law_F_pid(fg, kp, kv, ki, kd) * plant_T(fg, fi, 16))
+        t_c, c, t_a, a, d = simulate_pid(kp, kv, ki, kd, fi)
+        t_d, d_ned = csv_ned({"x": np.zeros_like(d), "y": np.zeros_like(d), "z": d})
+        r = G.score_cell(t_c, c, t_d, d_ned[:, 2], t_a, a, TP, NP, 800.0, gains=(kp, kv, ki, kd, FD), a_filter=(1, FM))
+        assert r["valid"], (fi, r["flags"])
+        assert abs(r["pm_deg"] - ra["pm"]) < DPM_MAX, (fi, r["pm_deg"], ra["pm"])
+        assert abs(r["gm_db"] - ra["gm"]) < DGM_MAX or np.isnan(ra["gm"]), (fi, r["gm_db"], ra["gm"])
+        assert r["xcheck"]["worst_mag_db"] < XCHK_TOL and r["xcheck"]["worst_phase_deg"] < 10.0, r["xcheck"]
+        bad = G.score_cell(t_c, c, t_d, d_ned[:, 2], t_a, a, TP, NP, 800.0, gains=(kp, kv), a_filter=(1, FM))
+        assert not bad["valid"] and any("cross-check" in x for x in bad["flags"]), bad["flags"]
+
+
+
+def test_pid_c_source_log_paths():
+    """commanded_accel(pid) reads vehicle_local_position_setpoint.acceleration and refuses a log without it; run_validity(pid=True)
+    needs nav_state 14 over the whole window (state in force at the start included), keeps the landed check, and does not need
+    indi_control_status."""
+    n = 50
+    sp = {"timestamp": (np.arange(n) * 1e4).astype(np.uint64)}
+    for i in range(3):
+        sp[f"acceleration[{i}]"] = np.full(n, float(i + 1))
+    t, c, info = G.commanded_accel({"vehicle_local_position_setpoint": sp}, {}, "pid")
+    assert np.allclose(c, [[1, 2, 3]] * n) and info["c_source"] == "pid" and np.allclose(t, np.arange(n) * 0.01)
+    try:
+        G.commanded_accel({}, {}, "pid")
+    except SystemExit as e:
+        assert "vehicle_local_position_setpoint" in str(e)
+    else:
+        raise AssertionError("pid source must refuse a log without vehicle_local_position_setpoint")
+
+    def dd(nav_t, nav):
+        d = {"vehicle_status": {"timestamp": np.array(nav_t, np.uint64), "nav_state": np.array(nav, np.uint8)},
+             "vehicle_land_detected": {"timestamp": np.array([1e6], np.uint64), "landed": np.array([0], np.uint8)}}
+        return d
+    assert G.run_validity(dd([1e6], [14]), 60.5, 61.5, pid=True) == []                      # held since before the window
+    assert G.run_validity(dd([1e6, 60.0e6], [4, 14]), 60.5, 61.5, pid=True) == []           # entered before the window
+    assert G.run_validity(dd([1e6, 60.9e6], [14, 4]), 60.5, 61.5, pid=True)                 # left inside the window
+    assert G.run_validity(dd([1e6, 61.0e6], [4, 14]), 60.5, 61.5, pid=True)                 # entered inside (state at start is 4)
+    assert G.run_validity(dd([1e6], [23]), 60.5, 61.5, pid=True)                            # INDI mode is not the PID cell
+    assert G.run_validity({"vehicle_land_detected": dd([1e6], [14])["vehicle_land_detected"]}, 60.5, 61.5, pid=True)  # no vehicle_status
+    d = dd([1e6], [14]); d["vehicle_land_detected"] = {"timestamp": np.array([1e6], np.uint64), "landed": np.array([1], np.uint8)}
+    assert any("landed" in b for b in G.run_validity(d, 60.5, 61.5, pid=True))
+    assert G.run_validity(_status(), 60.5, 61.5, pid=False) == []                           # INDI path unchanged
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     only = sys.argv[1:]
