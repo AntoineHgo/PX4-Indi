@@ -27,8 +27,13 @@
 2. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S421: P8.4.a pre-test agent (INDI vs tuned PID, H1 lemniscate ~39 deg + one wind/payload cell, seed 1) ->
-  results/p84a_pretest/README.md (raw build/p84a_pretest). Next: P8.4.b/c on the pre-test's driver, then P8.4.d.
+- P8.4.a DONE (results/p84a_pretest, 2ab5860f45): both stacks fly H1 and H3 wind, scorer ok, 33 Hz stream both.
+  INDI h_rms 0.19/0.23 vs tuned PID 0.41/0.55 m; INDI H1 z_rms 0.071 vs PID 0.024 (A-74).
+- NEXT P8.4.b, one sonnet agent first (~6 flights): (1) seed check: drive.py pins SIM_GZ_SEED 0, find how earlier
+  "seeds 1-3" varied (runner --seed?) and make the seed reach the sim; (2) driver additions per the p84a README
+  (corner path, wind levels, hover step gust, payload via run_scenario --model-variant mass=1.2) with one INDI
+  flight per new cell as pre-test. Then the campaign (~60 flights, 2 stacks x 3 seeds x 10 cells) in batches of
+  <= 20 per agent, raw under build/p84b, metrics one file per run.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
   P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.

@@ -168,3 +168,4 @@ P8.3 (tuned PID) continues in parallel; it does not depend on this answer.
 
 - S419: P8.2.f step 1 (vel-step stall: small P command + 1.4 deg attitude undershoot, no limit; overshoot window fixed, key 2 pending) and step 2 (set F 8 flights, xy PM 48.4-52.8) done. Gate progress: P8.2.f steps 1-2 (tuning evidence for G2.ACCEL xy / vel step).
 - S420 2026-12-10: route check 100 (step 3 kept, Q59 condition holds); window fix key 2 AGREES; PLAN P8.2.f1, f2 DONE. Gate progress: P8.2.f1, P8.2.f2 leaves verified.
+- S421 2026-12-10: P8.2.f step 3 (XY_VP 2.88 removes the vel-step plateau, PM 48/GM 7.3 one seed; not adopted, +20 % sensitivity of F held); freeze D-FREEZE-8bd32ce9 (set F via 4040 defaults, ZFIX MINORs 1+3 closed with break-checked tests, 206 unit tests pass), pr/indi-control pushed; P8.2 DONE; P8.4.a pre-test done (INDI h_rms 0.19 vs tuned PID 0.41 m on H1), A-74 opened. Gate progress: P8.2.f3 freeze declared (tuning closed), P8.4.a leaf verified.
