@@ -1,13 +1,26 @@
-# Route check 100 (2026-12-10, S414 state, read-only review)
+# Route check 100 (S419, 2026-12-10, supervisor: no verified DONE leaf in 2 sessions)
 
-1. Shortest path? Direction yes, pace no. P8.3 is the plan's active step and nothing else can close without the owner (P8.2.f waits on Q59, P8.4/P8.5 wait on both). But two sessions (S413, S414) produced model, sweep and params only; no P8.3 leaf is DONE. Leaf P8.3.a still reads "one autotune flight", which cannot be met (4 flights, autotune never runs in SITL), so it cannot verify as written. P8.3.b is TODO although its model, self-test and provisional outer set are committed (9cccbe4173). The next leaf is reachable in one flight session: 6 rate cells, then P8.3.a closes.
-2. Difficulty is a consequence of: (a) directive step 3a / D-OWNER-Q58 "via mc_autotune_attitude_control", written before anyone knew it does not start in SITL; the 4-flight attempt was the cost. (b) "same method and budget" as INDI, which made the PID reference a sequential chain (rate cells, then outer design, then outer cells, then held-out) copied from INDI's five-session path. (c) Our own choice: S414 split P8.3.a and spent the budget on the model sweep instead of flying the cells.
-3. Fresh start: no autotune attempt (use the model + measured margins route from day one, D-P83-RATE-MARGIN); one model run for rate and outer gains together (pid_outer_model.py already holds both), then one flight campaign that carries rate cells and the xy/z break-point cells with the params file, instead of leaf-by-leaf sessions; do the drive_pid.py set-up fixes (params file, MPC limits matched, MPC_ACC_DECOUPLE, trajectory_setpoint.acceleration check) once before any flight. Keep the 45/6 margin targets and seeds 1-3.
-4. Skipped (gates frozen).
-5. Moved since route_check_99 (P4.d2.4 era): P4 to P7 are done and reported (v2 PDF, 16/23 gate rows PASSED, 6 NOT PASSED, 1 untested). P8.0, P8.1 (a-f), P8.2 a, b, b2, c, d, e1-e4 reached DONE; P8.2.f is WAITING OWNER (Q59). P8.3 ACTIVE, P8.3.a ACTIVE (model sweep committed, cells unflown), P8.3.b/c/d TODO. P8.4/P8.5 TODO. No gate row moved.
-6. Proposed PLAN.tsv text changes (rules kept: same margin targets, seeds, scorer, stock code unchanged):
-   - P8.3.a: "PID rate loop: one autotune flight on quad5in, params file, rate break points roll/pitch seeds 1-3" -> "PID rate loop: gains from model sweep (PID_RATE_SWEEP.md, D-P83-RATE-MARGIN; autotune does not start in SITL), PID params file, rate break points roll/pitch seeds 1-3 PM>=45 GM>=6". Evidence: results/p83a_pid_rate/README.md with the 6 cell scores.
-   - P8.3.b: mark the model and self-test as done work; text -> "PID outer gain design from the validated model (3-5x separation, PM>=45, GM>=6, xy and z); the outer set is confirmed by the P8.3.c break-point cells, no separate flight". Evidence PID_GAIN_DESIGN.md can close right after P8.3.a.
-   - P8.3.c: merge training and held-out into one reduced set: same cells as the INDI set B confirming flights (xy break points Tp 20 seeds 1-3, vel step, H1) plus the lemniscate, no +-20 % sensitivity for PID unless the model shows PM < 50 (INDI's sensitivity result already shows the margin cannot be held by any set, so a parity sweep adds no verdict). State this reduction in PID_TUNING_RESULTS.md as equal effort per flown cell.
-   - P8.3.d: unchanged, written from the c results; may start in draft while c flies.
-   - Dependency note: P8.3.c/d do not depend on Q59; only P8.4 does. Run P8.3 to the end while the owner decides.
+Read: STATE, PLAN.tsv P8*, JOURNAL tail 5, ANOMALIES head 60, DECISIONS D-OWNER-Q59 / D-VSTEP-WINDOW / D-TUNE, RC99 last 10 lines.
+
+1. Shortest path? Yes, with one detour. The next leaf is f1 (key 2 of the scorer window fix + re-score into TUNING_RESULTS e5), a
+   short no-flight job. f2 is DONE, so f1 is the only thing between here and f3 unless step (3) is run.
+2. Current difficulty is a consequence of: D-OWNER-Q59 (final set att P 9 / XY_P 0.6 / XY_VP 2.4 with a diagnose-confirm-freeze order),
+   on top of D-TUNE-E2-SETB / D-TUNE-E4-Q59 (set B chosen, then margins at +-20 % found unheld). The "no DONE" gap is only that
+   f1 was left open when f2 was closed (S418 agents cut by session end), not a technical blocker.
+3. Fresh start: write the scorer overshoot window fix and its self-test in the same commit as the diagnosis (one key, not a
+   separate key 2 pass), and run the confirming flights only after the scorer was final, so that no README quotes the old
+   window (f2 README says 4.95/5.64 old vs 0.76/1.20 new). Also keep the SITL worktree out of /tmp (lost at reboot, D-DIAGDIFF-LOST).
+4. Blocks f1: only key 2 (diff + self-test of track_metrics.py, sonnet medium), then re-score B and frozen -> e5, update PID notes
+   (PID_TUNING_RESULTS.md, p83c_pid) that quote the old window. Use /usr/bin/python3 (pyulog). Nothing blocks f3 technically beyond f1.
+5. Moved since RC99 (S283, P4 era): P4 and P5 through P7 closed (v2 PDF S401); P8.0, P8.1.a-f, P8.2.a-e4 DONE, P8.3.a-f DONE
+   (tuned PID), P8.2.f2 DONE. P8.2.f1 and f3, P8.4, P8.5 TODO. Gates: none moved in P8 yet; P6 verdicts (16 of 23 PASSED)
+   stand until P8.5.
+6. Drop / simplify to reach f3:
+   - Step (3) (<= 4 flights) is conditional in Q59 text: "only if (1) names a cause AND att P 9 still stalls". Step (1) named a
+     cause (small P command + 1.4 deg undershoot), but the owner's own gate is a stall; set F plateau 1.87 m/s is milder, vstep t90 0.44 s,
+     settle 0.95 s, overshoot 0.76/1.20 %, and xy PM 48.4-52.8 holds (overturn condition not met). Recommend SKIP step (3): record
+     D-AUTO-C-P8.2.f (precedent) that the residual plateau is a stated limit in the report, since the allowed fix (more att P / XY_VP)
+     would move the set the owner just picked and re-open margins. If the owner wants it, it is <= 4 flights, not a new question.
+   - f1: do key 2 as one reviewer pass, no extra review agents (F-10 economy); skip re-scoring any run not in e5.
+   - f3: freeze text = D-FREEZE entry + limits list (+-20 % margin shortfall, vstep plateau); push pr/indi-control with it.
+   - Do not touch P8.4 / P8.5 prep before f3; robustness work stays paused.

@@ -33,6 +33,10 @@
 - S420: PLAN P8.2.f2 marked DONE (results/p82f2_confirm/README.md). Agents: route check -> design/route_check_100.md;
   key 2 of the overshoot window -> design/tuning/VSTEP_WINDOW_KEY2.md + bench/tests/test_vstep_window_key2.py.
   If cut: re-launch the missing one (same briefs, sonnet low / medium).
+- Route check 100 done (design/route_check_100.md): on path; only blocker of f1 is key 2. Its item 6 (skip step 3)
+  NOT taken: the Q59 condition for step 3 holds (cause named, set F plateau 1.87 m/s), so step 3 stays, capped at
+  <= 4 flights in ONE session, then f3 freeze whatever it shows (plateau goes to report limits if not removed).
+  New worktrees/builds outside /tmp is wiped at reboot: use build/ or ~/indi_wt (not inside the repo tree watched).
 - S418: /tmp wiped by reboot (2026-12-10 12:34): worktree /tmp/indi_pr_control, its SITL build and the UNCOMMITTED
   S402 diagnostic diff are LOST (D-DIAGDIFF-LOST). 46dc60edf1 was on no branch: local pr/indi-control fast-forwarded
   to it (still unpushed). New flights use a rebuild from pr/indi-control without the diagnostic fields.
