@@ -46,6 +46,10 @@
   GM >= 8.2 dB (bias added); write bench/params/quad5in_pid_tuned.params; fly the 6 rate cells; if PM >= 45 measured,
   re-run the outer design on that file. Agent at ~$1; needs a fresh session budget (D-P83-RATE-MARGIN), write bench/params/quad5in_pid_tuned.params, fly the 6 rate cells,
   re-run the outer design on that file (command in the note), then P8.3.c.
+  S414 sweep DONE (9484fac8a8, design/tuning/PID_RATE_SWEEP.md): rate K 1/P 0.025/D 0.0009 roll+pitch, model PM
+  54.7/57.4 GM 10.0/10.6 (~47/50 after bias). NEXT: one haiku/sonnet agent flies the 6 rate cells with the command
+  in that note (check run_wt_control.sh passes PID_PARAMS into the container, output dir exists); if PM >= 45
+  measured, re-run the outer design on the new file, then P8.3.c. If PM < 45: lower K one step, re-fly.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
