@@ -36,9 +36,13 @@
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S412 P8.3.a agent (sonnet): PID rate loop for quad5in via one mc_autotune_attitude_control flight, gains into
-  bench/params/quad5in_pid_tuned.params, then PID rate break-point cells (results/p6_g2_rate_pid_s333/drive_pid.py)
-  roll/pitch seeds 1-3. Writes results/p83a_pid_rate/README.md. If cut: read that README, resume from its last line.
+- S413 P8.3.a agent (sonnet, relaunch; S412 one was cut after writing the drivers, committed 122422c219): one
+  autotune flight (drive_autotune.py), gains into bench/params/quad5in_pid_tuned.params, then PID rate break-point
+  cells roll/pitch seeds 1-3 (drive_pid.py, s333 scorer). Writes results/p83a_pid_rate/README.md. If cut: read that
+  README, resume from its last line.
+- S413 P8.3.b agent (sonnet): bench/pid_outer_model.py + tests/test_pid_outer_model.py, validated on stock-default
+  PID break points, design/tuning/PID_GAIN_DESIGN.md with a PROVISIONAL set on stock att/rate gains. When P8.3.a
+  lands: re-run the model with quad5in_pid_tuned.params (command in the note), then P8.3.c.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
