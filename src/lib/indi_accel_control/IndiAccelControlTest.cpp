@@ -277,6 +277,31 @@ TEST_F(IndiAccelControlTest, CollectiveBelowMinimumWhenMeasuredAttitudeFarFromDe
 	EXPECT_LT(out.t_c(2), 0.f);
 }
 
+TEST_F(IndiAccelControlTest, RateFeedforwardUsesDesiredForceNormNotCollective)
+{
+	// measured pitch 15 deg while 20 deg is demanded: the collective is the projection, the rates divide by |t_c|
+	const Quatf q(Eulerf(0.f, -M_PI_F / 12.f, 0.f));
+	IndiAccelControl::Input in = hoverInput();
+	in.q = q;
+	in.f_b = Dcmf(q).transpose() * Vector3f(0.f, 0.f, -kG);
+	in.a_ref = Vector3f(kG * tanf(0.35f), 0.f, 0.f);
+	in.j_ref = Vector3f(-5.f, 3.f, 0.f);
+	_ctrl.reset(in.f_b, kG / kGt, kG / kGt);
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+
+	const float collective = out.thrust * kGt;
+	const float force_norm = out.t_c.norm();
+	ASSERT_GT(force_norm - collective, 0.1f);
+
+	const Dcmf R_d(out.q_d);
+	const float omega_x = in.j_ref.dot(R_d.col(1));
+	const float omega_y = -in.j_ref.dot(R_d.col(0));
+	EXPECT_NEAR(out.omega_ff(0), omega_x / force_norm, 1e-5f);
+	EXPECT_NEAR(out.omega_ff(1), omega_y / force_norm, 1e-5f);
+	EXPECT_GT(fabsf(out.omega_ff(0) - omega_x / collective), 1e-3f);
+}
+
 TEST_F(IndiAccelControlTest, NonFiniteInputReturnsFalseAndLeavesOutputUntouched)
 {
 	IndiAccelControl::Output ref;
@@ -1045,6 +1070,40 @@ TEST_F(IndiAccelBlendTest, FrozenWhileCollectiveClamped)
 	EXPECT_GE(_ctrl.blend(), b0 - 1e-6f);
 }
 
+TEST_F(IndiAccelBlendTest, FrozenWhileProjectedCollectiveAtMinimum)
+{
+	warmUp();
+	ASSERT_FALSE(_out.blend_frozen);
+
+	// measured roll 100 deg: the limited demand (norm above the minimum) has a projection below the minimum thrust
+	const Quatf q(Eulerf(1.745f, 0.f, 0.f));
+	IndiAccelControl::Input in = hoverInput();
+	in.q = q;
+	in.f_b = Dcmf(q).transpose() * Vector3f(0.f, 0.f, -kG);
+	in.mean_u = kScale * _u_cmd;
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+	ASSERT_NEAR(out.thrust, 0.1f, 1e-6f);
+	ASSERT_GT(out.t_c.norm(), kGt * 0.1f);
+
+	// the flag of that cycle freezes the next one
+	const float b0 = _ctrl.blend();
+	in.mean_u = kScale * out.thrust;
+
+	for (int i = 0; i < 20; i++) {
+		ASSERT_TRUE(_ctrl.update(in, out));
+		EXPECT_TRUE(out.blend_frozen);
+	}
+
+	EXPECT_LT(fabsf(_ctrl.blend() - b0), 1e-6f);
+
+	// back at the level attitude the clamp clears and the blend runs again
+	_u_cmd = out.thrust;
+	run(3);
+	EXPECT_FALSE(_out.blend_frozen);
+	EXPECT_GT(fabsf(_ctrl.blend() - b0), 1e-5f);
+}
+
 TEST_F(IndiAccelBlendTest, FrozenAtBypass)
 {
 	// bypass: the module sets the hold flag and calls reset() with the stock thrust, update() is not called
@@ -1284,6 +1343,29 @@ TEST_F(IndiAccelZOnlyTest, CollectiveLimitsApplyNoTiltLimit)
 	EXPECT_NEAR(out.thrust, -out.t_c(2) / kGt, 1e-6f);
 	EXPECT_NEAR(out.t_c.norm(), kGt, 1e-3f);
 	EXPECT_NEAR(tilt(out.t_c), atan2f(2.f, 1.f), 1e-4f);
+}
+
+TEST_F(IndiAccelZOnlyTest, CollectiveProjectsOnMeasuredThrustAxis)
+{
+	// measured roll 20 deg and pitch -15 deg, accelerometer consistent with zero acceleration
+	const Quatf q(Eulerf(0.35f, -M_PI_F / 12.f, 0.f));
+	const Vector3f z_b = Dcmf(q).col(2);
+	IndiAccelControl::Input in = zInput();
+	in.q = q;
+	in.f_b = Dcmf(q).transpose() * Vector3f(0.f, 0.f, -kG);
+	_ctrl.reset(in.f_b, kG / kGt, kG / kGt);
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+
+	// vertical demand t_f,z + a_ref,z with t_f = -g z_b, carried along the given direction
+	const float demand_z = -kG * z_b(2) + in.a_ref(2);
+	const Vector3f expected_t_c = in.thrust_dir * (demand_z / in.thrust_dir(2));
+	EXPECT_NEAR(out.t_c(2), demand_z, 1e-4f);
+	EXPECT_NEAR(out.thrust * kGt, -expected_t_c.dot(z_b), 1e-3f);
+
+	// neither the vertical part nor the norm
+	EXPECT_GT(fabsf(out.thrust * kGt + out.t_c(2)), 0.1f);
+	EXPECT_GT(fabsf(out.thrust * kGt - out.t_c.norm()), 0.1f);
 }
 
 TEST_F(IndiAccelZOnlyTest, ClosedLoopCollectiveRemovesVerticalError)
