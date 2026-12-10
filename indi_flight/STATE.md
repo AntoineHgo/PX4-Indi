@@ -30,6 +30,9 @@
 2. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
+- S420: PLAN P8.2.f2 marked DONE (results/p82f2_confirm/README.md). Agents: route check -> design/route_check_100.md;
+  key 2 of the overshoot window -> design/tuning/VSTEP_WINDOW_KEY2.md + bench/tests/test_vstep_window_key2.py.
+  If cut: re-launch the missing one (same briefs, sonnet low / medium).
 - S418: /tmp wiped by reboot (2026-12-10 12:34): worktree /tmp/indi_pr_control, its SITL build and the UNCOMMITTED
   S402 diagnostic diff are LOST (D-DIAGDIFF-LOST). 46dc60edf1 was on no branch: local pr/indi-control fast-forwarded
   to it (still unpushed). New flights use a rebuild from pr/indi-control without the diagnostic fields.
