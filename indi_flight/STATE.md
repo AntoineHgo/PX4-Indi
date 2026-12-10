@@ -33,7 +33,9 @@
   pre-test s1 metrics committed S425 (566a667a5b; 5 of 53 CAMPAIGN lines done). S425: detached serial loop
   build/p84b/loop.sh over CAMPAIGN.txt (skips existing m_*.json, log build/p84b/loop.log, survives the session);
   results/p84b_campaign may be dirty while it runs. Resume: if `pgrep -f build/p84b/loop.sh` is empty and runs are
-  missing, restart it (nohup); when done: summarize.py, README.md, commit. Route check 101: design/route_check_101.md.
+  missing, restart it (nohup); when done: summarize.py, README.md, commit. Route check 101 (design/route_check_101.md):
+  path holds; P8.4.b = nominal cells, P8.4.c = disturbance cells: mark each DONE as soon as its runs + README are in.
+  Not acted on: re-using the 4 p84a runs (lem5/wind3 s1) - flying them again keeps one driver/scorer, ~20 min CPU.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
   P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.

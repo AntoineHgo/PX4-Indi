@@ -1,33 +1,30 @@
-# Route check 101 (S307, 2026-12-04)
+# Route check 101 (S425, 2026-12-11, supervisor: no verified DONE leaf in S423-S424)
 
-Read: STATE, PLAN.tsv P6 rows, JOURNAL tail (S302-S306), ANOMALIES head, D-OWNER-Q40..Q45, route_check_100. No source, no runs.
-Supervisor: no new verified DONE leaf in 2 sessions (S305, S306).
+Read: STATE, PLAN P8.4*/P8.5, JOURNAL tail 5, ANOMALIES head 60, QUESTIONS steps 4-5, p84b_campaign CELLS/CAMPAIGN/SUMMARY, RC100.
 
-1. Shortest path? Partly. S305/S306 (G5.8 rc row, 3 seeds, 2 keys) are real work but the leaf cannot close:
-   P6.G5.8 stays TODO until the link row (Q47). The G2 accel z peak search is a cause search for a leaf that is
-   already FAILED (z as written, Q42 B); it can only make a leaf DONE if firmware changes, and the budget was
-   too small for it (S305). Neither is on the shortest path to a new verified leaf.
-2. Consequence of: (a) Q43/Q44 shaped setpoint (G5.2, G5.3M fail on both stacks, INDI <= PID, Q46), and
-   (b) Q42 B "artefact check first" (G2 accel stays open as a search, not a verdict), and (c) the G5.8 gate row
-   bundling rc and link rows, with the link reference only 1 Hz logged (Q47). Underneath: gates written against
-   PID-era limits (xy overshoot, speed) that stock also misses.
-3. Fresh start on P6: run all free harness rows first (G5.11, G5.10, G5.5, G2.RATE/ATT, G4) with existing
-   scorers, ask Q46/Q47 together with the first data, and set a one-session bound on any cause search with a
-   pre-stated stop (verdict FAILED with the probe as evidence). Do not re-fly after a failure without an owner answer.
-4. Moved since RC100: P4 closed to PRs #2/#3 open; P6 DONE: S1-S4, PRE, N1-N5, G3.WIND_PID, G5.3H, FW.KILL,
-   G5.9K, G5.9R, G2.ACCEL_INV; FAILED: G2.ACCEL. G5.2/G5.3M and G5.8 are WAITING/TODO on Q46/Q47. Since S302
-   (last DONE) nothing new closed; rc row is progress inside an open leaf.
-5. Cuts: stop the G2 accel cause search after one probe session (bound already in STATE item 3) and record FAILED
-   with the S304 inversion as evidence; do not fly rc 3 m/s before a moving setpoint stream is confirmed (note it
-   as untested if absent); do not re-fly G5.2/G5.3M/link.
-   NEXT LEAF, unblocked: P6.G5.11 (EKF reset in hold, GATES row 383, Q12 B+D amended: xy truth excursion <= 0.5 m,
-   no oscillation, tilt jump vs 95th percentile at no-event instants for yaw). No open question touches it. Cheapest
-   path, existing scripts only: bench/run_wt_control.sh + bench/g5_events.py (ev_est_reset event) -> bench/g511_check.py
-   (scorer, 3 seeds, fly serially, A-66) -> key 2 via the existing g5 key-2 script; results/g511_fix_s161 is the
-   v1 reference for the layout. Risk: the ev_est_reset injector may exist only on pr/indi-sim; confirm it is in the
-   worktree build first, else the leaf is not a one-session leaf (then use G5.10 via bench/g510_check.py).
-   Split G5.8? Not as progress theatre. A split is justified here only because the two rows have different
-   evidence (rc: rc-loss timeout, truth log; link: heartbeat reference at 1 Hz) and different blockers, and the
-   rc row already has 3 seeds on both keys with the 3 m/s case the only open part. Recommend: do NOT split now; ask
-   the owner in Q47's answer or amend the leaf note to "link row waits". If the owner prefers rows as leaves,
-   split into P6.G5.8RC (after the 3 m/s case or its stated limit) and P6.G5.8L (Q47).
+1. Shortest path? Yes. P8.4.b/c are the only leaves before P8.4.d and P8.5; nothing else is needed. The cost is flights only
+   (53 lines x 4-6 min serial = ~4-5 h of SITL). The gap is a leaf-granularity problem: P8.4.b and P8.4.c are each ~26 runs and
+   cannot close until the last one is in, so two sessions of driver/pre-test work showed no verified leaf.
+2. Consequence of: the owner directive step 4 (3 speeds x vel steps x corners x 4 wind levels x gust x payload x 2 stacks x
+   same seeds), with PLAN fixing seeds 1-3 for every cell, and the serial-flight rule (LESSONS_PROPOSED S86). The pre-test (S423-S424)
+   was needed because wind9 and the 18 m/s gust were unflown (saturation unknown); it is a build cost, not a wrong turn.
+3. Fresh start: put the pre-test s1 runs into the leaf as "seed 1 of 3" from the start, split the leaves per cell group
+   (nominal / wind / gust+payload) so each closes on its own, and score with one summarize.py call per group. Not a different design.
+4. Blocks next leaf (P8.4.b): only flights not yet made. CAMPAIGN.txt lists 53 runs, 5 have m_*.json; p84b_campaign/README.md
+   (S424 "pretest close" agent) does not exist yet. No code or decision blocks it. A-74 (H1 INDI z_rms mean > 0.05 m, seeds 1-3)
+   is read from lem5 seeds 1-3, which sit in P8.4.b.
+5. Moved since RC100 (S420): P8.2.f1 DONE (S420), P8.2.f2/f3 DONE, freeze D-FREEZE-8bd32ce9 (S421), P8.2 DONE, P8.4.a DONE (S421).
+   P8.4.b-d and P8.5 still TODO; P8.4 ACTIVE. No gate row moved (P6 verdicts stand until P8.5). New: A-74 opened.
+6. Drop / simplify (no threshold lowered, no failure hidden):
+   - CUT 4 runs: lem5 s1 indi/pid and wind3_o1lem s1 indi/pid are identical to p84a H1/H3 (CELLS: "= p84a h1", "= p84a h3").
+     Score the p84a logs through the same track_metrics.py (same freeze sha, same scorer, same stream) instead of re-flying;
+     record in README. If sha or scorer differ, fly them. 49 runs remain.
+   - Do NOT cut wind9 or gust18: wind9 is the likely failure point, owner asks for "report whatever it is".
+   - Seeds: keep 3 for lem5, lem6, lem_slow, vstep, corner (A-74 needs lem5 s1-3). Only if time presses (D-AUTO-C, recorded,
+     stated in the note): wind3 and payload at seeds 1-2, since wind3 is bracketed by lem_slow/wind6. Saves 4 runs; not recommended
+     before the first 30 are in.
+   - Metrics: no change (already 5-6 keys per cell, one script).
+   - SPLIT leaves now: P8.4.b = nominal (lem_slow, lem5, lem6, vstep, corner; 30 runs, minus the 2 lem5 s1 reuse runs),
+     P8.4.c = wind3/6/9, gust18, payload (rest). Mark P8.4.b DONE when its 30 m_ jsons, check_cell clean, SUMMARY nominal rows
+     and README are in. Order: fly nominal first, then wind. Batches of <= 20 runs per haiku agent, serial, skip existing m_.
+   - Run lines for "pid" nominal seed 2-3 and indi seed 2-3 are independent per stack but not parallel (log holes).
