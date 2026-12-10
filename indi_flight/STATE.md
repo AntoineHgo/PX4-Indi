@@ -41,10 +41,15 @@
 ## Tasks in flight
 - P8.3.a DONE (S415): tuned PID rate cells PM 51.5-54.0, GM 7.3-7.9 dB. P8.3.b DONE: outer set = provisional
   (XY_P 0.7, XY_VP 2.4, Z_P 1.2, Z_VP 5), all in bench/params/quad5in_pid_tuned.params; outer loops model-only.
-- P8.3.c: harness ready (26ececddd7, design/tuning/PID_HARNESS.md). Pre-test (lemniscate s1 + xy break point x s1)
-  -> results/p83c_pid/PRETEST.md. Open: g2_accel_cell.py on PID logs (no indi_control_status; recon c source?).
-  After pre-test: campaign = INDI set-B cells (xy break points Tp 20 s1-3 x/y, vel step s1-2, H1, lemniscate
-  training s1-2 + held-out, +-20 % on the PID outer gains), then P8.3.d note.
+- P8.3.c: harness ready (26ececddd7, design/tuning/PID_HARNESS.md). Pre-test done (results/p83c_pid/PRETEST.md):
+  flies, ff present; lemniscate PID 0.644 m vs INDI 0.213 (LEMNISCATE_GAP.md: structural, no jerk ff + att lag;
+  no harness unfairness) -> D-P83-ATTP: att P 12, XY 0.8/3.0 (552b79cb48, model only, not flown).
+  Scorer: g2_accel_cell --c-source pid (af1d777f46); key 2 running -> results/p83c_pid/CSOURCE_KEY2.md (if absent,
+  re-launch key 2). PID xy crossover 0.25 Hz at band edge (first line 0.20 Hz): PID cells need lines below 0.2 Hz /
+  longer Tp (check drive_accel_pid.py band options; say why in one line if a new option is needed).
+  NEXT: (1) one rate cell per axis s1 at att 12 + one att-12 lemniscate s1 (pre-test of the new set); (2) campaign
+  = INDI set-B cells (xy break points s1-3 x/y, vel step s1-2, H1, lemniscate training s1-2 + held-out, +-20 %
+  on PID outer gains), then P8.3.d note.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
   (/tmp/indi_pr_control_build_s293 is gone). Not flown yet: first velocity-step probe after key 2.
