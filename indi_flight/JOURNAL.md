@@ -166,3 +166,4 @@ Do, in order:
    regression that remains.
 P8.3 (tuned PID) continues in parallel; it does not depend on this answer.
 
+- S419: P8.2.f step 1 (vel-step stall: small P command + 1.4 deg attitude undershoot, no limit; overshoot window fixed, key 2 pending) and step 2 (set F 8 flights, xy PM 48.4-52.8) done. Gate progress: P8.2.f steps 1-2 (tuning evidence for G2.ACCEL xy / vel step).
