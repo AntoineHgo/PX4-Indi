@@ -1,0 +1,418 @@
+module_name: mc_indi_control
+parameters:
+- group: Multicopter INDI Control
+  definitions:
+    MC_INDI_EN:
+      description:
+        short: Start the INDI flight mode module
+        long: >-
+          Start mc_indi_control on boot. The module registers the flight mode "INDI" and publishes the motors
+          only while that mode is active. Needs rpm telemetry from every motor, MC_INDI_W_MAX, and a quadrotor
+          in X configuration.
+      type: boolean
+      default: 0
+    MC_INDI_W_MAX:
+      description:
+        short: Rotor speed at full motor command
+        long: >-
+          Rotor speed at an actuator_motors command of 1, used to turn the ESC rpm into the measured motor
+          state. 0 means not set: the mode cannot be entered. THR_MDL_FAC has to match the propulsion (1 for
+          an rpm linear command with thrust proportional to the square of the speed).
+      type: float
+      default: 0.0
+      unit: rad/s
+      min: 0
+      max: 10000
+      decimal: 1
+    MC_INDI_FRZ_T:
+      description:
+        short: Frozen rpm detection time
+        long: >-
+          Time during which an rpm that does not change at all, while the motor command varies, marks the
+          telemetry of that motor as frozen. The measurement is then not used and the mode cannot be entered.
+      type: float
+      default: 0.5
+      unit: s
+      min: 0.1
+      max: 5
+      decimal: 2
+    MC_INDI_GAIN_TC:
+      description:
+        short: INDI motor gain filter time constant
+        long: >-
+          Time constant of the two low-pass filters whose ratio estimates how much of its command each motor
+          delivers. A motor that delivers less is commanded proportionally more. A shorter time removes a weak
+          motor sooner and passes more noise into the estimate.
+      type: float
+      default: 0.2
+      unit: s
+      min: 0.1
+      max: 2
+      decimal: 2
+    MC_INDI_G1_R:
+      description:
+        short: INDI roll control effectiveness
+        long: >-
+          Roll angular acceleration per unit of normalised torque. The default is that of the simulated 5-inch
+          quadrotor, identify the value for the vehicle.
+      type: float
+      default: 1757.0
+      unit: rad/s^2
+      min: 0.001
+      max: 5000
+      decimal: 1
+    MC_INDI_G1_P:
+      description:
+        short: INDI pitch control effectiveness
+        long: >-
+          Pitch angular acceleration per unit of normalised torque. The default is that of the simulated
+          5-inch quadrotor, identify the value for the vehicle.
+      type: float
+      default: 1640.0
+      unit: rad/s^2
+      min: 0.001
+      max: 5000
+      decimal: 1
+    MC_INDI_G1_Y:
+      description:
+        short: INDI yaw control effectiveness
+        long: >-
+          Yaw angular acceleration per unit of normalised torque. The default is that of the simulated 5-inch
+          quadrotor, identify the value for the vehicle.
+      type: float
+      default: 205.0
+      unit: rad/s^2
+      min: 0.001
+      max: 5000
+      decimal: 1
+    MC_INDI_G2_Y:
+      description:
+        short: INDI yaw rotor spin-up term
+        long: >-
+          Yaw angular acceleration from the rotor inertia reaction per unit of normalised torque rate.
+          Together with MC_INDI_G1_Y it sets a first order low pass on the yaw torque increment with time
+          constant MC_INDI_G2_Y / MC_INDI_G1_Y and unchanged steady state gain. Set to 0 to disable. The
+          default is that of the simulated 5-inch quadrotor.
+      type: float
+      default: 27.0
+      unit: rad/s
+      min: 0
+      max: 1000
+      decimal: 1
+    MC_INDI_K_R:
+      description:
+        short: INDI roll rate bandwidth
+        long: >-
+          Bandwidth of the closed loop roll rate tracking. The conservative default suits an unidentified
+          vehicle; raise it after identifying MC_INDI_G1_R.
+      type: float
+      default: 10.0
+      unit: rad/s
+      min: 1
+      max: 100
+      decimal: 1
+    MC_INDI_K_P:
+      description:
+        short: INDI pitch rate bandwidth
+        long: >-
+          Bandwidth of the closed loop pitch rate tracking. The conservative default suits an unidentified
+          vehicle; raise it after identifying MC_INDI_G1_P.
+      type: float
+      default: 10.0
+      unit: rad/s
+      min: 1
+      max: 100
+      decimal: 1
+    MC_INDI_K_Y:
+      description:
+        short: INDI yaw rate bandwidth
+        long: >-
+          Bandwidth of the closed loop yaw rate tracking. The conservative default suits an unidentified
+          vehicle; raise it after identifying MC_INDI_G1_Y.
+      type: float
+      default: 10.0
+      unit: rad/s
+      min: 1
+      max: 100
+      decimal: 1
+    MC_INDI_ACT_TC:
+      description:
+        short: INDI actuator time constant
+        long: >-
+          Time constant of the first order actuator model, used while the measured motor state is not valid,
+          and by the rate lead (MC_INDI_LEAD). When unsure, round up.
+      type: float
+      default: 0.05
+      unit: s
+      min: 0.001
+      max: 0.2
+      decimal: 3
+    MC_INDI_ACT_BLD:
+      description:
+        short: INDI actuator state blend time constant
+        long: >-
+          Time constant of the complementary blend between the measured (high frequency) and the modelled (low
+          frequency) actuator torque. It restores the integral action of the model state against a steady gap
+          between command and output. Set to 0 to use the measured torque only.
+      type: float
+      default: 1.0
+      unit: s
+      min: 0
+      max: 10
+      decimal: 2
+    MC_INDI_LEAD:
+      description:
+        short: INDI rate lead scale
+        long: >-
+          Scales the rate prediction lead that cancels the actuator lag. The lead adds up to a factor 2 of
+          this scale times the rate gain times MC_INDI_ACT_TC to the angular acceleration feedback gain. Set
+          to 0 to disable. Raises motor command noise.
+      type: float
+      default: 1.0
+      min: 0
+      max: 1
+      decimal: 2
+    MC_INDI_DELAY:
+      description:
+        short: INDI actuator model delay
+        long: >-
+          Pure delay of the actuator model in controller cycles.
+      type: int32
+      default: 0
+      min: 0
+      max: 4
+    MC_INDI_ERPM_DLY:
+      description:
+        short: INDI measured torque delay
+        long: >-
+          Pure delay applied to the torque measured from the ESC rpm, in controller cycles, to match its
+          latency to that of the filtered angular acceleration.
+      type: int32
+      default: 1
+      min: 0
+      max: 4
+    MC_INDI_INC_MAX:
+      description:
+        short: INDI maximum torque increment
+        long: >-
+          Limit of the torque increment per cycle and axis, in normalised torque. The output stays limited to
+          [-1, 1].
+      type: float
+      default: 1.0
+      min: 0.01
+      max: 1
+      decimal: 2
+    MC_INDI_YAW_CUT:
+      description:
+        short: INDI yaw feedback low-pass cutoff
+        long: >-
+          Extra low-pass on the yaw angular acceleration and torque feedback, and on the yaw rate error used
+          in the desired angular acceleration. Set to 0 to disable.
+      type: float
+      default: 0.0
+      unit: Hz
+      min: 0
+      max: 100
+      decimal: 1
+    MC_INDI_ROLL_P:
+      description:
+        short: INDI roll attitude P gain
+        long: >-
+          Roll rate setpoint per unit of roll angle error, as MC_ROLL_P of the PID attitude controller (which
+          the mode does not use).
+      type: float
+      default: 6.5
+      unit: 1/s
+      min: 0
+      max: 12
+      decimal: 2
+    MC_INDI_PITCH_P:
+      description:
+        short: INDI pitch attitude P gain
+        long: >-
+          Pitch rate setpoint per unit of pitch angle error, as MC_PITCH_P of the PID attitude controller
+          (which the mode does not use).
+      type: float
+      default: 6.5
+      unit: 1/s
+      min: 0
+      max: 12
+      decimal: 2
+    MC_INDI_YAW_P:
+      description:
+        short: INDI yaw attitude P gain
+        long: >-
+          Yaw rate setpoint per unit of yaw angle error, as MC_YAW_P of the PID attitude controller (which the
+          mode does not use).
+      type: float
+      default: 2.8
+      unit: 1/s
+      min: 0
+      max: 5
+      decimal: 2
+    MC_INDI_YAW_WT:
+      description:
+        short: INDI yaw weight
+        long: >-
+          Priority of the yaw error against roll and pitch in the attitude loop, as MC_YAW_WEIGHT of the PID
+          attitude controller (which the mode does not use).
+      type: float
+      default: 0.4
+      min: 0
+      max: 1
+      decimal: 2
+    MC_INDI_XY_P:
+      description:
+        short: INDI horizontal position gain
+        long: >-
+          Velocity setpoint per unit of horizontal position error.
+      type: float
+      default: 1.2
+      unit: 1/s
+      min: 0
+      max: 10
+      decimal: 2
+    MC_INDI_XY_VP:
+      description:
+        short: INDI horizontal velocity P gain
+        long: >-
+          Acceleration setpoint per unit of horizontal velocity error.
+      type: float
+      default: 2.4
+      unit: 1/s
+      min: 0
+      max: 20
+      decimal: 2
+    MC_INDI_Z_P:
+      description:
+        short: INDI vertical position gain
+        long: >-
+          Velocity setpoint per unit of vertical position error.
+      type: float
+      default: 1.0
+      unit: 1/s
+      min: 0
+      max: 10
+      decimal: 2
+    MC_INDI_Z_VP:
+      description:
+        short: INDI vertical velocity P gain
+        long: >-
+          Acceleration setpoint per unit of vertical velocity error.
+      type: float
+      default: 4.0
+      unit: 1/s
+      min: 0
+      max: 20
+      decimal: 2
+    MC_INDI_XY_VMAX:
+      description:
+        short: INDI maximum horizontal velocity
+        long: >-
+          Limit of the horizontal velocity setpoint of the position loop.
+      type: float
+      default: 12.0
+      unit: m/s
+      min: 0.1
+      max: 20
+      decimal: 1
+    MC_INDI_VMAX_UP:
+      description:
+        short: INDI maximum ascent velocity
+        long: >-
+          Limit of the upward velocity setpoint of the position loop.
+      type: float
+      default: 3.0
+      unit: m/s
+      min: 0.1
+      max: 8
+      decimal: 1
+    MC_INDI_VMAX_DN:
+      description:
+        short: INDI maximum descent velocity
+        long: >-
+          Limit of the downward velocity setpoint of the position loop.
+      type: float
+      default: 1.5
+      unit: m/s
+      min: 0.1
+      max: 4
+      decimal: 1
+    MC_INDI_TILT_MAX:
+      description:
+        short: INDI maximum tilt
+        long: >-
+          Maximum angle between the thrust vector and the vertical.
+      type: float
+      default: 45.0
+      unit: deg
+      min: 1
+      max: 89
+      decimal: 0
+    MC_INDI_THR_MIN:
+      description:
+        short: INDI minimum collective thrust
+        long: >-
+          Minimum normalised collective thrust in the mode. Has to be below MC_INDI_THR_HOV.
+      type: float
+      default: 0.12
+      min: 0
+      max: 0.5
+      decimal: 2
+    MC_INDI_THR_HOV:
+      description:
+        short: INDI hover thrust
+        long: >-
+          Normalised collective thrust that balances gravity at level attitude. Converts the measured
+          acceleration to thrust.
+      type: float
+      default: 0.5
+      min: 0.1
+      max: 0.8
+      decimal: 2
+    MC_INDI_POS_LPF:
+      description:
+        short: INDI acceleration and thrust filter cutoff
+        long: >-
+          Cutoff of the identical second order low-pass filters on the accelerometer and on the measured mean
+          rotor thrust. Set to 0 to disable both.
+      type: float
+      default: 10.0
+      unit: Hz
+      min: 0
+      max: 100
+      decimal: 1
+    MC_INDI_POS_DLY:
+      description:
+        short: INDI measured thrust delay
+        long: >-
+          Delay of the mean rotor thrust from the ESC rpm in position loop cycles, to match its latency to
+          that of the accelerometer.
+      type: int32
+      default: 1
+      min: 0
+      max: 4
+    MC_INDI_POS_TB:
+      description:
+        short: INDI collective blend time constant
+        long: >-
+          Time constant of the blend that restores the thrust model at low frequency, so that a thrust gap
+          (weak motor, battery sag) is removed. Set to 0 to disable.
+      type: float
+      default: 0.3
+      unit: s
+      min: 0
+      max: 5
+      decimal: 2
+    MC_INDI_ENT_JERK:
+      description:
+        short: INDI jerk limit after mode entry
+        long: >-
+          Until the acceleration demand has caught up with the position controller.
+          Applies once per mode entry.
+      type: float
+      default: 30.0
+      unit: m/s^3
+      min: 1
+      max: 50
+      decimal: 1
