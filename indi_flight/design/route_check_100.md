@@ -1,14 +1,13 @@
-# Route check 100 (S357, 2026-12-06)
+# Route check 100 (2026-12-10, S414 state, read-only review)
 
-Written by the orchestrator (session cap $1.06, startup reads used half; no agent affordable).
-
-1. Shortest path? Yes: P6.FW.GAP (Q57 B) is the only firmware fix left before P6.REFLY2, new freeze, B150.
-2. Difficulty from: D-Q57-GAP (per-motor gain estimate in IndiAllocator) and the small session caps, which
-   split one coder task into CODE1/CODE2 and left the leaves undone for 2 sessions.
-3. Fresh start would: mark CODE2 DONE from its commit at once (01d061f94c, 189 gtest, 3 break-checks,
-   results/p6_fw_gap_code2/CODE2.md) and run the SITL compile check before the key-2 review.
-4. Blocker of the next leaf (KEY2): the px4_sitl_indi build of pr/indi-control at 01d061f94c is not done
-   (module wiring of g_i publication not compile-checked) and make format is unconfirmed.
-5. Moved since check 99: CODE1 DONE (c9dbfd53f2), CODE2 DONE (01d061f94c).
-6. Cut: no 017 probe, no B150, no v2 work, no wrapper MINORs before KEY2 and PROBE007. One task per session:
-   S358 SITL build + make format (haiku low), then KEY2 (sonnet high) in the same or next session.
+1. Shortest path? Direction yes, pace no. P8.3 is the plan's active step and nothing else can close without the owner (P8.2.f waits on Q59, P8.4/P8.5 wait on both). But two sessions (S413, S414) produced model, sweep and params only; no P8.3 leaf is DONE. Leaf P8.3.a still reads "one autotune flight", which cannot be met (4 flights, autotune never runs in SITL), so it cannot verify as written. P8.3.b is TODO although its model, self-test and provisional outer set are committed (9cccbe4173). The next leaf is reachable in one flight session: 6 rate cells, then P8.3.a closes.
+2. Difficulty is a consequence of: (a) directive step 3a / D-OWNER-Q58 "via mc_autotune_attitude_control", written before anyone knew it does not start in SITL; the 4-flight attempt was the cost. (b) "same method and budget" as INDI, which made the PID reference a sequential chain (rate cells, then outer design, then outer cells, then held-out) copied from INDI's five-session path. (c) Our own choice: S414 split P8.3.a and spent the budget on the model sweep instead of flying the cells.
+3. Fresh start: no autotune attempt (use the model + measured margins route from day one, D-P83-RATE-MARGIN); one model run for rate and outer gains together (pid_outer_model.py already holds both), then one flight campaign that carries rate cells and the xy/z break-point cells with the params file, instead of leaf-by-leaf sessions; do the drive_pid.py set-up fixes (params file, MPC limits matched, MPC_ACC_DECOUPLE, trajectory_setpoint.acceleration check) once before any flight. Keep the 45/6 margin targets and seeds 1-3.
+4. Skipped (gates frozen).
+5. Moved since route_check_99 (P4.d2.4 era): P4 to P7 are done and reported (v2 PDF, 16/23 gate rows PASSED, 6 NOT PASSED, 1 untested). P8.0, P8.1 (a-f), P8.2 a, b, b2, c, d, e1-e4 reached DONE; P8.2.f is WAITING OWNER (Q59). P8.3 ACTIVE, P8.3.a ACTIVE (model sweep committed, cells unflown), P8.3.b/c/d TODO. P8.4/P8.5 TODO. No gate row moved.
+6. Proposed PLAN.tsv text changes (rules kept: same margin targets, seeds, scorer, stock code unchanged):
+   - P8.3.a: "PID rate loop: one autotune flight on quad5in, params file, rate break points roll/pitch seeds 1-3" -> "PID rate loop: gains from model sweep (PID_RATE_SWEEP.md, D-P83-RATE-MARGIN; autotune does not start in SITL), PID params file, rate break points roll/pitch seeds 1-3 PM>=45 GM>=6". Evidence: results/p83a_pid_rate/README.md with the 6 cell scores.
+   - P8.3.b: mark the model and self-test as done work; text -> "PID outer gain design from the validated model (3-5x separation, PM>=45, GM>=6, xy and z); the outer set is confirmed by the P8.3.c break-point cells, no separate flight". Evidence PID_GAIN_DESIGN.md can close right after P8.3.a.
+   - P8.3.c: merge training and held-out into one reduced set: same cells as the INDI set B confirming flights (xy break points Tp 20 seeds 1-3, vel step, H1) plus the lemniscate, no +-20 % sensitivity for PID unless the model shows PM < 50 (INDI's sensitivity result already shows the margin cannot be held by any set, so a parity sweep adds no verdict). State this reduction in PID_TUNING_RESULTS.md as equal effort per flown cell.
+   - P8.3.d: unchanged, written from the c results; may start in draft while c flies.
+   - Dependency note: P8.3.c/d do not depend on Q59; only P8.4 does. Run P8.3 to the end while the owner decides.

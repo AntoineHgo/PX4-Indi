@@ -33,6 +33,9 @@
    Feed-forward checked (design/tuning/PID_FF_CHECK.md): same pva stream, stock adds acc ff. Before c, drive.py
    must set the PID params file, match MPC_XY_VEL_MAX/TILTMAX_AIR/z limits to INDI, pin MPC_ACC_DECOUPLE, check
    trajectory_setpoint.acceleration on one PID log.
+   Route check 100 (S415, design/route_check_100.md): P8.3.a/b leaf text fixed (no autotune; b confirmed by c cells).
+   Cut NOT taken: merging training/held-out and dropping +-20 % for PID (owner step 3 asks the same care as INDI).
+   P8.3.c/d do not wait for Q59; run P8.3 to the end meanwhile.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
