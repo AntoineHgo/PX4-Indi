@@ -39,9 +39,12 @@
 - P8.3.a: autotune never starts in SITL (4 flights, results/p83a_pid_rate/README.md, 561743594d) ->
   D-P83-RATE-MARGIN: rate/att gains from pid_outer_model.py to PM>=45/GM>=6, then rate cells roll/pitch s1-3
   (drive_pid.py with the new params file, s333 scorer). Not yet flown.
-- S413 P8.3.b agent (sonnet): bench/pid_outer_model.py + tests/test_pid_outer_model.py, validated on stock-default
-  PID break points, design/tuning/PID_GAIN_DESIGN.md with a PROVISIONAL set on stock att/rate gains. Next: pick rate
-  + att gains with the model (D-P83-RATE-MARGIN), write bench/params/quad5in_pid_tuned.params, fly the 6 rate cells,
+- P8.3.b model done (9cccbe4173, design/tuning/PID_GAIN_DESIGN.md, self-test 7/7): rate loop validated only; model
+  over-predicts PM +7.1/+7.7 deg, GM +2.2 dB vs measured stock rate (40.9/42.1, i.e. stock rate FAILS PM 45).
+  Provisional outer set on stock att/rate: XY_P 0.7, XY_VEL_P_ACC 2.4, Z_P 1.2, Z_VEL_P_ACC 5 (sep 3.3-3.9).
+  Next (one sonnet agent, medium): sweep MC_ROLLRATE/PITCHRATE K/P/D (+ MC_ROLL_P) with the model to model PM >= 52,
+  GM >= 8.2 dB (bias added); write bench/params/quad5in_pid_tuned.params; fly the 6 rate cells; if PM >= 45 measured,
+  re-run the outer design on that file. Agent at ~$1; needs a fresh session budget (D-P83-RATE-MARGIN), write bench/params/quad5in_pid_tuned.params, fly the 6 rate cells,
   re-run the outer design on that file (command in the note), then P8.3.c.
 - P8.2.b done: 46dc60edf1 on pr/indi-control (NOT pushed; push with key 2 AGREES), 228/0 unit tests, break-check
   ok; SITL binary sha c7a23bd9... includes the diagnostic diff. Unit tests now via build/px4_sitl_test in the worktree
