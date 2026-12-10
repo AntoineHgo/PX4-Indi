@@ -12,7 +12,7 @@ Same binary c7a23bd9 as INDI e2-e4, MC_INDI_EN 0, OFFBOARD, same trajectory feed
 | MC_ROLLRATE_D (and pitch) | 0.0009 | 0.0006 | same sweep (params header) |
 | MC_ROLL_P = MC_PITCH_P | 12 | 8 | D-P83-ATTP: highest round value with rate/att >= 3.3, PM >= 45 after measured bias, GM >= 6 dB (GD, last section); att 8 left a 155 ms along-track lag, "partial (2)" in LEMNISCATE_GAP.md |
 | MPC_XY_P / MPC_XY_VEL_P_ACC | 0.8 / 3.0 | 0.95 / 1.8 | model pick per att P with xyvel/xypos separation >= 3.3 (GD table, att 12 row: 3.81) |
-| MPC_Z_P / MPC_Z_VEL_P_ACC | 1.2 / 5.0 | 1.0 / 4.0 | model pick, same for all att P (GD); z loop never broken-point measured |
+| MPC_Z_P / MPC_Z_VEL_P_ACC | 0.8 / 6.0 (re-tuned P8.3.f; was 1.2 / 5.0) | 1.0 / 4.0 | model pick with measured z bias (results/p83c_pid/ZRETUNE.md); z bp PM 51.8-53.0 |
 | MPC_XY_VEL_I/D_ACC, MPC_Z_VEL_I/D_ACC | 0.4/0.2, 2/0 | same | held at stock, not swept (GD Unverified) |
 
 ## a) Design from the model (P8.3.b, GD)
@@ -97,4 +97,5 @@ Stock rate baseline s333 (2 flights) not counted. INDI step 2: about 32 (TR e4).
 ## Gaps closed (P8.3.e)
 Source: indi_flight/results/p83c_pid/GAPS.md (2026-12-10, att 12 set, same binary and scorers as PRETEST_ATT12.md).
 - z break point (Tp 20, seeds 1/2/3): PM 42.2 / 42.8 / 42.2 deg (target 45: MISSED), GM 17.0 / 17.1 / 16.7 dB (plateau 15.2-15.3), DM 245-248 ms, crossover 0.48 Hz. Seeds 1, 3 valid; seed 2 invalid (cross-check phase 10.4 deg vs 10.0 tolerance, otherwise same numbers).
+- z re-tune P8.3.f (Z_P 0.8 / Z_VEL_P_ACC 6.0): z bp s1-3 all valid, PM 53.0 / 51.8 / 52.5 deg (target 45: met), GM 17.2 dB (plateau 16.6), DM 275-281 ms, crossover 0.52 Hz. Vel step, xy unchanged; hover z_rms 0.038 -> 0.056 and H1 z_rms 0.043 -> 0.052 (single seed). Details: results/p83c_pid/ZRETUNE.md.
 - Rate seeds 2-3: roll PM 50.4 / 50.5, GM 7.31 / 7.31 dB, fc 7.06 / 7.04 Hz; pitch PM 52.7 / 52.8, GM 7.88 / 7.90 dB, fc 6.50 / 6.48 Hz. All pass PM >= 45, GM >= 6; spread across seeds negligible.
