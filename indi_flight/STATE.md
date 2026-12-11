@@ -41,9 +41,10 @@
   Untested until their first loop run: PID G5.3H/G5.3M/G5.5/G4 blocks, INDI G2 accel/step and G5.3H (P6 drivers).
   Pre-test facts: PID G5.2 s1 FAIL x settle 6.0 s; PID p84b lem6 G5.5 h 0.503 vs 0.5 (PID is reference only, F-5).
   Before re-scoring G5.2/STEP_RP: decide the known amendment candidates (directive "Rules for changing a test").
-  S428: INDI G2/G4 runs flown (76/126 at 04:23); agents scoring P8.5.b -> results/p85_g2/SCORES.md and P8.5.c ->
-  results/p85_g4/SCORES.md (relaunch the brief if a file is missing or incomplete). STEP_RP: no reason-iv amendment
-  (step 1 note 471ef80288), scored as written.
+  S428: P8.5.b DONE (results/p85_g2/SCORES.md: RATE 15/15, xy 7/7, z 3/4 + s2 INVALID xcheck 2.34 vs 1.5 dB,
+  STEP_RP 0/6 overshoot 16 %, YAW 3/3). Agents in flight: P8.5.c -> results/p85_g4/SCORES.md; P8.5.d (INDI G5 +
+  G5.2 band change in both keys, D-AMEND-G52-XYBAND) -> results/p85_g5_indi/SCORES.md. Relaunch if file missing.
+  For P8.5.f: z s2 INVALID -> NOT PASSED as written unless explained (precedent D-AUTO-B-G2ACCELZ).
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
   P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.
