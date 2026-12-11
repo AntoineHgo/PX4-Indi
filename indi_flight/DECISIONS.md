@@ -344,3 +344,6 @@ calm pre-step hover xy error well below 0.06 m with PID passing the 2 % band on 
 7/15 rate cells fail hole_report.py only on indi_control_status (one 281-748 ms gap at mode entry window); every GATES
 topic passes (results/p85_g2/rate_holes_*.stdout). Same mechanism as D-AUTO-C-N4HOLES: G2.RATE margins 15/15 stand.
 Overturned by: the owner, or a GATES-named topic over its hole limit in any P8.5 cell.
+D-AMEND-G52-XYBAND, S428 update: reason (i) shown. Calm pre-step hover xy truth error (3 s before the step, INDI,
+results/p85_g5_indi/SCORES.md) max 0.056/0.042/0.074 m, RMS 0.043/0.032/0.061 m: the 6 cm band is at hover-error
+level. The amendment changes no INDI verdict (original-band x settle worst 0.63 s, limit 4 s).
