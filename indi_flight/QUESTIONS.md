@@ -193,3 +193,4 @@ Q59 closed S418 (owner answer A + vel-step log diagnosis first, 2026-12-10; DECI
   2.88 (then P8.5 re-flies on it); D-FREEZE-F.
 - Directive 2026-12-08 test-change rule, G5.2 xy settle band max(2 % d, 0.10 m) as z, decided before the P8.5 re-score
   (reason ii: tuned PID x settle 6.0 s; reason i checked on calm pre-step hover); D-AMEND-G52-XYBAND.
+- Rule C (per D-AUTO-C-N4HOLES), P8.5 G2.RATE: hole FAILs only on indi_control_status, margins 15/15 stand; D-AUTO-C-P85HOLES.

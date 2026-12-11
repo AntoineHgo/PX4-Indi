@@ -339,3 +339,8 @@ same as z (Q10 B). Overshoot and settle limits unchanged. Both keys report the o
 GATES "Owner amendment 2026-12-08 G5.2". Alternatives: keep 6 cm (fails both stacks, measures hover noise rather than
 the step response); 2 % only with rule A (closes NOT PASSED without testing the step). Overturned by: the owner, or
 calm pre-step hover xy error well below 0.06 m with PID passing the 2 % band on seeds 2-3 (then reason ii alone, flagged).
+
+### D-AUTO-C-P85HOLES (S428): P8.5 G2.RATE hole-report FAILs are indi_control_status only (rule C, per D-AUTO-C-N4HOLES)
+7/15 rate cells fail hole_report.py only on indi_control_status (one 281-748 ms gap at mode entry window); every GATES
+topic passes (results/p85_g2/rate_holes_*.stdout). Same mechanism as D-AUTO-C-N4HOLES: G2.RATE margins 15/15 stand.
+Overturned by: the owner, or a GATES-named topic over its hole limit in any P8.5 cell.
