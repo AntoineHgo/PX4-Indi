@@ -347,3 +347,16 @@ Overturned by: the owner, or a GATES-named topic over its hole limit in any P8.5
 D-AMEND-G52-XYBAND, S428 update: reason (i) shown. Calm pre-step hover xy truth error (3 s before the step, INDI,
 results/p85_g5_indi/SCORES.md) max 0.056/0.042/0.074 m, RMS 0.043/0.032/0.061 m: the 6 cm band is at hover-error
 level. The amendment changes no INDI verdict (original-band x settle worst 0.63 s, limit 4 s).
+
+### D-P85-STEPRP-NOAMEND (S429): no STEP_RP steady-gap amendment before P8.5.f
+The known candidate (directive 2026-12-08, reason iv: steady gap is specific force vs kinematic acceleration under drag)
+is not applied. On freeze 8bd32ce9 every cell fails on overshoot alone (15.8-17.0 % vs 5 %, both keys,
+results/p85_g2/SCORES.md), so the amendment cannot change the verdict and the rule says decide only what is needed.
+STEP_RP stays NOT PASSED as written. Overshoot rose from 4-5.5 % (P6 freeze) to ~16 % with gain set F: a tuning
+shortfall, reported to the owner with the report v3 scope question (firmware change after freeze = still ask).
+Overturned by: the owner, or an overshoot <= 5 % on a later freeze (then the gap question returns).
+
+### D-AUTO-C-P85ACCELZ (S429): G2.ACCEL z s2 INVALID -> row NOT PASSED as written (rule C, per D-AUTO-B-G2ACCELZ)
+z amp1.0 s2 fails the cross-check magnitude (2.34 vs 1.5 dB); its margins would pass. Same mechanism as the P6 s1/s3
+cells under D-AUTO-B-G2ACCELZ (coherence/cross-check rule applied as written, not waived). Same seed re-fly is
+deterministic, so no re-fly. G2.ACCEL z NOT PASSED as written (3/4 valid PASS). Overturned by: the owner.
