@@ -32,7 +32,11 @@
 - P8.4.b/c DONE S426 (results/p84b_campaign/README.md, SUMMARY.md, summary.png; 53/53 runs, 6e21057862). S426 route
   check request covered by route check 101 (S425, same trigger; blocker was campaign CPU only). Per-run sha not
   recorded in run.json (binary hashes to frozen sha; README states it). Raw .ulg in build/p84b/ (delete after P8.4.d).
-- P8.4.d comparison note: output results/p84b_campaign/COMPARISON.md (agent S426).
+- P8.4 DONE (COMPARISON.md b87b5d3681). Keep build/p84b raw logs until report v3 scope (step 4a time plots).
+- P8.5 (PLAN P8.5.a-f, plan results/p85_plan/PLAN_P85.md + RUNS.txt, D-P85-NOREUSE: no reuse of off-binary cells).
+  P8.5.a pre-test agent S426 -> results/p85_plan/PRETEST.md; if it passes it starts detached build/p85/loop.sh over
+  RUNS.txt (log build/p85/loop.log). Resume: if loop not running and runs missing, restart (nohup); then score per leaf.
+  Before re-scoring G5.2/STEP_RP: decide the known amendment candidates (directive "Rules for changing a test").
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
   P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.

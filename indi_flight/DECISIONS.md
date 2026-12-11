@@ -320,3 +320,12 @@ Alternatives: freeze 2.88 per the responsiveness precedent D-OWNER-K-RESPONSIVE 
 sensitivity point). Firmware: airframe 4040 defaults bc212d2c7f on pr/indi-control + pre-freeze MINOR closures;
 binary sha in results/p82f3_freeze/README.md. Overturned by: the owner preferring 2.88 (digest line), or P8.5 G2
 xy margins on 3 seeds below PM 45 / GM 6.
+
+### D-P85-NOREUSE (S426): P8.5 re-flies every cell on the frozen binary
+Gate rows of step 5 use only runs whose run.json/README states the freeze binary 7dd93a74 (INDI) or the tuned PID params
+file, at the scenario parameters GATES states (e.g. the G2 xy Tp of the row). P8.2.f2 (binary 43fbe784), P8.3.c (c7a23bd9)
+and Tp 20 xy cells are not reused as gate evidence; they stay tuning evidence. p84b logs (freeze binary, sha in README)
+may be re-scored for G5.5 if P8.5.a shows the scorer runs on them. Alternative: reuse to save ~1 h CPU; rejected, the
+binary mismatch would need its own equivalence proof (more tokens than the CPU saved). PID drivers that ignore
+PID_PARAMS (drive_shaped.py, p6_g5_3h drive.py, p6_g5_5 drive.py, G4 driver) get PID_PARAMS support (bench change,
+F-9: needed for the "both stacks" rows). Overturned by: a shown sha equivalence of 43fbe784 and 7dd93a74 builds.
