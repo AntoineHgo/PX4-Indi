@@ -191,3 +191,5 @@ Q59 closed S418 (owner answer A + vel-step log diagnosis first, 2026-12-10; DECI
 - D-OWNER-Q59 step 4, P8.2.f3 freeze: set F frozen (XY_VP 2.4). Step 3 showed XY_VP 2.88 removes the vel-step plateau
   (PM 48, GM 7.3 one seed) but its own +20 % point is untested: kept as report limit + remedy. Say if you prefer
   2.88 (then P8.5 re-flies on it); D-FREEZE-F.
+- Directive 2026-12-08 test-change rule, G5.2 xy settle band max(2 % d, 0.10 m) as z, decided before the P8.5 re-score
+  (reason ii: tuned PID x settle 6.0 s; reason i checked on calm pre-step hover); D-AMEND-G52-XYBAND.
