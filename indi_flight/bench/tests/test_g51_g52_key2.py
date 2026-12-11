@@ -103,7 +103,7 @@ def test_steps_json_row_g52():
 
 def test_z_settle_band_floor_q10b():
     """G5.2 z settle band = max(2 % d, 0.10 m) (Q10 B). d = 2 m: plain band 4 cm. A z step that ends 7 cm short counts as settled; 12 cm short does not.
-    The xy step keeps the plain 2 % band (7 cm short of 3 m -> unsettled)."""
+    The x step uses the same band since D-AMEND-G52-XYBAND (7 cm off 3 m settles; 0.08 m passes, original 0.06 m band fails)."""
     t = np.arange(0, 22, 1 / 400.)
     def run(zerr, xerr):
         def seg(t_on, t_rel, d):
@@ -124,6 +124,12 @@ def test_z_settle_band_floor_q10b():
     r = run(0.12, 0.0)
     assert not r['z settle'][1], r['z settle']
     r = run(0.0, 0.07)
+    assert r['x settle'][1], r['x settle']
+    r = run(0.0, 0.08)    # 0.08 m short: inside max(2 %, 0.10 m), outside the original 0.06 m
+    assert r['x settle'][1] and r['x settle'][0] == 0.0, r['x settle']
+    t = np.arange(0, 22, 1 / 400.); s_ = 3.0 * np.clip((t - 11) / 1.0, 0, 1) - 0.08 * (t >= 12)
+    assert K.step_metrics(t, s_, 12.0, 3.0, band_min=0.10)[1] == 0.0 and K.step_metrics(t, s_, 12.0, 3.0)[1] > K.LIM['settle']
+    r = run(0.0, 0.12)
     assert not r['x settle'][1], r['x settle']
 
 

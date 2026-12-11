@@ -272,12 +272,14 @@ def row_g52(d, steps=None):
         if steps:   # commanded size and direction
             u = np.array(steps['x']['dir'][:2], float); u = u / np.hypot(*u); dd = float(steps['x']['d_cmd'])
         s = (pos[:, :2] - start) @ u
-        os_, st = step_metrics(t, s, r_, dd)
+        os_, st = step_metrics(t, s, r_, dd, band_min=0.10)   # D-AMEND-G52-XYBAND: x band = max(2%d, 0.10 m) as z
+        st_orig = step_metrics(t, s, r_, dd)[1]
         res.append(('x step size d [m] (valid >= %g)' % LIM['x_dmin'], dmeas, '>= %g' % LIM['x_dmin'], dmeas >= LIM['x_dmin']))
         if dmeas < LIM['x_dmin']:
             invalid.append('x d')
         res.append(('x overshoot [m]', os_, '<= %g' % LIM['x_os'], os_ <= LIM['x_os']))
-        res.append(('x settle [s]', st, '<= %g' % LIM['settle'], st <= LIM['settle']))
+        res.append(('x settle [s] (band max(2%%d,0.10m)=%.3f m)' % max(0.02 * dd, 0.10), st, '<= %g' % LIM['settle'], st <= LIM['settle']))
+        info.append('x settle original 2%%-of-d band (%.3f m): %.3f s (reported only)' % (0.02 * dd, st_orig))
         m = (t >= e) & (t <= r_ + 6.0)
         lat = (pos[m, :2] - start) @ np.array([-u[1], u[0]])
         info.append('x-step y off-axis max %.2f m, z excursion max %.2f m' % (np.abs(lat).max(), np.abs(up[m] - up[m][0]).max()))

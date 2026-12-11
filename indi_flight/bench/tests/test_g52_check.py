@@ -108,7 +108,7 @@ def test_wrong_nav_state_invalid():
 
 def test_z_band_floor_s175():
     """z d = 1.8 m: 2 % = 0.036 m, floor band 0.10 m. A 0.07 m tail lasting 3 s after release is inside the new band (settle ~ 0)
-    and outside the old one (settle ~ 3 s); x keeps 2 % (a 0.07 m x tail of d = 3 m is outside its 0.06 m band)."""
+    and outside the old one (settle ~ 3 s); x has the same band since D-AMEND-G52-XYBAND (0.07 m tail of d = 3 m is inside 0.10 m)."""
     st, pos, nav = _run("posctl")
     t, p = pos["t"], pos["p"]
     m = (t >= 5.0) & (t < 8.0)
@@ -122,10 +122,21 @@ def test_z_band_floor_s175():
     m = (t >= 13.5) & (t < 16.5)
     p[m, 0] += 0.07
     x = g.evaluate("posctl", st, pos, nav)["steps"]["x"]
-    assert abs(x["settle_band_m"] - 0.06) < 1e-9 and abs(x["settle_s"] - 3.0) < 0.05, x["settle_s"]
+    assert abs(x["settle_band_m"] - 0.10) < 1e-9 and x["settle_s"] < 0.1 and abs(x["settle_s_2pct"] - 3.0) < 0.05, x   # D-AMEND-G52-XYBAND
     # large step: 2 % of d above the floor (d = 8 m -> 0.16 m)
     st, pos, nav = _run("altctl", zd=8.0)
     assert abs(g.evaluate("altctl", st, pos, nav)["steps"]["z"]["settle_band_m"] - 0.16) < 1e-9
+
+
+def test_x_band_amendment_008():
+    """An x step (d = 3 m, 2 % = 0.06 m) that settles into 0.08 m but not 0.06 m: passes the new band max(2 %, 0.10 m), fails the original."""
+    st, pos, nav = _run("posctl")
+    t, p = pos["t"], pos["p"]
+    m = (t >= 13.5) & (t < 18.5)
+    p[m, 0] += 0.08                                  # 0.08 m off the 3 m step for 5 s after release
+    x = g.evaluate("posctl", st, pos, nav)["steps"]["x"]
+    assert x["pass_settle"] and x["settle_s"] < 0.1, x
+    assert abs(x["settle_s_2pct"] - 5.0) < 0.05 and x["settle_s_2pct"] > g.SETTLE_MAX, x   # original 0.06 m band: 5 s, FAIL
 
 
 if __name__ == "__main__":

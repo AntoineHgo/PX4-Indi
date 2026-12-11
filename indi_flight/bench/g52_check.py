@@ -6,7 +6,7 @@ x step (posctl only) = first pitch x != 0 and its return to 0. Truth = vehicle_l
 Per step: start = truth at the stick edge; final = mean truth over the last 1.0 s of the centred window (window = release + 6 s,
 cut at the next step edge); d = |final - start| (z: vertical, x: horizontal norm); valid needs d >= 1.0 m (z), >= 2.0 m (x).
 Overshoot = max excursion beyond final along the step direction after release; settle = release to last exit of |s - d| <= band,
-band = max(2 % d, 0.10 m) for z (S175 Q10 B), 2 % d for x; settle_s_2pct keeps the old 2 % z band.
+band = max(2 % d, 0.10 m) for z (S175 Q10 B) and x (D-AMEND-G52-XYBAND 2026-12-08); settle_s_2pct keeps the original 2 % d band.
 Optional steps.json (D-G52-SP, INDI setpoint steps; --steps FILE): {"mode", "nav_state", "z": {"t_on","t_release","d_cmd","dir"}, "x": {...}} (edges in ULog sim time,
 dir = NED unit vector). It replaces sticks.csv / run.json: d and the step direction are the commanded ones (final value = start + d_cmd * dir), the measured
 d only feeds validity (d >= dmin); nav_state must equal the file's value. Without it nothing changes.
@@ -20,7 +20,7 @@ import numpy as np
 NAV = {"altctl": 1, "posctl": 2}                    # vehicle_status nav_state NAVIGATION_STATE_ALTCTL / POSCTL
 LIM = {"z": dict(os=0.3, dmin=1.0), "x": dict(os=0.5, dmin=2.0)}   # m, GATES G5.2
 SETTLE_MAX, SETTLE_BAND, REL_WIN_S, FINAL_S = 4.0, 0.02, 6.0, 1.0
-Z_BAND_MIN_M = 0.10     # S175 Q10 B: z settle band = max(2 % of d, 0.10 m); x stays 2 % of d
+Z_BAND_MIN_M = 0.10     # S175 Q10 B: z settle band = max(2 % of d, 0.10 m); x too since D-AMEND-G52-XYBAND
 LOC_TILT = 80.0
 
 
@@ -70,7 +70,7 @@ def step_metrics(kind, pos, t_on, t_rel, t_end, cmd=None):
     def settle(band):
         bad = np.flatnonzero(np.abs(s - d) > band)
         return float(tp[ma][bad[-1]] - t_rel) if len(bad) else 0.0
-    band = max(SETTLE_BAND * d, Z_BAND_MIN_M) if kind == "z" else SETTLE_BAND * d
+    band = max(SETTLE_BAND * d, Z_BAND_MIN_M)     # D-AMEND-G52-XYBAND (2026-12-08): x uses the same band as z
     r["settle_band_m"] = float(band)
     r["settle_s"] = settle(band)
     r["settle_s_2pct"] = settle(SETTLE_BAND * d)     # pre-S175 definition, reported for comparison
