@@ -4,56 +4,56 @@ Entries: mean [min-max] n=seeds over seeds 1-3. `n=0` means no run available.
 
 | cell | metric | INDI | PID |
 |---|---|---|---|
-| lem_slow | h_rms | 0.103 [0.103-0.103] n=1 | 0.326 [0.326-0.326] n=1 |
-| lem_slow | h_max | 0.195 [0.195-0.195] n=1 | 0.498 [0.498-0.498] n=1 |
-| lem_slow | z_rms | 0.0623 [0.0623-0.0623] n=1 | 0.0655 [0.0655-0.0655] n=1 |
-| lem_slow | z_max | 0.0934 [0.0934-0.0934] n=1 | 0.102 [0.102-0.102] n=1 |
-| lem_slow | tilt_max_deg | 17.1 [17.1-17.1] n=1 | 15.8 [15.8-15.8] n=1 |
-| lem5 | h_rms | n=0 | n=0 |
-| lem5 | h_max | n=0 | n=0 |
-| lem5 | z_rms | n=0 | n=0 |
-| lem5 | z_max | n=0 | n=0 |
-| lem5 | tilt_max_deg | n=0 | n=0 |
-| lem6 | h_rms | n=0 | n=0 |
-| lem6 | h_max | n=0 | n=0 |
-| lem6 | z_rms | n=0 | n=0 |
-| lem6 | z_max | n=0 | n=0 |
-| lem6 | tilt_max_deg | n=0 | n=0 |
-| vstep | vx_err_rms | 0.557 [0.557-0.557] n=1 | n=0 |
-| vstep | rise_10_90_s | 0.427 [0.427-0.427] n=1 | n=0 |
-| vstep | overshoot_pct | 5.86 [5.86-5.86] n=1 | n=0 |
-| vstep | settle_s | 0.992 [0.992-0.992] n=1 | n=0 |
-| vstep | z_absmax_cm | 8.72 [8.72-8.72] n=1 | n=0 |
-| vstep | tilt_max_deg | 27.6 [27.6-27.6] n=1 | n=0 |
-| corner_sq | h_rms | 0.274 [0.274-0.274] n=1 | n=0 |
-| corner_sq | h_max | 0.451 [0.451-0.451] n=1 | n=0 |
-| corner_sq | corner_err_max_1p5s | 0.451 [0.451-0.451] n=1 | n=0 |
-| corner_sq | z_rms | 0.0343 [0.0343-0.0343] n=1 | n=0 |
-| corner_sq | tilt_max_deg | 36 [36-36] n=1 | n=0 |
-| wind3_o1lem | h_rms | n=0 | n=0 |
-| wind3_o1lem | h_max | n=0 | n=0 |
-| wind3_o1lem | z_rms | n=0 | n=0 |
-| wind3_o1lem | z_max | n=0 | n=0 |
-| wind3_o1lem | tilt_max_deg | n=0 | n=0 |
-| wind6_o1lem | h_rms | 0.239 [0.239-0.239] n=1 | n=0 |
-| wind6_o1lem | h_max | 0.408 [0.408-0.408] n=1 | n=0 |
-| wind6_o1lem | z_rms | 0.0402 [0.0402-0.0402] n=1 | n=0 |
-| wind6_o1lem | z_max | 0.0828 [0.0828-0.0828] n=1 | n=0 |
-| wind6_o1lem | tilt_max_deg | 42.7 [42.7-42.7] n=1 | n=0 |
-| wind9_o1lem | h_rms | n=0 | n=0 |
-| wind9_o1lem | h_max | n=0 | n=0 |
-| wind9_o1lem | z_rms | n=0 | n=0 |
-| wind9_o1lem | z_max | n=0 | n=0 |
-| wind9_o1lem | tilt_max_deg | n=0 | n=0 |
-| gust_hover18 | dh_max | 0.271 [0.271-0.271] n=1 | n=0 |
-| gust_hover18 | dh_before_gust_max | 0.0802 [0.0802-0.0802] n=1 | n=0 |
-| gust_hover18 | t_dh_max_after_gust_s | 0.8 [0.8-0.8] n=1 | n=0 |
-| gust_hover18 | last_t_over_0p3m_after_gust_s | 0 [0-0] n=1 | n=0 |
-| gust_hover18 | tilt_max_deg | 29.8 [29.8-29.8] n=1 | n=0 |
-| payload12_lem | h_rms | 0.244 [0.244-0.244] n=1 | n=0 |
-| payload12_lem | h_max | 0.434 [0.434-0.434] n=1 | n=0 |
-| payload12_lem | z_rms | 0.0283 [0.0283-0.0283] n=1 | n=0 |
-| payload12_lem | z_max | 0.0586 [0.0586-0.0586] n=1 | n=0 |
-| payload12_lem | tilt_max_deg | 39.5 [39.5-39.5] n=1 | n=0 |
+| lem_slow | h_rms | 0.107 [0.103-0.11] n=3 | 0.326 [0.323-0.328] n=3 |
+| lem_slow | h_max | 0.193 [0.173-0.211] n=3 | 0.518 [0.498-0.554] n=3 |
+| lem_slow | z_rms | 0.0387 [0.0246-0.0623] n=3 | 0.0408 [0.0275-0.0655] n=3 |
+| lem_slow | z_max | 0.0694 [0.0573-0.0934] n=3 | 0.0742 [0.0542-0.102] n=3 |
+| lem_slow | tilt_max_deg | 17.1 [17-17.1] n=3 | 15.8 [15.8-15.9] n=3 |
+| lem5 | h_rms | 0.187 [0.186-0.189] n=3 | 0.411 [0.409-0.417] n=3 |
+| lem5 | h_max | 0.324 [0.316-0.329] n=3 | 0.675 [0.642-0.695] n=3 |
+| lem5 | z_rms | 0.0459 [0.0251-0.0601] n=3 | 0.0351 [0.0325-0.0401] n=3 |
+| lem5 | z_max | 0.0832 [0.0499-0.101] n=3 | 0.0657 [0.0583-0.0699] n=3 |
+| lem5 | tilt_max_deg | 38.6 [38.5-38.9] n=3 | 35 [34.8-35.1] n=3 |
+| lem6 | h_rms | 0.223 [0.222-0.224] n=3 | 0.506 [0.502-0.514] n=3 |
+| lem6 | h_max | 0.373 [0.353-0.39] n=3 | 0.85 [0.821-0.888] n=3 |
+| lem6 | z_rms | 0.0329 [0.0158-0.0586] n=3 | 0.0397 [0.033-0.0472] n=3 |
+| lem6 | z_max | 0.0678 [0.0348-0.119] n=3 | 0.0761 [0.0587-0.0943] n=3 |
+| lem6 | tilt_max_deg | 43.1 [43-43.2] n=3 | 39 [39-39] n=3 |
+| vstep | vx_err_rms | 0.553 [0.546-0.557] n=3 | 0.534 [0.529-0.542] n=3 |
+| vstep | rise_10_90_s | 0.417 [0.412-0.427] n=3 | 1.15 [1.02-1.34] n=3 |
+| vstep | overshoot_pct | 5.37 [4.96-5.86] n=3 | 2.7 [2.56-2.94] n=3 |
+| vstep | settle_s | 0.963 [0.943-0.992] n=3 | 4.8 [4.8-4.8] n=3 |
+| vstep | z_absmax_cm | 12 [8.72-15.2] n=3 | 4.45 [3.46-5.33] n=3 |
+| vstep | tilt_max_deg | 27.6 [27.5-27.8] n=3 | 30.9 [30.8-31] n=3 |
+| corner_sq | h_rms | 0.269 [0.264-0.274] n=3 | 0.592 [0.581-0.606] n=3 |
+| corner_sq | h_max | 0.453 [0.447-0.462] n=3 | 0.887 [0.847-0.919] n=3 |
+| corner_sq | corner_err_max_1p5s | 0.453 [0.447-0.462] n=3 | 0.785 [0.751-0.82] n=3 |
+| corner_sq | z_rms | 0.0489 [0.0343-0.0703] n=3 | 0.0535 [0.0404-0.0776] n=3 |
+| corner_sq | tilt_max_deg | 35.9 [35.7-36] n=3 | 32 [32-32.1] n=3 |
+| wind3_o1lem | h_rms | 0.226 [0.221-0.232] n=3 | 0.55 [0.545-0.553] n=3 |
+| wind3_o1lem | h_max | 0.385 [0.349-0.435] n=3 | 0.9 [0.88-0.912] n=3 |
+| wind3_o1lem | z_rms | 0.0341 [0.0266-0.0409] n=3 | 0.0365 [0.0253-0.0469] n=3 |
+| wind3_o1lem | z_max | 0.0701 [0.0612-0.0838] n=3 | 0.0704 [0.0535-0.0803] n=3 |
+| wind3_o1lem | tilt_max_deg | 43.2 [43.1-43.4] n=3 | 38.4 [38.3-38.4] n=3 |
+| wind6_o1lem | h_rms | 0.24 [0.239-0.241] n=3 | 0.581 [0.575-0.584] n=3 |
+| wind6_o1lem | h_max | 0.414 [0.408-0.424] n=3 | 0.873 [0.854-0.891] n=3 |
+| wind6_o1lem | z_rms | 0.051 [0.0328-0.08] n=3 | 0.0454 [0.0262-0.0621] n=3 |
+| wind6_o1lem | z_max | 0.0946 [0.0719-0.129] n=3 | 0.0865 [0.0591-0.117] n=3 |
+| wind6_o1lem | tilt_max_deg | 42.8 [42.7-43] n=3 | 37.9 [37.8-38] n=3 |
+| wind9_o1lem | h_rms | 0.254 [0.254-0.255] n=3 | 0.643 [0.636-0.648] n=3 |
+| wind9_o1lem | h_max | 0.444 [0.401-0.472] n=3 | 0.965 [0.939-0.981] n=3 |
+| wind9_o1lem | z_rms | 0.063 [0.0335-0.0879] n=3 | 0.0604 [0.0345-0.0882] n=3 |
+| wind9_o1lem | z_max | 0.112 [0.0739-0.145] n=3 | 0.108 [0.0707-0.135] n=3 |
+| wind9_o1lem | tilt_max_deg | 44 [44-44.1] n=3 | 39.6 [39.6-39.7] n=3 |
+| gust_hover18 | dh_max | 0.269 [0.252-0.285] n=3 | 0.36 [0.353-0.37] n=3 |
+| gust_hover18 | dh_before_gust_max | 0.0716 [0.0532-0.0813] n=3 | 0.0618 [0.051-0.0725] n=3 |
+| gust_hover18 | t_dh_max_after_gust_s | 0.796 [0.792-0.8] n=3 | 1 [0.994-1.02] n=3 |
+| gust_hover18 | last_t_over_0p3m_after_gust_s | 0 [0-0] n=3 | 1.4 [1.38-1.43] n=3 |
+| gust_hover18 | tilt_max_deg | 29.9 [29.8-30.1] n=3 | 17.6 [17.5-17.7] n=3 |
+| payload12_lem | h_rms | 0.239 [0.233-0.244] n=3 | 0.396 [0.388-0.404] n=3 |
+| payload12_lem | h_max | 0.41 [0.38-0.434] n=3 | 0.678 [0.664-0.698] n=3 |
+| payload12_lem | z_rms | 0.0406 [0.0283-0.0581] n=3 | 0.0483 [0.0229-0.0856] n=3 |
+| payload12_lem | z_max | 0.0804 [0.0586-0.102] n=3 | 0.085 [0.042-0.141] n=3 |
+| payload12_lem | tilt_max_deg | 39.4 [39.3-39.5] n=3 | 35.1 [35-35.2] n=3 |
 
 *Footnote: `m_gust_hover_indi_s1.json` (old 9 m/s peak gust cell) is not in CELLS.tsv and is excluded.*
