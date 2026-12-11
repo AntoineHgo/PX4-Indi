@@ -1,9 +1,8 @@
 # P8.5 gate re-fly run list (plan only, nothing flown). One shell command per run: `f NAME TMO DRIVER ARGS...`, run from the repo root after `source`-ing
 # the header (lines 1-30 are the helper). Raw output build/p85/NAME/ (untracked), flat link build/p85/NAME.ulg, console build/p85/NAME.out,
 # no folder per run in results/. Placeholders as in p6_refly2/chain.sh: @W@ = run dir relative to the driver's folder, @WA@ = absolute.
-# `PID=1 f ...` = tuned PID (MC_INDI_EN 0, PID_PARAMS=indi_flight/bench/params/quad5in_pid_tuned.params). Lines marked BLOCKED need the driver patch of P8.5.a.
-# Rows reusing evidence (no run): G2 xy bp INDI x/y s1-3 (p82f2_confirm), G2 xy+z bp PID (p83c_pid, ZRETUNE), PID rate roll/pitch 800 s1-3 (p83a, GAPS), G5.5 o1 + vel step s1-3
-# both stacks (rescore build/p84b/{lem6,vstep}_{indi,pid}_s1-3 with score_g55.py; see PLAN_P85.md). Step 0: binary sha 7dd93a74 check + g7_defaults_diff on the first log.
+# `PID=1 f ...` = tuned PID (MC_INDI_EN 0, PID_PARAMS=indi_flight/bench/params/quad5in_pid_tuned.params). PID_PARAMS is applied by every driver used with PID=1 (P8.5.a port).
+# P8.5.a (D-P85-NOREUSE): the cells PLAN_P85 listed as reused (G2 xy INDI, G2 xy+z PID, PID rate 800 s1-3) are flown here at the GATES parameters (Tp 20 xy/z bp). Every run gets run.json['p85'] (binary sha / params file) from stamp_runjson.py. Step 0: binary sha 7dd93a74 check + g7_defaults_diff on the first log.
 R=/home/ahugo/Documents/Drotek/Codes/PX4-Indi; D=indi_flight/results; RUNNER=$R/indi_flight/bench/run_wt_control.sh
 BIN=/tmp/indi_pr_control/build/px4_sitl_indi; PIDP=indi_flight/bench/params/quad5in_pid_tuned.params
 [ "$(sha256sum $BIN/bin/px4 | cut -c1-8)" = 7dd93a74 ] || { echo "REFUSE: binary is not D-FREEZE-8bd32ce9"; exit 2; }
@@ -11,7 +10,7 @@ mkdir -p $R/build/p85; sed "s#build/p6_k_resp_s336/work/#build/p85/#" $R/$D/p6_k
 f() { local n=$1 t=$2 d=$3; shift 3; local rel; rel=$(realpath -m --relative-to="$(dirname "$R/$d")" "$R/build/p85/$n")
   local a=("${@//@W@/$rel}"); a=("${a[@]//@WA@/$R/build/p85/$n}"); cd "$R"
   timeout -k 20 $((t + 90)) "$RUNNER" -n "p85_$n" -t "$t" -e PX4_INDI_BUILD=$BIN ${PID:+-e PID_PARAMS=$R/$PIDP} -- python3 "$R/$d" "${a[@]}" > "build/p85/$n.out" 2>&1
-  local rc=$?; local u; u=$(ls -S build/p85/$n/z.ulg build/p85/$n/flight.ulg build/p85/$n/rootfs/fs/log/*/*.ulg 2>/dev/null | head -1); [ -n "$u" ] && ln -sfn "$R/$u" "build/p85/$n.ulg"; echo "$n rc=$rc ulg=$u"; }
+  local rc=$?; /usr/bin/python3 "$R/$D/p85_plan/stamp_runjson.py" "$R/build/p85/$n" "$BIN/bin/px4" "${PID:+$R/$PIDP}" "$rc"; local u; u=$(ls -S build/p85/$n/z.ulg build/p85/$n/flight.ulg build/p85/$n/rootfs/fs/log/*/*.ulg 2>/dev/null | head -1); [ -n "$u" ] && ln -sfn "$R/$u" "build/p85/$n.ulg"; echo "$n rc=$rc ulg=$u"; }
 # ---- INDI G2.RATE: 15 cells (p6_refly2/chain.sh lines; first = defaults-gate flight) ----
 f indi_g2rate_roll_800hz_s1 150 $D/p6_g2_rate_s329/drive.py 4 @WA@ 1 roll 10 0.003 800
 f indi_g2rate_roll_800hz_s2 150 $D/p6_g2_rate_s329/drive.py 4 @WA@ 2 roll 10 0.003 800
@@ -34,6 +33,13 @@ f indi_g2accel_z_amp1.0_s2 200 $D/p6_g2_accel_z_s318/drive.py 4 @W@ 2 z 10 1.0
 f indi_g2accel_z_amp1.0_s3 200 $D/p6_g2_accel_z_s318/drive.py 4 @W@ 3 z 10 1.0
 f indi_g2accel_z_amp2.0_s1 200 $D/p6_g2_accel_z_s318/drive.py 4 @W@ 1 z 10 2.0
 f indi_g2accel_x_amp2.0_s1 900 $D/p82f2_confirm/drive_bp.py 4 @W@ 1 x 20 2.0 F
+# ---- INDI G2.ACCEL xy amp 1.0 Tp 20 (freeze binary; f2 drive_bp.py; gain set F as in p82f2) ----
+f indi_g2accel_x_amp1.0_s1 900 $D/p82f2_confirm/drive_bp.py 4 @W@ 1 x 20 1.0 F
+f indi_g2accel_x_amp1.0_s2 900 $D/p82f2_confirm/drive_bp.py 4 @W@ 2 x 20 1.0 F
+f indi_g2accel_x_amp1.0_s3 900 $D/p82f2_confirm/drive_bp.py 4 @W@ 3 x 20 1.0 F
+f indi_g2accel_y_amp1.0_s1 900 $D/p82f2_confirm/drive_bp.py 4 @W@ 1 y 20 1.0 F
+f indi_g2accel_y_amp1.0_s2 900 $D/p82f2_confirm/drive_bp.py 4 @W@ 2 y 20 1.0 F
+f indi_g2accel_y_amp1.0_s3 900 $D/p82f2_confirm/drive_bp.py 4 @W@ 3 y 20 1.0 F
 # ---- INDI G2-STEP roll/pitch/yaw (step drivers hard-code build/p6_g2_step_*_s343/ as root, so NAME ../p85/<cell> lands in build/p85/) ----
 f indi_g2step_roll_s1 420 $D/p6_g2_step_rp_s343/step_drive.py 4 ../p85/indi_g2step_roll_s1 1 roll
 f indi_g2step_roll_s2 420 $D/p6_g2_step_rp_s343/step_drive.py 4 ../p85/indi_g2step_roll_s2 2 roll
@@ -70,9 +76,9 @@ f indi_g52_s3 700 build/p85/drive_shaped.py 4 indi_g52_s3 3 g52 indi
 f indi_g53m_s1 700 build/p85/drive_shaped.py 4 indi_g53m_s1 1 g53m indi
 f indi_g53m_s2 700 build/p85/drive_shaped.py 4 indi_g53m_s2 2 g53m indi
 f indi_g53m_s3 700 build/p85/drive_shaped.py 4 indi_g53m_s3 3 g53m indi
-f indi_g53h_s1 600 $D/p6_g5_3h_s299/drive.py 1 @W@ 1
-f indi_g53h_s2 600 $D/p6_g5_3h_s299/drive.py 1 @W@ 2
-f indi_g53h_s3 600 $D/p6_g5_3h_s299/drive.py 1 @W@ 3
+f indi_g53h_s1 600 $D/p85_plan/drive_g53h.py 1 @W@ 1 indi
+f indi_g53h_s2 600 $D/p85_plan/drive_g53h.py 1 @W@ 2 indi
+f indi_g53h_s3 600 $D/p85_plan/drive_g53h.py 1 @W@ 3 indi
 # ---- INDI G5.5 o2-o7 (o1 and offb_vel_step: rescore p84b) ----
 f indi_g55_o2_circle_z_s1 420 $D/p6_g5_5_s311/drive.py o2_circle_z @W@ 1 indi
 f indi_g55_o3_lemniscate_gust_s1 420 $D/p6_g5_5_s311/drive.py o3_lemniscate_gust @W@ 1 indi
@@ -98,16 +104,16 @@ PID=1 f pid_g2rate_roll_400hz_s1 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 1 roll
 PID=1 f pid_g2rate_roll_400hz_s2 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 2 roll 10 0.003 400
 PID=1 f pid_g2rate_pitch_400hz_s1 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 1 pitch 10 0.003 400
 PID=1 f pid_g2rate_pitch_400hz_s2 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 2 pitch 10 0.003 400
-# PID G5.2 / G5.3M / G5.3H: BLOCKED, drive_shaped.py and p6_g5_3h_s299/drive.py do not apply PID_PARAMS (pid_cfg.py as in p82e4_heldout/drive.py:64 to port)
-PID=1 f pid_g52_s1 700 build/p85/drive_shaped.py 4 pid_g52_s1 1 g52 pid   # BLOCKED
-PID=1 f pid_g52_s2 700 build/p85/drive_shaped.py 4 pid_g52_s2 2 g52 pid   # BLOCKED
-PID=1 f pid_g52_s3 700 build/p85/drive_shaped.py 4 pid_g52_s3 3 g52 pid   # BLOCKED
-PID=1 f pid_g53m_s1 700 build/p85/drive_shaped.py 4 pid_g53m_s1 1 g53m pid   # BLOCKED
-PID=1 f pid_g53m_s2 700 build/p85/drive_shaped.py 4 pid_g53m_s2 2 g53m pid   # BLOCKED
-PID=1 f pid_g53m_s3 700 build/p85/drive_shaped.py 4 pid_g53m_s3 3 g53m pid   # BLOCKED
-PID=1 f pid_g53h_s1 600 $D/p6_g5_3h_s299/drive.py 1 @W@ 1   # BLOCKED, driver has no pid mode
-PID=1 f pid_g53h_s2 600 $D/p6_g5_3h_s299/drive.py 1 @W@ 2   # BLOCKED, driver has no pid mode
-PID=1 f pid_g53h_s3 600 $D/p6_g5_3h_s299/drive.py 1 @W@ 3   # BLOCKED, driver has no pid mode
+# PID G5.2 / G5.3M / G5.3H: drive_shaped.py (sed copy) and p85_plan/drive_g53h.py (restored p6_g5_3h_s299 driver + mode arg) apply PID_PARAMS via pid_cfg.py
+PID=1 f pid_g52_s1 700 build/p85/drive_shaped.py 4 pid_g52_s1 1 g52 pid
+PID=1 f pid_g52_s2 700 build/p85/drive_shaped.py 4 pid_g52_s2 2 g52 pid
+PID=1 f pid_g52_s3 700 build/p85/drive_shaped.py 4 pid_g52_s3 3 g52 pid
+PID=1 f pid_g53m_s1 700 build/p85/drive_shaped.py 4 pid_g53m_s1 1 g53m pid
+PID=1 f pid_g53m_s2 700 build/p85/drive_shaped.py 4 pid_g53m_s2 2 g53m pid
+PID=1 f pid_g53m_s3 700 build/p85/drive_shaped.py 4 pid_g53m_s3 3 g53m pid
+PID=1 f pid_g53h_s1 600 $D/p85_plan/drive_g53h.py 1 @W@ 1 pid
+PID=1 f pid_g53h_s2 600 $D/p85_plan/drive_g53h.py 1 @W@ 2 pid
+PID=1 f pid_g53h_s3 600 $D/p85_plan/drive_g53h.py 1 @W@ 3 pid
 # PID G5.5 o2-o7 via the p84b driver (scenarios from bench/scenarios.py, PID_PARAMS read, raw root build/p84b/ so NAME ../p85/<cell>); o1 + vel step: rescore p84b
 PID=1 f pid_g55_o2_circle_z_s1 420 $D/p84b_campaign/drive.py o2_circle_z ../p85/pid_g55_o2_circle_z_s1 1 pid
 PID=1 f pid_g55_o3_lemniscate_gust_s1 420 $D/p84b_campaign/drive.py o3_lemniscate_gust ../p85/pid_g55_o3_lemniscate_gust_s1 1 pid
@@ -127,3 +133,19 @@ PID=1 f pid_g55_o4_lemniscate_payload_s3 420 $D/p84b_campaign/drive.py o4_lemnis
 PID=1 f pid_g55_o5_zsine_com_shift_s3 420 $D/p84b_campaign/drive.py o5_zsine_com_shift ../p85/pid_g55_o5_zsine_com_shift_s3 3 pid
 PID=1 f pid_g55_o6_zsine_mass_s3 420 $D/p84b_campaign/drive.py o6_zsine_mass ../p85/pid_g55_o6_zsine_mass_s3 3 pid
 PID=1 f pid_g55_o7_lemniscate_tau2_s3 420 $D/p84b_campaign/drive.py o7_lemniscate_tau2 ../p85/pid_g55_o7_lemniscate_tau2_s3 3 pid
+# ---- tuned PID G2: rate 800 Hz roll/pitch s1-3 (drive_pid.py), accel xy/z bp Tp 20 amp 1.0 (drive_accel_pid.py, OUT hard-coded build/p83c_pid/ so NAME ../p85/<cell>) ----
+PID=1 f pid_g2rate_roll_800hz_s1 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 1 roll 10 0.003 800
+PID=1 f pid_g2rate_roll_800hz_s2 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 2 roll 10 0.003 800
+PID=1 f pid_g2rate_roll_800hz_s3 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 3 roll 10 0.003 800
+PID=1 f pid_g2rate_pitch_800hz_s1 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 1 pitch 10 0.003 800
+PID=1 f pid_g2rate_pitch_800hz_s2 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 2 pitch 10 0.003 800
+PID=1 f pid_g2rate_pitch_800hz_s3 300 $D/p83a_pid_rate/drive_pid.py 4 @WA@ 3 pitch 10 0.003 800
+PID=1 f pid_g2accel_x_amp1.0_s1 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_x_amp1.0_s1 1 x 20 1.0
+PID=1 f pid_g2accel_x_amp1.0_s2 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_x_amp1.0_s2 2 x 20 1.0
+PID=1 f pid_g2accel_x_amp1.0_s3 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_x_amp1.0_s3 3 x 20 1.0
+PID=1 f pid_g2accel_y_amp1.0_s1 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_y_amp1.0_s1 1 y 20 1.0
+PID=1 f pid_g2accel_y_amp1.0_s2 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_y_amp1.0_s2 2 y 20 1.0
+PID=1 f pid_g2accel_y_amp1.0_s3 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_y_amp1.0_s3 3 y 20 1.0
+PID=1 f pid_g2accel_z_amp1.0_s1 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_z_amp1.0_s1 1 z 20 1.0
+PID=1 f pid_g2accel_z_amp1.0_s2 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_z_amp1.0_s2 2 z 20 1.0
+PID=1 f pid_g2accel_z_amp1.0_s3 1000 $D/p83c_pid/drive_accel_pid.py 4 ../p85/pid_g2accel_z_amp1.0_s3 3 z 20 1.0
