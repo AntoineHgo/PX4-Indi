@@ -1,0 +1,14 @@
+== pid_g52_s3 (G52, mode pid_offboard)
+  z step size d [m] (valid >= 1)                  1.997  limit >= 1           PASS
+  z overshoot [m]                                 0.006  limit <= 0.3         PASS
+  z settle [s] (band max(2%d,0.10m)=0.100 m)      0.000  limit <= 4           PASS
+  x step size d [m] (valid >= 2)                  3.046  limit >= 2           PASS
+  x overshoot [m]                                 0.069  limit <= 0.5         PASS
+  x settle [s] (band max(2%d,0.10m)=0.100 m)      0.000  limit <= 4           PASS
+  nav_state over steps (only 14)                 14.000  limit == [14]        PASS
+  LOC (none)                                      0.000  limit == 0           PASS
+  info: z-step off-axis xy max 0.05 m
+  info: x settle original 2%-of-d band (0.060 m): 4.371 s (reported only)
+  info: x-step y off-axis max 0.04 m, z excursion max 0.02 m
+  info: shared-LOC extras (not gated here): none
+  VERDICT G52 PASS

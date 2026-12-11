@@ -1,0 +1,17 @@
+  k1| step window 67.57..72.58
+  k1| vx RMS err over 5 s (incl. rise) 0.533 m/s; last 3 s RMS 0.139; mean last 3 s 1.861
+  k1| time to 90% of 2 m/s: 1.31 s
+  k1| hold: vx RMS 0.518, final |vx| 0.073
+  k1| z hold: ref 4.890, max |dz| 0.046, RMS dz 0.019; vy RMS 0.014
+  k1| x travelled during step 8.49 m, at end of hold 9.55
+  k1| LOC: tilt>60 longest 0.00 s, height drop 0.01 m, nan False -> no LOC
+  k1| PASS rms
+  k1| PASS end
+  k1| PASS dz
+  k1| PASS no_loc
+  k1| RESULT PASS
+  k2| rms(vx-2) last 3 s               0.1391 m/s  limit <= 0.2  PASS
+  k2| |vx| end of hold                 0.0667 m/s  limit <= 0.1  PASS
+  k2| max|dz|                          0.0484 m    limit <= 0.3  PASS
+  k2| LOC none  PASS
+{"run": "vstep_pid_s2", "scenario": "offb_vel_step", "seed": 2, "invalid": [], "nav_samples": 30, "nav_not_expected": 0, "nav_hz": 2.04, "indi_control_status_samples": 0, "rate_hz": {"trajectory_setpoint": 33.4, "vehicle_local_position_groundtruth": 689.8, "sim_ground_truth": 800.0, "vehicle_attitude_groundtruth": 690.2}, "truth_source": "sim_ground_truth", "k1_exit": 0, "rms3": 0.139, "vend": 0.073, "dz": 0.046, "k1": "PASS", "lim": {"rms": 0.2, "end": 0.1, "dz": 0.3}, "k2": "PASS", "verdict": "PASS"}
