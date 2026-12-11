@@ -47,6 +47,10 @@ try:
     sim.start_gz(); sim.start_px4()
     for k, v in {**rs.BASE_PARAMS, "COM_RC_IN_MODE": 1, "COM_RCL_EXCEPT": 7, "MIS_TAKEOFF_ALT": 5.0 if G53 else 3.0, "NAV_DLL_ACT": 0}.items():
         sim.set_param(k, v)
+    if not INDI:   # P8.5.a: pin MPC limits to INDI's and apply the PID params file (PID_PARAMS) before arming, as p84b_campaign/drive.py; INDI path untouched
+        sys.path.insert(0, "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/results/p83c_pid")
+        import pid_cfg
+        _pp = pid_cfg.apply(sim, note)
     sim.cli("px4-logger", "stop"); time.sleep(1)
     sim.cli("px4-logger", "start", "-b", "200", "-t", "-p", "actuator_motors", "-f")
     sim.wait_log("Ready for takeoff", 180)
