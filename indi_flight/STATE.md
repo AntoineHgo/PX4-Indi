@@ -41,6 +41,9 @@
   Untested until their first loop run: PID G5.3H/G5.3M/G5.5/G4 blocks, INDI G2 accel/step and G5.3H (P6 drivers).
   Pre-test facts: PID G5.2 s1 FAIL x settle 6.0 s; PID p84b lem6 G5.5 h 0.503 vs 0.5 (PID is reference only, F-5).
   Before re-scoring G5.2/STEP_RP: decide the known amendment candidates (directive "Rules for changing a test").
+  S428: INDI G2/G4 runs flown (76/126 at 04:23); agents scoring P8.5.b -> results/p85_g2/SCORES.md and P8.5.c ->
+  results/p85_g4/SCORES.md (relaunch the brief if a file is missing or incomplete). STEP_RP: no reason-iv amendment
+  (step 1 note 471ef80288), scored as written.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
   P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.

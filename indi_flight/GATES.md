@@ -915,3 +915,8 @@ The overshoot window of `results/p82e3_training/track_metrics.py` ran 0.17-0.25 
 and counted the post-edge vx spike as overshoot. It now ends at the step-down edge read from `trajectory_setpoint`,
 same rule for both stacks; old values kept as `*_old` in each metric file. Self-test: synthetic 6 % edge spike, old
 6.0 %, fixed 3.0 % (true). No limit changed. Re-scores: results/p82f1_vstep_diag/README.md. Second key pending.
+
+## Owner amendment 2026-12-08 G5.2 (S428, 2026-12-11): xy settle band (DECISIONS D-AMEND-G52-XYBAND)
+- Original: xy 2 % settle band = 2 % of d (6 cm for the 3 m step). New: max(2 % of d, 0.10 m), as z (Q10 B). Reasons
+  (ii) tuned PID fails the original band in the same conditions, (i) to be shown by the calm pre-step hover xy error.
+  Decided before the P8.5 re-score; both keys report the original-band settle beside the new one, both stacks.

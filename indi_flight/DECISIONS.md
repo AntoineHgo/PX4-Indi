@@ -329,3 +329,13 @@ may be re-scored for G5.5 if P8.5.a shows the scorer runs on them. Alternative: 
 binary mismatch would need its own equivalence proof (more tokens than the CPU saved). PID drivers that ignore
 PID_PARAMS (drive_shaped.py, p6_g5_3h drive.py, p6_g5_5 drive.py, G4 driver) get PID_PARAMS support (bench change,
 F-9: needed for the "both stacks" rows). Overturned by: a shown sha equivalence of 43fbe784 and 7dd93a74 builds.
+
+### D-AMEND-G52-XYBAND (S428, 2026-12-11): G5.2 xy settle band = max(2 % of d, 0.10 m), decided before re-scoring
+Applies directive 2026-12-08 "Rules for changing a test", known candidate G5.2 xy band. Reason (ii): the tuned PID fails
+the 2 % x band in the same conditions (P8.5.a pre-test s1 x settle 6.0 s; P6 PID 4.30 s; limit 4 s). Reason (i)
+(band at the hover-error level) to be shown by the pre-step calm hover xy truth error of the P8.5 G5.2 logs; P8.4
+gust_hover18 pre-gust dh max 0.072/0.062 m was in 3 m/s wind, not calm, so it is supporting only. Same rule both stacks,
+same as z (Q10 B). Overshoot and settle limits unchanged. Both keys report the old 2 %-of-d x settle beside the new one;
+GATES "Owner amendment 2026-12-08 G5.2". Alternatives: keep 6 cm (fails both stacks, measures hover noise rather than
+the step response); 2 % only with rule A (closes NOT PASSED without testing the step). Overturned by: the owner, or
+calm pre-step hover xy error well below 0.06 m with PID passing the 2 % band on seeds 2-3 (then reason ii alone, flagged).
