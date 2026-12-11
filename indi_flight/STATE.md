@@ -29,13 +29,10 @@
 ## Tasks in flight
 - P8.4.a DONE (results/p84a_pretest, 2ab5860f45): both stacks fly H1 and H3 wind, scorer ok, 33 Hz stream both.
   INDI h_rms 0.19/0.23 vs tuned PID 0.41/0.55 m; INDI H1 z_rms 0.071 vs PID 0.024 (A-74).
-- P8.4.b/c (results/p84b_campaign, CELLS.tsv, CAMPAIGN.txt = 53 runs, one fly.sh line each; raw build/p84b/):
-  pre-test s1 metrics committed S425 (566a667a5b; 5 of 53 CAMPAIGN lines done). S425: detached serial loop
-  build/p84b/loop.sh over CAMPAIGN.txt (skips existing m_*.json, log build/p84b/loop.log, survives the session);
-  results/p84b_campaign may be dirty while it runs. Resume: if `pgrep -f build/p84b/loop.sh` is empty and runs are
-  missing, restart it (nohup); when done: summarize.py, README.md, commit. Route check 101 (design/route_check_101.md):
-  path holds; P8.4.b = nominal cells, P8.4.c = disturbance cells: mark each DONE as soon as its runs + README are in.
-  Not acted on: re-using the 4 p84a runs (lem5/wind3 s1) - flying them again keeps one driver/scorer, ~20 min CPU.
+- P8.4.b/c DONE S426 (results/p84b_campaign/README.md, SUMMARY.md, summary.png; 53/53 runs, 6e21057862). S426 route
+  check request covered by route check 101 (S425, same trigger; blocker was campaign CPU only). Per-run sha not
+  recorded in run.json (binary hashes to frozen sha; README states it). Raw .ulg in build/p84b/ (delete after P8.4.d).
+- P8.4.d comparison note: output results/p84b_campaign/COMPARISON.md (agent S426).
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
   P8.5 run.json or README states this sha. /tmp is wiped at reboot: rebuild from pr/indi-control if missing.
