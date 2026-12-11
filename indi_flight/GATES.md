@@ -920,3 +920,10 @@ same rule for both stacks; old values kept as `*_old` in each metric file. Self-
 - Original: xy 2 % settle band = 2 % of d (6 cm for the 3 m step). New: max(2 % of d, 0.10 m), as z (Q10 B). Reasons
   (ii) tuned PID fails the original band in the same conditions, (i) to be shown by the calm pre-step hover xy error.
   Decided before the P8.5 re-score; both keys report the original-band settle beside the new one, both stacks.
+
+## Re-flown on the new tuning (S429, 2026-12-11): freeze D-FREEZE-8bd32ce9, directive 2026-12-08 step 5
+Table, PID reference values and evidence: results/p85_verdicts/VERDICTS.md. INDI: G2.RATE, G2.ATT/ACCEL xy, STEP_YAW,
+G4.PROFILES, G4.CHATTER (stated limit), G5.2 (amended band; passes the original band too), G5.3M, G5.3H, G5.5 PASSED;
+G2.ACCEL z NOT PASSED as written (s2 INVALID, D-AUTO-C-P85ACCELZ); G2.STEP_RP NOT PASSED (overshoot ~16 %,
+D-P85-STEPRP-NOAMEND). No limit changed. Rows of the paused robustness work (G3, G5.10, G5.11, fault rows) keep their
+P6 verdicts and are not re-flown on the new tuning.
