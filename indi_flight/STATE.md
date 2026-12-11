@@ -42,7 +42,7 @@
   Pre-test facts: PID G5.2 s1 FAIL x settle 6.0 s; PID p84b lem6 G5.5 h 0.503 vs 0.5 (PID is reference only, F-5).
   Before re-scoring G5.2/STEP_RP: decide the known amendment candidates (directive "Rules for changing a test").
   S428: P8.5.b DONE (results/p85_g2/SCORES.md: RATE 15/15, xy 7/7, z 3/4 + s2 INVALID xcheck 2.34 vs 1.5 dB,
-  STEP_RP 0/6 overshoot 16 %, YAW 3/3). Agents in flight: P8.5.c -> results/p85_g4/SCORES.md; P8.5.d (INDI G5 +
+  STEP_RP 0/6 overshoot 16 %, YAW 3/3). P8.5.c DONE (G4 18/18 both rows, cruise chatter stated limit). Agent in flight: P8.5.d (INDI G5 +
   G5.2 band change in both keys, D-AMEND-G52-XYBAND) -> results/p85_g5_indi/SCORES.md. Relaunch if file missing.
   For P8.5.f: z s2 INVALID -> NOT PASSED as written unless explained (precedent D-AUTO-B-G2ACCELZ).
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
