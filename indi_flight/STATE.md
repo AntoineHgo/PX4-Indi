@@ -34,8 +34,12 @@
   recorded in run.json (binary hashes to frozen sha; README states it). Raw .ulg in build/p84b/ (delete after P8.4.d).
 - P8.4 DONE (COMPARISON.md b87b5d3681). Keep build/p84b raw logs until report v3 scope (step 4a time plots).
 - P8.5 (PLAN P8.5.a-f, plan results/p85_plan/PLAN_P85.md + RUNS.txt, D-P85-NOREUSE: no reuse of off-binary cells).
-  P8.5.a pre-test agent S426 -> results/p85_plan/PRETEST.md; if it passes it starts detached build/p85/loop.sh over
-  RUNS.txt (log build/p85/loop.log). Resume: if loop not running and runs missing, restart (nohup); then score per leaf.
+  P8.5.a DONE S426 (PRETEST.md, 83dd8e85b8). Detached build/p85/loop.sh over RUNS.txt (126 runs, started ~02:40
+  2026-12-11, ~2 min/run; skips runs whose .ulg exists; log build/p85/loop.log; run.json["p85"] stamps sha/params).
+  Resume: if `pgrep -f build/p85/loop.sh` empty and runs missing, restart (setsid nohup); then score leaves b-e with
+  the keyed scorers named in PLAN_P85.md (G4 scoring needs scipy: via indi_project/docker/run.sh).
+  Untested until their first loop run: PID G5.3H/G5.3M/G5.5/G4 blocks, INDI G2 accel/step and G5.3H (P6 drivers).
+  Pre-test facts: PID G5.2 s1 FAIL x settle 6.0 s; PID p84b lem6 G5.5 h 0.503 vs 0.5 (PID is reference only, F-5).
   Before re-scoring G5.2/STEP_RP: decide the known amendment candidates (directive "Rules for changing a test").
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06 (gain set F via 4040 defaults). Every P8.4/
