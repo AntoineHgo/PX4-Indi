@@ -194,3 +194,5 @@ Q59 closed S418 (owner answer A + vel-step log diagnosis first, 2026-12-10; DECI
 - Directive 2026-12-08 test-change rule, G5.2 xy settle band max(2 % d, 0.10 m) as z, decided before the P8.5 re-score
   (reason ii: tuned PID x settle 6.0 s; reason i checked on calm pre-step hover); D-AMEND-G52-XYBAND.
 - Rule C (per D-AUTO-C-N4HOLES), P8.5 G2.RATE: hole FAILs only on indi_control_status, margins 15/15 stand; D-AUTO-C-P85HOLES.
+- Rule C (per D-AUTO-B-G2ACCELZ), P8.5 G2.ACCEL z: s2 INVALID on cross-check 2.34 vs 1.5 dB (margins would pass), NOT
+  PASSED as written, 3/4; D-AUTO-C-P85ACCELZ. STEP_RP: no steady-gap amendment, fails on overshoot 16 %; D-P85-STEPRP-NOAMEND.
