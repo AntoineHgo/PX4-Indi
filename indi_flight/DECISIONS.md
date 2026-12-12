@@ -464,3 +464,17 @@ approved scope, no set F gain touched; probe draw 100. (2) No gain increase (PM 
 Alternatives: keep clamp 1.0 (floor 0.30 m stays on 100, item 4 offset carry); clamp + 2x gain (PM re-check, not needed
 for the shown cause). Overturned by: draw 100 probe still floored, or G2 velocity/position re-fly PM < 45 deg.
 Not shown: why one weak motor leaves a 1.0-1.4 m/s^2 steady xy residual in the accel loop (a_f, t_f not logged).
+Outcome (S439): key 2 AGREES WITH MINORS (results/p95_f5b/F5B_KEY2.md); draw 100 probe: floor removed, gust event passes,
+fault onset peak 0.68 m and slow convergence (0.28 m at +8 s) still fail item 5 -> F4 (results/p95_f5b/PROBE.md). Not overturned.
+
+### D-P95-F4 (S439, 2026-12-12): F4 outcome, motor-gain filter stays 0.2 s, 5-1 onset peak is a stated limit
+Evidence: results/p95_f4/PROBE.md (draws 46, 149, binary 3d97667b, one flight per cell, both keys). MC_INDI_GAIN_TC 0.1
+vs 0.2: onset peak 0.94/1.01 m vs 1.22/1.28 m (-22 %), gain learned to 90 % in 0.61-0.67 s vs 0.75-0.98 s; item 5 A
+fails at both values (limit 0.3 m); B passes at 0.1 on both draws (46 failed at 0.2 by 0.026 m).
+Decision: per D-OWNER-Q62 ("if 5-1 still fails, it is a stated limit, K stays frozen"): 5-1 onset peak is a stated
+limit of set F (rate gain K rejects a one-motor torque step too slowly), default MC_INDI_GAIN_TC stays 0.2 s, no firmware
+change. Reasons not to ship 0.1 anyway: it is the parameter minimum; its estimator bandwidth (1.6 Hz) sits near the 2 Hz
+roll/pitch mode (one non-sustained item 2 window flagged per draw at 0.1, none at 0.2); a default change would force G4
+and G2.RATE re-flies for a gain that does not change any verdict. Report: limit + the 0.1 result as a user option.
+Alternatives: 0.1 default (-22 % peak, B margin on 46); faster rate gain K (owner: frozen).
+Overturned by: owner preferring 0.1 as default, or the re-fly showing B failures on 5-1 draws that 0.1 removes.

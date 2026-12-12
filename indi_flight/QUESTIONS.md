@@ -85,6 +85,8 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
   gaps (not a GATES topic), GATES topics < 0.1 %; N4 stays PASS; D-AUTO-C-N4HOLES.
 - P6.G3.B150 final: NOT PASSED (items 1, 2, 4, 5; INDI-only on draws 0-59 except item 4), PID60 reported;
   results/p6_g3_b150/SCORES_P6_G3.md. P6.G5.2 leaf corrected to FAILED (REFLY2 2/3, D-AUTO-A-G52).
+- Per D-OWNER-Q62 (F4), P6.G3 item 5 group 5-1: GAIN_TC 0.1 lowers the onset peak 22 % but A still fails (0.94-1.01 m) ->
+  stated limit, default 0.2 kept (say if you prefer 0.1 as default); D-P95-F4.
 
 
 ## Owner directive (2026-12-08): trim the working set, then a principled INDI tuning against a well-tuned PID (act on it at the next launch)

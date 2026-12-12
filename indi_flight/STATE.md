@@ -41,7 +41,8 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 
 ## Tasks in flight
 - S439: F5bk key 2 DONE (AGREES WITH MINORS); F4p probe GAIN_TC 0.2 vs 0.1 draws 46/149 -> results/p95_f4/PROBE.md
-  (raw build/g3p6/f4probe); F5bp probe draw 100 -> results/p95_f5b/PROBE.md (raw build/g3p6/f5bprobe).
+  (raw build/g3p6/f4probe); P9.6.K1 T1-T3 spec + key 1 -> results/p96_g3_amend/ (SPEC.md, README_KEY1.md); F5bp probe draw 100
+  DONE (floor removed, c232d2500e) -> results/p95_f5b/PROBE.md (raw build/g3p6/f5bprobe).
 - pr/indi-control HEAD ba446c3aa1 (F1+F2+M1+F5+F5b, unpushed; worktree /tmp/indi_pr_control_f5 is branch
   pr/indi-control-f5 at the same commit); SITL with F5b: /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha
   3d97667b...435a (the /tmp/indi_pr_control binary is stale, pre-F5). Not yet the freeze.
