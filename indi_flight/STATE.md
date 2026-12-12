@@ -22,7 +22,7 @@ A. P9.4 done: G2.ACCEL z PASSED 4/4 on the Q61 amendment (D-P94-G2ACCELZ-VERDICT
 B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, set F gains unchanged: F1 done
    (6a129c5d4b, keyed, probe: no LOC on 70/103, results/p95_f1/PROBE.md). F2 coded (8f56fd4240) + F1 MINORs closed
    (5aa6f56fb0), results/p95_f2/README.md; S433 found BLOCKER: tilt/rate bound in the entry gate leaves no output when
-   the commander switches a tilted vehicle -> bound moved to readiness while inactive (fix commit in flight). Next: F2
+   the commander switches a tilted vehicle -> bound moved to readiness while inactive (2ca437a08a). Next: F2
    second key (brief must name the readiness/entry interface and the McIndiControl glue without unit test), F2 probe
    (draws 58, 140), F3 probe (P9.5.F3p, D-P95-F3), F4, F5. Mode still exits 100 ms after any motor is unusable.
 C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
@@ -32,8 +32,7 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S433: F2 coder (results/p95_f2/README.md, design D-P95-F2-DESIGN) and F3 trace (results/p95_f3/TRACE.md); if cut,
-  resume from those files and `git -C /tmp/indi_pr_control log --oneline -5`.
+- none. pr/indi-control HEAD 2ca437a08a (unpushed), SITL binary sha256 2383b4c6...7453 (F1+F2), not yet the freeze.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
 - Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
