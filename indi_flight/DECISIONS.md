@@ -433,3 +433,15 @@ cannot start; (b) while selected but not running for more than 100 ms (the exist
 ready so the commander leaves the mode, as for rotor loss. Alternatives: stated limit only (leaves a no-output path in
 a safety-critical mode); enter with partial estimates (weakens the entry contract). Set F gains unchanged; unit tests
 break-checked; second key. Overturned by: a G5 in-motion switch or take-off entry refused by the shared predicate.
+
+### D-P95-F5-DESIGN (S435, 2026-12-12): F5 slow xy offset estimate = clamped velocity-error integral
+Per D-OWNER-Q62 F5 (5-2 draws 18, 100, 113: 0.5-0.8 m xy offset held 10 s; IndiPositionLoop has no xy integral by
+design; PID recovers to 0.12 m with MPC_XY_VEL_I_ACC). Scheme: an integral of the horizontal velocity error added to
+the acceleration setpoint, as the stock velocity loop does, so reviewers recognise it. Gain: one new parameter whose
+default puts the integral zero about a decade below the measured xy velocity-loop crossover (PM cost <= ~6 deg; with
+the set F velocity gain this is ~0.5 1/s^2, close to the stock I/P ratio 0.4/1.8). Clamped (acceleration magnitude,
+<= 1 m/s^2 ~ 6 deg tilt), frozen while the acceleration setpoint is limited (anti-windup), reset when landed or disarmed,
+kept over a short stock exit like the F2 motor gains. z unchanged (collective blend). Set F gains unchanged.
+Alternatives: position-error integral (slower, less standard); drag/offset observer from measured specific force
+(more code, the accel loop already rejects force disturbances, the gap is downstream); stated limit (owner chose fix).
+Overturned by: G2 velocity/position re-fly PM < 45 deg, or 5-2 draws still out of band on the F5 binary.
