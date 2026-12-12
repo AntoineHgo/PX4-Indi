@@ -7,6 +7,8 @@ g3_timeline has early_exit true (INDI left on rpm telemetry loss, the driver end
 the overall result is item 1 plus the list of items not reached. Any other run is handed to g3_checks.main() unchanged (same argv, so
 its output is byte-identical).
   python3 indi_flight/bench/g3_checks_early_exit.py LOG --run-json run.json [--json out.json]
+Q62 (T1-T3, 2026-12-12): an early-exit run reports items 2-5 NOT REACHED, so T1-T3 do not touch it; every other run goes to g3_checks.main() with the same
+argv, so --pre-q62 (old item 2 / item 5 B behaviour) and the default (amended) pass straight through. No code change was needed here.
 """
 import argparse
 import json

@@ -25,6 +25,9 @@ Item 2 sustained oscillation: truth p,q,r on the uniform grid (g4_metrics.unifor
   window detector on actuator_motors control[0..3], band 20-100 Hz, peak > 20 x median, no RMS criterion.
   Chatter is computed and reported (item2_oscillation.command_chatter, top-level g4_command_chatter_sustained) for G4
   (GATES.md line ~361 and Q14 A, line ~553); it does NOT decide item 2 or the G3 verdict (item 2 = GATES.md line 304: p, q, r, position).
+Q62 (owner amendment 2026-12-12, T1-T3, default on with --run-json when run.json has g3_timeline; --pre-q62 = old behaviour): item 2 p, q, r is
+  scored on [event hover start, hold end] (INDI: not beyond the end of nav_state 23) for both stacks, its grid starting at the first truth sample
+  of that window; item 5 part B for the INDI stack drops the tilt-vs-q_d term (truth tilt reported). Spec: results/p96_g3_amend/SPEC.md.
 Item 3 steady-state on [T0,T1]: horizontal RMS about the reference <= 0.15 m calm / 0.30 m with --wind; altitude |mean error|
   (truth height re-zeroed to its median over the first 1 s at rest, D-G3-ZREF) <= 0.10 m calm / 0.20 m with --sag; roll/pitch |mean| <= 1.0 deg in attitude mode.
 
@@ -219,11 +222,12 @@ def windows_from_run_json(rj, start_s):
     (item-2 skip points) = t0 when the run has a fault or a wind profile, plus the gust time t0 + 12 s when it has wind; item5_events =
     the fault start t0 (when a motor fault is on) and the gust time (when wind is on); the wind ramp and the sag are not events; every
     time comes from g3_timeline. Older runs (no g3_timeline, no `event` segment): the S225 reading, the main-segment start is the
-    one step start and the one item 5 event. Telemetry loss / frozen and the sag ramp are never step starts."""
+    one step start and the one item 5 event. Telemetry loss / frozen and the sag ramp are never step starts.
+    Q62 T1: item2_win = [event hover start, hold end] (ulog base, s) from g3_timeline, None without a timeline; stack = run.json "stack"."""
     ev = {e["name"]: e for e in rj.get("events", [])}
     main_name = "traj" if "traj" in ev else ("stick" if "stick" in ev else None)
     out = {"main": None, "hold": None, "item3": None, "item6": None, "track": None, "step_starts": [], "fault": False, "gust": False,
-           "item5_events": []}
+           "item5_events": [], "item2_win": None, "stack": rj.get("stack")}
     tl = rj.get("g3_timeline")
     if "event" in ev and tl is None:   # Q33 scenario without the event times: fail loud, never score it with the S225 anchor
         raise ValueError("run.json has an 'event' segment but no g3_timeline (Q33 runs record it in finalize)")
@@ -236,6 +240,8 @@ def windows_from_run_json(rj, start_s):
         t0 = c(tl["event_t0_us"])
         out["item5_events"] = ([t0] if out["fault"] else []) + ([c(tl["gust_us"])] if out["gust"] else [])   # fault start, gust
         out["step_starts"] = ([t0] if out["fault"] or out["gust"] else []) + ([c(tl["gust_us"])] if out["gust"] else [])
+        if tl.get("event_t0_us") is not None and tl.get("hold_end_us") is not None:   # Q62 T1: item-2 window = event hover start .. hold end
+            out["item2_win"] = [c(tl["event_t0_us"]), c(tl["hold_end_us"])]
         out["timeline"] = {k[:-3] + "_s": (None if v is None else c(v)) for k, v in tl.items() if k.endswith("_us")}   # ulog base, s
     elif main_name:
         e = ev[main_name]
@@ -255,6 +261,15 @@ def windows_from_run_json(rj, start_s):
             out["item3"] = [t + d - ITEM3_LAST_S, t + d]
             out["item6"] = [t + d - ITEM6_LAST_S, t + d]
     return out
+
+
+def q62_item2_window(win, nav_changes):
+    """Q62 T1: item-2 window [event hover start, hold end] (ulog base, s) from windows_from_run_json; for stack indi the end is also cut at the
+    first nav_state change after the start (end of nav_state 23). PID: no nav cap."""
+    w0, w1 = win["item2_win"]
+    if win.get("stack") == "indi":
+        w1 = min([w1] + [x for x in nav_changes if x > w0])
+    return [w0, w1]
 
 
 def _interp_sp(t, tsp, vals):
@@ -294,7 +309,7 @@ def _tilt_error_deg(q, qd):
     return np.degrees(np.arccos(np.clip(np.sum(zax(q) * zax(qd), axis=1), -1.0, 1.0)))
 
 
-def item5_recovery(tt, pos, q, sp_xyz, att_sp, events, z_rest=0.0):
+def item5_recovery(tt, pos, q, sp_xyz, att_sp, events, z_rest=0.0, drop_qd_b=False):
     """Item 5 (GATES 3: "after each injected event (gust, fault start) back within 0.3 m and 3 deg of the pre-event reference in <= 5 s
     and no re-excursion > 0.3 m for 5 s"). events: [t] injected-event times (fault start t0, gust t0 + 12 s; Q33).
     Reference = the time-matched setpoint (trajectory_setpoint position / vehicle_attitude_setpoint q_d): the events are in the event hover,
@@ -302,7 +317,10 @@ def item5_recovery(tt, pos, q, sp_xyz, att_sp, events, z_rest=0.0):
     (evaluate), so each mode has one reference. In band at time t = 3-D position error <= REC_POS_M (when sp_xyz) and tilt
     error <= REC_TILT_DEG (when att_sp). t_rec = first t >= event with the vehicle in band; pass when t_rec - event <= REC_TIME_S and the
     position error (tilt error when there is no position reference) stays <= its limit for REC_QUIET_S after t_rec. No reference at all
-    or no event -> not applicable (pass)."""
+    or no event -> not applicable (pass).
+    Q62 T2 (drop_qd_b, INDI mode, position reference present): part B scores the position error only; the tilt-vs-q_d term is dropped from B
+    (mc_indi_control publishes no attitude setpoint, q_d is stale). Truth tilt (body z from vertical) is reported as b_max_tilt_truth_deg, not gated.
+    Part A is unchanged."""
     if not events:
         return {"applicable": False, "pass": True, "note": "no fault or gust step in this run", "events": []}
     ok = np.isfinite(pos).all(axis=1)
@@ -317,6 +335,7 @@ def item5_recovery(tt, pos, q, sp_xyz, att_sp, events, z_rest=0.0):
         ta_, qa = np.asarray(att_sp[0])[o], np.asarray(att_sp[1])[o]
         k = np.clip(np.searchsorted(ta_, tt, side="right") - 1, 0, len(ta_) - 1)
         err_att = np.where((tt >= ta_[0]) & np.isfinite(q).all(axis=1) & np.isfinite(qa[k]).all(axis=1), _tilt_error_deg(q, qa[k]), np.nan)
+    tilt_truth = np.degrees(tilt_rad(q)) if drop_qd_b else None
     have_pos, have_att = bool(np.isfinite(err_pos).any()), bool(np.isfinite(err_att).any())
     if not (have_pos or have_att):
         return {"applicable": False, "pass": True, "note": "no position or attitude reference in the log", "events": list(events)}
@@ -343,10 +362,13 @@ def item5_recovery(tt, pos, q, sp_xyz, att_sp, events, z_rest=0.0):
         fullb = float(tt[-1]) >= te + REC_B_TO_S - 1e-9
         b_pos = float(np.nanmax(err_pos[selb])) if have_pos and np.isfinite(err_pos[selb]).any() else None
         b_att = float(np.nanmax(err_att[selb])) if have_att and np.isfinite(err_att[selb]).any() else None
-        good_b = bool(fullb and (not have_pos or (b_pos is not None and b_pos <= REC_POS_M)) and (not have_att or (b_att is not None and b_att <= REC_TILT_DEG)))
+        att_b = have_att and not (drop_qd_b and have_pos)   # Q62 T2: no q_d term in B for the INDI mode (position reference present)
+        b_tr = float(np.nanmax(tilt_truth[selb])) if drop_qd_b and np.isfinite(tilt_truth[selb]).any() else None
+        good_b = bool(fullb and (not have_pos or (b_pos is not None and b_pos <= REC_POS_M)) and (not att_b or (b_att is not None and b_att <= REC_TILT_DEG)))
         good = good_a and good_b
         rows.append({"t_event": te, "t_recover_s": tr - te, "max_quiet_err": reex, "quiet_quantity": "position_m" if have_pos else "tilt_deg",
-                     "log_covers_quiet_window": full, "pass_a": good_a, "b_max_pos_m": b_pos, "b_max_tilt_deg": b_att,
+                     "log_covers_quiet_window": full, "pass_a": good_a, "b_max_pos_m": b_pos, "b_max_tilt_deg": b_att if att_b else None,
+                     "b_tilt_term": "scored" if att_b else "dropped (Q62 T2)", "b_max_tilt_truth_deg": b_tr,
                      "log_covers_b_window": fullb, "pass_b": good_b, "pass": good})
         allok &= good
     return {"applicable": True, "events": rows, "limits": {"pos_m": REC_POS_M, "tilt_deg": REC_TILT_DEG, "time_s": REC_TIME_S,
@@ -368,14 +390,17 @@ def item6_rate_hold(tt, w, win):
 
 
 def evaluate(tt, pos, q, w, tm, cmd, ref, t0, t1, wind=False, sag=False, mode="position", ref_source="given", t_land=None, nav_changes=None, sp=None,
-             step_starts=None, track_win=None, event_times=None, rate_mode=False, item6_win=None, sp_xyz=None, att_sp=None, hold_win=None):
+             step_starts=None, track_win=None, event_times=None, rate_mode=False, item6_win=None, sp_xyz=None, att_sp=None, hold_win=None, item2_win=None, drop_qd_b=False):
     """nav_changes: times [s] of vehicle_status.nav_state changes; if given (G4, Q15) the rate detector skips windows
     overlapping [t, t + NAV_SKIP_S]. tt (n,), pos (n,3) NED, q (n,4), w (n,3) rad/s truth; tm (m,), cmd (m,4); ref (3,) NED hold point or None.
     sp: (t_sp (k,), xy_sp (k,2)) trajectory_setpoint x,y on the same time base and frame as tt/pos, or None.
     S214 / S225 (all optional, from windows_from_run_json): step_starts [t]: item-2 rate windows containing one are skipped; track_win
     [ta, tb] and sp_xyz (t_sp, xyz_sp (k,3)): item 4; event_times [t], sp_xyz, att_sp (t_qd, q_d (k,4)): item 5; rate_mode + item6_win
     [ta, tb]: item 6. hold_win [h0, h1] (S227): item-2 position limit cycle = 3 x 10 s windows from the hold start h0 (to min(h1, end of
-    flight)); without it (old --t0/--t1 use) the windows start at max(airborne start, t0). Items 4-6 enter res["pass"] only when applicable."""
+    flight)); without it (old --t0/--t1 use) the windows start at max(airborne start, t0). Items 4-6 enter res["pass"] only when applicable.
+    Q62 (owner amendment 2026-12-12, both default on in main(), off with --pre-q62): T1 + T3 item2_win [wa, wb]: the p, q, r detector sees only
+    truth samples in [wa, wb] (event hover start .. hold end) and its 4 s / 1 s grid starts at the first sample >= wa (the airborne height does
+    not enter item 2); drop_qd_b (T2, INDI mode): item 5 part B without the tilt-vs-q_d term."""
     h = -pos[:, 2]
     h = h - h[0] if np.isfinite(h[0]) else h
     up = np.flatnonzero(np.isfinite(h) & (h > AIRBORNE_M))
@@ -412,7 +437,14 @@ def evaluate(tt, pos, q, w, tm, cmd, ref, t0, t1, wind=False, sag=False, mode="p
         # item 2
         fin = np.isfinite(pos[a]).all(axis=1) & np.isfinite(w[a]).all(axis=1)
         osc = {}
-        tg, wg, fs = uniform(tt[a][fin], np.degrees(w[a][fin]), ta, te)
+        if item2_win is not None:   # Q62 T1/T3: window = event hover start .. hold end; grid origin = first truth sample >= window start
+            s0, s1 = max(ta, item2_win[0]), min(te, item2_win[1])
+            if not (((tt[a][fin] >= s0) & (tt[a][fin] <= s1)).sum() > 1):
+                raise ValueError("Q62 item-2 window [%.2f, %.2f] s holds no truth samples" % (s0, s1))
+            tg, wg, fs = uniform(tt[a][fin], np.degrees(w[a][fin]), s0, s1)
+            res["item2_window"] = {"rule": "Q62 T1/T3", "start_s": float(s0), "end_s": float(s1), "grid_origin_s": float(tg[0])}
+        else:
+            tg, wg, fs = uniform(tt[a][fin], np.degrees(w[a][fin]), ta, te)
         skip = [(c, c + NAV_SKIP_S) for c in (nav_changes or [])]
         for i, name in enumerate("pqr"):
             osc[name] = line_detector(wg[i], fs, RATE_BAND, RMS_DEG_S, float(tg[0]), skip, skip_points=list(step_starts or []))
@@ -456,7 +488,7 @@ def evaluate(tt, pos, q, w, tm, cmd, ref, t0, t1, wind=False, sag=False, mode="p
         # zero sticks); rate mode (acro) = not applicable
         res["item5_recovery"] = {"applicable": False, "pass": True, "note": "rate mode: item 5 not applicable (Q33)", "events": list(event_times or [])} \
             if rate_mode else item5_recovery(tt, pos, q, sp_xyz_ok if mode == "position" else None, att_sp,
-                                             event_times or [], z_rest)
+                                             event_times or [], z_rest, drop_qd_b=drop_qd_b)
         res["item6_rate_hold"] = item6_rate_hold(tt, w, item6_win) if rate_mode else {"applicable": False, "pass": True, "note": "not a rate-mode run"}
     p456 = all(res[k]["pass"] for k in ("item4_tracking", "item5_recovery", "item6_rate_hold") if k in res)
     res["pass"] = bool(res["item1_loc"]["pass"] and res["item2_oscillation"]["pass"] and it3["pass"] and p456)
@@ -554,6 +586,8 @@ def main():
     ap.add_argument("--sag", action="store_true")
     ap.add_argument("--mode", choices=("position", "attitude"), default="position")
     ap.add_argument("--skip-nav-change", action="store_true", help="G4 (Q15): skip rate windows within 3 s after a nav_state change")
+    ap.add_argument("--pre-q62", action="store_true", help="old behaviour: item 2 over the whole airborne span from its own grid origin, item 5 B with "
+                    "the tilt-vs-q_d term for the INDI mode (default: owner amendment 2026-12-12 T1-T3)")
     ap.add_argument("--json")
     a = ap.parse_args()
     kw, win = {}, None
@@ -569,8 +603,15 @@ def main():
     elif a.t0 is None or a.t1 is None or a.rate_mode:
         ap.error("give --run-json, or --t0 and --t1 (and no --rate-mode)")
     tt, pos, q, w, tm, cmd, ref, src, t_land, navc = load(a.log, a.t0, a.t1)
+    q62 = {"applied": False}
+    if win is not None and not a.pre_q62 and win["item2_win"] is not None:   # Q62 T1-T3 (needs g3_timeline)
+        iw = q62_item2_window(win, navc)
+        indi = win["stack"] == "indi"
+        kw.update(item2_win=iw, drop_qd_b=indi)
+        q62 = {"applied": True, "stack": win["stack"], "T1_T3_item2_window_s": iw, "T2_item5_B_qd_dropped": indi}
     r = evaluate(tt, pos, q, w, tm, cmd, ref, a.t0, a.t1, a.wind, a.sag, a.mode, src or "none", t_land,
                  navc if a.skip_nav_change else None, sp=load_setpoint_xy(a.log), **kw)
+    r["q62"] = q62 if not a.pre_q62 else {"applied": False, "pre_q62": True}
     if win is not None:
         r["windows_run_json"] = win
     r["log"] = a.log
