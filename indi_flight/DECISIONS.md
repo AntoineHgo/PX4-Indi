@@ -412,3 +412,14 @@ give tilt > 20 deg or |body rate| > 1 rad/s; above normal hover/cruise entry, be
 Constants, no new parameter (F-9). Set F gains unchanged. F1 key-2 MINORs (recursive blend vs stated linear 100 ms
 ramp, unpinned implausible mapping and gain-during-blend) closed in the same coding pass, separate commits.
 Overturned by: the F2 fix probe (draws 58, 140) still LOC after re-entry, or a G5 in-motion switch refused by the bound.
+
+### D-P95-F3 (S433, 2026-12-12): 2 Hz roll/pitch mode, trace session done, no confirmed path
+Bounded session per D-OWNER-Q62 F3 (results/p95_f3/TRACE.md): hover-only coning at 1.66-2.25 Hz, 7-11 dps, roll/pitch
+equal and 90 deg apart, damping ~0.04, INDI-only (PID 0.1-1.8 dps); every chain signal coherent, no saturation, stale
+rpm or gain-learning oscillation; no shared plant factor beyond a weak mass/G1 ranking. Suspect [I, low confidence]:
+accel loop t_c = t_f + (a_c - a_f) filters/delays a_f but not t_f (lead on tilt rate); its linear model gives peaking
+at 1.0-1.5 Hz, not an undamped 2 Hz mode. Freeze rule forbids a change on a hypothesis: no firmware change. One fix
+probe is allowed (draw 104 plant, hover, t_f through the a_f filter and delay, built on top of F2): if the line drops
+by >= 5x it becomes the F3 fix (unit test, second key); else the mode is a stated limit for G3 item 2.
+Alternatives: stated limit now (cheaper, leaves a plausible cause untested); deeper tracing (bound spent).
+Overturned by: the probe result.
