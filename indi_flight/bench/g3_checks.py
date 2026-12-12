@@ -118,7 +118,7 @@ def longest_run_s(t, mask):
     return best
 
 
-def line_detector(xg, fs, band, min_rms=None, t_start=0.0, skip=(), rms_hz=None, skip_points=()):
+def line_detector(xg, fs, band, min_rms=None, t_start=0.0, skip=(), rms_hz=None, skip_points=(), step_tol=False):
     """xg (n,) uniform, first sample at time t_start. Returns dict: sustained bool, lines [(f_hz, first_window_start_index,
     n_windows)], flagged windows. skip: [(ta, tb)] intervals; a window overlapping one is not evaluated (counts as unflagged,
     so it breaks a run) and is counted in skipped_windows (Q15). Also reports max_ratio (largest peak/median over the evaluated
@@ -133,7 +133,8 @@ def line_detector(xg, fs, band, min_rms=None, t_start=0.0, skip=(), rms_hz=None,
     skipped, skipped_tab, max_ratio, rms_at_max, max_rms_fl = 0, [], 0.0, None, None
     for s in range(0, len(xg) - n + 1, step):
         w0, w1 = t_start + s / fs, t_start + (s + n) / fs
-        why = [f"fault/gust step start at {tp:.3f} s" for tp in skip_points if w0 <= tp < w1]
+        tol = (1.0 + 1e-6) / fs if step_tol else 0.0   # D-P96-K2-SKIPTOL (Q62 T3 path only): a step start up to one truth sample before the window start is held by it (grid origin = first sample >= t_a)
+        why = [f"fault/gust step start at {tp:.3f} s" for tp in skip_points if w0 - tol <= tp < w1]
         why += [f"nav_state change within 3 s before {tb - NAV_SKIP_S:.3f} s" for ta, tb in skip if w0 < tb and w1 > ta]
         if why:
             skipped += 1
@@ -463,7 +464,7 @@ def evaluate(tt, pos, q, w, tm, cmd, ref, t0, t1, wind=False, sag=False, mode="p
             tg, wg, fs = uniform(tt[a][fin], np.degrees(w[a][fin]), ta, te)
         skip = [(c, c + NAV_SKIP_S) for c in (nav_changes or [])]
         for i, name in enumerate("pqr"):
-            osc[name] = line_detector(wg[i], fs, RATE_BAND, RMS_DEG_S, float(tg[0]), skip, skip_points=list(step_starts or []))
+            osc[name] = line_detector(wg[i], fs, RATE_BAND, RMS_DEG_S, float(tg[0]), skip, skip_points=list(step_starts or []), step_tol=item2_win is not None)
         res["item2_skipped_windows"] = [{"start_s": a0, "end_s": a1, "reason": why} for a0, a1, why in osc["p"]["skipped"]]  # same windows for p, q, r
         res["item2_step_starts"] = list(step_starts or [])
         ps, pe = (max(ta, hold_win[0]), min(te, hold_win[1])) if hold_win else (max(ta, t0), te)   # S227: windows from the hold start

@@ -104,6 +104,17 @@ def test_t3_grid_starts_at_window_start(monkeypatch):
     assert r2["item2_window"]["grid_origin_s"] == pytest.approx(T0 + 0.37, abs=1.0 / 800)
 
 
+def test_skiptol_step_start_one_sample_before_origin_skips_window0(monkeypatch):   # D-P96-K2-SKIPTOL
+    with_kw(monkeypatch, item2_win=[T0 + 0.0005, HOLD1])   # origin = first truth sample >= start = T0 + 1 sample; event start T0 is 1 sample before it
+    r, _ = make()
+    assert r["item2_window"]["grid_origin_s"] == pytest.approx(T0 + 1.0 / 800, abs=1e-6)
+    sk = r["item2_skipped_windows"]
+    assert sk[0]["start_s"] == pytest.approx(T0 + 1.0 / 800, abs=1e-6) and "step start" in sk[0]["reason"]
+    with_kw(monkeypatch, item2_win=[T0 + 0.0030, HOLD1])    # 3+ samples before the origin: not held, window 0 not skipped for the step
+    r2, _ = make()
+    assert not any(abs(w["start_s"] - (T0 + 0.0030)) < 0.01 and "step start" in w["reason"] for w in r2["item2_skipped_windows"])
+
+
 # ---- T2 (a) settledness gate and (b) part A without q_d (orchestrator S439) ---------------------------------------------------------------
 def test_t2a_indi_steady_lean_passes_oscillating_tilt_fails(monkeypatch):
     with_kw(monkeypatch, drop_qd_b=True)
