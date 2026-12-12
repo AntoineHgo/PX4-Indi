@@ -25,20 +25,22 @@ def grid(t, y, fs=FS):
     y = np.atleast_2d(y.T).T if y.ndim == 1 else y
     return tg, np.stack([np.interp(tg, t, y[:, i]) for i in range(y.shape[1])], 1)
 
-def psd_windows(x, fs, f0, f1, win=4.0, step=1.0, rms_hz=None, t_off=0.0, skip=(), skipped=None, step_pts=(), reasons=None):
+def psd_windows(x, fs, f0, f1, win=4.0, step=1.0, rms_hz=None, t_off=0.0, skip=(), skipped=None, step_pts=(), reasons=None, step_tol=0.0):
     """Yield (t_start, f_peak, ratio, rms_at_peak) per window: Hann PSD, one peak = band maximum.
     skip: intervals (c0, c1); a window [ta, ta+win] overlapping one is skipped (Q15 A, nav_state change).
     step_pts: absolute times of fault/gust step starts; a window with ta <= t < ta+win is skipped (S225 item 2 rule).
     A skipped window is emitted as (t, 0, 0, 0) so no line chains across it (sustained() resets on ratio 0).
-    reasons: list that receives (ta, ta+win, reason, ratio_if_unskipped, rms_if_unskipped) per skipped window."""
-    n, h = int(win * fs), int(step * fs); w = np.hanning(n); df = fs / n
+    reasons: list that receives (ta, ta+win, reason, ratio_if_unskipped, rms_if_unskipped) per skipped window.
+    step_tol (Q62 T1/T3 rule only, 0 = old): a step start within step_tol before the window start counts as held by it (the T3 grid
+    origin is the first truth sample at or after t_a, up to one sample after the step start; SPEC: the first window holds t_a)."""
+    n, h = int(round(win * fs)), int(round(step * fs)); w = np.hanning(n); df = fs / n
     f = np.fft.rfftfreq(n, 1 / fs); b = np.where((f >= f0) & (f <= f1))[0]
     hb = 2 if rms_hz is None else int(round(rms_hz / df)); out = []
     for s in range(0, len(x) - n + 1, h):
         ta = t_off + s / fs   # absolute window span [ta, ta+win] vs skip intervals (t_change, t_change+NAV_SKIP_S)
         why = []
         if any(ta < c1 and ta + win > c0 for c0, c1 in skip): why.append("nav_state change within 3 s (Q15 A)")
-        if not _brk("skip") and any(ta <= tp < ta + win for tp in step_pts): why.append("fault/gust step start inside window (S225)")
+        if not _brk("skip") and any(ta - step_tol <= tp < ta + win for tp in step_pts): why.append("fault/gust step start inside window (S225)")
         seg = x[s:s + n]; seg = seg - seg.mean()
         P = np.abs(np.fft.rfft(seg * w)) ** 2 / (fs * np.sum(w ** 2)); P[1:-1] *= 2
         k = b[np.argmax(P[b])]
@@ -75,6 +77,35 @@ def osc_rates(t, w, nav_t=(), step_t=()):   # w: (n,3) rad/s, truth p,q,r; nav_t
                                        "flagged_if_unskipped": bool(r[3] > RATIO and r[4] > 5.0)} for r in rs],
                   "max_rms_dps": max(x[3] for x in wins if x[2] > RATIO) if any(x[2] > RATIO for x in wins) else 0.0}
     return res
+
+def osc_rates_q62(t, w, t_a, t_b, nav_t=(), step_t=()):
+    """Q62 T1 + T3 (SPEC.md): item 2 on the event hover to hold end only. Input = truth samples t_a <= t <= t_b (nothing else enters);
+    grid origin = the first of those samples (T3, no airborne height), uniform at the median truth rate; window k = [t_k, t_k + 4 s),
+    t_k = origin + k s, k = 0.. while t_k + 4 <= last sample. Detector, skips (nav 3 s, step starts) and limits as osc_rates().
+    w: (n,3) rad/s truth p, q, r. Returns the osc_rates() dict plus per-axis line data and the window description."""
+    m = (t >= t_a) & (t <= t_b); tt = t[m]; ww = np.degrees(w[m]); skip = [(c, c + NAV_SKIP_S) for c in nav_t]
+    info = {"window_s": [float(t_a), float(t_b)], "n_samples": int(m.sum())}
+    if len(tt) < 2:
+        info.update(grid_origin_s=None, fs_hz=None, n_windows=0)
+        return {a: {"sustained": False, "at": None, "max_ratio": 0.0, "skipped_windows_t": [], "skipped_windows": [], "max_rms_dps": 0.0,
+                    "line_hz": None, "line_start_s": None, "flagged_windows": []} for a in "pqr"}, info
+    fs = 1.0 / float(np.median(np.diff(tt))); origin = float(tt[0]) + (0.75 if _brk("t3") else 0.0)   # break-check t3: grid phase 0.75 s late
+    tg = origin + np.arange(int(np.floor((tt[-1] - origin) * fs + 1e-9))) / fs      # points origin + j/fs; [t_k, t_k + 4) needs t_k + 4 <= last sample
+    g = np.stack([np.interp(tg, tt, ww[:, i]) for i in range(3)], 1); res = {}; nwin = 0
+    for i, a in enumerate("pqr"):
+        sk = []; rs = []
+        wins = psd_windows(g[:, i], fs, 2, 40, t_off=origin, skip=skip, skipped=sk, step_pts=tuple(step_t), reasons=rs, step_tol=0.0 if _brk("notol") else 1.0 / fs)   # break/variant notol: strict containment ta <= tp
+        s = sustained(wins, rms_min=5.0); nwin = len(wins)
+        fl = [x for x in wins if x[2] > RATIO and x[3] > 5.0]
+        res[a] = {"sustained": s is not None, "at": s, "max_ratio": max((x[2] for x in wins), default=0.0),
+                  "skipped_windows_t": sk,
+                  "skipped_windows": [{"start_s": r[0], "end_s": r[1], "reason": r[2],
+                                       "flagged_if_unskipped": bool(r[3] > RATIO and r[4] > 5.0)} for r in rs],
+                  "max_rms_dps": max((x[3] for x in wins if x[2] > RATIO), default=0.0),
+                  "line_hz": None if s is None else float(s[1]), "line_start_s": None if s is None else float(origin + s[0]),
+                  "flagged_windows": [{"start_s": float(origin + x[0]), "f_hz": float(x[1]), "ratio": float(x[2]), "rms_dps": float(x[3])} for x in fl]}
+    info.update(grid_origin_s=origin, fs_hz=float(fs), n_windows=int(nwin))
+    return res, info
 
 def pos_limit_cycle(t, pos, t0, t1):
     """peak-to-peak of linearly detrended position, 10 s windows in [t0,t1]; fail = >0.3 m in 3 consecutive."""
@@ -222,7 +253,7 @@ def windows_from_run(rj, legacy_win=None):
     i3 = (h1 - ITEM3_S, h1) if not _brk("item3") else (h0, h0 + ITEM3_S)   # break-check: first 10 s of the hold
     r = {"hold": [h0, h1], "hold_dur_s": h1 - h0, "n_hold_events": len(holds),
          "item3": list(legacy_win) if legacy_win else list(i3), "item3_legacy_override": legacy_win is not None,
-         "item6": [h1 - ITEM6_S, h1], "main_name": None, "main": None, "step_t": []}
+         "item6": [h1 - ITEM6_S, h1], "main_name": None, "main": None, "step_t": [], "stack": rj.get("stack")}
     if main is not None:
         m0 = main["t_us"] * 1e-6
         r.update(main_name=main["name"], main=[m0, m0 + float(main.get("dur_s") or 0.0)], step_t=[m0])
@@ -233,7 +264,7 @@ def windows_from_run(rj, legacy_win=None):
         t0 = tl["event_t0_us"] * 1e-6; gu = tl.get("gust_us"); fo, wo = bool(tl["fault_on"]), bool(tl["wind_on"])
         ev5 = ([("fault@t0", t0)] if fo else []) + ([("gust", gu * 1e-6)] if wo and gu is not None else [])
         r.update(main_name=tl["main_segment"], main=[tl["main_start_us"] * 1e-6, tl["main_end_us"] * 1e-6], timeline=True,
-                 event_t0=t0, event_win=[t0, tl["event_end_us"] * 1e-6], ev5=ev5,
+                 event_t0=t0, event_win=[t0, tl["event_end_us"] * 1e-6], ev5=ev5, tl_hold_end=tl["hold_end_us"] * 1e-6,
                  step_t=([t0] if fo or wo else []) + ([gu * 1e-6] if wo and gu is not None else []))
         main = {"name": tl["main_segment"]}
     st = rj.get("stick") or {}
@@ -283,7 +314,20 @@ def hover_ref(sp_t, sp_xy, sp_z, a, b):
     m = (st >= a) & (st <= b) & np.isfinite(c).all(1)
     return np.median(c[m], 0) if m.any() else None
 
-def recovery(t, q, pos, h, rw, sp_t, sp_xy, sp_z, att_t, att_q, extra=()):
+def _part_a(tw, te, e_pos, e_att, valid, use_att):
+    """Item 5 part A on valid samples: t_in = first sample with every applicable error within its limit (use_att: tilt vs q_d term in the
+    band), then no re-excursion (position > 0.3 m, or tilt in attitude mode) in (t_in, t_in + 5 s]. Returns None if never back."""
+    within = valid & ((e_att <= REC_ATT) if use_att else True) & ((e_pos <= REC_POS) if e_pos is not None else True)
+    if not within.any(): return None
+    i0 = int(np.argmax(within)); tb = float(tw[i0] - te)
+    q5 = (tw > tw[i0]) & (tw <= tw[i0] + REC_QUIET) & valid
+    exc = (e_pos > REC_POS) if e_pos is not None else (e_att > REC_ATT)
+    re_exc = bool((exc & q5).any()); peak = float(np.nanmax(np.where(q5, e_pos if e_pos is not None else e_att, np.nan))) if q5.any() else 0.0
+    return {"tb": tb, "re_exc": re_exc, "peak": peak, "good": bool((tb <= REC_T and not re_exc) or _brk("item5"))}
+
+TILT_SETTLE_DEG = 3.0   # Q62 T2: |truth tilt - window mean tilt| limit (the original 3 deg)
+
+def recovery(t, q, pos, h, rw, sp_t, sp_xy, sp_z, att_t, att_q, extra=(), q62=True):
     """G3 item 5: after each injected event (gust / fault step = main-segment start; extra = reported-only (name, time) events)
     the vehicle is back within 0.3 m and 3 deg of the reference within 5 s and then has no re-excursion > 0.3 m for 5 s.
     Reference: position mode = the commanded reference (trajectory_setpoint position, vehicle_attitude_setpoint q_d), because the
@@ -295,15 +339,20 @@ def recovery(t, q, pos, h, rw, sp_t, sp_xy, sp_z, att_t, att_q, extra=()):
     Q34 (S243): an event passes only if A (the rule above) AND B hold; B = every sample in [te + 5 s, te + 10 s] has position error <= 0.3 m
     (position mode) and tilt error vs q_d <= 3 deg.
     Q33 (rw['timeline']): events = fault t0 and gust from g3_timeline; position reference = static hover setpoint (median of the logged
-    trajectory_setpoint over the event hover) instead of the commanded path at the same time; q_d tilt term unchanged."""
+    trajectory_setpoint over the event hover) instead of the commanded path at the same time; q_d tilt term unchanged.
+    Q62 T2 (q62=True, rw['stack'] == 'indi', position mode; SPEC.md): the tilt-vs-q_d term is dropped from the part A band and from B (the
+    INDI mode publishes no attitude setpoint, q_d is stale); B = position error <= 0.3 m on every valid sample of [te + 5, te + 10] AND truth
+    tilt settled (every sample within 3 deg of the window mean tilt). PID and every other case: unchanged. New fields per event: truth tilt
+    max / mean / max deviation, and whether dropping q_d changed A (pass_a_with_qd = A under the old band)."""
     mode = rw["mode"]
     if mode not in ("position", "attitude"):
         return {"applicable": False, "pass": True, "events": [], "note": f"item 5 not applicable in mode {mode!r}"}
     tlm = bool(rw.get("timeline"))   # Q33: events = fault t0 and gust (g3_timeline), reference = static hover setpoint (position mode)
+    indi62 = bool(q62 and rw.get("stack") == "indi" and mode == "position" and not _brk("t2"))
     evs = ([(n, te, True) for n, te in rw["ev5"]] if tlm else [("step@main_start", te, True) for te in rw["step_t"]]) + [(n, te, False) for n, te in extra]
     ref0 = hover_ref(sp_t, sp_xy, sp_z, *rw["event_win"]) if tlm and mode == "position" else None
     out = []; ok = True
-    zb_t = _zb(q)
+    zb_t = _zb(q); tilt_all = tilt_deg(q)
     for name, te, gated in evs:
         m = (t >= te) & (t <= te + REC_T + REC_QUIET); r = {"event": name, "t_s": te, "gated": gated}
         if te + REC_T + REC_QUIET > t[-1] + 1e-9 or not m.any():
@@ -325,27 +374,39 @@ def recovery(t, q, pos, h, rw, sp_t, sp_xy, sp_z, att_t, att_q, extra=()):
             k = np.clip(np.searchsorted(at, tw, side="right") - 1, 0, len(at) - 1)
             ref = _zb(aq[k]); e_att = np.where((tw >= at[0]) & np.isfinite(aq[k]).all(1), _angle_deg(zb_t[m], ref), np.nan)
         else: e_att = np.full(len(tw), np.nan)   # no q_d: reference missing, fails closed below
-        valid = np.isfinite(e_att) & (np.isfinite(e_pos) if e_pos is not None else True)
+        # Q62: truth tilt over the B window (reported for every stack; gated only for indi in position mode, T2)
+        wb = tw >= te + REC_T - 1e-9
+        tb_ = tilt_all[m][wb]; tmean = float(tb_.mean()); tdev = float(np.abs(tb_ - tmean).max()); tmax = float(tb_.max())
+        qd_valid = np.isfinite(e_att) & (np.isfinite(e_pos) if e_pos is not None else True)   # old band validity (q_d term in)
+        valid = np.isfinite(e_pos) if indi62 else qd_valid
         if valid.mean() < 0.5:
             r.update(pass_=False, note=f"reference missing for {1 - valid.mean():.0%} of the 10 s window (fail closed)"); out.append(r)
             if gated: ok = False
             continue
-        within = valid & (e_att <= REC_ATT) & ((e_pos <= REC_POS) if e_pos is not None else True)
-        if not within.any(): r.update(pass_=False, t_back_s=None, note="never back within limits in 10 s"); out.append(r); ok = ok and not gated; continue
-        i0 = int(np.argmax(within)); tb = float(tw[i0] - te)
-        q5 = (tw > tw[i0]) & (tw <= tw[i0] + REC_QUIET) & valid
-        exc = (e_pos > REC_POS) if e_pos is not None else (e_att > REC_ATT)
-        re_exc = bool((exc & q5).any()); peak = float(np.nanmax(np.where(q5, e_pos if e_pos is not None else e_att, np.nan))) if q5.any() else 0.0
-        good_a = (tb <= REC_T and not re_exc) or _brk("item5")
+        A = _part_a(tw, te, e_pos, e_att, valid, use_att=not indi62)
+        if A is None: r.update(pass_=False, t_back_s=None, note="never back within limits in 10 s"); out.append(r); ok = ok and not gated; continue
+        tb = A["tb"]; re_exc = A["re_exc"]; peak = A["peak"]; good_a = A["good"]
         # Q34 (S243) B: every sample in [te + REC_T, te + REC_T + REC_QUIET] within 0.3 m (position mode) and 3 deg of q_d; a missing sample fails closed
-        wb = tw >= te + REC_T - 1e-9
         b_pos = None if e_pos is None else float(np.nanmax(np.where(wb, e_pos, np.nan)))
-        b_att = float(np.nanmax(np.where(wb, e_att, np.nan)))
-        good_b = (bool((e_att[wb] <= REC_ATT).all()) and (e_pos is None or bool((e_pos[wb] <= REC_POS).all()))) or _brk("item5b")
+        b_att = float(np.nanmax(np.where(wb, e_att, np.nan))) if np.isfinite(e_att[wb]).any() else None
+        if indi62:   # Q62 T2: B = position (valid samples only; none valid = fail closed) and truth-tilt settledness
+            vb = wb & np.isfinite(e_pos); pos_ok = bool(vb.any() and (e_pos[vb] <= REC_POS).all())
+            settled = bool(tdev <= TILT_SETTLE_DEG) or _brk("t2settle")
+            good_b = (pos_ok and settled) or _brk("item5b")
+        else:
+            good_b = (bool((e_att[wb] <= REC_ATT).all()) and (e_pos is None or bool((e_pos[wb] <= REC_POS).all()))) or _brk("item5b")
         good_ev = good_a and good_b
         r.update(pass_=bool(good_ev), pass_a=bool(good_a), pass_b=bool(good_b), b_max_pos_err_m=b_pos, b_max_att_err_deg=b_att,
                  t_back_s=tb, re_excursion=re_exc, max_err_after_return=peak,
-                 max_pos_err_m=None if e_pos is None else float(np.nanmax(e_pos)), max_att_err_deg=float(np.nanmax(e_att)))
+                 max_pos_err_m=None if e_pos is None else float(np.nanmax(e_pos)),
+                 max_att_err_deg=float(np.nanmax(e_att)) if np.isfinite(e_att).any() else None)
+        if q62:
+            r.update(b_truth_tilt_max_deg=tmax, b_truth_tilt_mean_deg=tmean, b_tilt_dev_max_deg=tdev, q62_indi_rule=indi62)
+            if indi62:
+                r["b_tilt_settled"] = settled
+                Ao = _part_a(tw, te, e_pos, e_att, qd_valid, use_att=True) if qd_valid.mean() >= 0.5 else None   # A under the old band (q_d in)
+                r.update(pass_a_with_qd=None if Ao is None else Ao["good"], t_back_with_qd_s=None if Ao is None else Ao["tb"],
+                         a_changed_by_dropping_qd=bool((Ao is None or not Ao["good"]) != (not good_a)))
         out.append(r)
         if gated and not good_ev: ok = False
     for r in out: r["pass"] = r.pop("pass_", None)
@@ -366,9 +427,12 @@ def rate_hold(t, w, rw):
 
 def analyse(t, q, w, pos, h, motors_t, motors, hold0, hold1, gc_t, wind=False, mode="position", nav_t=(),
             sp_t=None, sp_xy=None, land_t=None, position_mode=False, sp_z=None, win_s=None, sag=False,
-            runwin=None, att_t=None, att_q=None, tel_events=(), legacy=False):
+            runwin=None, att_t=None, att_q=None, tel_events=(), legacy=False, pre_q62=False, ulog_start_s=None):
     """runwin = windows_from_run(run.json): item 3 window, item 6 window, step starts for the item-2 skip, items 4-5.
-    legacy (old CLI --t0/--t1): 'pass' = items 1-3 as before; items 4-6 are still computed and reported."""
+    legacy (old CLI --t0/--t1): 'pass' = items 1-3 as before; items 4-6 are still computed and reported.
+    Q62 (results/p96_g3_amend/SPEC.md): for a run with g3_timeline and pre_q62 False, T1 + T3 (item 2 on [event_t0, hold end], indi also capped at
+    the first nav_state change after event_t0, grid origin = first truth sample of that window) and T2 (item 5, stack indi); pre_q62 True = old rules.
+    ulog_start_s (ulog start_timestamp, s) only converts the reported item-2 window to ulog seconds."""
     air = h > h[:800].mean() + 0.3; ia = np.where(air)[0]; a0, a1 = t[ia[0]], t[ia[-1]]  # airborne span
     exc = None
     if position_mode:   # item-1 span: [airborne start, min(airborne end, land/RTL start)]
@@ -376,7 +440,16 @@ def analyse(t, q, w, pos, h, motors_t, motors, hold0, hold1, gc_t, wind=False, m
     r1 = loc(t, q, pos, h, hold0, hold1, gc_t, exc)
     m = (t >= a0) & (t <= a1)
     step_t = tuple(runwin["step_t"]) if runwin else ()
-    osc = osc_rates(t[m], w[m], nav_t, step_t); plc = pos_limit_cycle(t, pos, hold0, hold1)
+    q62_t1 = bool(runwin and runwin.get("timeline") and not pre_q62)
+    if q62_t1:
+        ta, tb = runwin["event_t0"], runwin["tl_hold_end"]; cap = None
+        if runwin.get("stack") == "indi":   # T1: the end of the INDI nav_state segment (first nav_state change after t_a)
+            nx = [c for c in nav_t if c > ta]; cap = min(nx) if nx else None
+            if cap is not None: tb = min(tb, cap)
+        if _brk("t1"): ta, tb = a0, a1      # break-check t1: the old airborne span enters the detector
+        osc, winfo = osc_rates_q62(t, w, ta, tb, nav_t, step_t)
+    else: osc = osc_rates(t[m], w[m], nav_t, step_t)
+    plc = pos_limit_cycle(t, pos, hold0, hold1)
     # table (start, end, reason) over the union of axes; the skip depends on time only, so all axes list the same windows
     table = [dict(x, axes=[a for a in "pqr" if any(y["start_s"] == x["start_s"] for y in osc[a]["skipped_windows"])],
                   flagged_if_unskipped=any(y["flagged_if_unskipped"] for a in "pqr" for y in osc[a]["skipped_windows"] if y["start_s"] == x["start_s"]))
@@ -384,6 +457,14 @@ def analyse(t, q, w, pos, h, motors_t, motors, hold0, hold1, gc_t, wind=False, m
     r2 = {"rates": osc, "position_limit_cycle": plc, "airborne_span_s": [float(a0), float(a1)],
           "skipped_windows": table, "step_starts_s": list(step_t),
           "pass": not (any(v["sustained"] for v in osc.values()) or plc["sustained"])}
+    if q62_t1:
+        r2.update(window_rule="q62 T1+T3: event_t0 .. hold end (indi: and first nav_state change), grid origin = first truth sample in the window",
+                  window_s=winfo["window_s"], window_ulog_s=None if ulog_start_s is None else [x - ulog_start_s for x in winfo["window_s"]],
+                  nav_cap_s=cap, grid_origin_s=winfo["grid_origin_s"], n_windows=winfo["n_windows"], fs_hz=winfo["fs_hz"], n_samples=winfo["n_samples"],
+                  ulog_start_s=ulog_start_s, stack=runwin.get("stack"),
+                  lines={a: {"sustained": osc[a]["sustained"], "line_hz": osc[a]["line_hz"], "line_start_s": osc[a]["line_start_s"],
+                             "max_ratio": osc[a]["max_ratio"], "max_rms_dps": osc[a]["max_rms_dps"], "n_flagged_windows": len(osc[a]["flagged_windows"])}
+                         for a in "pqr"})
     if win_s is None and runwin is not None: win_s = tuple(runwin["item3"])
     r3 = steady_state(t, q, pos, h, hold0, hold1, mode, wind, sag, sp_t, sp_xy, sp_z, win_s)
     if runwin is not None and not runwin["item3_legacy_override"] and runwin["hold_dur_s"] < ITEM3_S - 1e-9:
@@ -395,9 +476,10 @@ def analyse(t, q, w, pos, h, motors_t, motors, hold0, hold1, gc_t, wind=False, m
     p123 = bool(r1["pass"] and r2["pass"] and r3["pass"])
     if runwin is not None:
         rw = dict(runwin, mode=runwin["mode"] if runwin["mode"] else mode)
+        if pre_q62: rw.pop("stack", None); rw.pop("tl_hold_end", None)   # pre-q62 output keeps the old windows block
         out["windows"] = rw
         out["item4_tracking"] = tracking(t, pos, h, rw, sp_t, sp_xy, sp_z)
-        out["item5_recovery"] = recovery(t, q, pos, h, rw, sp_t, sp_xy, sp_z, att_t, att_q, extra=tel_events)
+        out["item5_recovery"] = recovery(t, q, pos, h, rw, sp_t, sp_xy, sp_z, att_t, att_q, extra=tel_events, q62=not pre_q62)
         out["item6_rate_hold"] = rate_hold(t, w, rw)
         p456 = bool(out["item4_tracking"]["pass"] and out["item5_recovery"]["pass"] and out["item6_rate_hold"]["pass"])
     else: p456 = True
@@ -405,11 +487,12 @@ def analyse(t, q, w, pos, h, motors_t, motors, hold0, hold1, gc_t, wind=False, m
     out["pass"] = p123 if legacy else bool(p123 and p456)   # campaign pass = items 1-6
     return out
 
-def load_run(d, t0=None, t1=None, mode=None, wind=False, sag=False):
+def load_run(d, t0=None, t1=None, mode=None, wind=False, sag=False, pre_q62=False):
     """t0/t1 (old CLI, seconds since the ulog start_timestamp) = legacy item-3 window; without them every window comes from run.json."""
     from pyulog import ULog
     u = ULog(os.path.join(d, "flight.ulg"), message_name_filter_list=["sim_ground_truth", "actuator_motors", "vehicle_land_detected", "vehicle_status", "trajectory_setpoint", "vehicle_attitude_setpoint"])
-    D = {x.name: x.data for x in u.data_list}; g = D["sim_ground_truth"]; t = g["timestamp"] * 1e-6
+    D = {x.name: x.data for x in u.data_list}; g = D["sim_ground_truth"]
+    t = (g["timestamp_sample"] if "timestamp_sample" in g and not pre_q62 else g["timestamp"]) * 1e-6   # Q62 SPEC: truth stamps = timestamp_sample, else timestamp
     st = u.start_timestamp * 1e-6   # --t0/--t1 are seconds since the ulog start_timestamp
     q = np.stack([g[f"q[{i}]"] for i in range(4)], 1); w = np.stack([g[f"angular_velocity[{i}]"] for i in range(3)], 1)
     pos = np.stack([g["x"], g["y"], g["z"]], 1)
@@ -445,7 +528,8 @@ def load_run(d, t0=None, t1=None, mode=None, wind=False, sag=False):
                 position_mode=rj.get("scenario") in ("o1_lemniscate", "g3_lemniscate") or rw["mode"] == "position", sag=sag,
                 win_s=None if not legacy else (st + t0, st + t1), motors_t=mo["timestamp"] * 1e-6,
                 motors=np.stack([mo[f"control[{i}]"] for i in range(4)], 1), hold0=h0, hold1=h1, gc_t=gc,
-                wind=wind, mode=ss_mode or rw["mode"], runwin=rw, att_t=att_t, att_q=att_q, tel_events=tel, legacy=legacy), float(np.max(np.diff(t)))
+                wind=wind, mode=ss_mode or rw["mode"], runwin=rw, att_t=att_t, att_q=att_q, tel_events=tel, legacy=legacy,
+                pre_q62=pre_q62, ulog_start_s=float(st)), float(np.max(np.diff(t)))
 
 def synth(osc_hz=None, osc_amp=8.0, chat_hz=None, seed=0):
     rng = np.random.default_rng(seed); t = np.arange(0, 120, 1 / FS); n = len(t)
@@ -498,6 +582,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if "--break" in a: RATIO = 1e9
     if "--self-test" in a: sys.exit(0 if self_test() else 1)
+    pre_q62 = "--pre-q62" in a; a = [x for x in a if x != "--pre-q62"]   # old item-2 window / grid and item-5 B rules (Q62 T1-T3 off)
     out = None
     if "--out" in a: i = a.index("--out"); out = a[i + 1]; a = a[:i] + a[i + 2:]   # --out DIR: DIR/<run>.json, no overwrite
     def opt(name, conv=float):
@@ -514,7 +599,7 @@ if __name__ == "__main__":
                 if os.path.exists(fn): sys.exit("exists, not overwriting: " + fn)
             else: fn = os.path.join(d, "g3_checks_key2.json")
             json.dump(r, open(fn, "w"), indent=1); print(os.path.basename(d.rstrip("/")), "INVALID", bad); continue
-        kw, maxdt = load_run(d, t0, t1, mode, wind, sag); r = analyse(**kw); r["max_dt_s"] = maxdt
+        kw, maxdt = load_run(d, t0, t1, mode, wind, sag, pre_q62); r = analyse(**kw); r["max_dt_s"] = maxdt
         if out:
             os.makedirs(out, exist_ok=True); fn = os.path.join(out, os.path.basename(d.rstrip("/")) + ".json")
             if os.path.exists(fn): sys.exit("exists, not overwriting: " + fn)
