@@ -447,3 +447,6 @@ kept over a short stock exit like the F2 motor gains. z unchanged (collective bl
 Alternatives: position-error integral (slower, less standard); drag/offset observer from measured specific force
 (more code, the accel loop already rejects force disturbances, the gap is downstream); stated limit (owner chose fix).
 Overturned by: G2 velocity/position re-fly PM < 45 deg, or 5-2 draws still out of band on the F5 binary.
+Outcome (S436, results/p95_f5/PROBE.md): key 2 AGREES WITH MINORS, merged 51552f0957; probe: 5-2 draws still out of band
+(max 0.51/0.69/0.55 m vs 0.3), lower peaks, item 2 new fails on 100/113. Overturn condition met: diagnose on the probe
+logs (integral frozen by allocator saturation under a weak motor? too slow?) before any second change (P9.5.F5d).
