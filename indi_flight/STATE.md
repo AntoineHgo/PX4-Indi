@@ -17,23 +17,18 @@
 - Q59 answered A (vel-step log diagnosis first). Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-Owner directive 2026-12-12 (QUESTIONS.md, PLAN P9): DONE removed; DONE again only when item 1 has its verdict, item 2
-recorded (done S430), and the G3 checkpoint question is asked. Q61 Part 1 (G2.ACCEL z) still open: do not touch z.
-A. P9.1 STEP_RP shaped: verdict DONE S430, NOT PASSED (overshoot 15-25 % jerk 4, both keys; A-75 open, verdict-neutral).
-   Mention A-75 (overshoot rises with jerk, opposite to prediction) in the G3 checkpoint question.
-B. P9.3 G3 classification from existing logs (results/p6_g3_b150/), no flight; order item 1, 2+5, 4; group draws by
-   factors; classes T/F/L; then one owner question + WAIT_OWNER. No amendment, no firmware before the answer.
-   Item 1 DONE S430 (results/p93_g3_classify/ITEM1.md: 4/4 F, M1 stale-rpm model path, M2 re-entry gain reset;
-   draw 120 167 deg tilt in stock window unexamined). Items 2+5 DONE S430 (ITEM25.md: item 2 A 6 F 2 Hz mode, B 10
-   F + key grid-phase T, C 3 T(iv) stock windows; item 5 5-1 13 F weak-motor peak, 5-2 3 F no xy integral, 5-3 5 T(iv)
-   q_d not published). Next: item 4 (ITEM4.md, haiku/sonnet medium; PID fails it on all 60), then the checkpoint
-   question (classes, amendments, fixes, re-fly plan; include A-75) + WAIT_OWNER, then DONE per directive.
+Owner directive 2026-12-12 (QUESTIONS.md, PLAN P9) complete to its stop point: item 1 verdict (P9.1 NOT PASSED,
+A-75 open), item 2 recorded, G3 checkpoint Q62 asked S431 (classes in results/p93_g3_classify/ITEM1.md, ITEM25.md,
+ITEM4.md). DONE and WAIT_OWNER created S431. Q61 Part 1 (G2.ACCEL z) still open: do not touch z.
+A. On the Q62 answer: plan P9.4+ leaves in PLAN.tsv (fixes F1-F5 as answered, amendments T1-T3, item 4 option, new
+   freeze, G3 B150 re-fly + PID60 + PID on item-4 draws >= 60, re-fly rule per row). No G3 amendment or firmware first.
+   Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md).
 0. Q60 (report v3 scope): on the owner's answer, plan the v3 leaves in PLAN.tsv (sources: VERDICTS.md, COMPARISON.md,
    design/tuning/TUNING_RESULTS.md, PID_TUNING_RESULTS.md). Keep build/p84b and build/p85 raw logs until v3 figures.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- None. Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
+- Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
 - Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
 

@@ -320,3 +320,44 @@ G3 (B150) was flown on freeze 0986b4b7: 4 LOC (draws 58, 70, 103, 140, all early
 
 Order and stop: items 1 and 2 first (item 1: 8 flights; item 2: records only), then item 3 up to its checkpoint. DONE
 only when item 1 has its verdict, item 2 is recorded, and the G3 checkpoint question is asked.
+
+## Q62 (S431, 2026-12-12): G3 checkpoint (directive 2026-12-12 item 3). BLOCKING G3 (amendments, fixes, re-fly).
+Context: B150 (freeze 0986b4b7) failing draws classified from existing logs, no flight, no change made. Notes:
+results/p93_g3_classify/ITEM1.md, ITEM25.md, ITEM4.md. Classes: T test defect, F firmware defect, L plant/harness limit.
+PID60 exists for draws 0-59 only. Set F gains untouched in every option below.
+
+| item | group (draws) | class | evidence in one line |
+|---|---|---|---|
+| 1 LOC | M1 stale-rpm bridge (70, 103) | F | INDI keeps flying on stale rpm for 0.2-0.5 s until the commander exits; tilt > 89 deg before the exit |
+| 1 LOC | M2 re-entry reset (58, 140) | F | LOC 0.3-0.7 s after INDI re-entry 2.1-2.3 s after the fault; gains/trim reset to 1.0/0 at entry |
+| 2 | A persistent 2 Hz roll/pitch line (6) + B 2 Hz burst after events (10) | F | INDI-only lightly damped 2 Hz mode (PID line 0.05-0.8 dps), code path not traced |
+| 2 | C (75, 107, 143) | T(iv) | flagged windows are stock takeoff/RTL phases, not INDI |
+| 2 | key disagreement (10, 34, 74, 82, 88) | scorer | window grid phase between keys (ITEM2_KEYS_S395 type a) |
+| 5 | 5-1 weak-motor peak (13) | F | peak > 0.3 m at fault onset (INDI 103 dps, 38 deg tilt vs PID 4 deg), back in band < 2.5 s |
+| 5 | 5-2 offset never back in band (18, 100, 113) | F | 0.5-0.8 m held 10 s: no xy integral, motor gain not learned |
+| 5 | 5-3 B tilt vs q_d (26, 49, 96, 123, 147) | T(iv) | INDI publishes no attitude setpoint: logged q_d is a constant stale value |
+| 4 | 18 draws, lemniscate RMS 0.5-0.7 m | L + T(ii) | GNSS delay compensation 20-50 ms short in 18/19 fails (18/26 mismatched draws fail, 1/59 matched); PID60 fails 60/60 (0.72-0.94 m, matched too); INDI better on every shared draw (4 guarded by Q35 C, 14 counted, all draws >= 60) |
+| 4 | draw 100 | F | 5-2 offset carried into the trajectory |
+Also A-75 (P9.1): shaped STEP_RP overshoot rises with jerk (15-25 % at 4, ~40 % at 8), opposite to the linear
+prediction: suspect a jerk-dependent path (jerk feed-forward or setpoint differentiation), not checked. Unrelated to G3
+so far; a fix there would be a firmware change and is listed as F6 only if you want it.
+
+Proposed (each fix: break-checked unit test, second key, then one new freeze for all of them):
+F1 (M1) when any rotor speed stays stale past the bridge, the module stops using the measured path for that motor
+   (modelled state) instead of waiting for the commander exit. F2 (M2) re-entry shortly after an exit keeps the last
+   motor gains and rate trim, and entry is refused above a tilt/rate bound. F3 (2 Hz mode) one bounded investigation
+   session to trace the path, then a structural fix (no K change) or a stated limit if none is found. F5 (5-2, draw 100)
+   slow xy offset estimate in the position loop (a new feature, hence asked). F4 (5-1) motor-gain learning rate:
+   this is a parameter, not a set F gain, but it changes behaviour: fix only if you say so, else stated limit.
+Amendments (same criterion both stacks, re-score from logs): T1 item 2 window = event hover start to hold end for both
+stacks (removes C); T2 item 5 B for the INDI mode drops q_d (position error and truth tilt only), precedent G5.7
+D-AUTO-B-G57; T3 item 2 key grid-phase fix as scorer conformance (rule B (i), I would do it without asking).
+Item 4 options: A (recommended) no amendment: fly the PID reference on the counted item-4 draws >= 60 in the re-fly
+and apply the existing Q35 C guard as written; GNSS-delay sensitivity stated as a limit and a bring-up item.
+B replace the 0.5 m limit under reason (ii) with a value you set (Q25 B, G5.5, derived H_lim ~0.53 m for this
+lemniscate; at 0.53 m 16 INDI draws still fail). C keep as is: item 4 NOT PASSED with PID failing 60/60 (rule A wording).
+Re-fly plan after the new freeze: G3 B150 in full (master seed 20261207, 150 draws) + PID60 + PID on the item-4 draws
+>= 60 (A); rows passed on 8bd32ce9 re-flown unless the directive's three-part argument holds for each (expected: F1/F2
+are on the rpm-loss and re-entry paths only, F5 touches every position-mode row and forces their re-fly).
+Recommendation: F1, F2, F5 yes; F3 investigation then decide; F4 stated limit; T1, T2, T3 yes; item 4 option A.
+About 4-6 sessions (fixes 2, freeze 1, re-fly 1-3). Meanwhile: nothing on G3; Q60/Q61 Part 1 stay open. Blocked: yes.
