@@ -267,48 +267,41 @@ TEST(EntryEstimatesTest, OnlyRecentFiniteEstimatesAreUsable)
 	}
 }
 
-TEST(EntryEstimatesTest, TiltAndRateAboveTheEntryBoundAreRefused)
+TEST(EntryBoundTest, InactiveModeIsOfferedOnlyWithinTheTiltAndRateBound)
 {
-	EntryEstimates good;
-	good.now_us = 5000000;
-	good.acceleration_timestamp_us = 4990000;
-	good.specific_force_body_m_s2 = Vector3f(0.f, 0.f, -9.8f);
-	good.attitude_timestamp_us = 4995000;
-	good.xy_valid = good.z_valid = good.v_xy_valid = good.v_z_valid = true;
-	ASSERT_TRUE(entryEstimatesUsable(good));
+	const Quatf level;
+	const Vector3f at_rest;
+	EXPECT_TRUE(entryAllowedAtAttitudeAndRate(false, level, at_rest));
 
 	const Vector3f tilt_axes[3] {Vector3f(1.f, 0.f, 0.f), Vector3f(0.f, 1.f, 0.f), Vector3f(1.f, 1.f, 0.f).normalized()};
 
 	for (const Vector3f &axis : tilt_axes) {
-		EntryEstimates estimates = good;
-		estimates.q = Quatf(AxisAnglef(axis, math::radians(19.5f)));
-		EXPECT_TRUE(entryEstimatesUsable(estimates)) << "just below the tilt bound";
-
-		estimates.q = Quatf(AxisAnglef(axis, math::radians(20.5f)));
-		EXPECT_FALSE(entryEstimatesUsable(estimates)) << "just above the tilt bound";
-
-		estimates.q = Quatf(AxisAnglef(axis, math::radians(170.f)));
-		EXPECT_FALSE(entryEstimatesUsable(estimates)) << "upside down";
+		EXPECT_TRUE(entryAllowedAtAttitudeAndRate(false, Quatf(AxisAnglef(axis, math::radians(19.5f))), at_rest))
+				<< "just below the tilt bound";
+		EXPECT_FALSE(entryAllowedAtAttitudeAndRate(false, Quatf(AxisAnglef(axis, math::radians(20.5f))), at_rest))
+				<< "just above the tilt bound";
+		EXPECT_FALSE(entryAllowedAtAttitudeAndRate(false, Quatf(AxisAnglef(axis, math::radians(170.f))), at_rest))
+				<< "upside down";
 	}
 
 	// heading does not count as tilt
-	EntryEstimates yawed = good;
-	yawed.q = Quatf(AxisAnglef(Vector3f(0.f, 0.f, 1.f), math::radians(120.f)));
-	EXPECT_TRUE(entryEstimatesUsable(yawed));
+	EXPECT_TRUE(entryAllowedAtAttitudeAndRate(false, Quatf(AxisAnglef(Vector3f(0.f, 0.f, 1.f), math::radians(120.f))), at_rest));
 
-	EntryEstimates rotating = good;
-	rotating.omega_rad_s = Vector3f(0.f, 0.f, 0.99f);
-	EXPECT_TRUE(entryEstimatesUsable(rotating)) << "just below the rate bound";
-
-	rotating.omega_rad_s = Vector3f(0.f, 0.f, 1.01f);
-	EXPECT_FALSE(entryEstimatesUsable(rotating)) << "just above the rate bound";
+	EXPECT_TRUE(entryAllowedAtAttitudeAndRate(false, level, Vector3f(0.f, 0.f, 0.99f))) << "just below the rate bound";
+	EXPECT_FALSE(entryAllowedAtAttitudeAndRate(false, level, Vector3f(0.f, 0.f, 1.01f))) << "just above the rate bound";
 
 	// the bound is on the norm: each axis is below it
-	rotating.omega_rad_s = Vector3f(0.6f, 0.6f, 0.6f);
-	EXPECT_FALSE(entryEstimatesUsable(rotating));
+	EXPECT_FALSE(entryAllowedAtAttitudeAndRate(false, level, Vector3f(0.6f, 0.6f, 0.6f)));
 
-	rotating.omega_rad_s = Vector3f(0.f, NAN, 0.f);
-	EXPECT_FALSE(entryEstimatesUsable(rotating));
+	EXPECT_FALSE(entryAllowedAtAttitudeAndRate(false, level, Vector3f(0.f, NAN, 0.f)));
+	EXPECT_FALSE(entryAllowedAtAttitudeAndRate(false, Quatf(0.f, 0.f, 0.f, 0.f), at_rest));
+}
+
+TEST(EntryBoundTest, ActiveModeIsNeverRefusedForTiltOrRate)
+{
+	const Quatf tilted(AxisAnglef(Vector3f(1.f, 0.f, 0.f), math::radians(60.f)));
+	EXPECT_TRUE(entryAllowedAtAttitudeAndRate(true, tilted, Vector3f(3.f, 0.f, 0.f)));
+	EXPECT_TRUE(entryAllowedAtAttitudeAndRate(true, Quatf(AxisAnglef(Vector3f(1.f, 0.f, 0.f), math::radians(170.f))), Vector3f()));
 }
 
 TEST_F(IndiControlCycleTest, SetpointPublishedBeforeEntryIsNotFollowed)

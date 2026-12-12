@@ -69,18 +69,26 @@ bool entryEstimatesUsable(const EntryEstimates &estimates)
 		return (timestamp_us != 0) && (estimates.now_us >= timestamp_us) && (estimates.now_us - timestamp_us < kMaxAge_us);
 	};
 
-	if (!(recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
-	      && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
-	      && estimates.omega_rad_s.isAllFinite()
-	      && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid)) {
+	return recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
+	       && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
+	       && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid;
+}
+
+bool entryAllowedAtAttitudeAndRate(bool mode_active, const Quatf &q, const Vector3f &omega_rad_s)
+{
+	if (mode_active) {
+		return true;
+	}
+
+	if (!q.isAllFinite() || !(q.norm() > 0.5f) || !omega_rad_s.isAllFinite()) {
 		return false;
 	}
 
 	// cosine of the angle between the body z axis and the vertical
-	const Quatf q = estimates.q.normalized();
-	const float cos_tilt = 1.f - 2.f * (q(1) * q(1) + q(2) * q(2));
+	const Quatf q_unit = q.normalized();
+	const float cos_tilt = 1.f - 2.f * (q_unit(1) * q_unit(1) + q_unit(2) * q_unit(2));
 
-	return (cos_tilt >= cosf(kMaxEntryTilt_rad)) && (estimates.omega_rad_s.norm() <= kMaxEntryRate_rad_s);
+	return (cos_tilt >= cosf(kMaxEntryTilt_rad)) && (omega_rad_s.norm() <= kMaxEntryRate_rad_s);
 }
 
 bool IndiControlCycle::setPositionConfig(const IndiPositionLoop::Config &config)

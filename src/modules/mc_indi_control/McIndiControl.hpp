@@ -109,6 +109,7 @@ private:
 		RotorSpeedMissing,
 		Landed,
 		AngularVelocityStale,
+		TiltOrRateTooHigh,
 	};
 
 	/// Longest time without a valid rotor speed measurement before the mode reports that it cannot run

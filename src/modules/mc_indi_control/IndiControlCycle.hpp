@@ -56,7 +56,7 @@
 /// Whether the limits and gains of a position loop configuration can be used
 bool isValidPositionConfig(const IndiPositionLoop::Config &config);
 
-/// Largest tilt and body rate at which the mode is entered
+/// Largest tilt and body rate at which the mode is offered to the commander
 static constexpr float kMaxEntryTilt_rad = 0.34906585f;     ///< 20 deg
 static constexpr float kMaxEntryRate_rad_s = 1.f;
 
@@ -67,16 +67,20 @@ struct EntryEstimates {
 	matrix::Vector3f specific_force_body_m_s2;
 	uint64_t attitude_timestamp_us{0};
 	matrix::Quatf q;
-	matrix::Vector3f omega_rad_s;
 	bool xy_valid{false};
 	bool z_valid{false};
 	bool v_xy_valid{false};
 	bool v_z_valid{false};
 };
 
-/// Whether the estimates are recent and finite enough to start every state of the mode from them, and the
-/// vehicle is within kMaxEntryTilt_rad and kMaxEntryRate_rad_s
+/// Whether the estimates are recent and finite enough to start every state of the mode from them
 bool entryEstimatesUsable(const EntryEstimates &estimates);
+
+/**
+ * Whether the vehicle is steady enough to be handed to the mode: within kMaxEntryTilt_rad and kMaxEntryRate_rad_s.
+ * Always true once the mode is active, the bound only decides whether it is offered.
+ */
+bool entryAllowedAtAttitudeAndRate(bool mode_active, const matrix::Quatf &q, const matrix::Vector3f &omega_rad_s);
 
 class IndiControlCycle
 {

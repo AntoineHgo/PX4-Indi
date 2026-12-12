@@ -216,6 +216,10 @@ McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 		return NotReady::Landed;
 	}
 
+	if (!entryAllowedAtAttitudeAndRate(_mode_active, Quatf(_attitude.q), Vector3f(_angular_velocity.xyz))) {
+		return NotReady::TiltOrRateTooHigh;
+	}
+
 	return NotReady::None;
 }
 
@@ -236,8 +240,9 @@ void McIndiControl::reportNotReady(NotReady reason)
 	/* EVENT
 	 * @description
 	 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a fresh rotor
-	 * speed on every motor, and a vehicle that is flying.
-	 * Reason: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, 4 landed, 5 angular velocity stale.
+	 * speed on every motor, and a vehicle that is flying, within 20 deg of tilt and 1 rad/s of body rate
+	 * while the mode is not active.
+	 * Reason: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, 4 landed, 5 angular velocity stale, 6 tilt or body rate too high.
 	 */
 	events::send<uint8_t>(events::ID("mc_indi_control_not_ready"), events::Log::Warning,
 			      "INDI control: mode not available ({1})", (uint8_t)reason);
@@ -306,7 +311,6 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 	estimates.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
 	estimates.attitude_timestamp_us = _attitude.timestamp;
 	estimates.q = Quatf(_attitude.q);
-	estimates.omega_rad_s = Vector3f(_angular_velocity.xyz);
 	estimates.xy_valid = _local_position.xy_valid;
 	estimates.z_valid = _local_position.z_valid;
 	estimates.v_xy_valid = _local_position.v_xy_valid;
