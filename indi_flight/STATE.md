@@ -24,9 +24,9 @@ B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, se
    (5aa6f56fb0), results/p95_f2/README.md; S433 found BLOCKER: tilt/rate bound in the entry gate leaves no output when
    the commander switches a tilted vehicle -> bound moved to readiness while inactive (2ca437a08a). F2 key 2 AGREES WITH
    MINORS (S434, results/p95_f2/F2_KEY2.md). Open from it: MAJOR M1 pre-existing (enterMode can return false after
-   the commander switched -> no motor output): S435 decided FIX (D-P95-M1, PLAN P9.5.M1), agent coding it ->
-   results/p95_m1/README.md; then M1 key 2. Next: F2 probe (draws 58, 140) on the M1 binary, F3 probe (P9.5.F3p,
-   D-P95-F3), F4, F5. Mode still exits 100 ms after any motor is unusable.
+   the commander switched -> no motor output): S435 FIXED bb1063494f (D-P95-M1), key 2 AGREES WITH MINORS
+   (results/p95_m1/M1_KEY2.md; minors deferred). Next: F2 probe result, F5 (coding, D-P95-F5-DESIGN) + key 2, F3 probe
+   (P9.5.F3p, D-P95-F3), F4. Mode still exits 100 ms after any motor is unusable.
 C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
    three-part rule for 8bd32ce9 rows; scoring early-exit draws needs the wrappers: g3p6_post.sh calls g3_checks.py
    directly, see results/p95_f1/PROBE.md); P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3 figures.
@@ -34,8 +34,10 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S435 M1 fix agent (sonnet high) in /tmp/indi_pr_control -> results/p95_m1/README.md; on loss, check git log there.
-- pr/indi-control HEAD 2ca437a08a before M1 (unpushed), SITL binary sha256 2383b4c6...7453 (F1+F2), not yet the freeze.
+- S435 F2 probe agent (draws 58, 140 on M1 binary eef0cb6f) -> results/p95_f2/PROBE.md (flights build/g3p6/f2probe).
+- S435 F5 agent: worktree /tmp/indi_pr_control_f5, branch pr/indi-control-f5 from bb1063494f -> results/p95_f5/README.md;
+  on loss check git log there. Merge into pr/indi-control (fast-forward) after F5 key 2.
+- pr/indi-control HEAD bb1063494f (M1, keyed; unpushed), SITL binary sha256 2383b4c6...7453 (F1+F2), not yet the freeze.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
 - Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
