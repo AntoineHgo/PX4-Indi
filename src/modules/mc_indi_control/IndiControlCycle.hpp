@@ -82,7 +82,7 @@ class IndiControlCycle
 {
 public:
 	static constexpr float kRecoveryHold_s = 0.05f;  ///< usable rpm is observed this long before it is blended in
-	static constexpr float kRecoveryBlend_s = 0.1f;  ///< ramp from the modelled to the measured motor state
+	static constexpr float kRecoveryBlend_s = 0.1f;  ///< linear ramp from the modelled to the measured motor state
 	static constexpr uint64_t kReentryKeepWindow_us = 10000000; ///< a re-entry within this time of the exit keeps the motor gains
 
 	struct EntryState {
@@ -199,6 +199,7 @@ private:
 	IndiAllocator::Vector4f _u_state_prev;  ///< motor state that command is expected to deliver
 	float _usable_time_s[IndiAllocator::kNumMotors] {};     ///< time the rpm of the motor has been usable without a break
 	float _measured_weight[IndiAllocator::kNumMotors] {};   ///< share of the measured state in the motor state, [0, 1]
+	float _blend_start_state[IndiAllocator::kNumMotors] {}; ///< modelled motor state when the blend of the motor began
 	IndiAllocator::Vector4f _retained_gain;
 	matrix::Vector3f _retained_actuator_blend;
 	uint64_t _retained_time_us{0};

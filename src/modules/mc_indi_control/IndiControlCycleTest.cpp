@@ -942,3 +942,95 @@ TEST_F(IndiControlCycleRotorTest, GainOfAMotorWithoutUsableRpmIsNotLearned)
 
 	EXPECT_FLOAT_EQ(cycle.gain()(1), 1.f);
 }
+
+TEST_F(IndiControlCycleRotorTest, RecoveredRpmIsBlendedInOnALinearRampAndEndsBitEqualToTheMeasurement)
+{
+	const bool all[4] {true, true, true, true};
+	const bool one_stale[4] {true, true, true, false};
+	const int blend_cycles = (int)(IndiControlCycle::kRecoveryBlend_s / kRateDt_s);
+
+	// several differences, so that a state that is only close to the measurement at the end is seen
+	for (const float difference : {0.08f, 0.0371f, -0.0613f, 0.1117f, -0.0293f}) {
+		IndiControlCycle::EntryState state = entryState(q);
+		state.u_meas = measured;
+		cycle.enter(state);
+
+		IndiControlCycle::RateOutput previous = step(measured, all);
+
+		for (int k = 0; k < 100; k++) {
+			previous = step(measured, one_stale);
+		}
+
+		IndiAllocator::Vector4f u_meas = measured;
+		u_meas(3) += difference;
+
+		// the blend starts with the first cycle that moves the state of motor 3 off the model
+		int blend_start = -1;
+		float start = NAN;
+		float largest_deviation = 0.f;
+		float last_used = NAN;
+
+		for (int k = 0; k < 200; k++) {
+			const float model = previous.allocation.u_state(3);
+			const IndiControlCycle::RateOutput output = step(u_meas, all);
+			last_used = output.u_state_feedback(3);
+
+			if (blend_start < 0 && fabsf(last_used - model) > 1e-6f) {
+				blend_start = k;
+				start = model;
+			}
+
+			if (blend_start >= 0 && k - blend_start < blend_cycles) {
+				const float expected_fraction = (k - blend_start + 1) * kRateDt_s / IndiControlCycle::kRecoveryBlend_s;
+				const float fraction = (last_used - start) / (u_meas(3) - start);
+				largest_deviation = fmaxf(largest_deviation, fabsf(fraction - expected_fraction));
+			}
+
+			previous = output;
+		}
+
+		ASSERT_GE(blend_start, 0) << difference;
+		EXPECT_LT(largest_deviation, 0.01f) << difference;
+		EXPECT_EQ(last_used, u_meas(3)) << difference;
+	}
+}
+
+TEST_F(IndiControlCycleRotorTest, GainIsNotLearnedWhileTheRecoveredRpmIsHeldAndBlendedButAfterwards)
+{
+	const bool all[4] {true, true, true, true};
+	const bool motor_1_stale[4] {true, false, true, true};
+	IndiAllocator::Vector4f weak = measured;
+	weak(1) *= 0.7f;
+	step(measured, all);
+
+	for (int k = 0; k < 100; k++) {
+		step(weak, motor_1_stale);
+	}
+
+	const int recovery_cycles = (int)((IndiControlCycle::kRecoveryHold_s + IndiControlCycle::kRecoveryBlend_s) / kRateDt_s);
+
+	for (int k = 0; k < recovery_cycles - 3; k++) {
+		step(weak, all);
+		EXPECT_FLOAT_EQ(cycle.gain()(1), 1.f) << "cycle " << k;
+	}
+
+	for (int k = 0; k < 1500; k++) {
+		step(weak, all);
+	}
+
+	EXPECT_LT(cycle.gain()(1), 0.95f);
+}
+
+TEST_F(IndiControlCycleRotorTest, MotorsWithUsableRpmKeepLearningWhileAnotherOneIsStale)
+{
+	const bool motor_3_stale[4] {true, true, true, false};
+	IndiAllocator::Vector4f weak = measured;
+	weak(1) *= 0.7f;
+
+	for (int k = 0; k < 1500; k++) {
+		step(weak, motor_3_stale);
+	}
+
+	EXPECT_LT(cycle.gain()(1), 0.95f);
+	EXPECT_FLOAT_EQ(cycle.gain()(3), 1.f);
+}

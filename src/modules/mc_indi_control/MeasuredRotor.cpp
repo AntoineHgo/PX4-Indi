@@ -161,9 +161,9 @@ MeasuredRotor::Result MeasuredRotor::update(const Input &input)
 		result.frozen[i] = motor.frozen && _armed;
 		result.implausible[i] = motor.has_sample && !motor.plausible;
 
-		const bool usable = !result.stale[i] && !result.frozen[i] && !result.implausible[i];
+		result.usable[i] = !result.stale[i] && !result.frozen[i] && !result.implausible[i];
 
-		if (usable) {
+		if (result.usable[i]) {
 			result.u_meas[i] = motor.u;
 
 			if (result.oldest_sample_time_us == 0 || motor.sample_time_us < result.oldest_sample_time_us) {

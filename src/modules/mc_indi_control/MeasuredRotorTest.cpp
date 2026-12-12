@@ -144,6 +144,8 @@ TEST_F(MeasuredRotorTest, SampleOlderThan20msIsStale)
 	EXPECT_FALSE(result.valid);
 	EXPECT_TRUE(result.stale[2]);
 	EXPECT_FALSE(result.stale[0]);
+	EXPECT_FALSE(result.usable[2]);
+	EXPECT_TRUE(result.usable[0]);
 }
 
 TEST_F(MeasuredRotorTest, SampleFromTheFutureIsStale)
@@ -232,6 +234,8 @@ TEST_F(MeasuredRotorTest, ImplausibleRotorSpeedIsRejected)
 	EXPECT_FALSE(result.valid);
 	EXPECT_TRUE(result.implausible[1]);
 	EXPECT_FALSE(result.stale[1]);
+	EXPECT_FALSE(result.usable[1]);
+	EXPECT_TRUE(result.usable[0]);
 	EXPECT_EQ(result.u_meas[1], 0.f);
 
 	in = input(0.25f, kNow_us + 5000);
@@ -239,6 +243,7 @@ TEST_F(MeasuredRotorTest, ImplausibleRotorSpeedIsRejected)
 	result = _rotor.update(in);
 	EXPECT_FALSE(result.valid);
 	EXPECT_TRUE(result.implausible[1]);
+	EXPECT_FALSE(result.usable[1]);
 }
 
 TEST_F(MeasuredRotorTest, WithoutOmegaMaxNothingIsComputed)
@@ -335,6 +340,7 @@ TEST_F(MeasuredRotorFrozenTest, FrozenRpmIsInvalidAfterTheWindow)
 	EXPECT_FALSE(result.valid);
 	EXPECT_TRUE(result.frozen[1]);
 	EXPECT_FALSE(result.frozen[0]);
+	EXPECT_FALSE(result.usable[1]);
 	EXPECT_FALSE(result.stale[1]);
 	EXPECT_EQ(result.u_meas[1], 0.f);
 

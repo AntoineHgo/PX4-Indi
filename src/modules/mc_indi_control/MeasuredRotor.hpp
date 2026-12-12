@@ -67,6 +67,7 @@ public:
 		bool stale[kNumMotors] {};                 ///< no sample, offline or older than kSampleMaxAge_us
 		bool frozen[kNumMotors] {};                ///< rpm unchanged although the command varied
 		bool implausible[kNumMotors] {};           ///< non finite or implausibly above the full thrust speed
+		bool usable[kNumMotors] {};                ///< fresh, plausible and not frozen
 		uint64_t oldest_sample_time_us{0};         ///< oldest sample among the usable motors
 		bool valid{false};                         ///< all motors usable
 	};

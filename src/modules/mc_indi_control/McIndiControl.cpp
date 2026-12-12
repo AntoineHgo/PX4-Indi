@@ -425,7 +425,7 @@ void McIndiControl::runRate(hrt_abstime now, float dt_s)
 
 	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
 		input.u_meas(i) = _rotor.u_meas[i];
-		input.rpm_usable[i] = !_rotor.stale[i] && !_rotor.frozen[i] && !_rotor.implausible[i];
+		input.rpm_usable[i] = _rotor.usable[i];
 	}
 
 	input.dt_s = dt_s;
