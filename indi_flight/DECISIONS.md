@@ -423,3 +423,13 @@ probe is allowed (draw 104 plant, hover, t_f through the a_f filter and delay, b
 by >= 5x it becomes the F3 fix (unit test, second key); else the mode is a stated limit for G3 item 2.
 Alternatives: stated limit now (cheaper, leaves a plausible cause untested); deeper tracing (bound spent).
 Overturned by: the probe result.
+
+### D-P95-M1 (S435, 2026-12-12): readiness offers the mode only when enterMode would succeed (F2 key 2 M1)
+F2 key 2 (results/p95_f2/F2_KEY2.md M1, m3, m4): enterMode can return false after the commander has switched (rotor
+speed invalid, geometry invalid, stale acceleration/attitude, invalid xy/z/v_xy/v_z, non-finite omega), leaving the
+mode selected with no actuator output. Fix under D-OWNER-Q62 F2 scope (entry refusal moved to readiness): (a) one
+shared predicate used by enterMode and by readiness while inactive, so the commander is never offered a mode that
+cannot start; (b) while selected but not running for more than 100 ms (the existing rotor-loss window), report not
+ready so the commander leaves the mode, as for rotor loss. Alternatives: stated limit only (leaves a no-output path in
+a safety-critical mode); enter with partial estimates (weakens the entry contract). Set F gains unchanged; unit tests
+break-checked; second key. Overturned by: a G5 in-motion switch or take-off entry refused by the shared predicate.
