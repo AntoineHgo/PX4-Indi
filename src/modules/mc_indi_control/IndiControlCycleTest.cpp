@@ -199,6 +199,27 @@ public:
 		return settled;
 	}
 
+	// motor 1 delivers 70 % of the command it was sent at the hover state
+	IndiAllocator::Vector4f flyWithWeakMotor(const Quatf &q, int cycles = 1500)
+	{
+		cycle.enter(entryState(q));
+		IndiAllocator::Vector4f u_meas = hover_u;
+		u_meas(1) *= 0.7f;
+
+		for (int k = 0; k < cycles; k++) {
+			if (k % 5 == 0) {
+				cycle.updatePosition(positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q));
+			}
+
+			IndiControlCycle::RateInput input = rateInput(q);
+			input.u_meas = u_meas;
+			input.omega_rad_s = Vector3f(1.5f, -1.2f, 0.f);
+			cycle.updateRate(input);
+		}
+
+		return u_meas;
+	}
+
 	IndiControlCycle cycle;
 	IndiAllocator::Vector4f hover_u;
 };
@@ -244,6 +265,50 @@ TEST(EntryEstimatesTest, OnlyRecentFiniteEstimatesAreUsable)
 		(field == 0 ? bad.xy_valid : field == 1 ? bad.z_valid : field == 2 ? bad.v_xy_valid : bad.v_z_valid) = false;
 		EXPECT_FALSE(entryEstimatesUsable(bad)) << field;
 	}
+}
+
+TEST(EntryEstimatesTest, TiltAndRateAboveTheEntryBoundAreRefused)
+{
+	EntryEstimates good;
+	good.now_us = 5000000;
+	good.acceleration_timestamp_us = 4990000;
+	good.specific_force_body_m_s2 = Vector3f(0.f, 0.f, -9.8f);
+	good.attitude_timestamp_us = 4995000;
+	good.xy_valid = good.z_valid = good.v_xy_valid = good.v_z_valid = true;
+	ASSERT_TRUE(entryEstimatesUsable(good));
+
+	const Vector3f tilt_axes[3] {Vector3f(1.f, 0.f, 0.f), Vector3f(0.f, 1.f, 0.f), Vector3f(1.f, 1.f, 0.f).normalized()};
+
+	for (const Vector3f &axis : tilt_axes) {
+		EntryEstimates estimates = good;
+		estimates.q = Quatf(AxisAnglef(axis, math::radians(19.5f)));
+		EXPECT_TRUE(entryEstimatesUsable(estimates)) << "just below the tilt bound";
+
+		estimates.q = Quatf(AxisAnglef(axis, math::radians(20.5f)));
+		EXPECT_FALSE(entryEstimatesUsable(estimates)) << "just above the tilt bound";
+
+		estimates.q = Quatf(AxisAnglef(axis, math::radians(170.f)));
+		EXPECT_FALSE(entryEstimatesUsable(estimates)) << "upside down";
+	}
+
+	// heading does not count as tilt
+	EntryEstimates yawed = good;
+	yawed.q = Quatf(AxisAnglef(Vector3f(0.f, 0.f, 1.f), math::radians(120.f)));
+	EXPECT_TRUE(entryEstimatesUsable(yawed));
+
+	EntryEstimates rotating = good;
+	rotating.omega_rad_s = Vector3f(0.f, 0.f, 0.99f);
+	EXPECT_TRUE(entryEstimatesUsable(rotating)) << "just below the rate bound";
+
+	rotating.omega_rad_s = Vector3f(0.f, 0.f, 1.01f);
+	EXPECT_FALSE(entryEstimatesUsable(rotating)) << "just above the rate bound";
+
+	// the bound is on the norm: each axis is below it
+	rotating.omega_rad_s = Vector3f(0.6f, 0.6f, 0.6f);
+	EXPECT_FALSE(entryEstimatesUsable(rotating));
+
+	rotating.omega_rad_s = Vector3f(0.f, NAN, 0.f);
+	EXPECT_FALSE(entryEstimatesUsable(rotating));
 }
 
 TEST_F(IndiControlCycleTest, SetpointPublishedBeforeEntryIsNotFollowed)
@@ -606,6 +671,78 @@ TEST_F(IndiControlCycleTest, GainIsHeldWithoutUsableRpm)
 	}
 
 	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - ones()), 0.f);
+}
+
+TEST_F(IndiControlCycleTest, ReentryWithinTheKeepWindowKeepsGainsAndOffset)
+{
+	const Quatf q;
+	const IndiAllocator::Vector4f u_meas = flyWithWeakMotor(q);
+	const IndiAllocator::Vector4f gain = cycle.gain();
+	const Vector3f blend = cycle.actuatorBlend();
+	ASSERT_GT(fabsf(gain(1) - 1.f), 0.05f);
+	ASSERT_GT(blend.norm(), 5e-3f);
+
+	const uint64_t exit_us = kStart_us + 5000000;
+	cycle.retainLearned(exit_us);
+
+	IndiControlCycle::EntryState state = entryState(q);
+	state.now_us = exit_us + 2200000;
+	state.u_meas = u_meas;
+	cycle.enter(state);
+
+	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - gain), 0.f);
+	EXPECT_LT((cycle.actuatorBlend() - blend).norm(), 1e-6f);
+
+	// the weak motor is commanded above the state it has to deliver
+	const IndiControlCycle::RateOutput output = cycle.updateRate(rateInput(q));
+	EXPECT_NEAR(output.allocation.u_cmd(1) * cycle.gain()(1), output.allocation.u_state(1), 1e-5f);
+
+	// the retained values are used by one entry only
+	cycle.enter(state);
+	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - ones()), 0.f);
+	EXPECT_LT(cycle.actuatorBlend().norm(), 1e-3f);
+}
+
+TEST_F(IndiControlCycleTest, ReentryJustInsideTheKeepWindowKeepsTheGains)
+{
+	const Quatf q;
+	flyWithWeakMotor(q);
+	const IndiAllocator::Vector4f gain = cycle.gain();
+	cycle.retainLearned(kStart_us);
+
+	IndiControlCycle::EntryState state = entryState(q);
+	state.now_us = kStart_us + 9900000;
+	cycle.enter(state);
+	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - gain), 0.f);
+}
+
+TEST_F(IndiControlCycleTest, ReentryAfterTheKeepWindowStartsFromUnitGainsAndZeroOffset)
+{
+	const Quatf q;
+	flyWithWeakMotor(q);
+	ASSERT_GT(fabsf(cycle.gain()(1) - 1.f), 0.05f);
+	cycle.retainLearned(kStart_us);
+
+	IndiControlCycle::EntryState state = entryState(q);
+	state.now_us = kStart_us + 10100000;
+	cycle.enter(state);
+	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - ones()), 0.f);
+	EXPECT_LT(cycle.actuatorBlend().norm(), 1e-3f);
+}
+
+TEST_F(IndiControlCycleTest, DiscardedGainsAreNotKeptAtTheReentry)
+{
+	const Quatf q;
+	flyWithWeakMotor(q);
+	ASSERT_GT(fabsf(cycle.gain()(1) - 1.f), 0.05f);
+	cycle.retainLearned(kStart_us);
+	cycle.discardLearned();
+
+	IndiControlCycle::EntryState state = entryState(q);
+	state.now_us = kStart_us + 1000000;
+	cycle.enter(state);
+	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - ones()), 0.f);
+	EXPECT_LT(cycle.actuatorBlend().norm(), 1e-3f);
 }
 
 namespace

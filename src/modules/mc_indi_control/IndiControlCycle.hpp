@@ -56,6 +56,10 @@
 /// Whether the limits and gains of a position loop configuration can be used
 bool isValidPositionConfig(const IndiPositionLoop::Config &config);
 
+/// Largest tilt and body rate at which the mode is entered
+static constexpr float kMaxEntryTilt_rad = 0.34906585f;     ///< 20 deg
+static constexpr float kMaxEntryRate_rad_s = 1.f;
+
 /// Estimates the mode needs at the entry, with the time they were published
 struct EntryEstimates {
 	uint64_t now_us{0};
@@ -63,13 +67,15 @@ struct EntryEstimates {
 	matrix::Vector3f specific_force_body_m_s2;
 	uint64_t attitude_timestamp_us{0};
 	matrix::Quatf q;
+	matrix::Vector3f omega_rad_s;
 	bool xy_valid{false};
 	bool z_valid{false};
 	bool v_xy_valid{false};
 	bool v_z_valid{false};
 };
 
-/// Whether the estimates are recent and finite enough to start every state of the mode from them
+/// Whether the estimates are recent and finite enough to start every state of the mode from them, and the
+/// vehicle is within kMaxEntryTilt_rad and kMaxEntryRate_rad_s
 bool entryEstimatesUsable(const EntryEstimates &estimates);
 
 class IndiControlCycle
@@ -77,6 +83,7 @@ class IndiControlCycle
 public:
 	static constexpr float kRecoveryHold_s = 0.05f;  ///< usable rpm is observed this long before it is blended in
 	static constexpr float kRecoveryBlend_s = 0.1f;  ///< ramp from the modelled to the measured motor state
+	static constexpr uint64_t kReentryKeepWindow_us = 10000000; ///< a re-entry within this time of the exit keeps the motor gains
 
 	struct EntryState {
 		uint64_t now_us{0};
@@ -125,7 +132,11 @@ public:
 	/** @return false if the configuration is not usable, the previous one is kept */
 	bool setPositionConfig(const IndiPositionLoop::Config &config);
 
-	/** Start every state from the measured state, so that the first command equals the measured motor state. */
+	/**
+	 * Start every state from the measured state, so that the first command equals the measured motor state.
+	 * If retainLearned() was called less than kReentryKeepWindow_us before state.now_us, the motor gains and
+	 * the rate loop offset start from the retained values instead of unit gains and zero.
+	 */
 	void enter(const EntryState &state);
 
 	/** Feed every accelerometer sample, also before enter(): the entry starts from their average. */
@@ -133,6 +144,12 @@ public:
 	{
 		_position_loop.sampleSpecificForce(specific_force_body_m_s2, dt_s);
 	}
+
+	/** The mode was left in flight: remember the motor gains and the rate loop offset for a re-entry. */
+	void retainLearned(uint64_t now_us);
+
+	/** Forget what retainLearned() stored, the next enter() starts from unit gains. */
+	void discardLearned() { _retained_valid = false; }
 
 	/** Restart as enter() without a measurement: zero motor state and identity attitude; the acceleration demand
 	 * still starts from the stored specific-force average once it is valid. */
@@ -164,6 +181,7 @@ public:
 
 	const IndiAllocator::Vector4f &lastCommand() const { return _u_prev; }
 	const IndiAllocator::Vector4f &gain() const { return _allocator.gain(); }
+	const matrix::Vector3f &actuatorBlend() const { return _rate_loop.actuatorBlend(); }
 	bool holdingSetpoint() const { return _setpoint_hold.holding(); }
 
 	/** Commanded acceleration of the last accepted position cycle, NED frame, NaN until there was one since enter(). */
@@ -181,6 +199,10 @@ private:
 	IndiAllocator::Vector4f _u_state_prev;  ///< motor state that command is expected to deliver
 	float _usable_time_s[IndiAllocator::kNumMotors] {};     ///< time the rpm of the motor has been usable without a break
 	float _measured_weight[IndiAllocator::kNumMotors] {};   ///< share of the measured state in the motor state, [0, 1]
+	IndiAllocator::Vector4f _retained_gain;
+	matrix::Vector3f _retained_actuator_blend;
+	uint64_t _retained_time_us{0};
+	bool _retained_valid{false};
 	IndiPositionLoop::Output _position_output;
 	uint64_t _position_output_time_us{0};
 	bool _position_accepted{false};

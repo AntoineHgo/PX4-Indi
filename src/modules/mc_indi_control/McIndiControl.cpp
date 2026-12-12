@@ -306,6 +306,7 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 	estimates.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
 	estimates.attitude_timestamp_us = _attitude.timestamp;
 	estimates.q = Quatf(_attitude.q);
+	estimates.omega_rad_s = Vector3f(_angular_velocity.xyz);
 	estimates.xy_valid = _local_position.xy_valid;
 	estimates.z_valid = _local_position.z_valid;
 	estimates.v_xy_valid = _local_position.v_xy_valid;
@@ -556,6 +557,10 @@ void McIndiControl::Run()
 	if (_vehicle_status_sub.update(&vehicle_status)) {
 		_armed = (vehicle_status.arming_state == vehicle_status_s::ARMING_STATE_ARMED);
 		_mode_selected = (vehicle_status.nav_state == _mode_id);
+
+		if (!_armed) {
+			_cycle.discardLearned();
+		}
 	}
 
 	actuator_armed_s actuator_armed;
@@ -575,6 +580,10 @@ void McIndiControl::Run()
 		configureMode();
 
 	} else if (activation.left) {
+		if (_cycle_running && !activation.left_by_kill_or_disarm) {
+			_cycle.retainLearned(now);
+		}
+
 		_cycle_running = false;
 
 		if (activation.left_by_kill_or_disarm) {

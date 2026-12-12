@@ -69,9 +69,18 @@ bool entryEstimatesUsable(const EntryEstimates &estimates)
 		return (timestamp_us != 0) && (estimates.now_us >= timestamp_us) && (estimates.now_us - timestamp_us < kMaxAge_us);
 	};
 
-	return recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
-	       && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
-	       && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid;
+	if (!(recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
+	      && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
+	      && estimates.omega_rad_s.isAllFinite()
+	      && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid)) {
+		return false;
+	}
+
+	// cosine of the angle between the body z axis and the vertical
+	const Quatf q = estimates.q.normalized();
+	const float cos_tilt = 1.f - 2.f * (q(1) * q(1) + q(2) * q(2));
+
+	return (cos_tilt >= cosf(kMaxEntryTilt_rad)) && (estimates.omega_rad_s.norm() <= kMaxEntryRate_rad_s);
 }
 
 bool IndiControlCycle::setPositionConfig(const IndiPositionLoop::Config &config)
@@ -90,11 +99,35 @@ Vector3f IndiControlCycle::torqueOf(const IndiAllocator::Vector4f &u) const
 	return Vector3f(control(0), control(1), control(2));
 }
 
+void IndiControlCycle::retainLearned(uint64_t now_us)
+{
+	_retained_gain = _allocator.gain();
+	_retained_actuator_blend = _rate_loop.actuatorBlend();
+	_retained_time_us = now_us;
+	_retained_valid = true;
+}
+
 void IndiControlCycle::enter(const EntryState &state)
 {
-	_u_prev = state.u_meas;
+	const bool keep_learned = _retained_valid && (state.now_us >= _retained_time_us)
+				  && (state.now_us - _retained_time_us < kReentryKeepWindow_us);
+	_retained_valid = false;
+
+	IndiAllocator::Vector4f gain;
+	gain.setAll(1.f);
+
+	if (keep_learned) {
+		gain = _retained_gain;
+	}
+
+	_allocator.resetGain(state.u_meas, gain);
+
+	// the command that makes the motor deliver the measured state
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		_u_prev(i) = math::min(state.u_meas(i) / _allocator.gain()(i), 1.f);
+	}
+
 	_u_state_prev = state.u_meas;
-	_allocator.resetGain(state.u_meas);
 	_allocator_saturated = false;
 
 	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
@@ -116,6 +149,10 @@ void IndiControlCycle::enter(const EntryState &state)
 	rate_input.torque_allocated_prev = torque;
 	rate_input.dt_s = state.dt_s;
 	_rate_loop.reset(rate_input);
+
+	if (keep_learned) {
+		_rate_loop.setActuatorBlend(_retained_actuator_blend);
+	}
 
 	IndiPositionLoop::MeasuredState measured;
 	measured.q = state.q;

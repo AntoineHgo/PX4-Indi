@@ -255,6 +255,35 @@ TEST(IndiRateLoopTest, ResetStartsFromTheMeasuredState)
 	}
 }
 
+TEST(IndiRateLoopTest, ActuatorBlendStartedAfterTheResetIsKept)
+{
+	IndiRateLoop::Config config = plainConfig();
+	config.actuator_blend_time_constant_s = 1.f;
+	IndiRateLoop loop;
+	loop.setConfig(config);
+
+	IndiRateLoop::Input entry = restInput();
+	entry.torque_meas = Vector3f(0.05f, -0.03f, 0.02f);
+	entry.torque_meas_valid = true;
+	entry.torque_allocated_prev = entry.torque_meas;
+	loop.reset(entry);
+	EXPECT_LT(loop.actuatorBlend().norm(), 1e-3f);
+
+	const Vector3f blend(0.02f, -0.03f, 0.01f);
+	loop.setActuatorBlend(blend);
+	EXPECT_FLOAT_EQ((loop.actuatorBlend() - blend).norm(), 0.f);
+
+	// the slow offset follows its time constant, the first cycle does not discard it
+	const IndiRateLoop::Output output = loop.update(entry);
+	EXPECT_TRUE(output.measurement_in_use);
+	EXPECT_LT((loop.actuatorBlend() - blend).norm(), 1e-4f);
+
+	loop.setActuatorBlend(Vector3f(10.f, NAN, -10.f));
+	EXPECT_FLOAT_EQ(loop.actuatorBlend()(0), 2.f);
+	EXPECT_FLOAT_EQ(loop.actuatorBlend()(1), 0.f);
+	EXPECT_FLOAT_EQ(loop.actuatorBlend()(2), -2.f);
+}
+
 TEST(IndiRateLoopTest, ResetSnapsTheAttitudeReference)
 {
 	IndiRateLoop loop;

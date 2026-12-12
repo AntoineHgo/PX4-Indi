@@ -269,6 +269,9 @@ public:
 	/// Blend state t_f_model - t_f_meas, low passed, of the last update() call
 	const matrix::Vector3f &getActuatorBlend() const { return _blend; }
 
+	/// Start the blend state at a previous value, bounded per axis; a non-finite axis becomes zero
+	void setActuatorBlend(const matrix::Vector3f &blend);
+
 	/// Filtered torque of each path in the last update() call (not zeroed on ground, unlike getFilteredTorque())
 	const matrix::Vector3f &getFilteredModelTorque() const { return _t_f_model; }
 	const matrix::Vector3f &getFilteredMeasuredTorque() const { return _t_f_meas; }

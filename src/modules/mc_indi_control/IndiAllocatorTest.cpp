@@ -869,6 +869,35 @@ TEST_F(IndiAllocatorGainTest, ResetReturnsTheGainToOne)
 	EXPECT_LT(maxGainError(uniform(1.f)), 1e-6f);
 }
 
+TEST_F(IndiAllocatorGainTest, ResetWithAGainStartsTheEstimateThere)
+{
+	_plant_gain[1] = 0.7f;
+	run(4.f);
+	const Vec4 learned = _allocator.gain();
+	ASSERT_LT(learned(1), 0.8f);
+
+	_allocator.resetGain(_u_act, learned);
+	EXPECT_FLOAT_EQ(maxGainError(learned), 0.f);
+
+	// the estimate goes on from the kept value, it does not have to be learned again
+	run(0.1f);
+	EXPECT_NEAR(_allocator.gain()(1), learned(1), 0.02f);
+
+	// the command is the state the motor has to deliver divided by its gain
+	const IndiAllocator::Output out = _allocator.allocate(request(_u_act, 0.f, 0.f, 0.f, 0.f));
+	EXPECT_NEAR(out.u_cmd(1), out.u_state(1) / _allocator.gain()(1), 1e-5f);
+}
+
+TEST_F(IndiAllocatorGainTest, ResetWithAGainBoundsAndSanitisesIt)
+{
+	Vec4 gain = makeVec(2.f, 0.1f, NAN, 0.9f);
+	_allocator.resetGain(_u_act, gain);
+	EXPECT_FLOAT_EQ(_allocator.gain()(0), IndiAllocator::kGainMax);
+	EXPECT_FLOAT_EQ(_allocator.gain()(1), IndiAllocator::kGainMin);
+	EXPECT_FLOAT_EQ(_allocator.gain()(2), 1.f);
+	EXPECT_FLOAT_EQ(_allocator.gain()(3), 0.9f);
+}
+
 TEST_F(IndiAllocatorGainTest, WeakMotorLeavesNoStandingControlError)
 {
 	_plant_gain[1] = 0.7f;

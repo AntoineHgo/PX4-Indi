@@ -129,6 +129,12 @@ public:
 
 	Output update(const Input &input);
 
+	/** Slow torque offset between the actuator model and the measured torque. */
+	const matrix::Vector3f &actuatorBlend() const { return _rate_control.getActuatorBlend(); }
+
+	/** Start the offset at a previous value, for use right after reset(). */
+	void setActuatorBlend(const matrix::Vector3f &blend) { _rate_control.setActuatorBlend(blend); }
+
 private:
 	static float limitedDt(float dt_s);
 

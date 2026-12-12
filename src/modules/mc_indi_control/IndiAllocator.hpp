@@ -122,6 +122,9 @@ public:
 	/** Start of the gain estimate: gain 1 and the actuator model at the measured state. */
 	void resetGain(const Vector4f &u_meas);
 
+	/** As above, but the estimate starts at a previous gain: the motor is taken to be driven by u_meas / gain. */
+	void resetGain(const Vector4f &u_meas, const Vector4f &gain);
+
 	/**
 	 * Advance the actuator model and the gain estimate by one cycle.
 	 *

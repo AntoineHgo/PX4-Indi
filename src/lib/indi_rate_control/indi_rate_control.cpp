@@ -199,6 +199,13 @@ void IndiRateControl::reset()
 	_sp_lead_reset = true;
 }
 
+void IndiRateControl::setActuatorBlend(const Vector3f &blend)
+{
+	for (int i = 0; i < 3; i++) {
+		_blend(i) = PX4_ISFINITE(blend(i)) ? math::constrain(blend(i), -kMaxBlend, kMaxBlend) : 0.f;
+	}
+}
+
 Vector3f IndiRateControl::faultOutput(const bool states_corrupted)
 {
 	_fault = true;

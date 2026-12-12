@@ -219,14 +219,27 @@ void IndiAllocator::setActuatorModel(float time_constant_s, int delay_samples)
 
 void IndiAllocator::resetGain(const Vector4f &u_meas)
 {
-	_gain.setAll(1.f);
+	Vector4f gain;
+	gain.setAll(1.f);
+	resetGain(u_meas, gain);
+}
+
+void IndiAllocator::resetGain(const Vector4f &u_meas, const Vector4f &gain)
+{
+	Vector4f driven;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		_gain(i) = PX4_ISFINITE(gain(i)) ? math::constrain(gain(i), kGainMin, kGainMax) : 1.f;
+		driven(i) = u_meas(i) / _gain(i);
+	}
+
 	_measured_filtered = u_meas;
-	_model_filtered = u_meas;
-	_model_state = u_meas;
+	_model_filtered = driven;
+	_model_state = driven;
 	_saturation_hold_s = 0.f;
 
 	for (int i = 0; i < kMaxDelaySamples; i++) {
-		_delay_line[i] = u_meas;
+		_delay_line[i] = driven;
 	}
 
 	for (GainSample &sample : _gain_history) {
