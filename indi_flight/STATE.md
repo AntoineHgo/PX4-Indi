@@ -12,42 +12,31 @@
 - GATE_STATUS.tsv holds the v1 verdicts (history); not edited for P6/P8 (owner directive 2026-12-03).
 
 ## Status
-- Freeze D-FREEZE-0986b4b7 LIFTED for tuning (directive 2026-12-08 step 2, D-OWNER-Q58). New freeze at the end of P8.2.
+- Current freeze D-FREEZE-ba446c3a (S439, G3 fixes); previous D-FREEZE-8bd32ce9 (set F) is history for the re-fly rule.
 - Owner rule F-10: brief every coder with F-10. Commit trailer: AGENTS.md wins, `Assisted-by:` only.
 - Q59 answered A (vel-step log diagnosis first). Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
 Q62 answered (D-OWNER-Q62), Q60 B, Q61 Part 1 A: PLAN P9.4-P9.9. DONE stays absent until report v3 is done.
 A. P9.4 done: G2.ACCEL z PASSED 4/4 on the Q61 amendment (D-P94-G2ACCELZ-VERDICT).
-B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, set F gains unchanged: F1 done
-   (6a129c5d4b, keyed, probe: no LOC on 70/103, results/p95_f1/PROBE.md). F2 coded (8f56fd4240) + F1 MINORs closed
-   (5aa6f56fb0), results/p95_f2/README.md; S433 found BLOCKER: tilt/rate bound in the entry gate leaves no output when
-   the commander switches a tilted vehicle -> bound moved to readiness while inactive (2ca437a08a). F2 key 2 AGREES WITH
-   MINORS (S434, results/p95_f2/F2_KEY2.md). Open from it: MAJOR M1 pre-existing (enterMode can return false after
-   the commander switched -> no motor output): S435 FIXED bb1063494f (D-P95-M1), key 2 AGREES WITH MINORS
-   (results/p95_m1/M1_KEY2.md; minors deferred). F2 probe: no LOC on 58/140 (results/p95_f2/PROBE.md). F3 probe:
-   line only 1.08x lower -> 2 Hz mode is a stated limit (D-P95-F3 outcome). F5 keyed + merged, but probe FAILS item 5
-   on 18/100/113 (results/p95_f5/PROBE.md). F5d diagnosis done (results/p95_f5/DIAG.md, D-P95-F5D): integral works,
-   clamp 1.0 floors draw 100 at 0.30 m; item 5 fails on the onset peak (part A quiet window starts at the event).
-   F5b coded (pr/indi-control ba446c3aa1, results/p95_f5b/README.md). Next: P9.5.F5bk key 2 (sonnet, diff + test
-   vs D-P95-F5D) and P9.5.F5bp probe draw 100 (SITL /tmp/indi_pr_control_f5 sha 3d97667b...435a), then F4 (P9.5.F4) on
-   onset peaks 13/18/100/113 (stated limit if not removed), freeze P9.7.
-   Mode still exits 100 ms after any motor is unusable.
-C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
-   three-part rule for 8bd32ce9 rows; scoring early-exit draws needs the wrappers: g3p6_post.sh calls g3_checks.py
-   directly, see results/p95_f1/PROBE.md); P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3 figures.
+B. P9.5 DONE, P9.7 freeze DONE: D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1 unpushed, F1 F2 M1 F5 F5b keyed; stated
+   limits F3 2 Hz mode D-P95-F3, F4 weak-motor onset D-P95-F4; results/p97_freeze/README.md, anomaly disposition there).
+C. P9.6 T1-T3: K1 spec + key 1 (results/p96_g3_amend/SPEC.md, README_KEY1.md), then K2 independent key 2 from SPEC.md
+   only (g3_checks_key2*.py), then RS re-score B150 + PID60 from logs both keys + GATES "Owner amendment 2026-12-12 G3
+   T1-T3" (draft in SPEC.md) + DECISIONS.
+D. P9.8 re-fly on 3d97667b: G3 B150 in full (master seed 20261207) + PID60 + PID item-4 draws >= 60; position-mode
+   rows re-flown, others per three-part rule (D-FREEZE-ba446c3a). Pre-test 1-3 draws first. Scoring early-exit draws
+   needs the wrappers (g3p6_post.sh calls g3_checks.py directly, see results/p95_f1/PROBE.md). Watch A-57 (false stale
+   trip), A-72 closing test at B150 scoring. Then P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3.
    Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md). A-75 (STEP_RP jerk) open, no fix asked.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S439: F5bk key 2 DONE (AGREES WITH MINORS); F4p probe GAIN_TC 0.2 vs 0.1 draws 46/149 -> results/p95_f4/PROBE.md
-  (raw build/g3p6/f4probe); P9.6.K1 T1-T3 spec + key 1 -> results/p96_g3_amend/ (SPEC.md, README_KEY1.md); F5bp probe draw 100
-  DONE (floor removed, c232d2500e) -> results/p95_f5b/PROBE.md (raw build/g3p6/f5bprobe).
-- pr/indi-control HEAD ba446c3aa1 (F1+F2+M1+F5+F5b, unpushed; worktree /tmp/indi_pr_control_f5 is branch
-  pr/indi-control-f5 at the same commit); SITL with F5b: /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha
-  3d97667b...435a (the /tmp/indi_pr_control binary is stale, pre-F5). Not yet the freeze.
+- S439: P9.6.K1 T1-T3 spec + key 1 -> results/p96_g3_amend/ (SPEC.md, README_KEY1.md), uncommitted until checked.
+- Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
+  pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).
-- Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
+- Previous freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
 - Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
 
