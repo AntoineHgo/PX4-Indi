@@ -142,7 +142,7 @@ P9.4	Q61 Part 1: G2.ACCEL z cross-check amended to GATES text, re-score both sta
 P9.4.a	key 1 scorer amendment (g2_accel_cell.py) with break-checked self-test	DONE	commit:39ce3f13c2;file:results/p94_g2accelz/README_KEY1.md	24/24 tests, break-checked
 P9.4.b	second key: independent code review of the amendment	DONE	commit:1dfe6dca80;file:results/p94_g2accelz/REVIEW_KEY2.md	AGREES WITH MINORS (MINOR-3 enforced at verdict)
 P9.4.c	re-score P8.5 z both stacks (+P6 history), GATES amendment, verdict	DONE	commit:cb29eddf39;file:results/p94_g2accelz/SCORES.md	INDI 4/4 PASSED (PM 59.5-61.6, GM >= 16.2); PID 3/3; breaches explained
-P9.5	G3 fixes F1-F5 on pr/indi-control (set F gains unchanged)	ACTIVE		D-OWNER-Q62
+P9.5	G3 fixes F1-F5 on pr/indi-control (set F gains unchanged)	DONE	file:results/p97_freeze/README.md	D-OWNER-Q62
 P9.5.F1	F1 stale rpm: modelled state for that motor at once; unit test break-checked	DONE	commit:6a129c5d4b;file:results/p95_f1/README.md	23 tests, 2 break-checks; probe on draws 70/103 pending
 P9.5.F1k	F1 second key	DONE	commit:45cf025667;file:results/p95_f1/REVIEW_KEY2.md	AGREES WITH MINORS (6 MINOR: blend ~40 ms not 100, 4 behaviours unpinned)
 P9.5.F2	F2 re-entry keeps motor gains + rate trim, entry refused above tilt/rate bound	DONE	commit:2ca437a08a;file:results/p95_f2/README.md	8f56fd4240 keep + 2ca437a08a bound in readiness while inactive (S433 BLOCKER fixed); F1 MINORs 5aa6f56fb0; tests 32/69/32/48/28/15; SITL sha 2383b4c6; probe 58/140 pending
@@ -156,7 +156,7 @@ P9.5.F4	F4 motor-gain learning rate for 5-1, effect on 5-1 draws	DONE	file:resul
 P9.5.F5	F5 slow xy offset estimate in the position loop	DONE	commit:51552f0957;file:results/p95_f5/README.md	MC_INDI_XY_VI_Z 0.2 rad/s (gain 0.48), 18 break-checks, SITL f9ac044f; design D-P95-F5-DESIGN (velocity-error integral, zero ~crossover/10)
 P9.5.F5k	F5 second key	DONE	file:results/p95_f5/F5_KEY2.md	AGREES WITH MINORS (5 MINOR, deferred: freeze not directional, stale integral on NaN vel sp in accel-only offboard, gain composition untested, tilt test gap, name)
 P9.6	G3 amendments T1, T2, T3 (scorers), re-score B150 from logs	TODO		D-OWNER-Q62
-P9.7	new freeze for F1-F5	TODO		
+P9.7	new freeze for F1-F5	DONE	file:results/p97_freeze/README.md	D-FREEZE-ba446c3a, pr/indi-control ba446c3aa1, SITL 3d97667b
 P9.8	re-fly: G3 B150 + PID60 + PID item-4 draws >= 60; 8bd32ce9 rows per three-part rule	TODO		
 P9.9	report v3 results-first (Q60 B)	TODO		D-OWNER-Q60
 P9.5.F1p	F1 fix probe: INDI draws 70, 103 on the F1 binary (LOC gone?)	DONE	commit:f79767e9ea;file:results/p95_f1/PROBE.md	no LOC: draw 70 tilt 3.9 (old 136), 103 tilt 39.7 (old 99); 103 motor 2 frozen undetected

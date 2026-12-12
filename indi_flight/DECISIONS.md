@@ -478,3 +478,15 @@ roll/pitch mode (one non-sustained item 2 window flagged per draw at 0.1, none a
 and G2.RATE re-flies for a gain that does not change any verdict. Report: limit + the 0.1 result as a user option.
 Alternatives: 0.1 default (-22 % peak, B margin on 46); faster rate gain K (owner: frozen).
 Overturned by: owner preferring 0.1 as default, or the re-fly showing B failures on 5-1 draws that 0.1 removes.
+
+### D-FREEZE-ba446c3a (S439, 2026-12-12): new freeze for the G3 fixes (P9.7)
+pr/indi-control ba446c3aa1 (unpushed) = 8bd32ce9b5 + F1, F2, M1, F5, F5b, all second-keyed; set F gains unchanged.
+SITL binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha256 3d97667b...1435a (rebuild if /tmp wiped).
+Checks (results/p97_freeze/README.md): stock zero diff, 323 unit tests pass, astyle rc 0, F-10 grep 0 hits; anomaly
+disposition there (A-71 closed, A-57/A-72 bounds watched in the re-fly, A-6/A-73/A-74 untouched paths).
+Stated limits, no fix: F3 2 Hz roll/pitch mode (D-P95-F3), F4 weak-motor onset peak (D-P95-F4).
+Rows invalidated (directive 2026-12-12 re-fly rule): G3 B150 (re-flown in full anyway); every position-mode row that
+passed on 8bd32ce9 (F5 xy integral is on their path: G2 velocity/position margins, G5.2, G5.3H/M, G5.5, G4 profiles,
+nominal tracking) is re-flown; rows on the rate/attitude/accel-input paths with no position loop (G2.RATE, G2.ATT,
+G2.ACCEL, STEP_RP/YAW) may skip only with the three-part argument (F1/F2/M1 guarded by rpm loss, re-entry, readiness).
+Overturned by: a re-fly failure caused by F1-F5b (then fix, key, new freeze).
