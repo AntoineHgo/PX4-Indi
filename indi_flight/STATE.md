@@ -38,7 +38,7 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 ## Tasks in flight
 - F5 coded: pr/indi-control-f5 51552f0957 (worktree /tmp/indi_pr_control_f5, SITL sha f9ac044f...1050). S436 agents:
   F5 key 2 -> results/p95_f5/F5_KEY2.md; F5 probe draws 18/100/113 -> results/p95_f5/PROBE.md. If lost, relaunch.
-  Merge into pr/indi-control (fast-forward) after key 2 has no BLOCKER/MAJOR.
+  Key 2 AGREES WITH MINORS (F5_KEY2.md); merged: pr/indi-control HEAD 51552f0957 (unpushed); its old SITL binary is stale.
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).
 - pr/indi-control HEAD bb1063494f (M1, keyed; unpushed), SITL binary sha256 2383b4c6...7453 (F1+F2), not yet the freeze.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
