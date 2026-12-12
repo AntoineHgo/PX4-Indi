@@ -34,8 +34,11 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S435 F5 agent: worktree /tmp/indi_pr_control_f5, branch pr/indi-control-f5 from bb1063494f -> results/p95_f5/README.md;
-  on loss check git log there. Merge into pr/indi-control (fast-forward) after F5 key 2.
+- S435 F5 agent was cut off: 428 uncommitted lines in /tmp/indi_pr_control_f5 (branch pr/indi-control-f5 from
+  bb1063494f). S436 F5-finish agent -> results/p95_f5/README.md; on loss check git status/log there. Merge into
+  pr/indi-control (fast-forward) after F5 key 2.
+- S436 F3 probe agent: worktree /tmp/indi_pr_control_f3 (branch probe/f3-tf from bb1063494f, probe only, never merged)
+  -> results/p95_f3/PROBE.md.
 - pr/indi-control HEAD bb1063494f (M1, keyed; unpushed), SITL binary sha256 2383b4c6...7453 (F1+F2), not yet the freeze.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
