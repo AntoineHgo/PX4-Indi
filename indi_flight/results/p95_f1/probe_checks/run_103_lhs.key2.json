@@ -1,0 +1,76 @@
+{
+ "early_exit": true,
+ "item1_loc": {
+  "tilt_max_deg": 39.685062408447266,
+  "tilt_gt60_s": 0.0,
+  "drop_m": 0.03020501136779785,
+  "nan": false,
+  "ground_contact_in_hold": 0,
+  "controller_fault": "UNVERIFIED (no flag defined in spec)",
+  "excursion_m": 0.0745731459157328,
+  "excursion_sp_nan_frac": 0.0,
+  "excursion_sp_nan_only_frac": 0.0,
+  "excursion_sp_outside_frac": 0.0,
+  "span_s": [
+   61.175,
+   62.342499999999994
+  ],
+  "n_span": 935,
+  "n_used": 935,
+  "pass": true,
+  "window_s": [
+   61.175,
+   67.735
+  ],
+  "loc_segment_s": [
+   61.175,
+   62.342499999999994
+  ],
+  "drop_full_window_m": 1.5665428638458252,
+  "ground_contact_full_window": 0,
+  "excursion_full_window_m": 3.2443787755897517,
+  "land_rtl_start_s": 62.342499999999994
+ },
+ "item2_oscillation": "NOT REACHED (exit at 62.73 s, firmware left INDI mode on rpm telemetry fault (exit to stock))",
+ "item3_steady_state": "NOT REACHED (exit at 62.73 s, firmware left INDI mode on rpm telemetry fault (exit to stock))",
+ "item4_tracking": "NOT REACHED (exit at 62.73 s, firmware left INDI mode on rpm telemetry fault (exit to stock))",
+ "item5_recovery": "NOT REACHED (exit at 62.73 s, firmware left INDI mode on rpm telemetry fault (exit to stock))",
+ "item6_rate_hold": "NOT REACHED (exit at 62.73 s, firmware left INDI mode on rpm telemetry fault (exit to stock))",
+ "chatter": "NOT REACHED (exit at 62.73 s, firmware left INDI mode on rpm telemetry fault (exit to stock))",
+ "g4_command_chatter_sustained": null,
+ "early_exit_info": {
+  "onset_s": 61.175,
+  "onset_sources": {
+   "erpm_loss": 61.955,
+   "erpm_frozen": 61.175
+  },
+  "exit_t_s": 62.735,
+  "window_s": [
+   61.175,
+   67.735
+  ],
+  "window_rule": "item 1: [fault onset, exit + 5 s], key 2 loc()/excursion() limits unchanged",
+  "window_telemetry_onset": {
+   "window_s": [
+    61.175,
+    67.735
+   ],
+   "item1_pass": true,
+   "tilt_max_deg": 39.685062408447266,
+   "tilt_gt60_s": 0.0
+  },
+  "items_not_reached": [
+   "item2_oscillation",
+   "item3_steady_state",
+   "item4_tracking",
+   "item5_recovery"
+  ],
+  "tilt_peak_t_s": 62.363749999999996,
+  "tilt_peak_rel_exit_s": -0.3712500000000034
+ },
+ "item1_pass": true,
+ "pass_all_items": false,
+ "pass": true,
+ "result": "item 1 PASS; items 2-5 NOT REACHED (exit at 62.73 s)",
+ "max_dt_s": 0.001250000000013074
+}
