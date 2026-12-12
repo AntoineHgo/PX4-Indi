@@ -36,7 +36,7 @@
  * @file IndiControlCycleTest.cpp
  *
  * Unit tests for the control chain of the mode: entry without a step, hold of the entry point, attitude reset,
- * a missing rotor speed measurement, and the check of the position loop configuration.
+ * a missing rotor speed measurement of one or of every motor, and the check of the position loop configuration.
  *
  * to run, on a config that enables the module:
  *   cmake -DCMAKE_TESTING=ON build/px4_sitl_test
@@ -132,7 +132,11 @@ public:
 		IndiControlCycle::RateInput input;
 		input.q = q;
 		input.u_meas = hover_u;
-		input.u_meas_valid = true;
+
+		for (bool &usable : input.rpm_usable) {
+			usable = true;
+		}
+
 		input.dt_s = kRateDt_s;
 		return input;
 	}
@@ -389,7 +393,11 @@ TEST_F(IndiControlCycleTest, MissingRotorMeasurementKeepsTheLastCommand)
 	cycle.updateRate(input);
 
 	input.u_meas = IndiAllocator::Vector4f();
-	input.u_meas_valid = false;
+
+	for (bool &usable : input.rpm_usable) {
+		usable = false;
+	}
+
 	const IndiControlCycle::RateOutput output = cycle.updateRate(input);
 
 	EXPECT_FALSE(output.allocation.valid);
@@ -589,8 +597,211 @@ TEST_F(IndiControlCycleTest, GainIsHeldWithoutUsableRpm)
 	for (int k = 0; k < 1500; k++) {
 		IndiControlCycle::RateInput input = rateInput(q);
 		input.u_meas = u_meas;
+
+		for (bool &usable : input.rpm_usable) {
+			usable = false;
+		}
+
 		cycle.updateRate(input);
 	}
 
 	EXPECT_FLOAT_EQ(maxAbs(cycle.gain() - ones()), 0.f);
+}
+
+namespace
+{
+
+// the part of the state the allocator received that is visible in the control effectiveness
+IndiAllocator::Vector4f controlOf(const IndiControlCycle &cycle, const IndiAllocator::Vector4f &u)
+{
+	return cycle.allocator().effectiveness() * u;
+}
+
+}
+
+class IndiControlCycleRotorTest : public IndiControlCycleTest
+{
+protected:
+	// hover with a command pattern that leaves a different state on every motor
+	void SetUp() override
+	{
+		IndiControlCycleTest::SetUp();
+		const float offset[4] {0.05f, -0.03f, 0.04f, -0.06f};
+		measured = hover_u;
+
+		for (int i = 0; i < 4; i++) {
+			measured(i) += offset[i];
+		}
+
+		IndiControlCycle::EntryState state = entryState(q);
+		state.u_meas = measured;
+		cycle.enter(state);
+	}
+
+	IndiControlCycle::RateOutput step(const IndiAllocator::Vector4f &u_meas, const bool usable[4])
+	{
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.u_meas = u_meas;
+
+		for (int i = 0; i < 4; i++) {
+			input.rpm_usable[i] = usable[i];
+		}
+
+		return cycle.updateRate(input);
+	}
+
+	void expectControl(const IndiControlCycle::RateOutput &output, const IndiAllocator::Vector4f &u, float tolerance)
+	{
+		const IndiAllocator::Vector4f control = controlOf(cycle, u);
+
+		for (int i = 0; i < 3; i++) {
+			EXPECT_NEAR(output.allocation.torque_meas[i], control(i), tolerance) << "axis " << i;
+		}
+
+		EXPECT_NEAR(output.allocation.thrust_z_meas, control(3), tolerance);
+	}
+
+	const Quatf q;
+	IndiAllocator::Vector4f measured;
+};
+
+TEST_F(IndiControlCycleRotorTest, MotorWithoutUsableRpmTakesTheModelledStateOthersStayMeasured)
+{
+	const bool all[4] {true, true, true, true};
+	IndiControlCycle::RateOutput previous = step(measured, all);
+
+	// motor 1 reports an rpm that is far off and flagged stale; the other motors report a new state
+	IndiAllocator::Vector4f u_meas = measured;
+	u_meas(0) += 0.02f;
+	u_meas(2) -= 0.02f;
+	u_meas(3) += 0.01f;
+	u_meas(1) = 0.f;
+	const bool one_stale[4] {true, false, true, true};
+
+	const IndiControlCycle::RateOutput output = step(u_meas, one_stale);
+
+	IndiAllocator::Vector4f expected = u_meas;
+	expected(1) = previous.allocation.u_state(1);
+	expectControl(output, expected, 1e-5f);
+	EXPECT_TRUE(output.allocation.valid);
+}
+
+TEST_F(IndiControlCycleRotorTest, StaleMotorStaysModelledForTheWholeLoss)
+{
+	const bool all[4] {true, true, true, true};
+	IndiControlCycle::RateOutput previous = step(measured, all);
+	const bool one_stale[4] {true, true, false, true};
+
+	// the telemetry of motor 2 is lost for 0.5 s and reads zero: the other motors are measured throughout
+	for (int k = 0; k < 250; k++) {
+		IndiAllocator::Vector4f u_meas = measured;
+		u_meas(2) = 0.f;
+		const IndiControlCycle::RateOutput output = step(u_meas, one_stale);
+
+		IndiAllocator::Vector4f expected = u_meas;
+		expected(2) = previous.allocation.u_state(2);
+		expectControl(output, expected, 1e-5f);
+		EXPECT_TRUE(output.allocation.valid);
+		previous = output;
+	}
+}
+
+TEST_F(IndiControlCycleRotorTest, EveryMotorWithoutUsableRpmIsModelledAndFlaggedInvalid)
+{
+	const bool all[4] {true, true, true, true};
+	const IndiControlCycle::RateOutput previous = step(measured, all);
+	const bool none[4] {false, false, false, false};
+
+	const IndiControlCycle::RateOutput output = step(IndiAllocator::Vector4f(), none);
+
+	expectControl(output, previous.allocation.u_state, 1e-5f);
+	EXPECT_FALSE(output.allocation.valid);
+	EXPECT_LT(maxAbs(output.allocation.u_cmd - previous.allocation.u_cmd), 0.02f);
+}
+
+TEST_F(IndiControlCycleRotorTest, RecoveredRpmIsHeldBackThenBlendedInWithoutAStep)
+{
+	const bool all[4] {true, true, true, true};
+	IndiControlCycle::RateOutput previous = step(measured, all);
+	const bool one_stale[4] {true, true, true, false};
+
+	for (int k = 0; k < 100; k++) {
+		previous = step(measured, one_stale);
+	}
+
+	// motor 3 is back and reads a state that differs from the model
+	IndiAllocator::Vector4f u_meas = measured;
+	u_meas(3) += 0.08f;
+	float largest_step = 0.f;
+	float state_3 = previous.allocation.u_state(3);
+
+	const int hold_cycles = (int)(IndiControlCycle::kRecoveryHold_s / kRateDt_s);
+	const int blend_cycles = (int)(IndiControlCycle::kRecoveryBlend_s / kRateDt_s);
+
+	for (int k = 0; k < hold_cycles - 2; k++) {
+		const IndiControlCycle::RateOutput output = step(u_meas, all);
+		IndiAllocator::Vector4f expected = u_meas;
+		expected(3) = previous.allocation.u_state(3);
+		expectControl(output, expected, 1e-5f);
+		previous = output;
+	}
+
+	// the measured share rises, the state of motor 3 moves by its share per cycle
+	for (int k = 0; k < blend_cycles + 10; k++) {
+		const IndiControlCycle::RateOutput output = step(u_meas, all);
+		const float u_used = output.u_state_feedback(3);
+		largest_step = fmaxf(largest_step, fabsf(u_used - state_3));
+		state_3 = u_used;
+		previous = output;
+	}
+
+	// the difference is 0.08 and the loop moves the state as well: a cycle moves it by a small part of the difference
+	EXPECT_LT(largest_step, 0.08f / 10.f);
+	EXPECT_NEAR(state_3, u_meas(3), 1e-4f);
+}
+
+TEST_F(IndiControlCycleRotorTest, ABreakInTheRecoveryRestartsTheHold)
+{
+	const bool all[4] {true, true, true, true};
+	IndiControlCycle::RateOutput previous = step(measured, all);
+	const bool one_stale[4] {true, true, true, false};
+
+	for (int k = 0; k < 50; k++) {
+		previous = step(measured, one_stale);
+	}
+
+	IndiAllocator::Vector4f u_meas = measured;
+	u_meas(3) += 0.08f;
+	const int hold_cycles = (int)(IndiControlCycle::kRecoveryHold_s / kRateDt_s);
+
+	// almost the whole hold, then the rpm is lost again for one cycle
+	for (int k = 0; k < hold_cycles - 3; k++) {
+		previous = step(u_meas, all);
+	}
+
+	previous = step(u_meas, one_stale);
+
+	// the hold starts again: the motor is still modelled for the full hold time
+	for (int k = 0; k < hold_cycles - 2; k++) {
+		const IndiControlCycle::RateOutput output = step(u_meas, all);
+		IndiAllocator::Vector4f expected = u_meas;
+		expected(3) = previous.allocation.u_state(3);
+		expectControl(output, expected, 1e-5f);
+		previous = output;
+	}
+}
+
+TEST_F(IndiControlCycleRotorTest, GainOfAMotorWithoutUsableRpmIsNotLearned)
+{
+	// motor 1 delivers 70 % of its command but its rpm is not usable: the gain stays at 1
+	const bool one_stale[4] {true, false, true, true};
+	IndiAllocator::Vector4f u_meas = hover_u;
+	u_meas(1) *= 0.7f;
+	cycle.enter(entryState(q));
+
+	for (int k = 0; k < 1500; k++) {
+		step(u_meas, one_stale);
+	}
+
+	EXPECT_FLOAT_EQ(cycle.gain()(1), 1.f);
 }

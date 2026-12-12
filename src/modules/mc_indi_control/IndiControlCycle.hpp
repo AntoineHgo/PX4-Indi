@@ -75,6 +75,9 @@ bool entryEstimatesUsable(const EntryEstimates &estimates);
 class IndiControlCycle
 {
 public:
+	static constexpr float kRecoveryHold_s = 0.05f;  ///< usable rpm is observed this long before it is blended in
+	static constexpr float kRecoveryBlend_s = 0.1f;  ///< ramp from the modelled to the measured motor state
+
 	struct EntryState {
 		uint64_t now_us{0};
 		matrix::Quatf q;
@@ -89,9 +92,8 @@ public:
 		matrix::Quatf q;
 		matrix::Vector3f omega_rad_s;
 		matrix::Vector3f omega_dot_rad_s2;
-		IndiAllocator::Vector4f u_meas;         ///< measured motor state, normalised thrust
-		bool u_meas_valid{false};               ///< false: the previous command stands in for the measurement
-		bool rpm_usable[IndiAllocator::kNumMotors] {}; ///< measured state of the motor is fresh and not frozen
+		IndiAllocator::Vector4f u_meas;         ///< measured motor state, normalised thrust, read where rpm_usable
+		bool rpm_usable[IndiAllocator::kNumMotors] {}; ///< measured state of the motor is fresh, plausible and not frozen
 		float dt_s{0.002f};
 		bool landed{false};
 		bool maybe_landed{false};
@@ -100,6 +102,7 @@ public:
 	struct RateOutput {
 		IndiAllocator::Output allocation;
 		IndiRateLoop::Output rate;
+		IndiAllocator::Vector4f u_state_feedback;  ///< motor state the loops used: measured, modelled or blended
 		float thrust_z_increment{0.f};
 	};
 
@@ -138,7 +141,15 @@ public:
 	/** Position loop cycle: selects the setpoint (fresh trajectory or hold) and updates attitude setpoint and thrust. */
 	IndiPositionLoop::Output updatePosition(const PositionInput &input);
 
-	/** Rate loop and allocation cycle, returns the motor command. */
+	/**
+	 * Rate loop and allocation cycle, returns the motor command.
+	 *
+	 * A motor takes its state from the measurement only while its rpm is usable. Without usable rpm it takes the
+	 * state its previous command is expected to deliver and the other motors stay measured. When the rpm is usable
+	 * again it is observed for kRecoveryHold_s, then blended in over kRecoveryBlend_s, and the gain estimate of the
+	 * motor resumes once the blend is complete. Without any usable rpm all motors are modelled and the measurement
+	 * is flagged invalid.
+	 */
 	RateOutput updateRate(const RateInput &input);
 
 	/**
@@ -168,6 +179,8 @@ private:
 
 	IndiAllocator::Vector4f _u_prev;        ///< command sent in the previous cycle
 	IndiAllocator::Vector4f _u_state_prev;  ///< motor state that command is expected to deliver
+	float _usable_time_s[IndiAllocator::kNumMotors] {};     ///< time the rpm of the motor has been usable without a break
+	float _measured_weight[IndiAllocator::kNumMotors] {};   ///< share of the measured state in the motor state, [0, 1]
 	IndiPositionLoop::Output _position_output;
 	uint64_t _position_output_time_us{0};
 	bool _position_accepted{false};

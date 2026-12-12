@@ -421,11 +421,10 @@ void McIndiControl::runRate(hrt_abstime now, float dt_s)
 	input.q = Quatf(_attitude.q);
 	input.omega_rad_s = Vector3f(_angular_velocity.xyz);
 	input.omega_dot_rad_s2 = Vector3f(_angular_velocity.xyz_derivative);
-	input.u_meas_valid = _rotor.valid;
 
 	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
 		input.u_meas(i) = _rotor.u_meas[i];
-		input.rpm_usable[i] = !_rotor.stale[i] && !_rotor.frozen[i];
+		input.rpm_usable[i] = !_rotor.stale[i] && !_rotor.frozen[i] && !_rotor.implausible[i];
 	}
 
 	input.dt_s = dt_s;

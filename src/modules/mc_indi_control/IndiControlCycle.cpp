@@ -96,6 +96,12 @@ void IndiControlCycle::enter(const EntryState &state)
 	_u_state_prev = state.u_meas;
 	_allocator.resetGain(state.u_meas);
 	_allocator_saturated = false;
+
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		_usable_time_s[i] = kRecoveryHold_s;
+		_measured_weight[i] = 1.f;
+	}
+
 	_mean_u = (state.u_meas(0) + state.u_meas(1) + state.u_meas(2) + state.u_meas(3)) * 0.25f;
 	_mean_u_valid = true;
 
@@ -154,6 +160,31 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 {
 	RateOutput output;
 
+	const float dt_s = (input.dt_s > 0.f && PX4_ISFINITE(input.dt_s)) ? input.dt_s : 0.f;
+	IndiAllocator::Vector4f u_state;
+	bool measured_any = false;
+	bool blend_complete[IndiAllocator::kNumMotors] {};
+
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		if (input.rpm_usable[i] && PX4_ISFINITE(input.u_meas(i))) {
+			_usable_time_s[i] += dt_s;
+
+			if (_usable_time_s[i] >= kRecoveryHold_s) {
+				_measured_weight[i] = math::min(_measured_weight[i] + dt_s / kRecoveryBlend_s, 1.f);
+			}
+
+		} else {
+			_usable_time_s[i] = 0.f;
+			_measured_weight[i] = 0.f;
+		}
+
+		const float weight = _measured_weight[i];
+		const float u_model = _u_state_prev(i);
+		u_state(i) = (weight > 0.f) ? u_model + weight * (input.u_meas(i) - u_model) : u_model;
+		measured_any = measured_any || (weight > 0.f);
+		blend_complete[i] = (weight >= 1.f);
+	}
+
 	IndiAllocator::GainInput gain_input;
 	gain_input.u_meas = input.u_meas;
 	gain_input.u_sent = _u_prev;
@@ -161,19 +192,17 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	gain_input.dt_s = input.dt_s;
 
 	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
-		gain_input.rpm_usable[i] = input.u_meas_valid && input.rpm_usable[i];
+		gain_input.rpm_usable[i] = blend_complete[i];
 	}
 
 	_allocator.updateGain(gain_input);
 
-	// without a valid measurement the state the previous command delivers stands in for it
-	const IndiAllocator::Vector4f u_state = input.u_meas_valid ? input.u_meas : _u_state_prev;
 	const Vector3f torque_meas = torqueOf(u_state);
 	const IndiAllocator::Vector4f control_meas = _allocator.effectiveness() * u_state;
 	const float thrust_z_meas = control_meas(3);
 
 	_mean_u = (u_state(0) + u_state(1) + u_state(2) + u_state(3)) * 0.25f;
-	_mean_u_valid = input.u_meas_valid;
+	_mean_u_valid = measured_any;
 
 	IndiRateLoop::Input rate_input;
 	rate_input.q = input.q;
@@ -183,7 +212,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	rate_input.omega_rad_s = input.omega_rad_s;
 	rate_input.omega_dot_rad_s2 = input.omega_dot_rad_s2;
 	rate_input.torque_meas = torque_meas;
-	rate_input.torque_meas_valid = input.u_meas_valid;
+	rate_input.torque_meas_valid = measured_any;
 	rate_input.torque_allocated_prev = torqueOf(_u_state_prev);
 	rate_input.dt_s = input.dt_s;
 	rate_input.landed = input.landed;
@@ -192,7 +221,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 	IndiAllocator::Input allocator_input;
 	allocator_input.u_meas = u_state;
-	allocator_input.u_meas_valid = input.u_meas_valid;
+	allocator_input.u_meas_valid = measured_any;
 
 	for (int i = 0; i < 3; i++) {
 		allocator_input.torque_increment[i] = output.rate.torque_increment(i);
@@ -202,6 +231,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	output.thrust_z_increment = -_position_output.thrust - thrust_z_meas;
 	allocator_input.thrust_z_increment = output.thrust_z_increment;
 	output.allocation = _allocator.allocate(allocator_input);
+	output.u_state_feedback = u_state;
 
 	_allocator_saturated = output.allocation.saturated;
 	_u_prev = output.allocation.u_cmd;
