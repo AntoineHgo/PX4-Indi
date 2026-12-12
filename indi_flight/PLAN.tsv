@@ -151,7 +151,7 @@ P9.5.F3	F3 2 Hz roll/pitch mode: one bounded trace session, fix or stated limit	
 P9.5.M1	M1 readiness = enterMode predicate, not-running >100 ms -> not ready; tests break-checked	DONE	commit:4a41a2275c;file:results/p95_m1/README.md	pr/indi-control bb1063494f, 10/10 break-checks; key 2 running S435
 P9.5.M1k	M1 second key	DONE	file:results/p95_m1/M1_KEY2.md	AGREES WITH MINORS (no BLOCKER/MAJOR); glue unpinned, SITL check via F2 probe
 P9.5.F2p	F2 fix probe: draws 58, 140 on the F2+M1 binary (LOC gone?)	DONE	file:results/p95_f2/PROBE.md	no LOC: 58 tilt 11.7 (old 85.7), 140 tilt 21.7 (old 68.6), item 1 PASS both keys, re-entry 1.8 s after exit
-P9.5.F3p	F3 fix probe: draw 104 hover, t_f filtered like a_f; >=5x drop -> fix, else stated limit	TODO		
+P9.5.F3p	F3 fix probe: draw 104 hover, t_f filtered like a_f; >=5x drop -> fix, else stated limit	DONE	file:results/p95_f3/PROBE.md	line 1.08-1.09x lower (rule >= 5x): stated limit for G3 item 2, no fix (D-P95-F3)
 P9.5.F4	F4 motor-gain learning rate for 5-1, effect on 5-1 draws	TODO		
 P9.5.F5	F5 slow xy offset estimate in the position loop	TODO		design D-P95-F5-DESIGN (velocity-error integral, zero ~crossover/10)
 P9.5.F5k	F5 second key	TODO		

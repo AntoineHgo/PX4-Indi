@@ -423,6 +423,8 @@ probe is allowed (draw 104 plant, hover, t_f through the a_f filter and delay, b
 by >= 5x it becomes the F3 fix (unit test, second key); else the mode is a stated limit for G3 item 2.
 Alternatives: stated limit now (cheaper, leaves a plausible cause untested); deeper tracing (bound spent).
 Overturned by: the probe result.
+Outcome (S436, results/p95_f3/PROBE.md): t_f through the a_f filter and delay lowers the 2 Hz line 1.08x (q) / 1.09x (p),
+far from 5x: hypothesis rejected, the mode is a stated limit for G3 item 2; probe branch probe/f3-tf never merged.
 
 ### D-P95-M1 (S435, 2026-12-12): readiness offers the mode only when enterMode would succeed (F2 key 2 M1)
 F2 key 2 (results/p95_f2/F2_KEY2.md M1, m3, m4): enterMode can return false after the commander has switched (rotor
