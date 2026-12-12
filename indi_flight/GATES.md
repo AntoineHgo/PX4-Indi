@@ -953,3 +953,10 @@ Row removed by owner decision 2026-12-12, xy and yaw, reason (iii) of the 2026-1
 opposite reasons. History kept: xy INDI 0.771 m, stock Hold 0.530 m (limit 0.5 m), both FAIL; yaw PASS 3/3 on the P6
 freeze (results/p6_g5_11_q49_s342/README.md). No re-fly, no scorer work. The report describes the behaviour only
 (hold point rebased by the reset delta; no verdict).
+
+### G2.STEP_RP verdict on the shaped step (S430, 2026-12-12): NOT PASSED
+Freeze D-FREEZE-8bd32ce9 binary (sha 7dd93a74...0f06), jerk 4: 0/6, overshoot 14.85-25.02 % (limit 5 %), both keys
+agree to 0.01 pp; steady gap -6.2..-7.4 % (reported). Jerk 8 (reported only): 39.5 / 40.6 %. Settle: the keys disagree
+on every row (key 1 "never" on 4 rows, key 2 657-778 ms; all > 450 ms) and the verdict does not depend on it (A-75).
+Prediction (linear superposition of the raw step, about 0 % overshoot) did not hold; overshoot rises with jerk (A-75).
+No second redefinition (owner directive 2026-12-12). Evidence: results/p91_step_rp_shaped/SCORES.md.

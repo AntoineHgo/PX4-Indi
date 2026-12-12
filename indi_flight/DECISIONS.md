@@ -371,3 +371,7 @@ the new definition is NOT PASSED (no second redefinition).
 ### D-OWNER-G511-REMOVED (S430, 2026-12-12): G5.11 removed, xy and yaw (owner directive item 2)
 Reason (iii) under D-Q49-FALLBACK-B; history kept in GATES. PLAN P6.G5.11 -> SKIPPED (removed by owner, not PASSED).
 Overturned by: the owner.
+
+### D-P91-STEPRP-VERDICT (S430, 2026-12-12): shaped G2.STEP_RP NOT PASSED on overshoot
+0/6 at jerk 4, overshoot 14.9-25.0 % both keys (agree 0.01 pp). Settle key disagreement (A-75) does not decide it.
+Per the directive no second redefinition; no firmware change (freeze stays). Overturned by: the owner.

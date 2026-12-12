@@ -132,9 +132,9 @@ P8.3.d	PID tuning note in the INDI format	DONE	file:design/tuning/PID_TUNING_RES
 P8.3.e	PID gaps of the note: z break point s1-3 (g2_accel_cell --c-source pid, z) and att-12 rate cells roll/pitch s2-3	DONE	file:results/p83c_pid/GAPS.md;commit:0b322d7097	z bp PM 42.2-42.8 (<45, s2 invalid on cross-check 10.4 vs 10 deg), GM ~17 dB, xover 0.48 Hz; rate s2-3 PM 50.4-52.8 GM 7.3-7.9
 P8.3.f	PID z gains re-picked from pid_outer_model.py for PM>=45 GM>=6 (z bp measured 42.2-42.8 at Z_P 1.2 / Z_VP 5), z bp s1-3 re-flown, vel step + H1 re-checked if z changes them	DONE	file:results/p83c_pid/ZRETUNE.md	z Z_P 1.2/5 -> 0.8/6; z bp s1-3 valid PM 53.0/51.8/52.5, GM 17.2 dB, xover 0.52 Hz
 P9	Owner directive 2026-12-12: STEP_RP shaped, G5.11 removed, G3 investigation	ACTIVE		
-P9.1	G2.STEP_RP shaped step (jerk 4), freeze 8bd32ce9	ACTIVE		GATES amendment 2026-12-12
-P9.1.a	driver jerk option + key 1 shaped mode with break-checked self-test	TODO		
-P9.1.b	key 2 shaped mode (independent) with break-checked self-test	TODO		
-P9.1.c	flights roll/pitch s1-3 jerk 4 + roll/pitch s1 jerk 8, both keys, verdict	TODO		
+P9.1	G2.STEP_RP shaped step (jerk 4), freeze 8bd32ce9	FAILED	file:results/p91_step_rp_shaped/SCORES.md	NOT PASSED on the shaped definition (D-P91-STEPRP-VERDICT)
+P9.1.a	driver jerk option + key 1 shaped mode with break-checked self-test	DONE	file:results/p91_step_rp_shaped/README_KEY1.md	commit 8a260c7f3f
+P9.1.b	key 2 shaped mode (independent) with break-checked self-test	DONE	file:results/p91_step_rp_shaped/README_KEY2.md	commit 8a260c7f3f
+P9.1.c	flights roll/pitch s1-3 jerk 4 + roll/pitch s1 jerk 8, both keys, verdict	FAILED	file:results/p91_step_rp_shaped/SCORES.md	0/6 jerk 4 overshoot 14.9-25.0 % both keys; j8 ~40 %; A-75
 P9.2	G5.11 removed, records	DONE	file:GATES.md	D-OWNER-G511-REMOVED
-P9.3	G3 B150 failing-draw classification (items 1, 2, 5, 4) from logs, then owner question	TODO		directive item 3
+P9.3	G3 B150 failing-draw classification (items 1, 2, 5, 4) from logs, then owner question	ACTIVE	file:results/p93_g3_classify/ITEM1.md	item 1 done (4/4 F); items 2+5, 4 next; then owner question

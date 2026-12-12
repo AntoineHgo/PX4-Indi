@@ -12,7 +12,7 @@ if [ -n "$J" ]; then name=step_${AX}_j${J}_s$S; JARGS="--jerk $J"; else name=ste
 cd "$R" || exit 1
 mkdir -p "$R/$B"
 SHA=$(sha256sum $BIN/bin/px4 | cut -c1-64)
-[ "${SHA:0:8}" = "356c9d3a" ] || { echo "SHA MISMATCH $SHA"; exit 3; }
+[ "${SHA:0:8}" = "7dd93a74" ] || { echo "SHA MISMATCH $SHA"; exit 3; }
 [ -e "$R/$B/$name" ] && { echo "$name exists"; exit 4; }
 tmo=420
 echo "$(date +%T) fly $name sha=$SHA ${JARGS:+($JARGS)}"
