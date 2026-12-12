@@ -148,7 +148,8 @@ P9.5.F1k	F1 second key	DONE	commit:45cf025667;file:results/p95_f1/REVIEW_KEY2.md
 P9.5.F2	F2 re-entry keeps motor gains + rate trim, entry refused above tilt/rate bound	DONE	commit:2ca437a08a;file:results/p95_f2/README.md	8f56fd4240 keep + 2ca437a08a bound in readiness while inactive (S433 BLOCKER fixed); F1 MINORs 5aa6f56fb0; tests 32/69/32/48/28/15; SITL sha 2383b4c6; probe 58/140 pending
 P9.5.F2k	F2 second key	DONE	file:results/p95_f2/F2_KEY2.md	AGREES WITH MINORS; M1 MAJOR pre-existing -> P9.5.M1 (D-P95-M1)
 P9.5.F3	F3 2 Hz roll/pitch mode: one bounded trace session, fix or stated limit	DONE	file:results/p95_f3/TRACE.md	no confirmed path; suspect unfiltered t_f in accel loop (low confidence); D-P95-F3
-P9.5.M1	M1 readiness = enterMode predicate, not-running >100 ms -> not ready; tests break-checked	TODO		D-P95-M1
+P9.5.M1	M1 readiness = enterMode predicate, not-running >100 ms -> not ready; tests break-checked	DONE	commit:4a41a2275c;file:results/p95_m1/README.md	pr/indi-control bb1063494f, 10/10 break-checks; key 2 running S435
+P9.5.M1k	M1 second key	DONE	file:results/p95_m1/M1_KEY2.md	AGREES WITH MINORS (no BLOCKER/MAJOR); glue unpinned, SITL check via F2 probe
 P9.5.F3p	F3 fix probe: draw 104 hover, t_f filtered like a_f; >=5x drop -> fix, else stated limit	TODO		
 P9.5.F4	F4 motor-gain learning rate for 5-1, effect on 5-1 draws	TODO		
 P9.5.F5	F5 slow xy offset estimate in the position loop	TODO		design D-P95-F5-DESIGN (velocity-error integral, zero ~crossover/10)
