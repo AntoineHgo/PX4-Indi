@@ -133,7 +133,7 @@ public:
 	};
 
 	/// Largest magnitude of the horizontal acceleration the velocity error integral adds [m/s^2]
-	static constexpr float kVelocityIntegralLimit_m_s2 = 1.f;
+	static constexpr float kVelocityIntegralLimit_m_s2 = 2.f;
 
 	IndiPositionLoop();
 

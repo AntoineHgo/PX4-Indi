@@ -291,7 +291,7 @@ parameters:
           horizontal acceleration setpoint. It removes a steady horizontal offset (wind, a weak motor). The
           integral gain is this frequency times MC_INDI_XY_VP (0.48 1/s^2 with the defaults). The default is a
           decade below the crossover of the horizontal velocity loop, which is MC_INDI_XY_VP. The acceleration
-          the integral adds is limited to 1 m/s^2, held while the tilt or the thrust is at a limit, and cleared
+          the integral adds is limited to 2 m/s^2, held while the tilt or the thrust is at a limit, and cleared
           when landed. 0 disables it.
       type: float
       default: 0.2

@@ -1122,7 +1122,7 @@ TEST(IndiPositionLoopTest, VelocityIntegralIsLimitedInMagnitude)
 	run(loop, input, 4000);
 
 	const Vector2f integral = loop.velocityIntegral();
-	EXPECT_NEAR(integral.norm(), 1.f, 1e-4f);
+	EXPECT_NEAR(integral.norm(), 2.f, 1e-4f);
 	// the direction of the error is kept
 	EXPECT_NEAR(integral(0) / integral(1), 2.f, 0.01f);
 
@@ -1232,6 +1232,21 @@ TEST(IndiPositionLoopTest, ResetClearsTheVelocityIntegral)
 	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
 }
 
+TEST(IndiPositionLoopTest, VelocityIntegralBetweenOneAndTwoIsKept)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+
+	// a horizontal acceleration of 1.5 m/s^2 is within the limit of 2 m/s^2
+	loop.setVelocityIntegral(Vector2f(0.9f, -1.2f));
+	EXPECT_NEAR(loop.velocityIntegral()(0), 0.9f, 1e-6f);
+	EXPECT_NEAR(loop.velocityIntegral()(1), -1.2f, 1e-6f);
+
+	// and it grows from there under a sustained error, up to the limit and not beyond
+	run(loop, velocityErrorInput(), 4000);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 2.f, 1e-4f);
+}
+
 TEST(IndiPositionLoopTest, SetVelocityIntegralIsLimitedAndIgnoresNonFiniteValues)
 {
 	IndiPositionLoop loop;
@@ -1242,7 +1257,7 @@ TEST(IndiPositionLoopTest, SetVelocityIntegralIsLimitedAndIgnoresNonFiniteValues
 	EXPECT_NEAR(loop.velocityIntegral()(1), -0.4f, 1e-6f);
 
 	loop.setVelocityIntegral(Vector2f(30.f, -40.f));
-	EXPECT_NEAR(loop.velocityIntegral().norm(), 1.f, 1e-5f);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 2.f, 1e-5f);
 	EXPECT_NEAR(loop.velocityIntegral()(0) / loop.velocityIntegral()(1), -0.75f, 1e-4f);
 
 	const Vector2f before = loop.velocityIntegral();
