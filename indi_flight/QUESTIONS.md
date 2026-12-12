@@ -197,69 +197,11 @@ Q59 closed S418 (owner answer A + vel-step log diagnosis first, 2026-12-10; DECI
 - Rule C (per D-AUTO-B-G2ACCELZ), P8.5 G2.ACCEL z: s2 INVALID on cross-check 2.34 vs 1.5 dB (margins would pass), NOT
   PASSED as written, 3/4; D-AUTO-C-P85ACCELZ. STEP_RP: no steady-gap amendment, fails on overshoot 16 %; D-P85-STEPRP-NOAMEND.
 
-## Q60 (S429, 2026-12-11): report v3 scope (directive 2026-12-08, last step). Blocking only the report; DONE created.
-Context: directive steps 0-5 are done (PLAN P8 37/37). Tuning: model-based gains, training/held-out, +-20 % sensitivity
-(design/tuning/TUNING_RESULTS.md), freeze 8bd32ce9 (set F). Tuned PID with the same method (design/tuning/
-PID_TUNING_RESULTS.md). Comparison (results/p84b_campaign/COMPARISON.md): INDI horizontal RMS 0.33-0.60 of tuned PID in
-every lemniscate, corner, wind and payload cell (seed ranges never overlap), gap holds with wind; PID matches INDI in z
-(inside seed spread); vel step INDI settles 0.96 vs 4.8 s but dips 12 vs 4.5 cm in z. Gates re-flown on the new tuning
-(results/p85_verdicts/VERDICTS.md): INDI 9/11 rows PASSED (G2.ACCEL xy and G5.2 now pass; were NOT PASSED in v2);
-NOT PASSED: G2.ACCEL z (one cell invalid on the cross-check, PID also has one invalid z cell), G2.STEP_RP (overshoot
-~16 %, was 4-5.5 %: a regression of set F's faster attitude loop). Robustness rows (G3, G5.10, G5.11) not re-flown.
-Options:
-A (recommended) v3 = v2 PDF plus one chapter "Tuning against a tuned PID" (method, held-out, sensitivity, comparison
-  set with its figures, step-5 gate table), verdict tables switched to the P8.5 rows with P6 beside them, robustness rows
-  marked "not re-flown on the new tuning", STEP_RP regression and XY_VP 2.88 (digest S421) as stated limits. Same review
-  economy as v2 (one tech reviewer, one fix pass, targeted re-check). About 2-3 sessions.
-B) results-first rewrite around the INDI vs PID comparison (more pages, ~5 sessions).
-C) no PDF: a short addendum (~10 pages) next to v2.
-Side questions (answer if you want them): (1) unfreeze to fix STEP_RP overshoot (attitude/rate-ff retune, then re-fly
-G2 + G5 rows)? I recommend no, report it as a limit. (2) Re-fly G3/G5.11 on the new tuning? I recommend not before v3.
-Meanwhile: nothing; DONE is created as the directive says. Blocked: report v3 only.
-
-## Q61 (2026-12-12): test design of the two NOT PASSED rows, G2.ACCEL z and G2.STEP_RP. No unfreeze.
-Owner decision 2026-12-12: no unfreeze; freeze D-FREEZE-8bd32ce9 (set F) stays (answers Q60 side question 1: no).
-Both parts are test decisions only, re-scored from the existing build/p85 logs (plus one flight in 1B). Each is decided
-before any re-score, same rule for INDI and PID (directive 2026-12-08 test-change rules). Q60 still open.
-
-### Part 1: G2.ACCEL z (results/p85_g2/SCORES.md, D-AUTO-C-P85ACCELZ)
-Facts: 3/4 cells PASS, z s2 INVALID on the cross-check only (worst 2.34 dB vs 1.5 dB tolerance, bins <= 3 Hz); its
-margins PM 60.75 deg, GM 16.17 dB, DM 238.5 ms would pass; all 4 cells PM 59.5-61.6 deg, GM 16.2 dB. The cross-check
-compares measured -c/a with the analytic position/velocity law F from the logged gains: it tests the estimator's
-structure assumption, not stability. The 1.5 dB / 10 deg per-bin tolerance is a scorer constant
-(bench/g2_accel_cell.py XCHK_MAG_DB, XCHK_PHASE_DEG), not in GATES. GATES G2 "Cross-check with the linear model" says:
-PM within 10 deg and GM within 3 dB, or the difference explained in ANOMALIES.md before the result is used (explain or
-block, not invalid). Tuned PID: 2/3 z cells valid, s3 INVALID on the same check (phase 12.3 vs 10 deg), so reason (ii) holds.
-Options:
-A (recommended) amend the scorer to the GATES text (reason iii/iv): cross-check on PM within 10 deg and GM within 3 dB;
-  a per-bin breach is reported and must be explained in ANOMALIES.md before the cell counts, not made INVALID. Re-score
-  the P8.5 z logs of both stacks (and, as history, the P6 z cells), no flight; code review as the row's second key.
-  Record as "Owner amendment Q61 G2.ACCEL z" in GATES with the original criterion and result beside the new one.
-B) keep the 1.5 dB tolerance; s2 counts as invalid (GATES: invalid = re-fly); fly one new seed (s4) on the freeze
-  binary, same cell; the row is decided on the valid cells. One flight.
-C) no change: G2.ACCEL z stays NOT PASSED as written, stated in the report.
-
-### Part 2: G2.STEP_RP (results/p85_g2/SCORES.md, D-P85-STEPRP-NOAMEND)
-SUPERSEDED 2026-12-12 by the owner directive below (item 1); kept for the record.
-Facts: 0/6, overshoot 15.8-17.0 % (limit 5 %), never settles inside +-2 % of a_sp (limit 450 ms), steady gap
-5.8-6.9 %, both keys agree. The 1.5 s open hold reaches ~4 m/s; drag rises like a ramp and leaves a steady error
-larger than the 2 % band, so settle cannot pass even with no overshoot. The limits come from the stock PID attitude
-step (412 ms x 1.1) on a different test; no PID reference exists on this test (no driver), so reason (ii) cannot be
-checked. The overshoot is real: P6 (att P 6.5) 4-5.5 %, set F (att P 9) ~16 %; attitude-loop PM at att P 9-10 is
-44-46 deg (model only), and by the second-order rule of thumb PM ~45-50 deg goes with ~16-25 % overshoot, <= 5 % needs
-~65-70 deg (approximation, not measured on this loop). It is the cost of the responsive tuning (D-OWNER-K-RESPONSIVE).
-Note: Q55 (owner) chose scoring against the setpoint, not a final value, and called a drag-gap fail "a real INDI
-finding, not a test defect". Option A below reverses that part of Q55.
-Options:
-A (recommended) amend the settle only (reason iv): 2 % settle measured against the final value (mean of the last 0.5 s
-  of the hold); overshoot stays against a_sp, limits unchanged; the steady gap is reported beside it as the Q55 drag
-  finding. Re-score the 6 P8.5 logs with both keys, no flight. Verdict stays NOT PASSED on overshoot; the report states
-  the ~16 % overshoot on a raw (unshaped) acceleration step as a limit of set F, with the PM/overshoot trade-off.
-B) no amendment: STEP_RP NOT PASSED as written (overshoot, settle, gap), same stated limit of set F.
-Meanwhile: nothing; DONE stays. Blocked: these two rows' final text in report v3 only.
+Q60 (answer B, report v3 results-first after the G3 re-fly) and Q61 (Part 1 A, Part 2 superseded; no unfreeze) closed S432;
+full text in QUESTIONS_ARCHIVE.md; DECISIONS D-OWNER-Q60, D-OWNER-Q61.
 
 ## Owner directive (2026-12-12): redefine G2.STEP_RP, remove G5.11; G3 investigation with targeted fixes (act on it at the next launch)
-Supersedes Q61 Part 2 (STEP_RP). Q61 Part 1 (G2.ACCEL z) stays open. Q60 (report v3) stays open; v3 waits for this.
+Supersedes Q61 Part 2 (STEP_RP). Q61 Part 1 (G2.ACCEL z) stays open. Q60 (report v3) stays open; v3 waits for this. [Both answered 2026-12-12: Q61 Part 1 A, Q60 B.]
 Set F gains stay frozen (no retune). Items 1-2 change tests only, no firmware.
 
 Honesty rule for item 1: the definition is chosen AFTER the results are known. Record it as "Owner amendment
@@ -322,6 +264,23 @@ Order and stop: items 1 and 2 first (item 1: 8 flights; item 2: records only), t
 only when item 1 has its verdict, item 2 is recorded, and the G3 checkpoint question is asked.
 
 ## Q62 (S431, 2026-12-12): G3 checkpoint (directive 2026-12-12 item 3). BLOCKING G3 (amendments, fixes, re-fly).
+Owner answer 2026-12-12 (Q62 closed, coding unblocked): recommended set **plus F4**, item 4 **A**.
+- Fixes: **F1** yes (stale-rpm: stop using the measured path for that motor at once, no wait for the commander exit).
+  **F2** yes (re-entry shortly after an exit keeps last motor gains and rate trim; entry refused above a tilt/rate bound).
+  **F3** one bounded investigation session to trace the 2 Hz roll/pitch mode, then a structural fix with no K change, or
+  a stated limit if none is found (report the finding; no further owner question unless the fix needs a gain change).
+  **F4** yes: motor-gain learning-rate change for 5-1. Owner aware it may not be enough (ITEM25 points mainly to the
+  frozen rate gain K): measure its effect on the 5-1 draws; if 5-1 still fails, it is a stated limit, K stays frozen.
+  **F5** yes (slow xy offset estimate in the position loop); all position-mode rows re-flown as stated.
+  Set F gains unchanged in every fix. Each fix: break-checked unit tests, second key, then one new freeze for all.
+- Amendments: **T1**, **T2**, **T3** yes, same criterion both stacks, recorded in GATES/DECISIONS with the original
+  criterion and result beside the new one; re-score from logs.
+- Item 4: **A**, no amendment; fly the PID reference on the counted item-4 draws >= 60 in the re-fly and apply the Q35 C
+  guard as written; GNSS-delay sensitivity stated as a limit and a bring-up item.
+- Re-fly as proposed: G3 B150 in full (master seed 20261207) + PID60 + PID on the item-4 draws >= 60; directive re-fly rule
+  (three-part argument) for rows passed on 8bd32ce9. Owner aware G3 may stay NOT PASSED (5-1, 2 Hz mode): the verdict
+  stands as flown, no further redefinition.
+- Then report v3 (Q60 B).
 Context: B150 (freeze 0986b4b7) failing draws classified from existing logs, no flight, no change made. Notes:
 results/p93_g3_classify/ITEM1.md, ITEM25.md, ITEM4.md. Classes: T test defect, F firmware defect, L plant/harness limit.
 PID60 exists for draws 0-59 only. Set F gains untouched in every option below.
@@ -360,4 +319,4 @@ Re-fly plan after the new freeze: G3 B150 in full (master seed 20261207, 150 dra
 >= 60 (A); rows passed on 8bd32ce9 re-flown unless the directive's three-part argument holds for each (expected: F1/F2
 are on the rpm-loss and re-entry paths only, F5 touches every position-mode row and forces their re-fly).
 Recommendation: F1, F2, F5 yes; F3 investigation then decide; F4 stated limit; T1, T2, T3 yes; item 4 option A.
-About 4-6 sessions (fixes 2, freeze 1, re-fly 1-3). Meanwhile: nothing on G3; Q60/Q61 Part 1 stay open. Blocked: yes.
+About 4-6 sessions (fixes 2, freeze 1, re-fly 1-3). Meanwhile: nothing on G3; Q60/Q61 Part 1 stay open. Blocked: yes. [Answered 2026-12-12, see top of Q62.]

@@ -17,14 +17,13 @@
 - Q59 answered A (vel-step log diagnosis first). Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
-Owner directive 2026-12-12 (QUESTIONS.md, PLAN P9) complete to its stop point: item 1 verdict (P9.1 NOT PASSED,
-A-75 open), item 2 recorded, G3 checkpoint Q62 asked S431 (classes in results/p93_g3_classify/ITEM1.md, ITEM25.md,
-ITEM4.md). DONE and WAIT_OWNER created S431. Q61 Part 1 (G2.ACCEL z) still open: do not touch z.
-A. On the Q62 answer: plan P9.4+ leaves in PLAN.tsv (fixes F1-F5 as answered, amendments T1-T3, item 4 option, new
-   freeze, G3 B150 re-fly + PID60 + PID on item-4 draws >= 60, re-fly rule per row). No G3 amendment or firmware first.
-   Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md).
-0. Q60 (report v3 scope): on the owner's answer, plan the v3 leaves in PLAN.tsv (sources: VERDICTS.md, COMPARISON.md,
-   design/tuning/TUNING_RESULTS.md, PID_TUNING_RESULTS.md). Keep build/p84b and build/p85 raw logs until v3 figures.
+Q62 answered (D-OWNER-Q62), Q60 B, Q61 Part 1 A: PLAN P9.4-P9.9. DONE stays absent until report v3 is done.
+A. P9.4 G2.ACCEL z (Q61 A): key 1 scorer amendment -> key 2 review -> re-score both stacks, GATES amendment, verdict.
+B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, set F gains unchanged: F1 -> F2 -> F5,
+   F3 one bounded trace session, F4 learning rate (measure on 5-1 draws). Each: break-checked unit test + second key.
+C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
+   three-part rule for 8bd32ce9 rows); P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3 figures.
+   Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md). A-75 (STEP_RP jerk) open, no fix asked.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight

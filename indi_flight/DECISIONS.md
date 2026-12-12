@@ -375,3 +375,23 @@ Overturned by: the owner.
 ### D-P91-STEPRP-VERDICT (S430, 2026-12-12): shaped G2.STEP_RP NOT PASSED on overshoot
 0/6 at jerk 4, overshoot 14.9-25.0 % both keys (agree 0.01 pp). Settle key disagreement (A-75) does not decide it.
 Per the directive no second redefinition; no firmware change (freeze stays). Overturned by: the owner.
+
+### D-OWNER-Q60 (S432, 2026-12-12): report v3 = results-first rewrite (option B)
+Around the INDI vs tuned-PID comparison, ~5 sessions, v2 review economy (one tech reviewer, one fix pass, targeted
+re-check of BLOCKER/MAJOR). Written after the G3 re-fly verdict (Q62) and the Q61 Part 1 re-score; no DONE between.
+
+### D-OWNER-Q61 (S432, 2026-12-12): G2.ACCEL z cross-check to the GATES text (Part 1 A); no unfreeze
+Scorer: PM within 10 deg and GM within 3 dB; a per-bin breach is reported and explained in ANOMALIES.md before the
+cell counts (not INVALID). Re-score P8.5 z logs both stacks (P6 z as history), no flight; code review = second key;
+GATES "Owner amendment Q61 G2.ACCEL z" with original criterion and result beside. Part 2 superseded (P9.1).
+
+### D-OWNER-Q62 (S432, 2026-12-12): G3 checkpoint, recommended set plus F4, item 4 A
+Fixes on pr/indi-control, set F gains unchanged, each with break-checked unit tests and a second key, then one new
+freeze: F1 stale rpm -> modelled state for that motor at once; F2 re-entry after a recent exit keeps motor gains and
+rate trim, entry refused above a tilt/rate bound; F3 one bounded session tracing the INDI-only 2 Hz roll/pitch mode,
+then structural fix (no K change) or stated limit; F4 motor-gain learning-rate change, effect measured on the 5-1
+draws, stated limit if they still fail; F5 slow xy offset estimate in the position loop (all position-mode rows
+re-flown). Amendments T1 (item 2 window), T2 (item 5 B drops q_d for INDI), T3 (item 2 key grid phase), same criterion
+both stacks, re-scored from logs. Item 4 A: no amendment, PID on counted item-4 draws >= 60, Q35 C guard as written.
+Re-fly: G3 B150 full (master seed 20261207) + PID60 + PID item-4 draws; rows passed on 8bd32ce9 per the directive's
+three-part rule. The G3 verdict stands as flown, no further redefinition. Then report v3. Overturned by: the owner.

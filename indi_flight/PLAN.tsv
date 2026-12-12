@@ -138,3 +138,20 @@ P9.1.b	key 2 shaped mode (independent) with break-checked self-test	DONE	file:re
 P9.1.c	flights roll/pitch s1-3 jerk 4 + roll/pitch s1 jerk 8, both keys, verdict	FAILED	file:results/p91_step_rp_shaped/SCORES.md	0/6 jerk 4 overshoot 14.9-25.0 % both keys; j8 ~40 %; A-75
 P9.2	G5.11 removed, records	DONE	file:GATES.md	D-OWNER-G511-REMOVED
 P9.3	G3 B150 failing-draw classification (items 1, 2, 5, 4) from logs, then owner question	DONE	file:results/p93_g3_classify/ITEM4.md	items 1 (4 F), 2+5 (ITEM25.md), 4 (18 L/T(ii), 1 F); Q62 asked S431
+P9.4	Q61 Part 1: G2.ACCEL z cross-check amended to GATES text, re-score both stacks	ACTIVE		D-OWNER-Q61
+P9.4.a	key 1 scorer amendment (g2_accel_cell.py) with break-checked self-test	TODO		
+P9.4.b	second key: independent code review of the amendment	TODO		
+P9.4.c	re-score P8.5 z both stacks (+P6 history), GATES amendment, verdict	TODO		
+P9.5	G3 fixes F1-F5 on pr/indi-control (set F gains unchanged)	ACTIVE		D-OWNER-Q62
+P9.5.F1	F1 stale rpm: modelled state for that motor at once; unit test break-checked	TODO		
+P9.5.F1k	F1 second key	TODO		
+P9.5.F2	F2 re-entry keeps motor gains + rate trim, entry refused above tilt/rate bound	TODO		
+P9.5.F2k	F2 second key	TODO		
+P9.5.F3	F3 2 Hz roll/pitch mode: one bounded trace session, fix or stated limit	TODO		
+P9.5.F4	F4 motor-gain learning rate for 5-1, effect on 5-1 draws	TODO		
+P9.5.F5	F5 slow xy offset estimate in the position loop	TODO		
+P9.5.F5k	F5 second key	TODO		
+P9.6	G3 amendments T1, T2, T3 (scorers), re-score B150 from logs	TODO		D-OWNER-Q62
+P9.7	new freeze for F1-F5	TODO		
+P9.8	re-fly: G3 B150 + PID60 + PID item-4 draws >= 60; 8bd32ce9 rows per three-part rule	TODO		
+P9.9	report v3 results-first (Q60 B)	TODO		D-OWNER-Q60
