@@ -144,7 +144,7 @@ P9.4.b	second key: independent code review of the amendment	DONE	commit:1dfe6dca
 P9.4.c	re-score P8.5 z both stacks (+P6 history), GATES amendment, verdict	DONE	commit:cb29eddf39;file:results/p94_g2accelz/SCORES.md	INDI 4/4 PASSED (PM 59.5-61.6, GM >= 16.2); PID 3/3; breaches explained
 P9.5	G3 fixes F1-F5 on pr/indi-control (set F gains unchanged)	ACTIVE		D-OWNER-Q62
 P9.5.F1	F1 stale rpm: modelled state for that motor at once; unit test break-checked	DONE	commit:6a129c5d4b;file:results/p95_f1/README.md	23 tests, 2 break-checks; probe on draws 70/103 pending
-P9.5.F1k	F1 second key	TODO		
+P9.5.F1k	F1 second key	DONE	commit:45cf025667;file:results/p95_f1/REVIEW_KEY2.md	AGREES WITH MINORS (6 MINOR: blend ~40 ms not 100, 4 behaviours unpinned)
 P9.5.F2	F2 re-entry keeps motor gains + rate trim, entry refused above tilt/rate bound	TODO		
 P9.5.F2k	F2 second key	TODO		
 P9.5.F3	F3 2 Hz roll/pitch mode: one bounded trace session, fix or stated limit	TODO		
@@ -155,4 +155,4 @@ P9.6	G3 amendments T1, T2, T3 (scorers), re-score B150 from logs	TODO		D-OWNER-Q
 P9.7	new freeze for F1-F5	TODO		
 P9.8	re-fly: G3 B150 + PID60 + PID item-4 draws >= 60; 8bd32ce9 rows per three-part rule	TODO		
 P9.9	report v3 results-first (Q60 B)	TODO		D-OWNER-Q60
-P9.5.F1p	F1 fix probe: INDI draws 70, 103 on the F1 binary (LOC gone?)	TODO		
+P9.5.F1p	F1 fix probe: INDI draws 70, 103 on the F1 binary (LOC gone?)	DONE	commit:f79767e9ea;file:results/p95_f1/PROBE.md	no LOC: draw 70 tilt 3.9 (old 136), 103 tilt 39.7 (old 99); 103 motor 2 frozen undetected

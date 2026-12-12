@@ -19,16 +19,19 @@
 ## Next actions (open work only)
 Q62 answered (D-OWNER-Q62), Q60 B, Q61 Part 1 A: PLAN P9.4-P9.9. DONE stays absent until report v3 is done.
 A. P9.4 done: G2.ACCEL z PASSED 4/4 on the Q61 amendment (D-P94-G2ACCELZ-VERDICT).
-B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, set F gains unchanged: F1 -> F2 -> F5,
+B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, set F gains unchanged: F1 done
+   (6a129c5d4b, keyed, probe: no LOC on 70/103, results/p95_f1/PROBE.md); next F2 (draws 58, 140) -> F5,
    F3 one bounded trace session, F4 learning rate (measure on 5-1 draws). Each: break-checked unit test + second key.
+   F1 key 2 MINORs (results/p95_f1/REVIEW_KEY2.md: blend ~40 ms vs 100 ms stated, unpinned implausible/learning/flags
+   tests) to close in the F2 coding pass, before the freeze. Mode still exits 100 ms after any motor is unusable.
 C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
-   three-part rule for 8bd32ce9 rows); P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3 figures.
+   three-part rule for 8bd32ce9 rows; scoring early-exit draws needs the wrappers: g3p6_post.sh calls g3_checks.py
+   directly, see results/p95_f1/PROBE.md); P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3 figures.
    Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md). A-75 (STEP_RP jerk) open, no fix asked.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S432: P9.4.a key 1 scorer (results/p94_g2accelz/README_KEY1.md); P9.5.F1 fix (results/p95_f1/README.md, commit on
-  pr/indi-control in /tmp/indi_pr_control). If missing at relaunch: check git log of both, re-brief.
+- none (S432 agents all finished).
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
 - Use /usr/bin/python3 (PATH python3 venv lacks pyulog).
