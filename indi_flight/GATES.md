@@ -927,3 +927,29 @@ G4.PROFILES, G4.CHATTER (stated limit), G5.2 (amended band; passes the original 
 G2.ACCEL z NOT PASSED as written (s2 INVALID, D-AUTO-C-P85ACCELZ); G2.STEP_RP NOT PASSED (overshoot ~16 %,
 D-P85-STEPRP-NOAMEND). No limit changed. Rows of the paused robustness work (G3, G5.10, G5.11, fault rows) keep their
 P6 verdicts and are not re-flown on the new tuning.
+
+## Owner amendment 2026-12-12 G2.STEP_RP (post-result): shaped acceleration step (DECISIONS D-OWNER-STEPRP-SHAPED)
+Chosen AFTER the P8.5 raw-step results were known (owner directive 2026-12-12 item 1); supersedes Q61 Part 2.
+- Original criterion and result kept: Q55 raw step (amendment Q55 above), P8.5 0/6 NOT PASSED, overshoot 15.8-17.0 %,
+  never settles inside a_sp +- 2 %, steady gap 5.8-6.9 % (results/p85_g2/SCORES.md). Reported as the damping indicator
+  of set F.
+- Input: same flight and axes as Q55; the acceleration setpoint ramps from 0 to a_sp = g tan 15 deg = 2.6277 m/s^2 at
+  constant jerk MPC_JERK_AUTO = 4.0 m/s^3 (ramp 0.657 s), then holds a_sp for 1.5 s after the ramp end.
+- Scoring (both keys): truth horizontal acceleration projected on the setpoint direction, zero-phase 2nd-order
+  Butterworth 10 Hz (as Q55). Ramp end t_re = first logged trajectory_setpoint sample whose acceleration along the step
+  direction reaches a_sp (relative tolerance 1e-3). Final value a_f = mean of the filtered truth over the last 0.5 s of
+  the hold [t_re + 1.0, t_re + 1.5]. Overshoot = (max over [ramp start, t_re + 1.5] - a_sp) / a_sp <= 5 % (against the
+  setpoint, as Q55). Settle = time from t_re after which the filtered truth stays inside a_f +- 2 % |a_f| until
+  t_re + 1.5, <= 450 ms (0 if inside from t_re on). Limits unchanged. Every seed must pass.
+- Reported, not pass: steady gap (a_f - a_sp) / a_sp (the Q55 drag finding, an INDI finding); unfiltered values; tilt;
+  one seed per axis at MPC_JERK_MAX = 8 m/s^3 (ramp 0.328 s).
+- Cells: roll and pitch, seeds 1-3 at jerk 4, freeze D-FREEZE-8bd32ce9 binary, shipped set F. If the row fails this
+  definition it is NOT PASSED; no second redefinition. New scorer modes: two keys, synthetic self-tests break-checked.
+
+## Owner amendment 2026-12-12 G5.11 (removed) (DECISIONS D-OWNER-G511-REMOVED)
+Row removed by owner decision 2026-12-12, xy and yaw, reason (iii) of the 2026-12-08 rules as found under Q49
+(D-Q49-FALLBACK-B): the SITL EKF reset is not persistent (the estimate returns to GNSS within 2-5 s even at param3
+0.05), so the xy truth excursion measures the estimator's correction, not the controller; both stacks fail it for
+opposite reasons. History kept: xy INDI 0.771 m, stock Hold 0.530 m (limit 0.5 m), both FAIL; yaw PASS 3/3 on the P6
+freeze (results/p6_g5_11_q49_s342/README.md). No re-fly, no scorer work. The report describes the behaviour only
+(hold point rebased by the reset delta; no verdict).

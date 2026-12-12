@@ -360,3 +360,14 @@ Overturned by: the owner, or an overshoot <= 5 % on a later freeze (then the gap
 z amp1.0 s2 fails the cross-check magnitude (2.34 vs 1.5 dB); its margins would pass. Same mechanism as the P6 s1/s3
 cells under D-AUTO-B-G2ACCELZ (coherence/cross-check rule applied as written, not waived). Same seed re-fly is
 deterministic, so no re-fly. G2.ACCEL z NOT PASSED as written (3/4 valid PASS). Overturned by: the owner.
+
+### D-OWNER-STEPRP-SHAPED (S430, 2026-12-12): G2.STEP_RP on a jerk-limited step, post-result (owner directive item 1)
+The raw Q55 step is replaced as pass test by a 4 m/s^3 jerk-limited ramp to a_sp, settle from ramp end against the
+final value (GATES "Owner amendment 2026-12-12 G2.STEP_RP (post-result)"). Chosen after the P8.5 results by the owner;
+the report says so. Orchestrator details: band = a_f +- 2 % |a_f|; t_re from the logged setpoint (tolerance 1e-3);
+overshoot window from ramp start. Alternatives: Q61 Part 2 A/B (superseded). Overturned by: the owner only; a fail on
+the new definition is NOT PASSED (no second redefinition).
+
+### D-OWNER-G511-REMOVED (S430, 2026-12-12): G5.11 removed, xy and yaw (owner directive item 2)
+Reason (iii) under D-Q49-FALLBACK-B; history kept in GATES. PLAN P6.G5.11 -> SKIPPED (removed by owner, not PASSED).
+Overturned by: the owner.

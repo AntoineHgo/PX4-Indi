@@ -74,7 +74,7 @@ P6.REFLY2.FREEZE	New freeze: chain_freeze.sha256, D-FREEZE-<sha8> in DECISIONS, 
 P6.G5.9K	G5.9 kill in flight	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 3/3 score.py + check_k.py; g5_rows_key2 NOT-COMPUTED (v1 topic), as the original P6 run
 P6.G5.9R	G5.9 re-arm	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: re-arm PASS 3/3, same scorer pair as G5.9K
 P6.G5.10	G5.10 saturation part	SKIPPED	file:results/p6_g5_10_s311/README.md	INVALID both stacks at pre-test (all motors >= 0.99 for 0.054 s INDI, 0 s PID, need 1 s); amendment row: covered by G3 C3 (check option B G3 keeps a saturation corner)
-P6.G5.11	G5.11 EKF reset in hold	FAILED	file:results/p6_g5_11_q49_s342/README.md	frozen K 8.5: yaw PASS 3/3; xy D-OWNER-Q49 fallback B (estimate returns without a counted reset, both stacks): FAILED as written, test defect; seed 1 INDI 0.771 m / tilt 1.14 deg, stock Hold 0.530 m / 9.80 deg (limit 0.5 m); param3 0.05 read back from vehicle_command in both ulg
+P6.G5.11	G5.11 EKF reset in hold	SKIPPED	file:results/p6_g5_11_q49_s342/README.md	REMOVED by owner decision 2026-12-12 (D-OWNER-G511-REMOVED), not PASSED; history: frozen K 8.5: yaw PASS 3/3; xy D-OWNER-Q49 fallback B (estimate returns without a counted reset, both stacks): FAILED as written, test defect; seed 1 INDI 0.771 m / tilt 1.14 deg, stock Hold 0.530 m / 9.80 deg (limit 0.5 m); param3 0.05 read back from vehicle_command in both ulg
 P6.G5.N1	N1 bumpless entry	DONE	file:results/p6_refly2/SCORES_G5B.md	REFLY2 bin 0986b4b7: moving entry PASS 3/3 (thr 0.20-0.37 % vs 10), hover/fs 3/3; stopping distance before/after in SCORES_G5B
 P6.G5.N2	N2 entry refused	DONE	file:results/p6_g5_n2_s297/README.md; q:Q41	frozen case = while commands vary (Q41 A); calm hover a stated limit
 P6.G5.N3	N3 stale setpoint hold	DONE	file:results/p6_refly_frozen_s337/SCORES_G5_N.md	frozen re-fly: PASS 6/6
@@ -131,3 +131,10 @@ P8.3.c	PID outer break points, training and held-out set (same cells and ff as I
 P8.3.d	PID tuning note in the INDI format	DONE	file:design/tuning/PID_TUNING_RESULTS.md;commit:994adc8160	35 PID flights (31 productive) vs INDI ~32; PID = INDI on hover and bp PM, 2.2-3.1x worse tracking
 P8.3.e	PID gaps of the note: z break point s1-3 (g2_accel_cell --c-source pid, z) and att-12 rate cells roll/pitch s2-3	DONE	file:results/p83c_pid/GAPS.md;commit:0b322d7097	z bp PM 42.2-42.8 (<45, s2 invalid on cross-check 10.4 vs 10 deg), GM ~17 dB, xover 0.48 Hz; rate s2-3 PM 50.4-52.8 GM 7.3-7.9
 P8.3.f	PID z gains re-picked from pid_outer_model.py for PM>=45 GM>=6 (z bp measured 42.2-42.8 at Z_P 1.2 / Z_VP 5), z bp s1-3 re-flown, vel step + H1 re-checked if z changes them	DONE	file:results/p83c_pid/ZRETUNE.md	z Z_P 1.2/5 -> 0.8/6; z bp s1-3 valid PM 53.0/51.8/52.5, GM 17.2 dB, xover 0.52 Hz
+P9	Owner directive 2026-12-12: STEP_RP shaped, G5.11 removed, G3 investigation	ACTIVE		
+P9.1	G2.STEP_RP shaped step (jerk 4), freeze 8bd32ce9	ACTIVE		GATES amendment 2026-12-12
+P9.1.a	driver jerk option + key 1 shaped mode with break-checked self-test	TODO		
+P9.1.b	key 2 shaped mode (independent) with break-checked self-test	TODO		
+P9.1.c	flights roll/pitch s1-3 jerk 4 + roll/pitch s1 jerk 8, both keys, verdict	TODO		
+P9.2	G5.11 removed, records	DONE	file:GATES.md	D-OWNER-G511-REMOVED
+P9.3	G3 B150 failing-draw classification (items 1, 2, 5, 4) from logs, then owner question	TODO		directive item 3

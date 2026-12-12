@@ -216,3 +216,107 @@ C) no PDF: a short addendum (~10 pages) next to v2.
 Side questions (answer if you want them): (1) unfreeze to fix STEP_RP overshoot (attitude/rate-ff retune, then re-fly
 G2 + G5 rows)? I recommend no, report it as a limit. (2) Re-fly G3/G5.11 on the new tuning? I recommend not before v3.
 Meanwhile: nothing; DONE is created as the directive says. Blocked: report v3 only.
+
+## Q61 (2026-12-12): test design of the two NOT PASSED rows, G2.ACCEL z and G2.STEP_RP. No unfreeze.
+Owner decision 2026-12-12: no unfreeze; freeze D-FREEZE-8bd32ce9 (set F) stays (answers Q60 side question 1: no).
+Both parts are test decisions only, re-scored from the existing build/p85 logs (plus one flight in 1B). Each is decided
+before any re-score, same rule for INDI and PID (directive 2026-12-08 test-change rules). Q60 still open.
+
+### Part 1: G2.ACCEL z (results/p85_g2/SCORES.md, D-AUTO-C-P85ACCELZ)
+Facts: 3/4 cells PASS, z s2 INVALID on the cross-check only (worst 2.34 dB vs 1.5 dB tolerance, bins <= 3 Hz); its
+margins PM 60.75 deg, GM 16.17 dB, DM 238.5 ms would pass; all 4 cells PM 59.5-61.6 deg, GM 16.2 dB. The cross-check
+compares measured -c/a with the analytic position/velocity law F from the logged gains: it tests the estimator's
+structure assumption, not stability. The 1.5 dB / 10 deg per-bin tolerance is a scorer constant
+(bench/g2_accel_cell.py XCHK_MAG_DB, XCHK_PHASE_DEG), not in GATES. GATES G2 "Cross-check with the linear model" says:
+PM within 10 deg and GM within 3 dB, or the difference explained in ANOMALIES.md before the result is used (explain or
+block, not invalid). Tuned PID: 2/3 z cells valid, s3 INVALID on the same check (phase 12.3 vs 10 deg), so reason (ii) holds.
+Options:
+A (recommended) amend the scorer to the GATES text (reason iii/iv): cross-check on PM within 10 deg and GM within 3 dB;
+  a per-bin breach is reported and must be explained in ANOMALIES.md before the cell counts, not made INVALID. Re-score
+  the P8.5 z logs of both stacks (and, as history, the P6 z cells), no flight; code review as the row's second key.
+  Record as "Owner amendment Q61 G2.ACCEL z" in GATES with the original criterion and result beside the new one.
+B) keep the 1.5 dB tolerance; s2 counts as invalid (GATES: invalid = re-fly); fly one new seed (s4) on the freeze
+  binary, same cell; the row is decided on the valid cells. One flight.
+C) no change: G2.ACCEL z stays NOT PASSED as written, stated in the report.
+
+### Part 2: G2.STEP_RP (results/p85_g2/SCORES.md, D-P85-STEPRP-NOAMEND)
+SUPERSEDED 2026-12-12 by the owner directive below (item 1); kept for the record.
+Facts: 0/6, overshoot 15.8-17.0 % (limit 5 %), never settles inside +-2 % of a_sp (limit 450 ms), steady gap
+5.8-6.9 %, both keys agree. The 1.5 s open hold reaches ~4 m/s; drag rises like a ramp and leaves a steady error
+larger than the 2 % band, so settle cannot pass even with no overshoot. The limits come from the stock PID attitude
+step (412 ms x 1.1) on a different test; no PID reference exists on this test (no driver), so reason (ii) cannot be
+checked. The overshoot is real: P6 (att P 6.5) 4-5.5 %, set F (att P 9) ~16 %; attitude-loop PM at att P 9-10 is
+44-46 deg (model only), and by the second-order rule of thumb PM ~45-50 deg goes with ~16-25 % overshoot, <= 5 % needs
+~65-70 deg (approximation, not measured on this loop). It is the cost of the responsive tuning (D-OWNER-K-RESPONSIVE).
+Note: Q55 (owner) chose scoring against the setpoint, not a final value, and called a drag-gap fail "a real INDI
+finding, not a test defect". Option A below reverses that part of Q55.
+Options:
+A (recommended) amend the settle only (reason iv): 2 % settle measured against the final value (mean of the last 0.5 s
+  of the hold); overshoot stays against a_sp, limits unchanged; the steady gap is reported beside it as the Q55 drag
+  finding. Re-score the 6 P8.5 logs with both keys, no flight. Verdict stays NOT PASSED on overshoot; the report states
+  the ~16 % overshoot on a raw (unshaped) acceleration step as a limit of set F, with the PM/overshoot trade-off.
+B) no amendment: STEP_RP NOT PASSED as written (overshoot, settle, gap), same stated limit of set F.
+Meanwhile: nothing; DONE stays. Blocked: these two rows' final text in report v3 only.
+
+## Owner directive (2026-12-12): redefine G2.STEP_RP, remove G5.11; G3 investigation with targeted fixes (act on it at the next launch)
+Supersedes Q61 Part 2 (STEP_RP). Q61 Part 1 (G2.ACCEL z) stays open. Q60 (report v3) stays open; v3 waits for this.
+Set F gains stay frozen (no retune). Items 1-2 change tests only, no firmware.
+
+Honesty rule for item 1: the definition is chosen AFTER the results are known. Record it as "Owner amendment
+2026-12-12 G2.STEP_RP (post-result)" in GATES and DECISIONS, with the original criterion and its result kept beside the
+new one; the report says so in the row's text. The verdict comes from new flights on freeze 8bd32ce9, not from the
+prediction below. If the row fails its new definition, it is NOT PASSED: no second redefinition.
+
+### 1. G2.STEP_RP: shaped acceleration step (replaces the Q55 raw step as the pass test)
+Reason: the mode receives jerk-limited setpoints in use (stock trajectory generation); the raw step measured a 16 %
+overshoot that no real setpoint produces, and its settle against a_sp can never pass under the drag gap (ramp
+disturbance, 5.8-6.9 %), whatever the tuning. Same shaping precedent as G5.2/G5.3M (D-OWNER-Q43).
+- Input: same flight and axis as Q55; acceleration setpoint rises from 0 to a_sp = g tan 15 deg = 2.6277 m/s^2 at
+  constant jerk MPC_JERK_AUTO = 4.0 m/s^3 (stock default, ramp 0.66 s), then holds a_sp for 1.5 s after the ramp end.
+- Pass, every seed: overshoot (max - a_sp)/a_sp <= 5 % (against the setpoint, as Q55); 2 % settle measured from the
+  ramp end, against the final value (mean of the last 0.5 s of the hold) <= 450 ms. Limits unchanged.
+- Reported, not pass: steady gap vs a_sp (the Q55 drag finding stays a stated INDI finding); raw-step P8.5 results
+  (overshoot 15.8-17.0 %) as the damping indicator of set F; one seed per axis at MPC_JERK_MAX = 8 m/s^3 (stock manual
+  jerk, ramp 0.33 s), reported only. Truth signal and filter as Q55.
+- Prediction (no flight, linear superposition of the 6 P8.5 raw-step logs, scratch script, not a scorer): jerk 4:
+  overshoot vs a_sp -1.4..-0.1 %, settle from ramp end 414-425 ms (close to 450: may fail); jerk 8: overshoot 8.3-9.7 %.
+- Work: driver option for the shaped step; both step scorers (key 1, key 2) get the shaped mode, synthetic self-tests
+  break-checked; flights roll/pitch seeds 1-3 at jerk 4 + roll/pitch seed 1 at jerk 8, freeze 8bd32ce9 binary.
+
+### 2. G5.11 (EKF reset in hold): row removed, xy and yaw (owner decision 2026-12-12)
+Reason (iii), as found under Q49 (D-Q49-FALLBACK-B): the SITL reset is not persistent (the EKF pulls the estimate back
+to GNSS within 2-5 s even at param3 0.05), so the xy truth excursion measures the estimator's correction, not the
+controller; both stacks fail it for opposite reasons. The yaw part is dropped with it by owner decision (it passed 3/3
+on the P6 freeze); no re-fly, no scorer work.
+- Record as "Owner amendment 2026-12-12 G5.11 (removed)" in GATES and DECISIONS; the original definition and both
+  stacks' results stay as history (xy INDI 0.771 m, stock Hold 0.530 m, limit 0.5 m, both FAIL; yaw PASS 3/3).
+  PLAN.tsv: P6.G5.11 marked removed by owner decision, not PASSED.
+- Report (behaviour only, no verdict): INDI shifts its hold point by the reset delta (SetpointHold rebase, in the
+  module since 22d74d160c, 2026-12-04, as stock Position mode's FlightTaskManualAcceleration reset handler), so the
+  reset causes no motion and the vehicle then follows the estimate as the EKF corrects it (~1 m final truth offset);
+  stock Hold keeps its global target and flies back. Table from the S342 seed-1 logs (old freeze 356c9d3a): truth
+  0-1 s INDI 0.02 m / Hold 0.30 m (tilt 9.8 deg), final INDI ~0.96 m / Hold 0.06 m. Stock Position mode not flown
+  (behaviour inferred from code). Unit test EstimatorResetsTest covers the reset handling.
+
+### 3. G3: investigate first, then classify, then fix or amend
+G3 (B150) was flown on freeze 0986b4b7: 4 LOC (draws 58, 70, 103, 140, all early-exit after rpm telemetry loss),
+19 item 2, 19 item 4 (shared: PID fails item 4 on all 60), 21 item 5; items 2 and 5 INDI-only on draws 0-59.
+- Order: item 1 first (safety), then items 2 and 5, then item 4. From the existing logs, no flight first. Group the
+  failing draws by drawn factors (delay, tau, weak motor, sag, wind/gust, telemetry fault, mode) before reading single
+  logs; compare with PID60 on the same draws where it exists.
+- Classify every failing draw with log evidence: (T) test defect -> amendment only under reasons (i)-(iv) of the
+  2026-12-08 rules, same criterion both stacks; (F) firmware defect -> fix; (L) plant/harness limit -> stated limit.
+- Checkpoint: after the classification, one owner question (WAIT_OWNER) listing per item the classes, the proposed
+  amendments and fixes, and the re-fly plan. No G3 amendment and no firmware change before the answer.
+- Firmware fixes (after the answer) are allowed; set F gains do not change. Each fix: unit tests break-checked,
+  second key, new freeze.
+- Re-fly rule: a row already passed on freeze 8bd32ce9 is not re-flown only if it is shown unaffected: (1) a written
+  argument from the diff that the changed code is not on the row's path (e.g. guarded by a condition the row never
+  meets), (2) verified on the row's existing logs (the condition never triggers there, or replay outputs identical
+  where replay exists), and (3) one spot re-fly cell of the row on the new freeze within the seed spread of the old
+  value. Any row lacking one of the three is re-flown.
+- G3 itself is re-flown on the final freeze (same 150 draws, master seed 20261207, PID60 kept as reference): it was
+  never flown on set F, so tuning alone requires it.
+
+Order and stop: items 1 and 2 first (item 1: 8 flights; item 2: records only), then item 3 up to its checkpoint. DONE
+only when item 1 has its verdict, item 2 is recorded, and the G3 checkpoint question is asked.

@@ -17,6 +17,12 @@
 - Q59 answered A (vel-step log diagnosis first). Owner directive 2026-12-05 rules A/B/C apply: record each use as D-AUTO-<rule>-<row> plus one digest line.
 
 ## Next actions (open work only)
+Owner directive 2026-12-12 (QUESTIONS.md, PLAN P9): DONE removed; DONE again only when item 1 has its verdict, item 2
+recorded (done S430), and the G3 checkpoint question is asked. Q61 Part 1 (G2.ACCEL z) still open: do not touch z.
+A. P9.1 STEP_RP shaped (GATES amendment 2026-12-12): a) driver + key 1 shaped mode, b) key 2 shaped mode (independent),
+   then c) 1 pre-test flight, then 8 flights + both keys -> verdict in GATES/PLAN. Outputs results/p91_step_rp_shaped/.
+B. P9.3 G3 classification from existing logs (results/p6_g3_b150/), no flight; order item 1, 2+5, 4; group draws by
+   factors; classes T/F/L; then one owner question + WAIT_OWNER. No amendment, no firmware before the answer.
 0. Q60 (report v3 scope): on the owner's answer, plan the v3 leaves in PLAN.tsv (sources: VERDICTS.md, COMPARISON.md,
    design/tuning/TUNING_RESULTS.md, PID_TUNING_RESULTS.md). Keep build/p84b and build/p85 raw logs until v3 figures.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
