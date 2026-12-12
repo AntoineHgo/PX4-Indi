@@ -21,20 +21,22 @@ Q62 answered (D-OWNER-Q62), Q60 B, Q61 Part 1 A: PLAN P9.4-P9.9. DONE stays abse
 A. P9.4 done: G2.ACCEL z PASSED 4/4 on the Q61 amendment (D-P94-G2ACCELZ-VERDICT).
 B. P9.5 DONE, P9.7 freeze DONE: D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1 unpushed, F1 F2 M1 F5 F5b keyed; stated
    limits F3 2 Hz mode D-P95-F3, F4 weak-motor onset D-P95-F4; results/p97_freeze/README.md, anomaly disposition there).
-C. P9.6 T1-T3: K1 DONE (SPEC.md + g3_checks.py, --pre-q62 keeps the original; T2 tilt settledness D-P96-T2-TILT).
-   Next: K2 (sonnet high) independent key 2 from SPEC.md only (g3_checks_key2*.py; brief must not point to key-1 code or
-   README_KEY1.md), keys compared on synthetic + draws 10/26/75; pytest needs PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra
-   PYTEST_DISABLE_PLUGIN_AUTOLOAD=1. Then RS re-score B150 + PID60 from logs both keys + GATES "Owner amendment 2026-12-12 G3
-   T1-T3" (draft in SPEC.md) + DECISIONS.
+C. P9.6 T1-T3: K1, K2 DONE (README_KEY1/KEY2.md, keys agree on 7 draws). Next RS: first key 1 gets the one-sample
+   step-start skip tolerance (D-P96-K2-SKIPTOL, sonnet medium, test + break-check), then re-score old B150 + PID60 from
+   logs both keys (g3p6_final_score.sh, both keys new rules + --pre-q62) + GATES "Owner amendment 2026-12-12 G3 T1-T3"
+   (draft in SPEC.md). pytest needs PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra PYTEST_DISABLE_PLUGIN_AUTOLOAD=1.
+   Unverified for K2: early-exit, INDI attitude-mode draws, nav change before hold end.
 D. P9.8 re-fly on 3d97667b: G3 B150 in full (master seed 20261207) + PID60 + PID item-4 draws >= 60; position-mode
-   rows re-flown, others per three-part rule (D-FREEZE-ba446c3a). Pre-test 1-3 draws first. Scoring early-exit draws
+   rows re-flown, others per three-part rule (D-FREEZE-ba446c3a). Pre-test done, INDI B150 flying (Tasks). Scoring early-exit draws
    needs the wrappers (g3p6_post.sh calls g3_checks.py directly, see results/p95_f1/PROBE.md). Watch A-57 (false stale
    trip), A-72 closing test at B150 scoring. Then P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3.
    Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md). A-75 (STEP_RP jerk) open, no fix asked.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- None.
+- P9.8 pre-test DONE S440 (results/p98_pretest/README.md: draws 0/58/13 fly, 58 item 1 now PASS; f5 mount needed).
+- P9.8 B150 INDI re-fly: detached loop results/p98_refly/b150_loop.sh, status results/p98_refly/status.txt, raw
+  build/g3p6/p98_b150; resume command in results/p98_refly/README.md. Next after it: PID60 + PID item-4 draws >= 60.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).

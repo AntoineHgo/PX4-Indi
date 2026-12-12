@@ -498,3 +498,11 @@ fail legitimate steady-wind lean (3.3-4.6 deg on 26, 49, 96, 123, 147) and no ga
 named. Part A band: same q_d drop for INDI (rule C per T2). PID unchanged. Spec: results/p96_g3_amend/SPEC.md.
 Alternatives: report-only truth tilt (key-1 first draft; weakens B); gate vs level 3 deg (fails steady wind by construction).
 Overturned by: owner marking the digest line otherwise.
+
+### D-P96-K2-SKIPTOL (S440, 2026-12-12): event-window skip at the T3 grid origin
+Key 2 (results/p96_g3_amend/README_KEY2.md) agrees with key 1 on every verdict and number of draws B150 10/21/26/75 and
+PID60 10/21/26 (new and --pre-q62). One difference without verdict effect: the grid origin is the first truth sample at or
+after t_a (up to 1.25 ms late), so a strict reading does not "hold" the step start in window 0; SPEC T3 says window 0 holds
+it and is skipped. Decision: skip a window when a step start lies within one truth sample of it (key 2 as written); key 1
+gets the same tolerance before P9.6.RS (scorer conformance to SPEC, rule B (i)), and the gust-window skip is aligned the same
+way. Alternatives: strict containment (contradicts the SPEC consequence line). Overturned by: a verdict that depends on it.
