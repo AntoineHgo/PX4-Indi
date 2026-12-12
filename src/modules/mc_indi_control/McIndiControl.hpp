@@ -110,6 +110,8 @@ private:
 		Landed,
 		AngularVelocityStale,
 		TiltOrRateTooHigh,
+		EstimatesUnusable,
+		CycleNotRunning,
 	};
 
 	/// Longest time without a valid rotor speed measurement before the mode reports that it cannot run
@@ -133,6 +135,7 @@ private:
 	IndiRateLoop::Config rateConfig();
 	IndiPositionLoop::Config positionConfig();
 	NotReady evaluateReadiness(hrt_abstime now) const;
+	EntryEstimates entryEstimates(hrt_abstime now) const;
 
 	void updateRotorState(hrt_abstime now);
 	bool enterMode(hrt_abstime now, float dt_s);
@@ -190,6 +193,8 @@ private:
 	bool _mode_active{false};          ///< selected, armed and not killed
 	ModeActivation _activation;
 	bool _cycle_running{false};        ///< the cycle was entered from the measured state
+	WaitTimeout _start_wait;
+	bool _start_overdue{false};        ///< selected but not running for longer than the rotor speed loss window
 	bool _position_updated{false};
 	EstimatorResets _resets;
 

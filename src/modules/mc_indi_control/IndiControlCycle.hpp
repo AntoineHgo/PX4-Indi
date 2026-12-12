@@ -60,20 +60,26 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config);
 static constexpr float kMaxEntryTilt_rad = 0.34906585f;     ///< 20 deg
 static constexpr float kMaxEntryRate_rad_s = 1.f;
 
-/// Estimates the mode needs at the entry, with the time they were published
+/// What the mode needs at the entry, with the time the estimates were published
 struct EntryEstimates {
 	uint64_t now_us{0};
 	uint64_t acceleration_timestamp_us{0};
 	matrix::Vector3f specific_force_body_m_s2;
 	uint64_t attitude_timestamp_us{0};
 	matrix::Quatf q;
+	matrix::Vector3f omega_rad_s;
+	bool rotor_valid{false};
+	bool geometry_valid{false};
 	bool xy_valid{false};
 	bool z_valid{false};
 	bool v_xy_valid{false};
 	bool v_z_valid{false};
 };
 
-/// Whether the estimates are recent and finite enough to start every state of the mode from them
+/**
+ * Whether the mode can start from these inputs: recent and finite estimates, valid rotor speed and geometry.
+ * Used both to offer the mode while it is not active and to enter it, so an offered mode always starts.
+ */
 bool entryEstimatesUsable(const EntryEstimates &estimates);
 
 /**
@@ -81,6 +87,31 @@ bool entryEstimatesUsable(const EntryEstimates &estimates);
  * Always true once the mode is active, the bound only decides whether it is offered.
  */
 bool entryAllowedAtAttitudeAndRate(bool mode_active, const matrix::Quatf &q, const matrix::Vector3f &omega_rad_s);
+
+/// Tells when a wait has lasted longer than a window
+class WaitTimeout
+{
+public:
+	/// True once waiting has been true for more than window_us, without a break
+	bool expired(bool waiting, uint64_t now_us, uint64_t window_us)
+	{
+		if (!waiting) {
+			_waiting = false;
+			return false;
+		}
+
+		if (!_waiting) {
+			_waiting = true;
+			_since_us = now_us;
+		}
+
+		return (now_us - _since_us) > window_us;
+	}
+
+private:
+	bool _waiting{false};
+	uint64_t _since_us{0};
+};
 
 class IndiControlCycle
 {

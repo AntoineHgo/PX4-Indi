@@ -233,6 +233,7 @@ TEST(EntryEstimatesTest, OnlyRecentFiniteEstimatesAreUsable)
 	good.acceleration_timestamp_us = 4990000;
 	good.specific_force_body_m_s2 = Vector3f(0.f, 0.f, -9.8f);
 	good.attitude_timestamp_us = 4995000;
+	good.rotor_valid = good.geometry_valid = true;
 	good.xy_valid = good.z_valid = good.v_xy_valid = good.v_z_valid = true;
 	ASSERT_TRUE(entryEstimatesUsable(good));
 
@@ -265,6 +266,53 @@ TEST(EntryEstimatesTest, OnlyRecentFiniteEstimatesAreUsable)
 		(field == 0 ? bad.xy_valid : field == 1 ? bad.z_valid : field == 2 ? bad.v_xy_valid : bad.v_z_valid) = false;
 		EXPECT_FALSE(entryEstimatesUsable(bad)) << field;
 	}
+}
+
+TEST(EntryEstimatesTest, RotorSpeedGeometryAndRateMustBeValid)
+{
+	EntryEstimates good;
+	good.now_us = 5000000;
+	good.acceleration_timestamp_us = 4990000;
+	good.attitude_timestamp_us = 4995000;
+	good.rotor_valid = good.geometry_valid = true;
+	good.xy_valid = good.z_valid = good.v_xy_valid = good.v_z_valid = true;
+	ASSERT_TRUE(entryEstimatesUsable(good));
+
+	EntryEstimates bad = good;
+	bad.rotor_valid = false;
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	bad = good;
+	bad.geometry_valid = false;
+	EXPECT_FALSE(entryEstimatesUsable(bad));
+
+	for (int axis = 0; axis < 3; axis++) {
+		bad = good;
+		bad.omega_rad_s(axis) = NAN;
+		EXPECT_FALSE(entryEstimatesUsable(bad)) << axis;
+	}
+
+	// a fast or tilted vehicle is the business of the entry bound, not of the estimates
+	bad = good;
+	bad.omega_rad_s = Vector3f(5.f, 0.f, 0.f);
+	EXPECT_TRUE(entryEstimatesUsable(bad));
+}
+
+TEST(WaitTimeoutTest, ExpiresOnlyAfterTheWindowOfAnUnbrokenWait)
+{
+	constexpr uint64_t kWindow_us = 100000;
+	WaitTimeout wait;
+
+	EXPECT_FALSE(wait.expired(false, 1000000, kWindow_us));
+	EXPECT_FALSE(wait.expired(true, 2000000, kWindow_us)) << "the wait starts here";
+	EXPECT_FALSE(wait.expired(true, 2000000 + kWindow_us, kWindow_us)) << "exactly the window";
+	EXPECT_TRUE(wait.expired(true, 2000000 + kWindow_us + 1, kWindow_us));
+	EXPECT_TRUE(wait.expired(true, 3000000, kWindow_us)) << "stays expired while the wait goes on";
+
+	EXPECT_FALSE(wait.expired(false, 3010000, kWindow_us)) << "the end of the wait clears it";
+	EXPECT_FALSE(wait.expired(true, 3020000, kWindow_us)) << "a new wait starts from zero";
+	EXPECT_FALSE(wait.expired(true, 3020000 + kWindow_us, kWindow_us));
+	EXPECT_TRUE(wait.expired(true, 3020000 + kWindow_us + 1, kWindow_us));
 }
 
 TEST(EntryBoundTest, InactiveModeIsOfferedOnlyWithinTheTiltAndRateBound)

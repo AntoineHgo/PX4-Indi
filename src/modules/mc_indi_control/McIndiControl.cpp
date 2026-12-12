@@ -220,6 +220,14 @@ McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 		return NotReady::TiltOrRateTooHigh;
 	}
 
+	if (!_mode_active && !entryEstimatesUsable(entryEstimates(now))) {
+		return NotReady::EstimatesUnusable;
+	}
+
+	if (_start_overdue) {
+		return NotReady::CycleNotRunning;
+	}
+
 	return NotReady::None;
 }
 
@@ -241,8 +249,10 @@ void McIndiControl::reportNotReady(NotReady reason)
 	 * @description
 	 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a fresh rotor
 	 * speed on every motor, and a vehicle that is flying, within 20 deg of tilt and 1 rad/s of body rate
-	 * while the mode is not active.
-	 * Reason: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, 4 landed, 5 angular velocity stale, 6 tilt or body rate too high.
+	 * while the mode is not active. It also needs recent attitude and acceleration and valid position and velocity
+	 * estimates to start, and leaves the selected mode when it could not start within 100 ms.
+	 * Reason: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, 4 landed, 5 angular velocity stale,
+	 * 6 tilt or body rate too high, 7 estimates not usable, 8 mode selected but not running.
 	 */
 	events::send<uint8_t>(events::ID("mc_indi_control_not_ready"), events::Log::Warning,
 			      "INDI control: mode not available ({1})", (uint8_t)reason);
@@ -303,7 +313,7 @@ void McIndiControl::updateRotorState(hrt_abstime now)
 	}
 }
 
-bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
+EntryEstimates McIndiControl::entryEstimates(hrt_abstime now) const
 {
 	EntryEstimates estimates;
 	estimates.now_us = now;
@@ -311,12 +321,19 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 	estimates.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
 	estimates.attitude_timestamp_us = _attitude.timestamp;
 	estimates.q = Quatf(_attitude.q);
+	estimates.omega_rad_s = Vector3f(_angular_velocity.xyz);
+	estimates.rotor_valid = _rotor.valid;
+	estimates.geometry_valid = _geometry_valid;
 	estimates.xy_valid = _local_position.xy_valid;
 	estimates.z_valid = _local_position.z_valid;
 	estimates.v_xy_valid = _local_position.v_xy_valid;
 	estimates.v_z_valid = _local_position.v_z_valid;
+	return estimates;
+}
 
-	if (!_rotor.valid || !_geometry_valid || !entryEstimatesUsable(estimates)) {
+bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
+{
+	if (!entryEstimatesUsable(entryEstimates(now))) {
 		return false;
 	}
 
@@ -626,6 +643,7 @@ void McIndiControl::Run()
 	const bool gyro_updated = _angular_velocity_sub.update(&_angular_velocity);
 	updateRotorState(now);
 
+	_start_overdue = _start_wait.expired(_mode_active && !_cycle_running, now, kRotorSpeedLoss_us);
 	_not_ready = evaluateReadiness(now);
 
 	if (_arming_check_request_sub.updated()) {

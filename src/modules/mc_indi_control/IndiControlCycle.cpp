@@ -69,7 +69,8 @@ bool entryEstimatesUsable(const EntryEstimates &estimates)
 		return (timestamp_us != 0) && (estimates.now_us >= timestamp_us) && (estimates.now_us - timestamp_us < kMaxAge_us);
 	};
 
-	return recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
+	return estimates.rotor_valid && estimates.geometry_valid && estimates.omega_rad_s.isAllFinite()
+	       && recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
 	       && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
 	       && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid;
 }
