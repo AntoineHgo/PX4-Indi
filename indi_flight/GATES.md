@@ -974,3 +974,21 @@ Decision D-OWNER-Q61 (Q61 Part 1 A); evidence `results/p94_g2accelz/SCORES.md`; 
   PM 52.57-52.97, GM >= 16.51 dB, one breach (s3, 0.20 Hz, 12.3 deg) explained as a low-frequency phase offset of the model, dPM 2.99 deg. P6 INDI (history): 4/4 PASS, PM 60.47-62.92,
   one breach (s2, 0.40 Hz, 10.3 deg) explained.
 - **Verdict.** G2.ACCEL z, INDI: PASSED on the amended criterion (4/4). This does not change G2.ACCEL xy or G2.ATT.
+
+## Owner amendment 2026-12-12 G3 T1-T3 (Q62; DECISIONS D-OWNER-Q62, D-P96-K2-SKIPTOL)
+Reason class (iv) for all three, same rule for both stacks, limits and thresholds unchanged. Full spec for both keys:
+`results/p96_g3_amend/SPEC.md`; keys `README_KEY1.md`, `README_KEY1_SKIPTOL.md`, `README_KEY2.md` (same folder).
+- **T1, item 2 window.** G3 item 2 (sustained p, q, r oscillation) is scored on one window for both stacks: from the
+  event hover start (`g3_timeline.event_t0`) to the hold end (`hold_end`; for the INDI mode also not beyond the end of
+  nav_state 23), not over the whole airborne span. Take-off, return and land-entry phases do not enter item 2. Detector,
+  3 s nav_state skip, fault/gust skips and thresholds as before.
+- **T2, item 5 for the INDI mode.** Part B scores position error <= 0.3 m on every sample in [event + 5 s, event + 10 s].
+  The tilt-vs-q_d term is dropped because mc_indi_control publishes no attitude setpoint, so the logged q_d is stale
+  (precedent D-AUTO-B-G57). Truth tilt is gated as settledness: |tilt - window mean| <= 3 deg. The same q_d term is
+  dropped from the part A band for INDI. PID unchanged.
+- **T3, item 2 window grid.** The 4 s / 1 s window grid starts at the first truth sample of the T1 window in both keys
+  (the two keys previously started 0.72-0.75 s apart). A window is skipped when a fault or gust step start lies within
+  one truth sample of it, so window 0 (holding the event start) is skipped in both keys (D-P96-K2-SKIPTOL).
+- **Original criterion and result stay on record:** the B150 / PID60 tallies before this amendment
+  (`results/p6_g3_b150/TALLY_FINAL.md`) and the `--pre-q62` re-score. All B150 and PID60 draws are re-scored from the
+  logs under the amendment (P9.6.RS, `results/p96_g3_amend/RS_*`), and the previous result is shown beside the new one.
