@@ -25,8 +25,10 @@ B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, se
    the commander switches a tilted vehicle -> bound moved to readiness while inactive (2ca437a08a). F2 key 2 AGREES WITH
    MINORS (S434, results/p95_f2/F2_KEY2.md). Open from it: MAJOR M1 pre-existing (enterMode can return false after
    the commander switched -> no motor output): S435 FIXED bb1063494f (D-P95-M1), key 2 AGREES WITH MINORS
-   (results/p95_m1/M1_KEY2.md; minors deferred). F2 probe: no LOC on 58/140 (results/p95_f2/PROBE.md). Next: F5 (coding, D-P95-F5-DESIGN) + key 2, F3 probe
-   (P9.5.F3p, D-P95-F3), F4. Mode still exits 100 ms after any motor is unusable.
+   (results/p95_m1/M1_KEY2.md; minors deferred). F2 probe: no LOC on 58/140 (results/p95_f2/PROBE.md). F3 probe:
+   line only 1.08x lower -> 2 Hz mode is a stated limit (D-P95-F3 outcome). F5 coded (see tasks). Next: F5 key 2 +
+   probe results, then F4 (P9.5.F4: learning-rate change, measure on 5-1 draws), then freeze P9.7.
+   Mode still exits 100 ms after any motor is unusable.
 C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
    three-part rule for 8bd32ce9 rows; scoring early-exit draws needs the wrappers: g3p6_post.sh calls g3_checks.py
    directly, see results/p95_f1/PROBE.md); P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3 figures.
@@ -34,11 +36,10 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S435 F5 agent was cut off: 428 uncommitted lines in /tmp/indi_pr_control_f5 (branch pr/indi-control-f5 from
-  bb1063494f). S436 F5-finish agent -> results/p95_f5/README.md; on loss check git status/log there. Merge into
-  pr/indi-control (fast-forward) after F5 key 2.
-- S436 F3 probe agent: worktree /tmp/indi_pr_control_f3 (branch probe/f3-tf from bb1063494f, probe only, never merged)
-  -> results/p95_f3/PROBE.md.
+- F5 coded: pr/indi-control-f5 51552f0957 (worktree /tmp/indi_pr_control_f5, SITL sha f9ac044f...1050). S436 agents:
+  F5 key 2 -> results/p95_f5/F5_KEY2.md; F5 probe draws 18/100/113 -> results/p95_f5/PROBE.md. If lost, relaunch.
+  Merge into pr/indi-control (fast-forward) after key 2 has no BLOCKER/MAJOR.
+- Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).
 - pr/indi-control HEAD bb1063494f (M1, keyed; unpushed), SITL binary sha256 2383b4c6...7453 (F1+F2), not yet the freeze.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
