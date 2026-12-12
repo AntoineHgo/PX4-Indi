@@ -395,3 +395,8 @@ re-flown). Amendments T1 (item 2 window), T2 (item 5 B drops q_d for INDI), T3 (
 both stacks, re-scored from logs. Item 4 A: no amendment, PID on counted item-4 draws >= 60, Q35 C guard as written.
 Re-fly: G3 B150 full (master seed 20261207) + PID60 + PID item-4 draws; rows passed on 8bd32ce9 per the directive's
 three-part rule. The G3 verdict stands as flown, no further redefinition. Then report v3. Overturned by: the owner.
+
+### D-P94-G2ACCELZ-VERDICT (S432, 2026-12-12): G2.ACCEL z PASSED on the Q61 amendment
+P8.5 logs re-scored (results/p94_g2accelz/SCORES.md, scorer 39ce3f13c2, key 2 1dfe6dca80): INDI 4/4 (PM 59.5-61.6 deg,
+GM >= 16.2 dB, DM >= 238 ms); tuned PID 3/3 reported. Per-bin breaches (INDI s2 0.30 Hz, P6 s2, PID s3) explained from
+coherence/bin position in SCORES.md. Original result kept in GATES (3/4, NOT PASSED as written). Overturned by: owner.
