@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""G2-STEP roll/pitch acceleration-step scorer, key 1 (GATES.md "Owner amendment Q55").
+"""G2-STEP roll/pitch acceleration-step scorer, key 1 (GATES.md "Owner amendment Q55"; shaped mode: "Owner amendment 2026-12-12
+G2.STEP_RP (post-result)", see the SHAPED MODE paragraph at the end of this docstring).
 
   python3 -I g2_step_rp_accel.py [--json-dir D] RUN_DIR [RUN_DIR ...]     (RUN_DIR holds flight.ulg)
   python3 -I g2_step_rp_accel.py --selftest
+  python3 -I g2_step_rp_accel.py --shaped RUN_DIR ...      (force shaped mode; --raw forces raw; default: shaped iff RUN_DIR/steps.json has "jerk_m_s3")
 
 Signal: simulator ground-truth horizontal acceleration (vehicle_local_position_groundtruth ax, ay, NED, logged at ~800 Hz with
 dropouts; verified equal to d(vx,vy)/dt, correlation 0.99997, so the field is populated and is used directly). It is projected
@@ -14,6 +16,17 @@ overshoot % = (max - a_sp)/a_sp over [t_on, t_rel); settle = time from t_on afte
 until t_rel (null = never inside at the end of the hold -> FAIL). Pass: overshoot <= 5 % and settle <= 450 ms.
 Reported: filtered (verdict) and unfiltered overshoot / settle, mean of the unfiltered accel over the last 0.5 s of the hold,
 steady gap % = (a_sp - mean)/a_sp (positive = shortfall), tilt (acos(1-2(qx^2+qy^2)) of the truth attitude) peak / mean over the hold.
+
+SHAPED MODE (acceleration setpoint ramped 0 -> a_sp at constant jerk, then held 1.5 s after the ramp end; GATES D-OWNER-STEPRP-SHAPED).
+Same truth signal, projection and 10 Hz zero-phase Butterworth (1 kHz resample). From the logged trajectory_setpoint: unit direction d and
+a_sp = median |a| over the hold (samples from the first one at >= a_sp(1-1e-3) to the release edge = first later sample < 50 % a_sp);
+t_re (ramp end) = first logged sample whose acceleration along d reaches a_sp within relative 1e-3; ramp start t_rs = last logged sample
+with zero setpoint before the first non-zero one (+- one 20 ms setpoint period; the ramp start only opens the overshoot window).
+a_f = mean of the filtered truth over [t_re+1.0, t_re+1.5]; overshoot % = (max filtered truth over [t_rs, t_re+1.5] - a_sp)/a_sp (>= 0);
+settle = time from t_re after which the filtered truth stays inside a_f +- 2 % |a_f| until t_re+1.5 (0 if inside from t_re, None = not
+inside at the end -> FAIL). Pass: overshoot <= 5 % and settle <= 450 ms. Reported only: steady gap % = (a_f - a_sp)/a_sp (negative = shortfall),
+the same metrics on the unfiltered truth (a_f = unfiltered mean over the same window), tilt peak / mean over [t_rs, t_re+1.5], logged jerk
+(least-squares slope of the setpoint ramp, 10-90 % of a_sp) and, if steps.json is present, the scheduled jerk / ramp start / ramp end.
 """
 import argparse, json, math, os, sys
 import numpy as np
@@ -131,6 +144,108 @@ def table(rows):
               f"{'PASS' if r['pass'] else 'FAIL'}")
 
 
+# ---------------------------------------------------------------- shaped mode
+REACH_TOL = 1e-3
+HOLD_AFTER_S = 1.5
+FINAL_FROM_S = 1.0
+
+
+def _settle_band(tg, y, ref, t_from, t_to):
+    """Time (ms) from t_from after which y stays inside ref +- BAND |ref| until t_to; 0 if inside from t_from; None if outside at the end."""
+    m = (tg >= t_from) & (tg < t_to)
+    te, e = tg[m], y[m]
+    bad = np.nonzero(np.abs(e - ref) > BAND * abs(ref))[0]
+    if len(bad) == 0:
+        return 0.0
+    if bad[-1] == len(e) - 1:
+        return None
+    return float(te[bad[-1] + 1] - t_from) / 1e3
+
+
+def _shaped_metrics(tg, y, a_sp, t_rs, t_re):
+    t_end = t_re + HOLD_AFTER_S * 1e6
+    fin = (tg >= t_re + FINAL_FROM_S * 1e6) & (tg < t_end)
+    a_f = float(np.mean(y[fin]))
+    w = (tg >= t_rs) & (tg < t_end)
+    os_pct = max(0.0, (float(np.max(y[w])) - a_sp) / a_sp * 100.0)
+    return a_f, os_pct, _settle_band(tg, y, a_f, t_re, t_end)
+
+
+def score_arrays_shaped(t_sp, ax_sp, ay_sp, t_gt, gx, gy, t_att=None, tilt_deg=None):
+    """Shaped (ramped) acceleration step. t_* in us; setpoint accel (NED x, y) and ground-truth accel (NED x, y)."""
+    t_sp = np.asarray(t_sp, float)
+    sx = np.nan_to_num(np.asarray(ax_sp, float)); sy = np.nan_to_num(np.asarray(ay_sp, float))
+    mag = np.hypot(sx, sy)
+    top = float(np.max(mag)) if len(mag) else 0.0
+    if top <= 0.1:
+        raise ValueError("no acceleration step in the setpoint")
+    # hold level / release edge first (the ramp samples are below the level) to get a_sp and the direction
+    i_hi = int(np.nonzero(mag >= (1.0 - REACH_TOL) * top)[0][0])
+    after = np.nonzero(mag[i_hi:] < 0.5 * top)[0]
+    if len(after) == 0:
+        raise ValueError("no release edge in the setpoint")
+    i_rel = i_hi + int(after[0])
+    a_sp = float(np.median(mag[i_hi:i_rel]))
+    d = np.array([np.median(sx[i_hi:i_rel]), np.median(sy[i_hi:i_rel])]) / a_sp
+    along = sx * d[0] + sy * d[1]
+    i_re = int(np.nonzero(along >= (1.0 - REACH_TOL) * a_sp)[0][0])
+    t_re, t_rel = float(t_sp[i_re]), float(t_sp[i_rel])
+    nz = np.nonzero(mag[:i_re + 1] > 1e-9)[0]
+    i_first = int(nz[0]) if len(nz) else i_re
+    t_rs = float(t_sp[max(i_first - 1, 0)])
+    # logged jerk: LS slope of the staircase between 10 % and 90 % of a_sp (a held staircase has the true slope)
+    rr = (along[:i_re] > 0.1 * a_sp) & (along[:i_re] < 0.9 * a_sp)
+    jerk = float(np.polyfit(t_sp[:i_re][rr] * 1e-6, along[:i_re][rr], 1)[0]) if np.count_nonzero(rr) >= 3 else float("nan")
+    t_end = t_re + HOLD_AFTER_S * 1e6
+    t_gt = np.asarray(t_gt, float)
+    proj = np.asarray(gx, float) * d[0] + np.asarray(gy, float) * d[1]
+    tg, y_raw = _uniform(t_gt, proj, t_rs - 1e6, t_end + 1e6)
+    b, a = _butter2(FC_HZ, FS)
+    y_f = filtfilt(b, a, y_raw)
+    a_f, os_f, st_f = _shaped_metrics(tg, y_f, a_sp, t_rs, t_re)
+    a_fu, os_u, st_u = _shaped_metrics(tg, y_raw, a_sp, t_rs, t_re)
+    out = dict(mode="shaped", t_rs_us=int(t_rs), t_re_us=int(t_re), t_release_us=int(t_rel), ramp_ms=(t_re - t_rs) / 1e3,
+               hold_after_ramp_ms=(t_rel - t_re) / 1e3, a_sp=a_sp, dir_ned=[float(d[0]), float(d[1])], jerk_logged=jerk,
+               a_f=a_f, os_filt_pct=os_f, settle_filt_ms=st_f, steady_gap_pct=(a_f - a_sp) / a_sp * 100.0,
+               a_f_unfilt=a_fu, os_unfilt_pct=os_u, settle_unfilt_ms=st_u, steady_gap_unfilt_pct=(a_fu - a_sp) / a_sp * 100.0,
+               peak_filt=float(np.max(y_f[(tg >= t_rs) & (tg < t_end)])))
+    if t_att is not None:
+        ta = np.asarray(t_att, float); th = np.asarray(tilt_deg, float)
+        mm = (ta >= t_rs) & (ta < t_end)
+        out.update(tilt_peak_deg=float(np.max(th[mm])), tilt_mean_deg=float(np.mean(th[mm])))
+    out["pass"] = bool(os_f <= OS_LIM and st_f is not None and st_f <= SETTLE_LIM_MS)
+    return out
+
+
+def _steps_json(path):
+    p = os.path.join(path, "steps.json")
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def score_run_shaped(path):
+    from pyulog import ULog
+    ul = ULog(os.path.join(path, "flight.ulg"), ["trajectory_setpoint", "vehicle_local_position_groundtruth", "vehicle_attitude_groundtruth"])
+    sp = ul.get_dataset("trajectory_setpoint").data
+    gt = ul.get_dataset("vehicle_local_position_groundtruth").data
+    q = ul.get_dataset("vehicle_attitude_groundtruth").data
+    qx, qy = q["q[1]"], q["q[2]"]
+    tilt = np.degrees(np.arccos(np.clip(1 - 2 * (qx ** 2 + qy ** 2), -1, 1)))
+    r = score_arrays_shaped(sp["timestamp"], sp["acceleration[0]"], sp["acceleration[1]"], gt["timestamp"], gt["ax"], gt["ay"], q["timestamp"], tilt)
+    r["run"] = os.path.basename(os.path.normpath(path))
+    sj = _steps_json(path)
+    if sj and "jerk_m_s3" in sj:
+        r["sched_jerk_m_s3"] = sj["jerk_m_s3"]; r["sched_ramp_start_s"] = sj.get("t_ramp_start_sched_s"); r["sched_ramp_end_s"] = sj.get("t_ramp_end_sched_s")
+    return r
+
+
+def table_shaped(rows):
+    print("run | a_sp | jerk | ramp ms | a_f | OS%f | settle_f ms | gap % (a_f-a_sp)/a_sp | OS%u | settle_u ms | gap_u % | tilt pk/mean deg | PASS")
+    for r in rows:
+        print(f"{r['run']} | {r['a_sp']:.3f} | {r['jerk_logged']:.2f} | {r['ramp_ms']:.0f} | {r['a_f']:.3f} | {r['os_filt_pct']:.2f} | {_fmt(r['settle_filt_ms'])} | "
+              f"{r['steady_gap_pct']:.2f} | {r['os_unfilt_pct']:.2f} | {_fmt(r['settle_unfilt_ms'])} | {r['steady_gap_unfilt_pct']:.2f} | "
+              f"{r.get('tilt_peak_deg', float('nan')):.1f}/{r.get('tilt_mean_deg', float('nan')):.1f} | {'PASS' if r['pass'] else 'FAIL'}")
+
+
 # ---------------------------------------------------------------- self-test
 def _synth(resp, noise=0.0, seed=0):
     """Setpoint 2.6277 m/s2 along NED -x at t=10 s, release at 11.5 s; truth accel = resp(tau)*a (tau since 10 s) + noise; irregular 800 Hz."""
@@ -150,6 +265,43 @@ def _synth(resp, noise=0.0, seed=0):
 def _second(zeta, wn):
     wd = wn * math.sqrt(1 - zeta ** 2)
     return lambda t: 1 - np.exp(-zeta * wn * t) * (np.cos(wd * t) + zeta * wn / wd * np.sin(wd * t))
+
+
+def _synth_shaped(resp, t_ramp=0.65, noise=0.0, seed=0):
+    """Shaped step: setpoint along NED -x, 0 until 10 s, ramp 0 -> A over t_ramp (constant jerk A/t_ramp, 5 ms setpoint samples, the ramp end
+    on a sample), hold A until t_re + 1.5 s, release. resp(t, J, Tr) = ideal truth acceleration for t since the ramp start (m/s2, before release);
+    after the release the truth decays (tau 50 ms). Irregular ~800 Hz truth with dropouts. Returns arrays + (A, t_re_s)."""
+    A = 9.80665 * math.tan(math.radians(15)); J = A / t_ramp
+    rng = np.random.default_rng(seed)
+    ts = np.round(np.arange(5.0, 15.0, 0.005), 3)
+    t_re = 10.0 + t_ramp; t_rel = t_re + 1.5
+    sp = np.where(ts < 10.0, 0.0, np.where(ts < t_re - 1e-9, J * (ts - 10.0), np.where(ts < t_rel - 1e-9, A, 0.0)))
+    tg = np.arange(5.0, 15.0, 0.00125)
+    tg = tg[rng.random(len(tg)) > 0.05]
+    y = np.where(tg >= 10.0, resp(np.clip(tg - 10.0, 0, None), J, t_ramp), 0.0)
+    y = np.where(tg >= t_rel + 0.05, y * np.exp(-(tg - t_rel - 0.05) * 20), y) + noise * rng.standard_normal(len(tg))
+    return ts * 1e6, -sp, 0 * sp, tg * 1e6, -y, 0 * y, A, t_re
+
+
+def _lag_ramp(tau, gain=1.0):
+    """First-order lag response to ramp (constant jerk J up to Tr) then hold at J*Tr."""
+    def f(t, J, Tr):
+        r1 = J * (t - tau * (1 - np.exp(-t / tau)))
+        yr = J * (Tr - tau * (1 - math.exp(-Tr / tau)))
+        r2 = J * Tr - (J * Tr - yr) * np.exp(-(t - Tr) / tau)
+        return gain * np.where(t < Tr, r1, r2)
+    return f
+
+
+def _second_ramp(zeta, wn):
+    """Second-order response to ramp then hold = J (R(t) - R(t - Tr)), R = integral of the unit step response (fine-grid cumulative sum)."""
+    step = _second(zeta, wn)
+    def f(t, J, Tr):
+        tf = np.arange(0.0, 15.0, 1e-4)
+        R = np.concatenate([[0.0], np.cumsum(0.5 * (step(tf[1:]) + step(tf[:-1])) * 1e-4)])
+        Rt = lambda x: np.interp(x, tf, R, left=0.0)
+        return J * (Rt(t) - Rt(t - Tr))
+    return f
 
 
 def selftest():
@@ -186,6 +338,40 @@ def selftest():
     r = score_arrays(*_synth(_second(0.8, 22.0), noise=0.08, seed=3)[:6])
     chk("noise", r["pass"] and r["os_unfilt_pct"] > 5.0 and (r["settle_unfilt_ms"] is None or r["settle_unfilt_ms"] > 450),
         f"OS_f {r['os_filt_pct']:.2f} settle_f {_fmt(r['settle_filt_ms'])} | OS_u {r['os_unfilt_pct']:.2f} settle_u {_fmt(r['settle_unfilt_ms'])}")
+    # ---- shaped mode (D-OWNER-STEPRP-SHAPED). Known answers: lag tau 50 ms, ramp 0.65 s, J = A/0.65 -> deficit at ramp end Jtau(1-e^(-Tr/tau)),
+    # settle (vs the final value, which equals A) = tau ln(deficit / (0.02 A)).
+    tau, Tr = 0.05, 0.65
+    A0 = 9.80665 * math.tan(math.radians(15)); J0 = A0 / Tr
+    st_true = tau * math.log(J0 * tau * (1 - math.exp(-Tr / tau)) / (0.02 * A0)) * 1e3
+    sy = _synth_shaped(_lag_ramp(tau), Tr)
+    r = score_arrays_shaped(*sy[:6])
+    chk("sh_clean", r["pass"] and abs(r["t_re_us"] - sy[7] * 1e6) < 1 and abs(r["a_sp"] - sy[6]) < 1e-4 and abs(r["jerk_logged"] - J0) < 0.02 and r["os_unfilt_pct"] == 0.0
+        and abs(r["settle_unfilt_ms"] - st_true) < 3 and 0 <= r["settle_filt_ms"] - st_true < 25 and abs(r["steady_gap_pct"]) < 0.05,
+        f"t_re {(r['t_re_us'] - sy[7] * 1e6):+.0f} us, jerk {r['jerk_logged']:.3f} (true {J0:.3f}), settle_u {_fmt(r['settle_unfilt_ms'])} (true {st_true:.1f}), settle_f {_fmt(r['settle_filt_ms'])}, "
+        f"OS_f {r['os_filt_pct']:.2f}, gap {r['steady_gap_pct']:.3f}")
+    # overshoot: 2nd order zeta 0.2, wn 25 driven by a 0.33 s ramp (jerk 8); known overshoot = fine-grid max of the analytic ramp response vs A
+    resp = _second_ramp(0.2, 25.0); Tr2 = 0.33
+    tf = np.arange(0.0, Tr2 + 1.5, 1e-4)
+    os_true = max(0.0, (float(np.max(resp(tf, A0 / Tr2, Tr2))) - A0) / A0 * 100.0)
+    r = score_arrays_shaped(*_synth_shaped(resp, Tr2)[:6])
+    chk("sh_os", (not r["pass"]) and abs(r["os_unfilt_pct"] - os_true) < 0.3 and r["os_filt_pct"] > 5.0 and os_true > 8.0,
+        f"OS_u {r['os_unfilt_pct']:.2f} (true {os_true:.2f}) OS_f {r['os_filt_pct']:.2f} settle_f {_fmt(r['settle_filt_ms'])} FAIL expected")
+    # drag-like steady gap: truth settles at 94 % of A. Against a_f (the gate) it settles at the same time as the clean case and passes;
+    # against a_sp it would never settle.
+    sy = _synth_shaped(_lag_ramp(tau, 0.94), Tr)
+    r = score_arrays_shaped(*sy[:6])
+    chk("sh_gap", r["pass"] and abs(r["steady_gap_pct"] + 6.0) < 0.1 and r["os_filt_pct"] == 0.0 and abs(r["settle_unfilt_ms"] - st_true) < 3
+        and r["settle_filt_ms"] is not None and r["settle_filt_ms"] < 450 and abs(r["a_f"] - 0.94 * A0) < 1e-3,
+        f"gap {r['steady_gap_pct']:.2f} a_f {r['a_f']:.4f} (0.94A {0.94 * A0:.4f}) settle_u {_fmt(r['settle_unfilt_ms'])} (true {st_true:.1f}) settle_f {_fmt(r['settle_filt_ms'])} PASS expected")
+    # slow response (tau 250 ms): analytic response, known settle = last fine-grid instant outside a_f +- 2 % (a_f = analytic mean over [Tr+1, Tr+1.5]) -> FAIL by settle only
+    f2 = _lag_ramp(0.25); tf = np.arange(Tr, Tr + 1.5, 1e-4); yy = f2(tf, J0, Tr)
+    a_f2 = float(np.mean(yy[tf >= Tr + 1.0])); st2 = (tf[np.nonzero(np.abs(yy - a_f2) > 0.02 * a_f2)[0][-1]] + 1e-4 - Tr) * 1e3
+    r = score_arrays_shaped(*_synth_shaped(f2, Tr)[:6])
+    chk("sh_slow", (not r["pass"]) and r["os_unfilt_pct"] == 0.0 and abs(r["settle_unfilt_ms"] - st2) < 5 and r["settle_filt_ms"] > 450,
+        f"settle_u {_fmt(r['settle_unfilt_ms'])} (true {st2:.0f}) settle_f {_fmt(r['settle_filt_ms'])} FAIL expected")
+    # jerk 8 ramp (0.328 s, ramp end on a sample grid: 0.33 s) and noise: filtered passes, t_re / a_sp unchanged
+    r = score_arrays_shaped(*_synth_shaped(_lag_ramp(tau), 0.33, noise=0.08, seed=3)[:6])
+    chk("sh_noise", r["pass"] and abs(r["jerk_logged"] - A0 / 0.33) < 0.05 and abs(r["ramp_ms"] - 330) < 10.1, f"jerk {r['jerk_logged']:.2f} ramp {r['ramp_ms']:.0f} ms OS_f {r['os_filt_pct']:.2f} settle_f {_fmt(r['settle_filt_ms'])}")
     print("SELFTEST", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
@@ -195,14 +381,22 @@ if __name__ == "__main__":
     ap.add_argument("runs", nargs="*")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--json-dir", default=None, help="also write <run>.json here (default: <run_dir>/step_score.json only)")
+    ap.add_argument("--shaped", action="store_true", help="score as a shaped (jerk-limited ramp) acceleration step")
+    ap.add_argument("--raw", action="store_true", help="score as a raw step (default unless steps.json has jerk_m_s3)")
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
-    rows = []
+    rows, srows = [], []
     for p in a.runs:
-        r = score_run(p); rows.append(r)
+        sj = _steps_json(p)
+        shaped = a.shaped or (not a.raw and bool(sj) and "jerk_m_s3" in sj)
+        r = score_run_shaped(p) if shaped else score_run(p)
+        (srows if shaped else rows).append(r)
         json.dump(r, open(os.path.join(p, "step_score.json"), "w"), indent=1)
         if a.json_dir:
             os.makedirs(a.json_dir, exist_ok=True)
             json.dump(r, open(os.path.join(a.json_dir, r["run"] + ".json"), "w"), indent=1)
-    table(rows)
+    if rows:
+        table(rows)
+    if srows:
+        table_shaped(srows)

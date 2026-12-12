@@ -17,7 +17,11 @@ Scoring : window = [edge, hold end]
                         2 % band cannot settle, so it fails through the settle test; limit used here: 2 %)
           Filtered values decide the verdict; unfiltered values are reported alongside.
 Usage   : g2_step_rp_accel_key2.py flight.ulg [flight2.ulg ...] [--guard-ms N]
-          g2_step_rp_accel_key2.py --selftest
+          g2_step_rp_accel_key2.py --shaped flight.ulg [...]   (shaped ramp step, GATES.md "Owner amendment
+                                   2026-12-12 G2.STEP_RP"; see the second docstring block below)
+          g2_step_rp_accel_key2.py --selftest                 (raw self-test, then shaped self-test)
+          g2_step_rp_accel_key2.py --selftest --shaped         (shaped self-test only)
+          g2_step_rp_accel_key2.py --selftest --shaped --break settle-ref|shift-tre   (break-check, must FAIL)
 numpy and pyulog only (no scipy on the host): the Butterworth section and the filtfilt are implemented here.
 """
 import math
@@ -242,10 +246,257 @@ def selftest():
     return ok
 
 
+# ================================================================ shaped mode (2026-12-12 amendment)
+# Setpoint: acceleration ramps 0 -> a_sp at constant jerk, holds a_sp for 1.5 s after the ramp end t_re.
+#   direction d   = unit mean of the logged horizontal setpoint over the contiguous stretch with magnitude >= 50 % of the peak
+#   a_sp          = median magnitude of the samples within 1e-3 (relative) of the peak
+#   t_re          = first logged sample with (setpoint . d) >= a_sp (1 - 1e-3)
+#   ramp start    = last logged sample before t_re with (setpoint . d) <= 1e-3 a_sp
+#   jerk (report) = least-squares slope of (setpoint . d) over the ramp samples between 10 % and 90 % of a_sp
+# Truth: ground-truth horizontal acceleration projected on d, record cut at t_end = t_re + 1.5 s (or the release, if
+#   earlier) BEFORE the zero-phase filter (as raw mode), 2nd-order Butterworth 10 Hz.
+# a_f = mean of the filtered truth over [t_re + 1.0, t_end];  overshoot = (max over [ramp start, t_end] - a_sp) / a_sp
+# settle = time from t_re after which the filtered truth stays in a_f +- 2 % |a_f| until t_end (0 if inside from t_re;
+#   never inside at t_end: nan, FAIL).  PASS = overshoot <= 5 % and settle <= 450 ms.
+# Reported only: steady gap (a_f - a_sp)/a_sp, unfiltered overshoot / settle / a_f, filtered settle against a_sp.
+HOLD_S = 1.5
+FINAL_FROM_S = 1.0
+TRE_RTOL = 1e-3
+_BREAK = None   # self-test only: "settle-ref" (settle against a_sp instead of a_f), "shift-tre" (t_re + 0.3 s)
+
+
+def find_ramp(t_sp, spx, spy):
+    """Returns dict(d, a_sp, i_re, t_re, i_rs, t_rs, t_rel, jerk)."""
+    x, y = np.nan_to_num(spx), np.nan_to_num(spy)
+    mag = np.hypot(x, y)
+    peak = float(np.max(mag))
+    if peak <= 0:
+        raise ValueError("no horizontal acceleration setpoint in the log")
+    hi = np.where(mag >= 0.5 * peak)[0]
+    i0 = int(hi[0])
+    below = np.where(mag[i0:] < 0.5 * peak)[0]
+    i1 = i0 + int(below[0]) if len(below) else len(mag)      # first sample after the release (exclusive end)
+    d = np.array([np.mean(x[i0:i1]), np.mean(y[i0:i1])])
+    d /= np.hypot(*d)
+    a_sp = float(np.median(mag[mag >= peak * (1 - TRE_RTOL)]))
+    comp = d[0] * x + d[1] * y
+    i_re = int(np.argmax(comp >= a_sp * (1 - TRE_RTOL)))
+    zero = np.where(comp[:i_re] <= TRE_RTOL * a_sp)[0]
+    i_rs = int(zero[-1]) if len(zero) else 0
+    m = np.arange(i_rs, i_re + 1)
+    m = m[(comp[m] >= 0.1 * a_sp) & (comp[m] <= 0.9 * a_sp)]
+    jerk = float(np.polyfit(t_sp[m], comp[m], 1)[0]) if len(m) >= 2 else float("nan")
+    t_rel = float(t_sp[i1]) if i1 < len(t_sp) else float("nan")
+    return dict(d=d, a_sp=a_sp, i_re=i_re, t_re=float(t_sp[i_re]), i_rs=i_rs, t_rs=float(t_sp[i_rs]), t_rel=t_rel,
+                jerk=jerk)
+
+
+def settle_ms(t, y, t_from, ref, band_pct=BAND):
+    """Time from t_from after which y stays within ref +- band_pct % |ref| until the last sample; nan = never."""
+    m = t >= t_from
+    tt, yy = t[m], y[m]
+    out = np.abs(yy - ref) > band_pct / 100.0 * abs(ref)
+    if out[-1]:
+        return float("nan")
+    if not out.any():
+        return 0.0
+    return (tt[int(np.where(out)[0][-1]) + 1] - t_from) * 1e3
+
+
+def shaped_metrics(t, y, rp, t_end, ref_final=None):
+    """t uniform s, y truth projected. Returns dict of the amendment metrics for this (filtered or unfiltered) signal."""
+    a_sp, t_re = rp["a_sp"], rp["t_re"]
+    mw = (t >= t_re + FINAL_FROM_S) & (t <= t_end)
+    a_f = float(np.mean(y[mw]))
+    ms = (t >= rp["t_rs"]) & (t <= t_end)
+    os_pct = (float(np.max(y[ms])) - a_sp) / a_sp * 100.0
+    st = settle_ms(t[t <= t_end], y[t <= t_end], t_re, a_sp if _BREAK == "settle-ref" else a_f)
+    st_sp = settle_ms(t[t <= t_end], y[t <= t_end], t_re, a_sp)
+    return dict(a_f=a_f, overshoot=os_pct, settle=st, settle_vs_asp=st_sp, gap=(a_f - a_sp) / a_sp * 100.0)
+
+
+def shaped_verdict(mf):
+    return mf["overshoot"] <= OS_LIM and not math.isnan(mf["settle"]) and mf["settle"] <= SETTLE_LIM
+
+
+def score_shaped(t_gt, ax, ay, t_sp, spx, spy):
+    rp = find_ramp(t_sp, spx, spy)
+    if _BREAK == "shift-tre":
+        rp["t_re"] += 0.3
+    t_end = rp["t_re"] + HOLD_S
+    if not math.isnan(rp["t_rel"]):
+        t_end = min(t_end, rp["t_rel"])
+    t0 = max(t_gt[0], rp["t_rs"] - 3.0)
+    t1 = min(t_gt[-1], t_end)
+    tu = np.arange(t0, t1 + 0.5 / FS, 1.0 / FS)
+    proj = rp["d"][0] * np.interp(tu, t_gt, ax) + rp["d"][1] * np.interp(tu, t_gt, ay)
+    filt = filtfilt(proj)
+    mf = shaped_metrics(tu, filt, rp, t_end)
+    mu = shaped_metrics(tu, proj, rp, t_end)
+    return dict(rp=rp, t_end=t_end, filt=mf, raw=mu, ok=shaped_verdict(mf))
+
+
+def run_logs_shaped(paths):
+    print("a_f in m/s^2; os, settle, gap are filtered (verdict); 'raw' = unfiltered; settle@sp = filtered settle vs a_sp")
+    print("%-40s %6s %8s %8s %6s | %6s %7s %7s | %7s %7s %7s | %8s %8s | %s" % (
+        "log", "a_sp", "t_rs", "t_re", "jerk", "a_f", "os%", "settle", "gap%", "os% raw", "st raw", "st@sp", "hold ms",
+        "verdict"))
+    for p in paths:
+        t, ax, ay, ts, sx, sy = load(p)
+        r = score_shaped(t, ax, ay, ts, sx, sy)
+        rp, f, u = r["rp"], r["filt"], r["raw"]
+        print("%-40s %6.4f %8.3f %8.3f %6.2f | %6.4f %7s %7s | %7s %7s %7s | %8s %8.0f | %s   dir=(%.3f,%.3f)" % (
+            p.split("work/")[-1].replace("/flight.ulg", "")[-40:], rp["a_sp"], rp["t_rs"], rp["t_re"], rp["jerk"],
+            f["a_f"], fmt(f["overshoot"]), fmt(f["settle"], "%.0f"), fmt(f["gap"]), fmt(u["overshoot"]),
+            fmt(u["settle"], "%.0f"), fmt(f["settle_vs_asp"], "%.0f"), (r["t_end"] - rp["t_re"]) * 1e3,
+            "PASS" if r["ok"] else "FAIL", rp["d"][0], rp["d"][1]))
+
+
+# ---------------------------------------------------------------- shaped self-test
+def _sim_lti(t_dense, u, num_den):
+    """RK4 simulation of a transfer function in controllable form: wn^2/(s^2+2 zeta wn s+wn^2) (num_den=(zeta, wn)) or
+    first order 1/(tau s+1) (num_den=(tau,)). u sampled on t_dense (dt constant); zero order hold between steps."""
+    dt = t_dense[1] - t_dense[0]
+    y = np.zeros_like(u)
+    if len(num_den) == 1:
+        tau = num_den[0]
+        f = lambda x, uu: np.array([(uu - x[0]) / tau])
+        x = np.zeros(1)
+        out = lambda x: x[0]
+    else:
+        zeta, wn = num_den
+        f = lambda x, uu: np.array([x[1], wn * wn * (uu - x[0]) - 2 * zeta * wn * x[1]])
+        x = np.zeros(2)
+        out = lambda x: x[0]
+    for i in range(len(u) - 1):
+        u0, u1 = u[i], u[i + 1]
+        um = 0.5 * (u0 + u1)
+        k1 = f(x, u0)
+        k2 = f(x + 0.5 * dt * k1, um)
+        k3 = f(x + 0.5 * dt * k2, um)
+        k4 = f(x + dt * k3, u1)
+        y[i] = out(x)
+        x = x + dt / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
+    y[-1] = out(x)
+    return y
+
+
+def selftest_shaped():
+    ok = True
+
+    def check(name, cond, info=""):
+        nonlocal ok
+        ok &= bool(cond)
+        print("  %-60s %s %s" % (name, "ok" if cond else "FAILED", info))
+
+    print("shaped self-test" + ("  [BREAK: %s]" % _BREAK if _BREAK else ""))
+    a_sp, jerk = 2.6277, 4.0
+    T = a_sp / jerk                                    # ramp length 0.657 s
+    dirv = np.array([-0.6, 0.8])                       # not along an axis
+    ts0 = 4.003                                         # ramp start, deliberately off the 250 Hz grid
+    dt = 1e-4
+    td = np.arange(0.0, 9.0, dt)                        # dense 10 kHz truth grid
+    ramp = np.clip((td - ts0) * jerk, 0.0, a_sp)
+    t_rel_true = ts0 + T + HOLD_S + 0.004
+    cmd = np.where(td < t_rel_true, ramp, 0.0)         # command released shortly after the hold
+    t_gt = td[::12]                                     # ~833 Hz truth log
+    t_sp = np.arange(0.0, 9.0, 1 / 250.0)               # 250 Hz setpoint log
+    sp = np.clip((t_sp - ts0) * jerk, 0.0, a_sp)
+    sp[t_sp >= t_rel_true] = 0.0
+
+    def brute(y):
+        """Independent brute-force metrics on the dense unfiltered signal (no resample, no filter)."""
+        tre = ts0 + T
+        k = (td >= tre + FINAL_FROM_S) & (td <= tre + HOLD_S)
+        af = float(np.mean(y[k]))
+        win = (td >= ts0) & (td <= tre + HOLD_S)
+        os_ = (y[win].max() - a_sp) / a_sp * 100.0
+        sw = (td >= tre) & (td <= tre + HOLD_S)
+        bad = np.where(np.abs(y[sw] - af) > 0.02 * abs(af))[0]
+        st = float("nan") if (len(bad) and bad[-1] == sw.sum() - 1) else (0.0 if not len(bad) else (td[sw][bad[-1] + 1] - tre) * 1e3)
+        sbad = np.where(np.abs(y[sw] - a_sp) > 0.02 * a_sp)[0]
+        st_sp = float("nan") if (len(sbad) and sbad[-1] == sw.sum() - 1) else (0.0 if not len(sbad) else (td[sw][sbad[-1] + 1] - tre) * 1e3)
+        return af, os_, st, st_sp
+
+    # (name, plant on the ramp command, gain, expected filtered verdict, expected reason)
+    cases = [
+        ("pass (zeta 0.9, wn 40)", (0.9, 40.0), 1.0, True),
+        ("overshoot case (8 % gaussian bump, no lag)", ("bump",), 1.0, False),
+        ("settle case (first order tau 0.25)", (0.25,), 1.0, False),
+        ("drag gap (first order tau 0.08, gain 0.94)", (0.08,), 0.94, True),
+    ]
+    res = {}
+    for name, plant, gain, want in cases:
+        if plant == ("bump",):   # truth follows the ramp exactly, then a bump of 8 % a_sp centred 0.15 s after t_re
+            env = cmd + 0.08 * a_sp * np.exp(-(((td - ts0 - T - 0.15) / 0.12) ** 2)) * (td < t_rel_true)
+        else:
+            env = gain * _sim_lti(td, cmd, plant)
+        post = td >= t_rel_true                       # after the release the truth decays (must not leak in)
+        i_rel = int(np.argmax(post))
+        env[post] = env[i_rel] * np.exp(-(td[post] - t_rel_true) * 12.0)
+        ax_, ay_ = env[::12] * dirv[0], env[::12] * dirv[1]
+        r = score_shaped(t_gt, ax_, ay_, t_sp, sp * dirv[0], sp * dirv[1])
+        rp, u, f = r["rp"], r["raw"], r["filt"]
+        res[name] = r
+        af, os_, st, st_sp = brute(env)
+        if name.startswith("pass") or name.startswith("overshoot"):  # no settle comparison (nan/short)
+            check(name + ": raw signal vs brute force", abs(u["a_f"] - af) < 2e-3 and abs(u["overshoot"] - os_) < 0.1,
+                  "a_f %.4f/%.4f os %.2f/%.2f" % (u["a_f"], af, u["overshoot"], os_))
+        else:
+            same = (math.isnan(u["settle"]) and math.isnan(st)) or abs(u["settle"] - st) < 8.0
+            check(name + ": raw signal vs brute force", abs(u["a_f"] - af) < 2e-3 and abs(u["overshoot"] - os_) < 0.1 and same,
+                  "a_f %.4f/%.4f os %.2f/%.2f settle %s/%s" % (u["a_f"], af, u["overshoot"], os_, fmt(u["settle"], "%.0f"), fmt(st, "%.0f")))
+        check(name + ": filtered verdict %s" % ("PASS" if want else "FAIL"), r["ok"] == want,
+              "os %.2f settle %s a_f %.4f gap %.2f settle@sp %s" % (f["overshoot"], fmt(f["settle"], "%.0f"), f["a_f"],
+                                                                     f["gap"], fmt(f["settle_vs_asp"], "%.0f")))
+        # extraction from the setpoint log
+        check(name + ": t_re, ramp start, jerk, a_sp, direction",
+              abs(rp["t_re"] - (ts0 + T)) <= 0.004 + 1e-9 and abs(rp["t_rs"] - ts0) <= 0.004 + 1e-9
+              and abs(rp["jerk"] - jerk) < 0.02 and abs(rp["a_sp"] - a_sp) < 1e-9 and np.allclose(rp["d"], dirv),
+              "t_re %.3f (true %.3f) t_rs %.3f jerk %.3f" % (rp["t_re"], ts0 + T, rp["t_rs"], rp["jerk"]))
+
+    # known answers on the designed cases
+    o = res["overshoot case (8 % gaussian bump, no lag)"]["filt"]
+    check("overshoot case: os ~8 % unfiltered (7.9-8.1) and filtered > 5 %, settle within limit (only os fails)",
+          7.9 < res["overshoot case (8 % gaussian bump, no lag)"]["raw"]["overshoot"] < 8.1 and o["overshoot"] > 5.0
+          and o["settle"] <= SETTLE_LIM, "os raw %.2f filt %.2f settle %s" % (
+              res["overshoot case (8 % gaussian bump, no lag)"]["raw"]["overshoot"], o["overshoot"], fmt(o["settle"], "%.0f")))
+    s = res["settle case (first order tau 0.25)"]["filt"]
+    # analytic first-order ramp response (closed form on a dense grid, independent of the scorer):
+    # y = j (t - tau + tau e^(-t/tau)) during the ramp, y = a_sp - j tau (1 - e^(-T/tau)) e^(-(t-T)/tau) after it
+    tau = 0.25
+    e0 = jerk * tau * (1 - math.exp(-T / tau))
+    tq = np.arange(0.0, HOLD_S, 1e-4)                  # time since t_re
+    yq = a_sp - e0 * np.exp(-tq / tau)
+    af_an = float(np.mean(yq[tq >= FINAL_FROM_S]))
+    bad = np.where(np.abs(yq - af_an) > 0.02 * af_an)[0]
+    st_an = tq[bad[-1] + 1] * 1e3
+    check("settle case: only settle fails (os <= 5, settle > 450), analytic %.0f ms" % st_an,
+          s["overshoot"] <= 5.0 and (math.isnan(s["settle"]) or s["settle"] > SETTLE_LIM) and abs(res["settle case (first order tau 0.25)"]["raw"]["settle"] - st_an) < 15.0,
+          "filtered settle %s raw settle %s" % (fmt(s["settle"], "%.0f"), fmt(res["settle case (first order tau 0.25)"]["raw"]["settle"], "%.0f")))
+    g = res["drag gap (first order tau 0.08, gain 0.94)"]["filt"]
+    check("drag gap: a_f = 0.94 a_sp, gap -6 %, settles vs a_f, never vs a_sp",
+          abs(g["a_f"] / a_sp - 0.94) < 2e-3 and abs(g["gap"] + 6.0) < 0.2 and g["settle"] <= SETTLE_LIM and math.isnan(g["settle_vs_asp"]),
+          "a_f/a_sp %.4f gap %.2f settle %s settle@sp %s" % (g["a_f"] / a_sp, g["gap"], fmt(g["settle"], "%.0f"), fmt(g["settle_vs_asp"], "%.0f")))
+    print("SHAPED SELFTEST " + ("PASS" if ok else "FAIL") + ("  [BREAK: %s]" % _BREAK if _BREAK else ""))
+    return ok
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "--break" in args:
+        i = args.index("--break")
+        _BREAK = args[i + 1]
+        del args[i:i + 2]
     if "--selftest" in args:
-        sys.exit(0 if selftest() else 1)
+        if "--shaped" in args:
+            sys.exit(0 if selftest_shaped() else 1)
+        ok_raw = selftest()
+        ok_shaped = selftest_shaped()
+        sys.exit(0 if (ok_raw and ok_shaped) else 1)
+    shaped_mode = "--shaped" in args
+    if shaped_mode:
+        args.remove("--shaped")
     guard = 0.0
     if "--guard-ms" in args:
         i = args.index("--guard-ms")
@@ -254,4 +505,7 @@ if __name__ == "__main__":
     if not args:
         print(__doc__)
         sys.exit(2)
-    run_logs(args, guard)
+    if shaped_mode:
+        run_logs_shaped(args)
+    else:
+        run_logs(args, guard)
