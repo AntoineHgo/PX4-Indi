@@ -960,3 +960,17 @@ agree to 0.01 pp; steady gap -6.2..-7.4 % (reported). Jerk 8 (reported only): 39
 on every row (key 1 "never" on 4 rows, key 2 657-778 ms; all > 450 ms) and the verdict does not depend on it (A-75).
 Prediction (linear superposition of the raw step, about 0 % overshoot) did not hold; overshoot rises with jerk (A-75).
 No second redefinition (owner directive 2026-12-12). Evidence: results/p91_step_rp_shaped/SCORES.md.
+
+## Owner amendment Q61 G2.ACCEL z (2026-12-12)
+Decision D-OWNER-Q61 (Q61 Part 1 A); evidence `results/p94_g2accelz/SCORES.md`; scorer `bench/g2_accel_cell.py` amended in 39ce3f13c2, key 2 review
+`results/p94_g2accelz/REVIEW_KEY2.md` (AGREES WITH MINORS).
+- **Original criterion.** Cross-check of the measured c->a response against the model per bin (bins <= 3 Hz) within 1.5 dB / 10 deg; a breach made the cell INVALID.
+  Result under it: INDI P8.5 z 3/4 (s2 INVALID, 2.34 dB at 0.30 Hz; margins PM 60.75, GM 16.17, DM 238.5 ms would have passed), NOT PASSED as written. Tuned PID z 2/3
+  (s3 INVALID, 12.3 deg at 0.20 Hz). P6 INDI z 3/4 (s2 INVALID, 10.3 deg).
+- **New criterion (the GATES cross-check text above).** Measured and model PM within 10 deg and GM within 3 dB at the margin level, else INVALID. A per-bin breach (1.5 dB / 10 deg)
+  is reported and must be explained from the data before the cell counts; it no longer invalidates. Limits PM >= 45 deg, GM >= 6 dB, DM >= 2 control periods unchanged.
+- **New result, same logs, same arguments.** INDI P8.5: 4/4 valid and PASS, PM 59.51-61.55 deg, GM >= 16.16 dB, DM >= 238.5 ms, dPM <= 2.30 deg, dGM <= 0.07 dB; one per-bin breach
+  (s2, 0.30 Hz, 2.34 dB / 9.9 deg), explained as a low-coherence low-frequency bin (a-coherence 0.942), no ANOMALIES.md row. Tuned PID P8.5 (reported, not a pass condition): 3/3 PASS,
+  PM 52.57-52.97, GM >= 16.51 dB, one breach (s3, 0.20 Hz, 12.3 deg) explained as a low-frequency phase offset of the model, dPM 2.99 deg. P6 INDI (history): 4/4 PASS, PM 60.47-62.92,
+  one breach (s2, 0.40 Hz, 10.3 deg) explained.
+- **Verdict.** G2.ACCEL z, INDI: PASSED on the amended criterion (4/4). This does not change G2.ACCEL xy or G2.ATT.
