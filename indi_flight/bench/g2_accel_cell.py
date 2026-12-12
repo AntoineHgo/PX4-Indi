@@ -9,7 +9,9 @@ The INDI acceleration law cancels d up to its measurement filter (a = T c + (1 -
 `-c/(c+d)` is NOT the loop. With c = -F a, the loop gain is L = F T = -c (a - d) / (a (c - d)), formed per excited bin
 from the period-averaged FRFs G_cd = c/d and G_ad = a/d:   L = -G_cd (G_ad - 1) / (G_ad (G_cd - 1)).
 Cross-check per bin: -G_cd/G_ad against F(s) = Kv (Kp + s) / s^2 from the logged MC_INDI gains (stock P-PI law,
-accel_only, I = D = 0); a breach of XCHK_* makes the run INVALID.
+accel_only, I = D = 0); a per-bin breach of XCHK_MAG_DB/PHASE_DEG is reported
+(must be explained in ANOMALIES.md); the run is INVALID only if PM or GM of F_model*T_est differ from the measured by more than
+XCHK_PM_DEG / XCHK_GM_DB (D-OWNER-Q61).
 
 a source (real log): vehicle_acceleration.xyz (body specific force, 266.7 Hz in the pre-test log, filtered by the sensors
 module 2nd-order Butterworth at IMU_ACCEL_CUTOFF, sample-time stamped) rotated to NED with vehicle_attitude.q, gravity is a
@@ -47,7 +49,9 @@ MIN_SIDE_LINES = 2       # coherent kept lines needed on each side of crossover 
 STATUS_FIELD = "acceleration_setpoint"
 XCHK_FMAX_HZ = 3.0       # cross-check -c/a against F: bins up to here (above, ZOH/EKF lags of the real c are not modelled)
 XCHK_MAG_DB = 1.5        # tolerance on 20 log10 |(-c/a)/F|
-XCHK_PHASE_DEG = 10.0    # tolerance on arg((-c/a)/F)
+XCHK_PHASE_DEG = 10.0    # tolerance on arg((-c/a)/F): per-bin, REPORTED only (Q61 A)
+XCHK_PM_DEG = 10.0       # cross-check validity (GATES text, Q61 A): |PM measured - PM model|
+XCHK_GM_DB = 3.0         # |GM measured - GM model|
 SAT_SHARE_MAX = 0.01     # allocator saturated / thrust_unachieved share of status samples allowed in the window
 SAT_THR_REL = 0.02       # PID log: |thrust| / |acc - g e_z| may deviate this far (relative) from its whole-log median before a sample counts as saturated
 GM_BOUND_MIN_DB = 6.0    # "GM > X dB" without phase crossover needs X >= this
@@ -458,10 +462,37 @@ def score_cell(t_c, c_axis, t_d, d_axis, t_a, a_axis, Tp, np_=5, rate_hz=800.0, 
                          "tol_mag_db": XCHK_MAG_DB, "tol_phase_deg": XCHK_PHASE_DEG, "fmax_hz": XCHK_FMAX_HZ,
                          "gains": list(map(float, gains))}
         x = res["xcheck"]
-        if not sel.any() or x["worst_mag_db"] > XCHK_MAG_DB or x["worst_phase_deg"] > XCHK_PHASE_DEG:
+        # per-bin breach of the 1.5 dB / 10 deg tolerance: reported, no longer INVALID (D-OWNER-Q61, Q61 A)
+        bad_bins = sel & ((np.abs(mag) > XCHK_MAG_DB) | (np.abs(ph) > XCHK_PHASE_DEG))
+        x["per_bin_breach"] = bool(bad_bins.any())
+        x["per_bin_breach_bins"] = [{"f_hz": float(f[i]), "mag_db": float(mag[i]), "phase_deg": float(ph[i])}
+                                    for i in np.flatnonzero(bad_bins)]
+        if bad_bins.any():
+            res["flags"].append(f"per-bin breach: must be explained in ANOMALIES.md before the cell counts: "
+                                f"{int(bad_bins.sum())} bin(s) beyond {XCHK_MAG_DB} dB / {XCHK_PHASE_DEG} deg "
+                                f"({', '.join(f'{f[i]:.2f} Hz' for i in np.flatnonzero(bad_bins))}), worst "
+                                f"{x['worst_mag_db']:.2f} dB / {x['worst_phase_deg']:.1f} deg")
+        # margin-level check (GATES text): model loop = analytic F x the estimated T (the measured loop is F_meas x the same T)
+        L_model = outer_law(f, gains[0], gains[1], ctrl_delay_s, *gains[2:]) * T_est
+        mm = K.margins(f[keep], L_model[keep])
+        gm_meas = np.nanmin([mg["gm"], mg["pgm"]]) if not (np.isnan(mg["gm"]) and np.isnan(mg["pgm"])) else float("nan")
+        gm_mod = np.nanmin([mm["gm"], mm["pgm"]]) if not (np.isnan(mm["gm"]) and np.isnan(mm["pgm"])) else float("nan")
+        top = f[keep] >= fmax / 2
+        def _gt(Lx):    # no phase crossover: GM bound from the top octave, as for the reported "> X dB"
+            return float(-20 * np.log10(np.max(np.abs(Lx[keep][top])))) if top.any() else float("nan")
+        gm_cmp = "crossing"
+        if np.isnan(gm_meas) and np.isnan(gm_mod):
+            gm_meas, gm_mod, gm_cmp = _gt(L), _gt(L_model), "top-octave bound (no phase crossover in either loop)"
+        d_pm = float(abs(mg["pm"] - mm["pm"])) if not (np.isnan(mg["pm"]) or np.isnan(mm["pm"])) else float("nan")
+        d_gm = float(abs(gm_meas - gm_mod)) if not (np.isnan(gm_meas) or np.isnan(gm_mod)) else float("nan")
+        x.update(pm_meas_deg=float(mg["pm"]), pm_model_deg=float(mm["pm"]), gm_meas_db=float(gm_meas), gm_model_db=float(gm_mod),
+                 gm_compare=gm_cmp, d_pm_deg=d_pm, d_gm_db=d_gm, tol_margin_pm_deg=XCHK_PM_DEG, tol_margin_gm_db=XCHK_GM_DB)
+        # NaN (undefined in one loop only, or in both for PM) is NOT a pass: not (d <= tol) is True for NaN
+        if not sel.any() or not d_pm <= XCHK_PM_DEG or not d_gm <= XCHK_GM_DB:
             res["valid"] = False
-            res["flags"].append(f"cross-check -c/a vs F breached: worst {x['worst_mag_db']:.2f} dB / {x['worst_phase_deg']:.1f} deg "
-                                f"(tolerance {XCHK_MAG_DB} dB / {XCHK_PHASE_DEG} deg, bins <= {XCHK_FMAX_HZ} Hz): structure B or the a/c data do not hold")
+            res["flags"].append(f"cross-check -c/a vs F breached at margin level: |PM meas - model| = {d_pm:.1f} deg "
+                                f"(tol {XCHK_PM_DEG}), |GM meas - model| = {d_gm:.2f} dB (tol {XCHK_GM_DB}; NaN = undefined in one loop, "
+                                f"not a pass), bins <= {XCHK_FMAX_HZ} Hz judged: structure B or the a/c data do not hold")
     # ---- crossovers (B2)
     no_gc = bool(np.isnan(mg["pm"]))
     no_pc = bool(np.isnan(mg["gm"]) and np.isnan(mg["pgm"]))

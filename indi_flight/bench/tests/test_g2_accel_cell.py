@@ -220,6 +220,28 @@ def test_crosscheck_breach_is_invalid():
     assert not score(sim, kp, kv, gains=False)["valid"]                        # no gains -> cross-check impossible -> INVALID
 
 
+def test_perbin_breach_with_margins_in_tolerance_is_valid_and_reported():
+    """Q61 A: per-bin breach of 1.5 dB / 10 deg, but |dPM| <= 10 deg and |dGM| <= 3 dB -> valid, breach listed in flags and xcheck."""
+    kp, kv, ki, kd = 1.2, 2.4, 0.4, 0.2
+    t_c, c, t_a, a, d = simulate_pid(kp, kv, ki, kd, 2.0)
+    t_d, d_ned = csv_ned({"x": np.zeros_like(d), "y": np.zeros_like(d), "z": d})
+    r = G.score_cell(t_c, c, t_d, d_ned[:, 2], t_a, a, TP, NP, 800.0, gains=(kp, kv), a_filter=(1, FM))   # P-PI law vs PID data
+    x = r["xcheck"]
+    assert x["per_bin_breach"] and x["per_bin_breach_bins"] and x["worst_mag_db"] > G.XCHK_MAG_DB, x
+    assert x["d_pm_deg"] <= 10.0 and x["d_gm_db"] <= 3.0, x
+    assert r["valid"], r["flags"]
+    assert any("per-bin breach: must be explained in ANOMALIES.md" in f for f in r["flags"]), r["flags"]
+
+
+def test_margin_level_pm_difference_fails_crosscheck():
+    """Q61 A: model law with kp x2 differs from the logged c by > 10 deg PM (GM within 3 dB) -> cross-check fails, INVALID."""
+    sim = simulate(2.0, 4.0, 5.0)
+    r = score(sim, 1.0, 4.0)
+    x = r["xcheck"]
+    assert x["d_pm_deg"] > 10.0 and x["d_gm_db"] <= 3.0, x
+    assert not r["valid"] and any("margin level" in f for f in r["flags"]), r["flags"]
+
+
 def _status(n=200, **over):
     t = 60.0 + np.arange(n) * 0.01
     st = {"timestamp": (t * 1e6).astype(np.uint64), "mode_active": np.ones(n, np.uint8), "setpoint_hold": np.zeros(n, np.uint8),
@@ -424,7 +446,8 @@ def test_pid_c_source_known_margins():
         assert abs(r["gm_db"] - ra["gm"]) < DGM_MAX or np.isnan(ra["gm"]), (fi, r["gm_db"], ra["gm"])
         assert r["xcheck"]["worst_mag_db"] < XCHK_TOL and r["xcheck"]["worst_phase_deg"] < 10.0, r["xcheck"]
         bad = G.score_cell(t_c, c, t_d, d_ned[:, 2], t_a, a, TP, NP, 800.0, gains=(kp, kv), a_filter=(1, FM))
-        assert not bad["valid"] and any("cross-check" in x for x in bad["flags"]), bad["flags"]
+        # Q61 A: the P-PI-vs-PID mismatch is a per-bin breach (reported, must be explained); it is INVALID only if the margins differ
+        assert bad["xcheck"]["per_bin_breach"] and any("per-bin breach" in x for x in bad["flags"]), bad["flags"]
 
 
 
