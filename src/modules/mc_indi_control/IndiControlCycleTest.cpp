@@ -744,6 +744,101 @@ TEST_F(IndiControlCycleTest, ReentryWithinTheKeepWindowKeepsGainsAndOffset)
 	EXPECT_LT(cycle.actuatorBlend().norm(), 1e-3f);
 }
 
+TEST_F(IndiControlCycleTest, ReentryWithinTheKeepWindowKeepsTheVelocityIntegral)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 10000, q);
+	// 0.2 m/s north of the held position, 0.1 m/s east
+	input.velocity_m_s = Vector3f(-0.2f, -0.1f, 0.f);
+
+	for (int k = 0; k < 300; k++) {
+		input.now_us = kStart_us + 10000 * (k + 1);
+		cycle.updatePosition(input);
+	}
+
+	const Vector2f integral = cycle.velocityIntegral();
+	ASSERT_GT(integral(0), 0.2f);
+	ASSERT_GT(integral(1), 0.1f);
+
+	const uint64_t exit_us = kStart_us + 5000000;
+	cycle.retainLearned(exit_us);
+
+	IndiControlCycle::EntryState state = entryState(q);
+	state.now_us = exit_us + 2200000;
+	cycle.enter(state);
+	EXPECT_LT((cycle.velocityIntegral() - integral).norm(), 1e-6f);
+
+	// used by one entry only
+	cycle.enter(state);
+	EXPECT_NEAR(cycle.velocityIntegral().norm(), 0.f, 1e-6f);
+}
+
+TEST_F(IndiControlCycleTest, ReentryAfterTheKeepWindowOrADiscardStartsWithoutVelocityIntegral)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 10000, q);
+	input.velocity_m_s = Vector3f(-0.2f, -0.1f, 0.f);
+
+	for (int k = 0; k < 300; k++) {
+		input.now_us = kStart_us + 10000 * (k + 1);
+		cycle.updatePosition(input);
+	}
+
+	ASSERT_GT(cycle.velocityIntegral().norm(), 0.2f);
+	cycle.retainLearned(kStart_us);
+
+	IndiControlCycle::EntryState state = entryState(q);
+	state.now_us = kStart_us + 10100000;
+	cycle.enter(state);
+	EXPECT_NEAR(cycle.velocityIntegral().norm(), 0.f, 1e-6f);
+
+	for (int k = 0; k < 300; k++) {
+		input.now_us = kStart_us + 10000 * (k + 1);
+		cycle.updatePosition(input);
+	}
+
+	ASSERT_GT(cycle.velocityIntegral().norm(), 0.2f);
+	cycle.retainLearned(kStart_us);
+	cycle.discardLearned();
+	state.now_us = kStart_us + 1000000;
+	cycle.enter(state);
+	EXPECT_NEAR(cycle.velocityIntegral().norm(), 0.f, 1e-6f);
+}
+
+TEST_F(IndiControlCycleTest, LandedClearsTheVelocityIntegral)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	IndiControlCycle::PositionInput input = positionInput(kStart_us + 10000, q);
+	input.velocity_m_s = Vector3f(-0.2f, -0.1f, 0.f);
+
+	for (int k = 0; k < 300; k++) {
+		input.now_us = kStart_us + 10000 * (k + 1);
+		cycle.updatePosition(input);
+	}
+
+	ASSERT_GT(cycle.velocityIntegral().norm(), 0.2f);
+
+	input.landed = true;
+	input.now_us += 10000;
+	cycle.updatePosition(input);
+	EXPECT_NEAR(cycle.velocityIntegral().norm(), 0.f, 1e-6f);
+}
+
+TEST_F(IndiControlCycleTest, NegativeVelocityIntegralGainIsNotAUsableConfiguration)
+{
+	IndiPositionLoop::Config config;
+	EXPECT_TRUE(isValidPositionConfig(config));
+	config.velocity_xy_integral_gain = -0.1f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+	config.velocity_xy_integral_gain = NAN;
+	EXPECT_FALSE(isValidPositionConfig(config));
+	config.velocity_xy_integral_gain = INFINITY;
+	EXPECT_FALSE(isValidPositionConfig(config));
+}
+
 TEST_F(IndiControlCycleTest, ReentryJustInsideTheKeepWindowKeepsTheGains)
 {
 	const Quatf q;

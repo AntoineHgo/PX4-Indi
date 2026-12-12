@@ -155,6 +155,7 @@ public:
 		matrix::Quatf q;
 		matrix::Vector3f specific_force_body_m_s2;
 		bool specific_force_valid{true};
+		bool landed{false};
 		float dt_s{0.01f};
 		SetpointHold::Trajectory trajectory;
 	};
@@ -170,7 +171,8 @@ public:
 	/**
 	 * Start every state from the measured state, so that the first command equals the measured motor state.
 	 * If retainLearned() was called less than kReentryKeepWindow_us before state.now_us, the motor gains and
-	 * the rate loop offset start from the retained values instead of unit gains and zero.
+	 * the rate loop offset and the horizontal velocity error integral start from the retained values instead of
+	 * unit gains and zero.
 	 */
 	void enter(const EntryState &state);
 
@@ -180,7 +182,8 @@ public:
 		_position_loop.sampleSpecificForce(specific_force_body_m_s2, dt_s);
 	}
 
-	/** The mode was left in flight: remember the motor gains and the rate loop offset for a re-entry. */
+	/** The mode was left in flight: remember the motor gains, the rate loop offset and the horizontal velocity error
+	 * integral for a re-entry. */
 	void retainLearned(uint64_t now_us);
 
 	/** Forget what retainLearned() stored, the next enter() starts from unit gains. */
@@ -217,6 +220,7 @@ public:
 	const IndiAllocator::Vector4f &lastCommand() const { return _u_prev; }
 	const IndiAllocator::Vector4f &gain() const { return _allocator.gain(); }
 	const matrix::Vector3f &actuatorBlend() const { return _rate_loop.actuatorBlend(); }
+	matrix::Vector2f velocityIntegral() const { return _position_loop.velocityIntegral(); }
 	bool holdingSetpoint() const { return _setpoint_hold.holding(); }
 
 	/** Commanded acceleration of the last accepted position cycle, NED frame, NaN until there was one since enter(). */
@@ -237,6 +241,7 @@ private:
 	float _blend_start_state[IndiAllocator::kNumMotors] {}; ///< modelled motor state when the blend of the motor began
 	IndiAllocator::Vector4f _retained_gain;
 	matrix::Vector3f _retained_actuator_blend;
+	matrix::Vector2f _retained_velocity_integral_m_s2;
 	uint64_t _retained_time_us{0};
 	bool _retained_valid{false};
 	IndiPositionLoop::Output _position_output;

@@ -244,6 +244,7 @@ private:
 		(ParamFloat<px4::params::MC_INDI_YAW_WT>) _param_yaw_wt,
 		(ParamFloat<px4::params::MC_INDI_XY_P>) _param_xy_p,
 		(ParamFloat<px4::params::MC_INDI_XY_VP>) _param_xy_vp,
+		(ParamFloat<px4::params::MC_INDI_XY_VI_Z>) _param_xy_vi_z,
 		(ParamFloat<px4::params::MC_INDI_Z_P>) _param_z_p,
 		(ParamFloat<px4::params::MC_INDI_Z_VP>) _param_z_vp,
 		(ParamFloat<px4::params::MC_INDI_XY_VMAX>) _param_xy_vmax,

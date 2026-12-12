@@ -71,6 +71,7 @@ IndiPositionLoop::Config plainConfig()
 	IndiPositionLoop::Config config;
 	config.position_p_gain = Vector3f(1.2f, 1.5f, 1.f);
 	config.velocity_p_gain = Vector3f(2.4f, 3.f, 4.f);
+	config.velocity_xy_integral_gain = 0.f;
 	config.hover_thrust = kHoverThrust;
 	config.measurement_cutoff_hz = 0.f;
 	config.measurement_delay_samples = 0;
@@ -385,7 +386,7 @@ TEST(IndiPositionLoopTest, VelocityAndAccelerationFeedforwardAddToTheLoop)
 	}
 }
 
-TEST(IndiPositionLoopTest, VelocityIntegralIsNotAccumulated)
+TEST(IndiPositionLoopTest, VelocityIntegralIsNotAccumulatedWithZeroIntegralGain)
 {
 	IndiPositionLoop loop;
 	startAtHover(loop, plainConfig());
@@ -1032,6 +1033,237 @@ TEST(IndiPositionLoopTest, ClosedLoopOnAPointMassReachesTheSetpoint)
 		EXPECT_NEAR(mass.velocity.norm(), 0.f, 0.02f);
 		EXPECT_NEAR(mass.thrust, kHoverThrust, 0.01f);
 	}
+}
+
+namespace
+{
+
+// Velocity error of 0.2 m/s north and 0.1 m/s east at a held position
+IndiPositionLoop::Input velocityErrorInput()
+{
+	IndiPositionLoop::Input input = hoverInput();
+	input.velocity_m_s = Vector3f(-0.2f, -0.1f, 0.f);
+	return input;
+}
+
+IndiPositionLoop::Config integralConfig()
+{
+	IndiPositionLoop::Config config = plainConfig();
+	config.velocity_xy_integral_gain = 0.48f;
+	return config;
+}
+
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralAddsToTheHorizontalAccelerationOnly)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+	const IndiPositionLoop::Input input = velocityErrorInput();
+
+	const IndiPositionLoop::Output first = loop.update(input);
+	const IndiPositionLoop::Output last = run(loop, input, 400);
+
+	// 4 s at 0.48 1/s^2 on 0.2 m/s north and 0.1 m/s east
+	EXPECT_NEAR(loop.velocityIntegral()(0), 0.384f, 0.01f);
+	EXPECT_NEAR(loop.velocityIntegral()(1), 0.192f, 0.01f);
+	EXPECT_NEAR(last.acceleration_setpoint_m_s2(0) - first.acceleration_setpoint_m_s2(0), 0.384f, 0.01f);
+	EXPECT_NEAR(last.acceleration_setpoint_m_s2(1) - first.acceleration_setpoint_m_s2(1), 0.192f, 0.01f);
+	EXPECT_NEAR(last.acceleration_setpoint_m_s2(2), first.acceleration_setpoint_m_s2(2), 1e-5f);
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralRemovesTheOffsetOfAnAccelerationThePositionLoopDoesNotSee)
+{
+	// The disturbance acts on the mass but not in the measured specific force, like a gap behind the acceleration law
+	const Vector3f disturbance_m_s2(0.5f, -0.4f, 0.f);
+
+	for (float integral_gain : {0.f, IndiPositionLoop::Config().velocity_xy_integral_gain}) {
+		IndiPositionLoop::Config config = IndiPositionLoop::Config();
+		config.velocity_xy_integral_gain = integral_gain;
+		IndiPositionLoop loop;
+		loop.setConfig(config);
+		PointMass mass;
+		loop.reset(hoverState());
+
+		IndiPositionLoop::Setpoint setpoint;
+		setpoint.position_m = kPosition;
+		setpoint.yaw_rad = 0.f;
+
+		for (int i = 0; i < 6000; i++) {
+			const IndiPositionLoop::Output output = loop.update(mass.input(setpoint));
+			ASSERT_FALSE(output.held);
+			mass.step(output);
+			mass.position += disturbance_m_s2 * (0.5f * kDt_s * kDt_s);
+			mass.velocity += disturbance_m_s2 * kDt_s;
+		}
+
+		const float offset_m = (mass.position - kPosition).xy().norm();
+
+		if (integral_gain > 0.f) {
+			EXPECT_LT(offset_m, 0.01f);
+			// the integral carries the disturbance
+			EXPECT_NEAR(loop.velocityIntegral()(0), -disturbance_m_s2(0), 0.02f);
+			EXPECT_NEAR(loop.velocityIntegral()(1), -disturbance_m_s2(1), 0.02f);
+
+		} else {
+			// P gains only: disturbance over the product of the gains, 0.64 / 2.88 m
+			EXPECT_GT(offset_m, 0.15f);
+		}
+	}
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralIsLimitedInMagnitude)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+	const IndiPositionLoop::Input input = velocityErrorInput();
+
+	// the unlimited integral would reach 4 m/s^2 in this time
+	run(loop, input, 4000);
+
+	const Vector2f integral = loop.velocityIntegral();
+	EXPECT_NEAR(integral.norm(), 1.f, 1e-4f);
+	// the direction of the error is kept
+	EXPECT_NEAR(integral(0) / integral(1), 2.f, 0.01f);
+
+	const IndiPositionLoop::Output output = loop.update(input);
+	// 2.4 and 3 1/s on the velocity error of 0.2 and 0.1 m/s, plus the limited integral
+	EXPECT_NEAR(output.acceleration_setpoint_m_s2(0), 2.4f * 0.2f + integral(0), 1e-3f);
+	EXPECT_NEAR(output.acceleration_setpoint_m_s2(1), 3.f * 0.1f + integral(1), 1e-3f);
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralIsHeldWhileTheTiltIsLimited)
+{
+	IndiPositionLoop::Config config = integralConfig();
+	config.tilt_max_rad = math::radians(5.f);
+	IndiPositionLoop loop;
+	startAtHover(loop, config);
+
+	// 2.4 * 0.5 m/s^2 is above the 0.86 m/s^2 of 5 degrees
+	IndiPositionLoop::Input input = hoverInput();
+	input.velocity_m_s = Vector3f(-0.5f, 0.f, 0.f);
+	run(loop, input, 500);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
+
+	// the same loop integrates with a tilt it is not at
+	config.tilt_max_rad = math::radians(45.f);
+	startAtHover(loop, config);
+	run(loop, input, 500);
+	EXPECT_GT(loop.velocityIntegral()(0), 0.1f);
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralIsHeldWhileTheCollectiveThrustIsAtALimit)
+{
+	IndiPositionLoop::Config config = integralConfig();
+	// the hover thrust is the maximum
+	config.thrust_max = kHoverThrust + 1e-4f;
+	IndiPositionLoop loop;
+	startAtHover(loop, config);
+	run(loop, velocityErrorInput(), 500);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
+
+	config = integralConfig();
+	config.thrust_min = kHoverThrust - 1e-4f;
+	startAtHover(loop, config);
+	run(loop, velocityErrorInput(), 500);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralIsHeldWhileTheAllocatorIsSaturated)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+	run(loop, velocityErrorInput(), 200);
+	const Vector2f before = loop.velocityIntegral();
+	ASSERT_GT(before.norm(), 0.1f);
+
+	IndiPositionLoop::Input saturated = velocityErrorInput();
+	saturated.allocator_saturated = true;
+	run(loop, saturated, 300);
+	EXPECT_NEAR((loop.velocityIntegral() - before).norm(), 0.f, 1e-6f);
+
+	// it integrates again once the allocator is not saturated
+	run(loop, velocityErrorInput(), 100);
+	EXPECT_GT((loop.velocityIntegral() - before).norm(), 0.05f);
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralIsHeldWhileTheEntryJerkLimitIsActive)
+{
+	IndiPositionLoop::Config config = integralConfig();
+	// 1 m/s^3 on a demand that is 1.5 m/s^2 away
+	config.entry_jerk_limit_m_s3 = 1.f;
+	IndiPositionLoop loop;
+	startAtHover(loop, config);
+	IndiPositionLoop::Input input = hoverInput();
+	input.velocity_m_s = Vector3f(-1.f, 0.f, 0.f);
+
+	run(loop, input, 100);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
+}
+
+TEST(IndiPositionLoopTest, VelocityIntegralIsClearedWhileLanded)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+	run(loop, velocityErrorInput(), 500);
+	ASSERT_GT(loop.velocityIntegral().norm(), 0.2f);
+
+	IndiPositionLoop::Input landed = velocityErrorInput();
+	landed.landed = true;
+	const IndiPositionLoop::Output output = run(loop, landed, 1);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
+	// the acceleration setpoint is the proportional part alone
+	EXPECT_NEAR(output.acceleration_setpoint_m_s2(0), 2.4f * 0.2f, 1e-4f);
+	EXPECT_NEAR(output.acceleration_setpoint_m_s2(1), 3.f * 0.1f, 1e-4f);
+
+	// and stays clear while the vehicle is landed
+	run(loop, landed, 300);
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
+}
+
+TEST(IndiPositionLoopTest, ResetClearsTheVelocityIntegral)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+	run(loop, velocityErrorInput(), 500);
+	ASSERT_GT(loop.velocityIntegral().norm(), 0.2f);
+
+	loop.reset(hoverState());
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 0.f, 1e-6f);
+}
+
+TEST(IndiPositionLoopTest, SetVelocityIntegralIsLimitedAndIgnoresNonFiniteValues)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+
+	loop.setVelocityIntegral(Vector2f(0.3f, -0.4f));
+	EXPECT_NEAR(loop.velocityIntegral()(0), 0.3f, 1e-6f);
+	EXPECT_NEAR(loop.velocityIntegral()(1), -0.4f, 1e-6f);
+
+	loop.setVelocityIntegral(Vector2f(30.f, -40.f));
+	EXPECT_NEAR(loop.velocityIntegral().norm(), 1.f, 1e-5f);
+	EXPECT_NEAR(loop.velocityIntegral()(0) / loop.velocityIntegral()(1), -0.75f, 1e-4f);
+
+	const Vector2f before = loop.velocityIntegral();
+	loop.setVelocityIntegral(Vector2f(NAN, 0.1f));
+	EXPECT_NEAR((loop.velocityIntegral() - before).norm(), 0.f, 1e-6f);
+}
+
+TEST(IndiPositionLoopTest, RejectedCyclesDoNotIntegrate)
+{
+	IndiPositionLoop loop;
+	startAtHover(loop, integralConfig());
+	run(loop, velocityErrorInput(), 100);
+	const Vector2f before = loop.velocityIntegral();
+
+	IndiPositionLoop::Input bad = velocityErrorInput();
+	bad.dt_s = NAN;
+	EXPECT_TRUE(run(loop, bad, 100).held);
+	bad.dt_s = kDt_s;
+	bad.q = Quatf(0.f, 0.f, 0.f, 0.f);
+	EXPECT_TRUE(run(loop, bad, 100).held);
+	EXPECT_NEAR((loop.velocityIntegral() - before).norm(), 0.f, 1e-6f);
 }
 
 namespace

@@ -46,13 +46,14 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 			    && PX4_ISFINITE(config.thrust_min) && PX4_ISFINITE(config.thrust_max)
 			    && PX4_ISFINITE(config.hover_thrust) && PX4_ISFINITE(config.sample_rate_hz)
 			    && PX4_ISFINITE(config.measurement_cutoff_hz) && PX4_ISFINITE(config.blend_time_constant_s)
-			    && PX4_ISFINITE(config.entry_jerk_limit_m_s3);
+			    && PX4_ISFINITE(config.entry_jerk_limit_m_s3) && PX4_ISFINITE(config.velocity_xy_integral_gain);
 
 	if (!finite) {
 		return false;
 	}
 
 	return (config.position_p_gain.min() >= 0.f) && (config.velocity_p_gain.min() >= 0.f)
+	       && (config.velocity_xy_integral_gain >= 0.f)
 	       && (config.velocity_xy_max_m_s > 0.f) && (config.velocity_up_max_m_s > 0.f)
 	       && (config.velocity_down_max_m_s > 0.f)
 	       && (config.tilt_max_rad > 0.f) && (config.tilt_max_rad < M_PI_2_F)
@@ -112,6 +113,7 @@ void IndiControlCycle::retainLearned(uint64_t now_us)
 {
 	_retained_gain = _allocator.gain();
 	_retained_actuator_blend = _rate_loop.actuatorBlend();
+	_retained_velocity_integral_m_s2 = _position_loop.velocityIntegral();
 	_retained_time_us = now_us;
 	_retained_valid = true;
 }
@@ -171,6 +173,11 @@ void IndiControlCycle::enter(const EntryState &state)
 	measured.collective_thrust = -control_meas(3);
 	measured.mean_u = _mean_u;
 	_position_output = _position_loop.reset(measured);
+
+	if (keep_learned) {
+		_position_loop.setVelocityIntegral(_retained_velocity_integral_m_s2);
+	}
+
 	_position_output_time_us = state.now_us;
 	_position_accepted = false;
 
@@ -188,6 +195,7 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 	loop_input.mean_u = _mean_u;
 	loop_input.mean_u_valid = _mean_u_valid;
 	loop_input.allocator_saturated = _allocator_saturated;
+	loop_input.landed = input.landed;
 	loop_input.setpoint = _setpoint_hold.select(input.now_us, input.trajectory, input.position_m, Eulerf(input.q).psi());
 	loop_input.dt_s = input.dt_s;
 

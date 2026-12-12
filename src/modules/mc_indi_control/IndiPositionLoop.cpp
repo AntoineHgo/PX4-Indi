@@ -49,6 +49,9 @@ constexpr float kSeedTimeConstant_s = 0.03f;
 // A longer gap between samples restarts the average
 constexpr float kSeedMaxSampleGap_s = 0.1f;
 
+// A tilt or collective thrust this close to its limit (fraction) counts as limited
+constexpr float kLimitMargin = 1e-3f;
+
 }
 
 IndiPositionLoop::IndiPositionLoop()
@@ -59,7 +62,8 @@ IndiPositionLoop::IndiPositionLoop()
 void IndiPositionLoop::setConfig(const Config &config)
 {
 	_position_control.setPositionGains(config.position_p_gain);
-	// The velocity integral gain is zero: the collective blend of the acceleration loop removes steady offsets
+	// The velocity integral of the stock controller is not used: the loop below adds its own horizontal integral, and the
+	// collective blend of the acceleration loop removes vertical offsets
 	_position_control.setVelocityGains(config.velocity_p_gain, Vector3f(), Vector3f());
 	_position_control.setVelocityLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s,
 					    config.velocity_down_max_m_s);
@@ -75,6 +79,24 @@ void IndiPositionLoop::setConfig(const Config &config)
 	_accel_control.setBlendTimeConstant(config.blend_time_constant_s);
 	_accel_control.setFeedforward(config.jerk_feedforward);
 	_entry_jerk_limit_m_s3 = config.entry_jerk_limit_m_s3;
+	_velocity_xy_integral_gain = config.velocity_xy_integral_gain;
+	_tilt_max_rad = config.tilt_max_rad;
+	_thrust_min = config.thrust_min;
+	_thrust_max = config.thrust_max;
+}
+
+void IndiPositionLoop::setVelocityIntegral(const Vector2f &integral_m_s2)
+{
+	if (!integral_m_s2.isAllFinite()) {
+		return;
+	}
+
+	_velocity_integral_m_s2 = integral_m_s2;
+	const float norm_m_s2 = _velocity_integral_m_s2.norm();
+
+	if (norm_m_s2 > kVelocityIntegralLimit_m_s2) {
+		_velocity_integral_m_s2 *= kVelocityIntegralLimit_m_s2 / norm_m_s2;
+	}
 }
 
 void IndiPositionLoop::sampleSpecificForce(const Vector3f &specific_force_body_m_s2, float dt_s)
@@ -103,6 +125,7 @@ IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
 	_accel_control.resetBlend();
 
 	_output = Output();
+	_velocity_integral_m_s2.zero();
 	_output.q_d = (state.q.isAllFinite() && state.q.norm() > 0.5f) ? state.q.normalized() : Quatf();
 
 	// accelerometer: specific force = acceleration - gravity
@@ -171,7 +194,13 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	vehicle_local_position_setpoint_s local_setpoint{};
 	_position_control.getLocalPositionSetpoint(local_setpoint);
 
+	if (input.landed) {
+		_velocity_integral_m_s2.zero();
+	}
+
 	Vector3f demand_m_s2(local_setpoint.acceleration);
+	demand_m_s2(0) += _velocity_integral_m_s2(0);
+	demand_m_s2(1) += _velocity_integral_m_s2(1);
 	Vector3f jerk_m_s3 = input.setpoint.jerk_m_s3;
 	bool still_limited = false;
 
@@ -204,6 +233,19 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 
 	_demand_m_s2 = demand_m_s2;
 	_entry_limit_active = still_limited;
+
+	// Hold the integral while the tilt or the collective thrust is at its limit, or the allocator is saturated
+	const Vector2f tilt_horizontal_m_s2(accel_output.t_c(0), accel_output.t_c(1));
+	const bool tilt_limited = tilt_horizontal_m_s2.norm() >= -accel_output.t_c(2) * tanf(_tilt_max_rad) * (1.f - kLimitMargin);
+	const bool thrust_limited = (accel_output.thrust <= _thrust_min * (1.f + kLimitMargin))
+				    || (accel_output.thrust >= _thrust_max * (1.f - kLimitMargin));
+	const bool limited = still_limited || input.allocator_saturated || tilt_limited || thrust_limited;
+
+	const Vector2f velocity_error_m_s(local_setpoint.vx - input.velocity_m_s(0), local_setpoint.vy - input.velocity_m_s(1));
+
+	if (!limited && !input.landed && velocity_error_m_s.isAllFinite()) {
+		setVelocityIntegral(_velocity_integral_m_s2 + velocity_error_m_s * (_velocity_xy_integral_gain * input.dt_s));
+	}
 
 	_output.q_d = accel_output.q_d;
 	_output.yawspeed_rad_s = accel_output.yawspeed_ff;

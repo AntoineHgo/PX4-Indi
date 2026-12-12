@@ -99,6 +99,7 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 	IndiPositionLoop::Config config;
 	config.position_p_gain = Vector3f(_param_xy_p.get(), _param_xy_p.get(), _param_z_p.get());
 	config.velocity_p_gain = Vector3f(_param_xy_vp.get(), _param_xy_vp.get(), _param_z_vp.get());
+	config.velocity_xy_integral_gain = _param_xy_vi_z.get() * _param_xy_vp.get();
 	config.velocity_xy_max_m_s = _param_xy_vmax.get();
 	config.velocity_up_max_m_s = _param_z_vmax_up.get();
 	config.velocity_down_max_m_s = _param_z_vmax_dn.get();
@@ -378,6 +379,7 @@ void McIndiControl::runPosition(hrt_abstime now)
 	input.specific_force_body_m_s2 = Vector3f(_acceleration.xyz);
 	input.specific_force_valid = input.specific_force_body_m_s2.isAllFinite()
 				     && (now - _acceleration.timestamp) < kAccelerationMaxAge_us;
+	input.landed = _land_detected.landed;
 	input.dt_s = dt_s;
 
 	input.trajectory.timestamp_us = _trajectory_setpoint.timestamp;

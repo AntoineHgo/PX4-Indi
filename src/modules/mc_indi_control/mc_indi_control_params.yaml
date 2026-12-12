@@ -283,6 +283,22 @@ parameters:
       min: 0
       max: 20
       decimal: 2
+    MC_INDI_XY_VI_Z:
+      description:
+        short: INDI horizontal velocity integral zero
+        long: >-
+          Frequency of the zero of the integral of the horizontal velocity error that is added to the
+          horizontal acceleration setpoint. It removes a steady horizontal offset (wind, a weak motor). The
+          integral gain is this frequency times MC_INDI_XY_VP (0.48 1/s^2 with the defaults). The default is a
+          decade below the crossover of the horizontal velocity loop, which is MC_INDI_XY_VP. The acceleration
+          the integral adds is limited to 1 m/s^2, held while the tilt or the thrust is at a limit, and cleared
+          when landed. 0 disables it.
+      type: float
+      default: 0.2
+      unit: rad/s
+      min: 0
+      max: 2
+      decimal: 2
     MC_INDI_Z_P:
       description:
         short: INDI vertical position gain

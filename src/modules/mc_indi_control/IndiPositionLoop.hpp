@@ -41,6 +41,10 @@
  * difference between that setpoint and the measured acceleration to the measured thrust vector, and turns the
  * result into an attitude setpoint, a collective thrust and a body rate feedforward.
  *
+ * A slow integral of the horizontal velocity error is added to the horizontal acceleration setpoint, as the velocity
+ * integral of the stock controller does. It is limited, held while the demand is limited, and cleared when landed.
+ * Vertically the collective blend of the acceleration law removes steady offsets.
+ *
  * Frames: NED world, FRD body. No uORB, no parameters: the caller passes plain structs.
  */
 
@@ -62,6 +66,10 @@ public:
 		float velocity_xy_max_m_s{12.f};
 		float velocity_up_max_m_s{3.f};
 		float velocity_down_max_m_s{1.5f};
+
+		/// Horizontal acceleration setpoint per integral of the horizontal velocity error [1/s^2], 0 = no integral.
+		/// The default puts its zero (gain over the P gain) at 0.2 rad/s, a decade below the velocity loop crossover.
+		float velocity_xy_integral_gain{0.48f};
 
 		// attitude and thrust limits
 		float tilt_max_rad{math::radians(45.f)};                            ///< angle between the thrust vector and up
@@ -99,6 +107,7 @@ public:
 		float mean_u{NAN};                                                  ///< measured mean rotor thrust, normalised
 		bool mean_u_valid{false};
 		bool allocator_saturated{false};                                    ///< holds the collective blend
+		bool landed{false};                                                 ///< clears the horizontal velocity error integral
 		Setpoint setpoint;
 		float dt_s{0.f};                                                    ///< time since the previous update()
 	};
@@ -123,6 +132,9 @@ public:
 		bool held{false};                                                   ///< the inputs were rejected, the previous output is repeated
 	};
 
+	/// Largest magnitude of the horizontal acceleration the velocity error integral adds [m/s^2]
+	static constexpr float kVelocityIntegralLimit_m_s2 = 1.f;
+
 	IndiPositionLoop();
 
 	void setConfig(const Config &config);
@@ -137,6 +149,12 @@ public:
 	 * @return the output that is held until the first accepted update()
 	 */
 	Output reset(const MeasuredState &state);
+
+	/// Horizontal acceleration the velocity error integral adds [m/s^2], north and east
+	matrix::Vector2f velocityIntegral() const { return _velocity_integral_m_s2; }
+
+	/// Continue from an earlier integral, limited to kVelocityIntegralLimit_m_s2; a non finite value is ignored
+	void setVelocityIntegral(const matrix::Vector2f &integral_m_s2);
 
 	/**
 	 * Feed every specific force sample, also while the loop is not running. The next reset() starts the measurement
@@ -167,4 +185,10 @@ private:
 	matrix::Vector3f _demand_m_s2;                                          ///< acceleration demand of the previous accepted cycle
 	matrix::Vector3f _seed_force_body_m_s2;                                 ///< average of the recent specific force samples
 	bool _seed_force_valid{false};
+
+	float _velocity_xy_integral_gain{Config().velocity_xy_integral_gain};
+	float _tilt_max_rad{Config().tilt_max_rad};
+	float _thrust_min{Config().thrust_min};
+	float _thrust_max{Config().thrust_max};
+	matrix::Vector2f _velocity_integral_m_s2;                               ///< added to the horizontal acceleration setpoint
 };
