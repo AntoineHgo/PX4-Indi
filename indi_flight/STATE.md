@@ -24,7 +24,10 @@ A. P9.1 STEP_RP shaped: verdict DONE S430, NOT PASSED (overshoot 15-25 % jerk 4,
 B. P9.3 G3 classification from existing logs (results/p6_g3_b150/), no flight; order item 1, 2+5, 4; group draws by
    factors; classes T/F/L; then one owner question + WAIT_OWNER. No amendment, no firmware before the answer.
    Item 1 DONE S430 (results/p93_g3_classify/ITEM1.md: 4/4 F, M1 stale-rpm model path, M2 re-entry gain reset;
-   draw 120 167 deg tilt in stock window unexamined). Next: items 2+5 (ITEM25.md), then 4 (ITEM4.md), then question.
+   draw 120 167 deg tilt in stock window unexamined). Items 2+5 DONE S430 (ITEM25.md: item 2 A 6 F 2 Hz mode, B 10
+   F + key grid-phase T, C 3 T(iv) stock windows; item 5 5-1 13 F weak-motor peak, 5-2 3 F no xy integral, 5-3 5 T(iv)
+   q_d not published). Next: item 4 (ITEM4.md, haiku/sonnet medium; PID fails it on all 60), then the checkpoint
+   question (classes, amendments, fixes, re-fly plan; include A-75) + WAIT_OWNER, then DONE per directive.
 0. Q60 (report v3 scope): on the owner's answer, plan the v3 leaves in PLAN.tsv (sources: VERDICTS.md, COMPARISON.md,
    design/tuning/TUNING_RESULTS.md, PID_TUNING_RESULTS.md). Keep build/p84b and build/p85 raw logs until v3 figures.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
