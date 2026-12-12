@@ -27,9 +27,10 @@ B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, se
    the commander switched -> no motor output): S435 FIXED bb1063494f (D-P95-M1), key 2 AGREES WITH MINORS
    (results/p95_m1/M1_KEY2.md; minors deferred). F2 probe: no LOC on 58/140 (results/p95_f2/PROBE.md). F3 probe:
    line only 1.08x lower -> 2 Hz mode is a stated limit (D-P95-F3 outcome). F5 keyed + merged, but probe FAILS item 5
-   on 18/100/113 (results/p95_f5/PROBE.md; item 2 new fails 100/113). Next: P9.5.F5d one-session diagnosis on the
-   probe logs build/g3p6/f5probe/ (integral frozen by allocator saturation under the weak motor, or too slow? item 2
-   flags 2 Hz?); no second firmware change before a log shows the cause (freeze rule). Then F4 (P9.5.F4), freeze P9.7.
+   on 18/100/113 (results/p95_f5/PROBE.md). F5d diagnosis done (results/p95_f5/DIAG.md, D-P95-F5D): integral works,
+   clamp 1.0 floors draw 100 at 0.30 m; item 5 fails on the onset peak (part A quiet window starts at the event).
+   Next: P9.5.F5b clamp 2.0 m/s^2 (gain unchanged; break-checked test, key 2, probe draw 100), then F4 (P9.5.F4) on
+   onset peaks 13/18/100/113 (stated limit if not removed), freeze P9.7.
    Mode still exits 100 ms after any motor is unusable.
 C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
    three-part rule for 8bd32ce9 rows; scoring early-exit draws needs the wrappers: g3p6_post.sh calls g3_checks.py

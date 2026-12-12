@@ -450,3 +450,17 @@ Overturned by: G2 velocity/position re-fly PM < 45 deg, or 5-2 draws still out o
 Outcome (S436, results/p95_f5/PROBE.md): key 2 AGREES WITH MINORS, merged 51552f0957; probe: 5-2 draws still out of band
 (max 0.51/0.69/0.55 m vs 0.3), lower peaks, item 2 new fails on 100/113. Overturn condition met: diagnose on the probe
 logs (integral frozen by allocator saturation under a weak motor? too slow?) before any second change (P9.5.F5d).
+
+### D-P95-F5D (S437, 2026-12-12): F5 probe diagnosis, clamp raise, 5-2 group re-read as onset peak
+Evidence: results/p95_f5/DIAG.md (bench/f5_diag.py, self-tested). The xy integral is not frozen (no freeze condition
+fires, allocator never saturated) and decays at the designed ~0.2 1/s. It reaches its 1.0 m/s^2 clamp on draws 100
+(5.5 s) and 113 (7.6 s): held demand 1.04/1.42/1.23 m/s^2 leaves a floor 0.02/0.30/0.16 m. PROBE.md "never back in band"
+misread the scorer: t_recover_s 0.001 (in band at the event instant), so part A's quiet window holds the onset peak
+(0.51/0.69/0.55 m at 2.4-2.8 s), where the integral is only 0.4-0.7 m/s^2. Group 5-2 is therefore an onset-peak failure
+like 5-1, plus the clamp floor on 100. Item 2 new fails on 100/113 are the known 2 Hz mode (also where integral ~0).
+Decision: (1) raise the F5 clamp to 2.0 m/s^2 (~11 deg tilt), gain unchanged: cause shown on draw 100, small, in F5's
+approved scope, no set F gain touched; probe draw 100. (2) No gain increase (PM cost ~9.5 deg, part A would need ~8x).
+(3) Onset peaks on 13/18/100/113 go to F4 (P9.5.F4); if F4 does not remove them, stated limit per D-OWNER-Q62.
+Alternatives: keep clamp 1.0 (floor 0.30 m stays on 100, item 4 offset carry); clamp + 2x gain (PM re-check, not needed
+for the shown cause). Overturned by: draw 100 probe still floored, or G2 velocity/position re-fly PM < 45 deg.
+Not shown: why one weak motor leaves a 1.0-1.4 m/s^2 steady xy residual in the accel loop (a_f, t_f not logged).
