@@ -31,7 +31,8 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- none (S432 agents all finished).
+- S433: F2 coder (results/p95_f2/README.md, design D-P95-F2-DESIGN) and F3 trace (results/p95_f3/TRACE.md); if cut,
+  resume from those files and `git -C /tmp/indi_pr_control log --oneline -5`.
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
 - Use /usr/bin/python3 (PATH python3 venv lacks pyulog).

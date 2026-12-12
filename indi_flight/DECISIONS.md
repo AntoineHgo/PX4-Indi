@@ -400,3 +400,15 @@ three-part rule. The G3 verdict stands as flown, no further redefinition. Then r
 P8.5 logs re-scored (results/p94_g2accelz/SCORES.md, scorer 39ce3f13c2, key 2 1dfe6dca80): INDI 4/4 (PM 59.5-61.6 deg,
 GM >= 16.2 dB, DM >= 238 ms); tuned PID 3/3 reported. Per-bin breaches (INDI s2 0.30 Hz, P6 s2, PID s3) explained from
 coherence/bin position in SCORES.md. Original result kept in GATES (3/4, NOT PASSED as written). Overturned by: owner.
+
+### D-P95-F2-DESIGN (S433, 2026-12-12): F2 re-entry keeps learned motor gains and rate trim; tilt/rate entry bound
+Per D-OWNER-Q62 F2 (draws 58, 140: LOC 0.3-0.7 s after re-entry with gains reset to 1 and trim 0, 140 entered at 25 deg).
+(a) Keep: on exit the module stores the allocator per-motor gains and the rate-loop trim with the exit time; an entry
+while still armed and within 10 s of that exit restores them instead of resetGain/zero trim. A disarm, or an exit older
+than 10 s, resets as before. Alternatives: keep for the whole armed period (simpler, but a stale learned set after a
+long stock segment is not re-validated), latch the mode off after an rpm-loss exit until reselection (changes the
+commander-facing behaviour, not asked). (b) Bound: entry is refused (arming-check not ready) when truth-free estimates
+give tilt > 20 deg or |body rate| > 1 rad/s; above normal hover/cruise entry, below the 25 deg / high-rate entries seen.
+Constants, no new parameter (F-9). Set F gains unchanged. F1 key-2 MINORs (recursive blend vs stated linear 100 ms
+ramp, unpinned implausible mapping and gain-during-blend) closed in the same coding pass, separate commits.
+Overturned by: the F2 fix probe (draws 58, 140) still LOC after re-entry, or a G5 in-motion switch refused by the bound.
