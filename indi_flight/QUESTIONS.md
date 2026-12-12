@@ -87,6 +87,8 @@ Q51-Q54 closed S334 (settled by the owner directive 2026-12-05 item 6; DECISIONS
   results/p6_g3_b150/SCORES_P6_G3.md. P6.G5.2 leaf corrected to FAILED (REFLY2 2/3, D-AUTO-A-G52).
 - Per D-OWNER-Q62 (F4), P6.G3 item 5 group 5-1: GAIN_TC 0.1 lowers the onset peak 22 % but A still fails (0.94-1.01 m) ->
   stated limit, default 0.2 kept (say if you prefer 0.1 as default); D-P95-F4.
+- Per D-OWNER-Q62 T2 (orchestrator reading, please mark), G3 item 5 INDI: q_d dropped from B and from the A band; truth tilt
+  gated as settledness |tilt - window mean| <= 3 deg on B (steady wind lean passes); results/p96_g3_amend/SPEC.md T2.
 
 
 ## Owner directive (2026-12-08): trim the working set, then a principled INDI tuning against a well-tuned PID (act on it at the next launch)

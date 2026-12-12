@@ -318,9 +318,9 @@ def item5_recovery(tt, pos, q, sp_xyz, att_sp, events, z_rest=0.0, drop_qd_b=Fal
     error <= REC_TILT_DEG (when att_sp). t_rec = first t >= event with the vehicle in band; pass when t_rec - event <= REC_TIME_S and the
     position error (tilt error when there is no position reference) stays <= its limit for REC_QUIET_S after t_rec. No reference at all
     or no event -> not applicable (pass).
-    Q62 T2 (drop_qd_b, INDI mode, position reference present): part B scores the position error only; the tilt-vs-q_d term is dropped from B
-    (mc_indi_control publishes no attitude setpoint, q_d is stale). Truth tilt (body z from vertical) is reported as b_max_tilt_truth_deg, not gated.
-    Part A is unchanged."""
+    Q62 T2 (drop_qd_b, INDI mode, position reference present): the tilt-vs-q_d term is dropped from part A (band = position only) and from part B
+    (mc_indi_control publishes no attitude setpoint, q_d is stale). Part B instead gates truth tilt settledness: every sample in [e + 5, e + 10] has
+    |tilt - mean tilt over the window| <= REC_TILT_DEG (max tilt and max deviation reported). pass_a_with_qd = part A as scored with the q_d term."""
     if not events:
         return {"applicable": False, "pass": True, "note": "no fault or gust step in this run", "events": []}
     ok = np.isfinite(pos).all(axis=1)
@@ -340,35 +340,51 @@ def item5_recovery(tt, pos, q, sp_xyz, att_sp, events, z_rest=0.0, drop_qd_b=Fal
     if not (have_pos or have_att):
         return {"applicable": False, "pass": True, "note": "no position or attitude reference in the log", "events": list(events)}
     quiet_err, quiet_lim = (err_pos, REC_POS_M) if have_pos else (err_att, REC_TILT_DEG)
-    inband = np.ones(len(tt), bool)
+    inband_qd = np.ones(len(tt), bool)   # band with the q_d term (pre-Q62; PID)
     if have_pos:
-        inband &= err_pos <= REC_POS_M
+        inband_qd &= err_pos <= REC_POS_M
     if have_att:
-        inband &= err_att <= REC_TILT_DEG
-    rows, allok = [], True
-    for te in events:
-        after = np.flatnonzero((tt >= te) & inband)
+        inband_qd &= err_att <= REC_TILT_DEG
+    drop = drop_qd_b and have_pos     # Q62 T2 (b): INDI with a position reference: band = position only (part A)
+    inband = (err_pos <= REC_POS_M) if drop else inband_qd
+
+    def part_a(te, band):
+        after = np.flatnonzero((tt >= te) & band)
         if after.size == 0:
-            rows.append({"t_event": te, "t_recover_s": None, "pass_a": False, "pass": False, "reason": "never back in band"})
-            allok = False
-            continue
+            return None, None, False, False
         tr = float(tt[after[0]])
         sel = (tt >= tr) & (tt <= tr + REC_QUIET_S)
         reex = float(np.nanmax(quiet_err[sel])) if np.isfinite(quiet_err[sel]).any() else None
         full = float(tt[-1]) >= tr + REC_QUIET_S - 1e-9
-        good_a = bool(tr - te <= REC_TIME_S and full and (reex is not None and reex <= quiet_lim))
+        return tr, reex, full, bool(tr - te <= REC_TIME_S and full and (reex is not None and reex <= quiet_lim))
+
+    rows, allok = [], True
+    for te in events:
+        tr, reex, full, good_a = part_a(te, inband)
+        a_qd = part_a(te, inband_qd)[3] if drop else good_a    # A as scored with the q_d term, reported when it differs
+        if tr is None:
+            rows.append({"t_event": te, "t_recover_s": None, "pass_a": False, "pass_a_with_qd": a_qd, "pass": False, "reason": "never back in band"})
+            allok = False
+            continue
         # part B (Q34, S243): every sample in [te + 5, te + 10] has position error <= REC_POS_M and tilt error <= REC_TILT_DEG
         selb = (tt >= te + REC_B_FROM_S) & (tt <= te + REC_B_TO_S)
         fullb = float(tt[-1]) >= te + REC_B_TO_S - 1e-9
         b_pos = float(np.nanmax(err_pos[selb])) if have_pos and np.isfinite(err_pos[selb]).any() else None
         b_att = float(np.nanmax(err_att[selb])) if have_att and np.isfinite(err_att[selb]).any() else None
         att_b = have_att and not (drop_qd_b and have_pos)   # Q62 T2: no q_d term in B for the INDI mode (position reference present)
-        b_tr = float(np.nanmax(tilt_truth[selb])) if drop_qd_b and np.isfinite(tilt_truth[selb]).any() else None
-        good_b = bool(fullb and (not have_pos or (b_pos is not None and b_pos <= REC_POS_M)) and (not att_b or (b_att is not None and b_att <= REC_TILT_DEG)))
+        b_tr = b_dev = None
+        settled = True
+        if drop:   # Q62 T2 (a): truth tilt settledness, |tilt - mean tilt over [e + 5, e + 10]| <= REC_TILT_DEG on every sample
+            tb = tilt_truth[selb]
+            if np.isfinite(tb).any():
+                b_tr, b_dev = float(np.nanmax(tb)), float(np.nanmax(np.abs(tb - np.nanmean(tb))))
+            settled = bool(b_dev is not None and b_dev <= REC_TILT_DEG)
+        good_b = bool(fullb and settled and (not have_pos or (b_pos is not None and b_pos <= REC_POS_M)) and (not att_b or (b_att is not None and b_att <= REC_TILT_DEG)))
         good = good_a and good_b
         rows.append({"t_event": te, "t_recover_s": tr - te, "max_quiet_err": reex, "quiet_quantity": "position_m" if have_pos else "tilt_deg",
                      "log_covers_quiet_window": full, "pass_a": good_a, "b_max_pos_m": b_pos, "b_max_tilt_deg": b_att if att_b else None,
-                     "b_tilt_term": "scored" if att_b else "dropped (Q62 T2)", "b_max_tilt_truth_deg": b_tr,
+                     "b_tilt_term": "scored" if att_b else "dropped (Q62 T2)", "b_max_tilt_truth_deg": b_tr, "b_max_tilt_dev_deg": b_dev,
+                     "pass_a_with_qd": a_qd,
                      "log_covers_b_window": fullb, "pass_b": good_b, "pass": good})
         allok &= good
     return {"applicable": True, "events": rows, "limits": {"pos_m": REC_POS_M, "tilt_deg": REC_TILT_DEG, "time_s": REC_TIME_S,

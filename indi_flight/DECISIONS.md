@@ -490,3 +490,11 @@ passed on 8bd32ce9 (F5 xy integral is on their path: G2 velocity/position margin
 nominal tracking) is re-flown; rows on the rate/attitude/accel-input paths with no position loop (G2.RATE, G2.ATT,
 G2.ACCEL, STEP_RP/YAW) may skip only with the three-part argument (F1/F2/M1 guarded by rpm loss, re-entry, readiness).
 Overturned by: a re-fly failure caused by F1-F5b (then fix, key, new freeze).
+
+### D-P96-T2-TILT (S439, 2026-12-12): reading of Q62 T2 "position error and truth tilt only"
+T2 drops the stale q_d term from G3 item 5 for INDI (no attitude setpoint published). Truth tilt stays gated, as
+settledness on part B: |tilt(t) - mean over [e+5, e+10]| <= 3 deg (original limit), because a gate against level would
+fail legitimate steady-wind lean (3.3-4.6 deg on 26, 49, 96, 123, 147) and no gate at all would drop a tilt test the owner
+named. Part A band: same q_d drop for INDI (rule C per T2). PID unchanged. Spec: results/p96_g3_amend/SPEC.md.
+Alternatives: report-only truth tilt (key-1 first draft; weakens B); gate vs level 3 deg (fails steady wind by construction).
+Overturned by: owner marking the digest line otherwise.

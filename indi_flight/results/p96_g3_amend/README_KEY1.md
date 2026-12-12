@@ -55,3 +55,23 @@ position 0.15 m); draw 10 flips to FAIL on key 1 because the grid now starts at 
 - The early-exit wrapper docstring says g3_checks.py is pinned by chain_freeze.sha256 files. The checked-in `results/p6_refly2/chain_freeze.sha256` does not list it; other freeze files were not checked. Its sha256 changed.
 - No full re-score was run; early-exit draws were not exercised with the new code (wrapper unchanged in behaviour).
 - Key-2 agreement with this key under the same rule is not checked.
+
+## Update S439: T2 (a) settledness gate and (b) part A without q_d (orchestrator decision, SPEC.md T2 bullets)
+This supersedes the first T2 text above ("truth tilt reported, not gated"; "part A unchanged"), and the first Unverified item on T2.
+- Code (`g3_checks.py`, `item5_recovery`, INDI with a position reference): (b) the in-band test for t_recover is position error only
+  (`pass_a_with_qd` per event reports A as scored with the q_d term); (a) part B also requires, on every sample of [e + 5, e + 10],
+  |truth tilt - mean truth tilt over that window| <= 3 deg (`b_max_tilt_truth_deg`, `b_max_tilt_dev_deg` reported). Position <= 0.3 m in B unchanged. PID unchanged.
+- Tests (`test_g3_q62_key1.py`, now 8): `test_t2a_indi_steady_lean_passes_oscillating_tilt_fails` (steady 4 deg lean B pass, deviation 0; 0-8 deg oscillation at 1 Hz
+  mean 4 fails B with deviation > 3), `test_t2b_indi_part_a_band_is_position_only` (4 deg lean vs stale q_d from the event on: A fails with q_d, passes without).
+  All 42 key-1 tests pass.
+- Break-checks (one each, restored, 42 passed after): settledness forced True -> `test_t2a_...` FAILED (1 failed, 7 passed);
+  part A band back to the q_d band -> `test_t2b_...` FAILED (1 failed, 7 passed).
+- Sanity (B150 draws 26, 49, 96; one gust event each; key 1 via early-exit wrapper, `--pre-q62` = old):
+| draw | old A / B (B pos m, B tilt vs q_d max deg) | new A (A with q_d) | new B (pos m, truth tilt max, max deviation deg) | item 5 old / new |
+|---|---|---|---|---|
+| 26 | A pass / B FAIL (0.15, 3.3) | pass (pass) | PASS (0.15, 3.4, 1.89) | FAIL / PASS |
+| 49 | A pass / B FAIL (0.09, 3.6) | pass (pass) | PASS (0.09, 3.5, 0.92) | FAIL / PASS |
+| 96 | A pass / B FAIL (0.10, 3.9) | pass (pass) | PASS (0.10, 4.0, 1.38) | FAIL / PASS |
+  Draws where (b) changes A: none of 26, 49, 96 (A passes with and without the q_d term; t_recover 0.0-0.15 s). Not checked on the other item 5 draws.
+- Unverified: the deviation gate reads the settledness limit as the original 3 deg, per SPEC; the wording "every sample" includes the window end sample e + 10 s (a step
+  in tilt right at e + 10 s counts). SPEC.md still has the older line "Part A ... is unchanged for both stacks" under the (b) bullet; it contradicts (b) and should be dropped there.

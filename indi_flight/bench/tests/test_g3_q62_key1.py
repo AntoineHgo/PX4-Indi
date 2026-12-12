@@ -68,7 +68,7 @@ def test_t1_window_end_stack_rule():
 
 # ---- T2: item 5 part B, INDI mode ---------------------------------------------------------------------------------------------------------
 def late_tilt(t):    # truth tilt 4 deg during B (wind tilt, q_d stale at 0 deg); back in band at the event, so A passes
-    return 4.0 * win(T0 + 5.0, T0 + 10.0)(t) + 4.0 * win(GUST + 5.0, GUST + 10.0)(t)
+    return 4.0 * win(T0 + 5.0, T0 + 11.0)(t) + 4.0 * win(GUST + 5.0, GUST + 11.0)(t)
 
 
 def test_t2_indi_b_drops_qd_tilt_pid_keeps_it(monkeypatch):
@@ -102,3 +102,27 @@ def test_t3_grid_starts_at_window_start(monkeypatch):
     with_kw(monkeypatch, item2_win=[T0 + 0.37, HOLD1])                                                  # follows the window start, not the airborne one
     r2, _ = make()
     assert r2["item2_window"]["grid_origin_s"] == pytest.approx(T0 + 0.37, abs=1.0 / 800)
+
+
+# ---- T2 (a) settledness gate and (b) part A without q_d (orchestrator S439) ---------------------------------------------------------------
+def test_t2a_indi_steady_lean_passes_oscillating_tilt_fails(monkeypatch):
+    with_kw(monkeypatch, drop_qd_b=True)
+    r, _ = make(tilt=late_tilt)                                   # steady 4 deg lean in [e + 5, e + 10]: deviation from its mean 0
+    for e in r["item5_recovery"]["events"]:
+        assert e["pass_b"] and e["b_max_tilt_dev_deg"] == pytest.approx(0.0, abs=1e-3), e
+    osc = lambda t: (4.0 + 4.0 * np.sin(2 * np.pi * 1.0 * t)) * (win(T0 + 5.0, T0 + 11.0)(t) + win(GUST + 5.0, GUST + 11.0)(t))   # 0..8 deg, mean 4
+    r, _ = make(tilt=osc)
+    for e in r["item5_recovery"]["events"]:
+        assert e["pass_a"] and not e["pass_b"] and not e["pass"] and e["b_max_tilt_dev_deg"] > 3.0 and e["b_max_pos_m"] < 0.3, e
+    assert not r["item5_recovery"]["pass"]
+
+
+def test_t2b_indi_part_a_band_is_position_only(monkeypatch):
+    lean = lambda t: 4.0 * win(T0, GUST + 11.0)(t)                # stale q_d (0 deg) vs 4 deg truth lean from the event on; position stays on the hover point
+    r_pid, _ = make(tilt=lean)                                    # with the q_d term: never back in band within 5 s
+    assert all(not e["pass_a"] for e in r_pid["item5_recovery"]["events"]), r_pid["item5_recovery"]
+    with_kw(monkeypatch, drop_qd_b=True)
+    r, _ = make(tilt=lean)
+    for e in r["item5_recovery"]["events"]:
+        assert e["pass_a"] and e["pass_b"] and e["pass_a_with_qd"] is False and e["t_recover_s"] == pytest.approx(0.0, abs=0.01), e
+    assert r["item5_recovery"]["pass"]

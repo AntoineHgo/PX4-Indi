@@ -31,7 +31,7 @@ stack = run.json `stack` ("indi" | "pid"). Times: ulog base, s = t_us * 1e-6 - u
   fails. The maximum truth tilt and the maximum deviation are also reported.
 - Part A, stack indi: any tilt-vs-q_d term in the band used for t_recover is dropped the same way (band = position only); report
   every draw where this changes the A result. PID unchanged.
-- Part A (back in band <= 5 s, no re-excursion > 0.3 m for 5 s) is unchanged for both stacks. Pass of an event = A and B.
+- Part A (back in band <= 5 s, no re-excursion > 0.3 m for 5 s): limits unchanged; for stack indi the band is position only (see the bullet above), PID unchanged. Pass of an event = A and B.
 - Original: B = position error <= 0.3 m and tilt error vs q_d <= 3 deg, every sample in [e + 5, e + 10]. mc_indi_control publishes no
   `vehicle_attitude_setpoint`, so the logged q_d is stale (constant 0.5 deg) and the term measures wind tilt, not control error
   (draws 26, 49, 96, 123, 147). Precedent: D-AUTO-B-G57 (G5.7 uses truth tilt for INDI edges, same reason).
