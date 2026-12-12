@@ -20,10 +20,11 @@
 Q62 answered (D-OWNER-Q62), Q60 B, Q61 Part 1 A: PLAN P9.4-P9.9. DONE stays absent until report v3 is done.
 A. P9.4 done: G2.ACCEL z PASSED 4/4 on the Q61 amendment (D-P94-G2ACCELZ-VERDICT).
 B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, set F gains unchanged: F1 done
-   (6a129c5d4b, keyed, probe: no LOC on 70/103, results/p95_f1/PROBE.md); next F2 (draws 58, 140) -> F5,
-   F3 one bounded trace session, F4 learning rate (measure on 5-1 draws). Each: break-checked unit test + second key.
-   F1 key 2 MINORs (results/p95_f1/REVIEW_KEY2.md: blend ~40 ms vs 100 ms stated, unpinned implausible/learning/flags
-   tests) to close in the F2 coding pass, before the freeze. Mode still exits 100 ms after any motor is unusable.
+   (6a129c5d4b, keyed, probe: no LOC on 70/103, results/p95_f1/PROBE.md). F2 coded (8f56fd4240) + F1 MINORs closed
+   (5aa6f56fb0), results/p95_f2/README.md; S433 found BLOCKER: tilt/rate bound in the entry gate leaves no output when
+   the commander switches a tilted vehicle -> bound moved to readiness while inactive (fix commit in flight). Next: F2
+   second key (brief must name the readiness/entry interface and the McIndiControl glue without unit test), F2 probe
+   (draws 58, 140), F3 probe (P9.5.F3p, D-P95-F3), F4, F5. Mode still exits 100 ms after any motor is unusable.
 C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
    three-part rule for 8bd32ce9 rows; scoring early-exit draws needs the wrappers: g3p6_post.sh calls g3_checks.py
    directly, see results/p95_f1/PROBE.md); P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3 figures.
