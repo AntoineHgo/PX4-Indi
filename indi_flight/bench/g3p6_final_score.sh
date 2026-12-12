@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Why: one command that scores a whole G3 P6 batch (B150 / PID60) with the settled rules (key 1 --skip-nav-change, early-exit
 # wrappers for rpm-fault draws, item-2 key disagreement = FAIL) for the final tally; reads logs only, calls the existing scorers.
-# Usage: indi_flight/bench/g3p6_final_score.sh [--force] STACK(b150|pid60|all) WORK_DIR SUMMARY.md   (from repo root, e.g.
+# Usage: indi_flight/bench/g3p6_final_score.sh [--force] [--pre-q62] [--src DIR] STACK(b150|pid60|all) WORK_DIR SUMMARY.md   (from repo root, e.g.
 #   nice -n 19 indi_flight/bench/g3p6_final_score.sh all build/g3p6/final_partial indi_flight/results/p6_g3_b150/TALLY_PARTIAL_S396.md)
 # Reads build/g3p6/STACK/run_III_lhs.{json,ulg|ulg.zst} and its checks/ (stored key 2 reused when valid); writes WORK_DIR/STACK/checks/
 # run_III_lhs.key{1,2}.{json,txt}; .zst logs are decompressed to WORK_DIR/tmp and deleted after each draw. Draws already scored
@@ -10,13 +10,18 @@ set -uo pipefail
 cd /home/ahugo/Documents/Drotek/Codes/PX4-Indi || exit 1
 export PYTHONPATH=${PYTHONPATH:-/tmp/indi_pr_pydeps}
 B=indi_flight/bench
-FORCE=0; [ "${1:-}" = --force ] && { FORCE=1; shift; }
+FORCE=0 PRE= SRCDIR=
+while :; do case "${1:-}" in
+	--force) FORCE=1; shift;;
+	--pre-q62) PRE=--pre-q62; shift;;   # old (pre-Q62) rules in both keys
+	--src) SRCDIR=${2:?--src DIR}; shift 2;;   # score DIR instead of build/g3p6/STACK (one STACK label only; e.g. build/g3p6/p98_b150)
+	*) break;; esac; done
 STACK=${1:?STACK b150|pid60|all}; WORK=${2:?WORK_DIR}; SUM=${3:?SUMMARY.md}
 [ "$STACK" = all ] && STACK="b150 pid60"
 valid() { python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$1" 2>/dev/null; }
 mkdir -p "$WORK/tmp"
 for st in $STACK; do
-	SRC=build/g3p6/$st DST=$WORK/$st
+	SRC=${SRCDIR:-build/g3p6/$st} DST=$WORK/$st
 	mkdir -p "$DST/checks"
 	for rj in "$SRC"/run_[0-9][0-9][0-9]_*.json; do
 		[ -s "$rj" ] || continue
@@ -35,24 +40,24 @@ for st in $STACK; do
 		# key 1: early-exit wrapper (hands normal draws to g3_checks.py with the same argv, incl. --skip-nav-change)
 		rm -f "$k1.json"
 		# shellcheck disable=SC2086
-		python3 $B/g3_checks_early_exit.py "$log" --run-json "$rj" $flags --skip-nav-change --json "$k1.json" >"$k1.txt" 2>&1
+		python3 $B/g3_checks_early_exit.py "$log" --run-json "$rj" $flags --skip-nav-change $PRE --json "$k1.json" >"$k1.txt" 2>&1
 		# key 2: reuse the stored output if valid, else score with the early-exit wrapper (identical to key 2 on normal draws)
 		if valid "$k2.json" && [ $FORCE = 0 ]; then :
-		elif valid "$SRC/checks/$name.key2.json" && [ $FORCE = 0 ]; then
+		elif [ -n "$PRE" ] && [ -z "$SRCDIR" ] && valid "$SRC/checks/$name.key2.json" && [ $FORCE = 0 ]; then
 			cp "$SRC/checks/$name.key2.json" "$k2.json"; cp "$SRC/checks/$name.key2.txt" "$k2.txt" 2>/dev/null
 		else
 			stage=$DST/k2stage; mkdir -p "$stage/$name"
-			ln -sf "$PWD/$log" "$stage/$name/flight.ulg"; ln -sf "$PWD/$rj" "$stage/$name/run.json"
+			ln -sf "$(realpath "$log")" "$stage/$name/flight.ulg"; ln -sf "$(realpath "$rj")" "$stage/$name/run.json"
 			rm -f "$stage/out/$name.json"
 			# shellcheck disable=SC2086
-			python3 $B/g3_checks_key2_early_exit.py $flags --out "$stage/out" "$stage/$name" >"$k2.txt" 2>&1 &&
+			python3 $B/g3_checks_key2_early_exit.py $flags $PRE --out "$stage/out" "$stage/$name" >"$k2.txt" 2>&1 &&
 				mv "$stage/out/$name.json" "$k2.json"
 			rm -f "$stage/$name/flight.ulg" "$stage/$name/run.json"
 		fi
 		[ -n "$tmp" ] && rm -f "$tmp"
 	done
 done
-python3 - "$SUM" "$WORK" $STACK <<'PY'
+SRCDIR=$SRCDIR python3 - "$SUM" "$WORK" $STACK <<'PY'
 import sys, json, os, re, glob
 sys.path.insert(0, "indi_flight/bench")
 import g3p6_tally as T
@@ -62,7 +67,7 @@ L = ["# G3 P6 final-score tally (g3p6_final_score.sh)", "",
      "Rules: key 1 re-scored with --skip-nav-change; early-exit draws (run.json g3_timeline.early_exit) scored by the two exit wrappers",
      "(item 1 only, items 2-5 NOT REACHED, counted neither pass nor fail); item-2 key disagreement counts as FAIL. Chatter is not item 2.", ""]
 for st in stacks:
-    src = f"build/g3p6/{st}"
+    src = os.environ.get("SRCDIR") or f"build/g3p6/{st}"
     flown = {}
     for f in glob.glob(f"{src}/run_*_*.json"):
         m = re.match(r"run_(\d+)_(.+)\.json$", os.path.basename(f))
