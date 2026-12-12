@@ -162,4 +162,6 @@ P9.9	report v3 results-first (Q60 B)	TODO		D-OWNER-Q60
 P9.5.F1p	F1 fix probe: INDI draws 70, 103 on the F1 binary (LOC gone?)	DONE	commit:f79767e9ea;file:results/p95_f1/PROBE.md	no LOC: draw 70 tilt 3.9 (old 136), 103 tilt 39.7 (old 99); 103 motor 2 frozen undetected
 P9.5.F5p	F5 fix probe: 5-2 draws 18, 100, 113 on the F5 binary (back in band?)	DONE	file:results/p95_f5/PROBE.md	NOT removed: item 5 fails 18/100/113 both keys (0.51/0.69/0.55 m vs 0.54/0.75/0.68), item 2 new fail 100, 113; D-P95-F5-DESIGN overturn condition met
 P9.5.F5d	F5 diagnosis on probe logs: integral growing or frozen (allocator saturation?), item 2 new fails 100/113 2 Hz?	DONE	file:results/p95_f5/DIAG.md	integral works as designed, not frozen; clamp 1.0 binds on 100/113 (floor 0.30 m on 100); item 5 fails on onset peak (5-1 type); item 2 = known 2 Hz mode; D-P95-F5D
-P9.5.F5b	F5 clamp 1.0 -> 2.0 m/s^2 (gain unchanged), unit test break-checked, key 2, probe draw 100	TODO		D-P95-F5D; cause shown on draw 100 log
+P9.5.F5b	F5 clamp 1.0 -> 2.0 m/s^2 (gain unchanged), unit test break-checked	DONE	commit:10e91a7459;file:results/p95_f5b/README.md	pr/indi-control ba446c3aa1, 60/60, break-check 3 fail at 1.0; SITL 3d97667b
+P9.5.F5bk	F5b second key (diff + test vs D-P95-F5D)	TODO		
+P9.5.F5bp	F5b probe: draw 100 on SITL 3d97667b (floor gone?)	TODO		D-P95-F5D overturn test

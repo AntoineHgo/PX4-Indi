@@ -29,7 +29,8 @@ B. P9.5 fixes on pr/indi-control (/tmp/indi_pr_control), F-10 in every brief, se
    line only 1.08x lower -> 2 Hz mode is a stated limit (D-P95-F3 outcome). F5 keyed + merged, but probe FAILS item 5
    on 18/100/113 (results/p95_f5/PROBE.md). F5d diagnosis done (results/p95_f5/DIAG.md, D-P95-F5D): integral works,
    clamp 1.0 floors draw 100 at 0.30 m; item 5 fails on the onset peak (part A quiet window starts at the event).
-   Next: P9.5.F5b clamp 2.0 m/s^2 (gain unchanged; break-checked test, key 2, probe draw 100), then F4 (P9.5.F4) on
+   F5b coded (pr/indi-control ba446c3aa1, results/p95_f5b/README.md). Next: P9.5.F5bk key 2 (sonnet, diff + test
+   vs D-P95-F5D) and P9.5.F5bp probe draw 100 (SITL /tmp/indi_pr_control_f5 sha 3d97667b...435a), then F4 (P9.5.F4) on
    onset peaks 13/18/100/113 (stated limit if not removed), freeze P9.7.
    Mode still exits 100 ms after any motor is unusable.
 C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-fly (B150 + PID60 + PID item-4 >= 60,
@@ -39,8 +40,9 @@ C. P9.6 T1-T3 scorer amendments + B150 re-score from logs; P9.7 freeze; P9.8 re-
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- None. pr/indi-control HEAD 51552f0957 (F1+F2+M1+F5, unpushed); SITL with F5: /tmp/indi_pr_control_f5/build/
-  px4_sitl_indi/bin/px4 sha f9ac044f...1050 (the /tmp/indi_pr_control binary is stale, pre-F5). Not yet the freeze.
+- None. pr/indi-control HEAD ba446c3aa1 (F1+F2+M1+F5+F5b, unpushed; worktree /tmp/indi_pr_control_f5 is branch
+  pr/indi-control-f5 at the same commit); SITL with F5b: /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha
+  3d97667b...435a (the /tmp/indi_pr_control binary is stale, pre-F5). Not yet the freeze.
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).
 - Freeze D-FREEZE-8bd32ce9 (results/p82f3_freeze/README.md): pr/indi-control 8bd32ce9b5, binary
   /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 7dd93a74...0f06; /tmp wiped at reboot: rebuild if missing.
