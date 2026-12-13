@@ -48,11 +48,11 @@ Row & Tested & Limit & INDI & PID & Verdict \\
 \endfoot
 \bottomrule
 \endlastfoot
-G2 rate & Rate-loop margins, 15 cells & GM 6~dB, PM 45\textdegree{} & 15/15 pass; worst PM 46.24\textdegree{} & PM 40.86 / 42.06\textdegree{}, old configuration & passed \\
-G2 att & Margins at the acceleration input, xy & PM 45\textdegree{} & PM 30.51 to 32.84\textdegree{}, 7 cells & --- & not passed \\
-G2 accel & Whole outer chain, z and xy & GM 6~dB, PM 45\textdegree{}, cross-check 1.5~dB / 10\textdegree{} & xy PM 30.51 to 32.84\textdegree{}; z 3 of 4 cells valid and passing, 1 invalid & --- & not passed \\
-G2 step r/p & 15\textdegree{} step, 6 cells & overshoot $\le$ 5~\%, settle $\le$ 450~ms & never settles; gap 7.97 to 9.42~\%; overshoot up to 6.23~\% & --- & not passed \\
-G2 step yaw & 45\textdegree{} step, 3 cells & overshoot $\le$ 5~\%, settle $\le$ 1350~ms & 3/3 pass; settle 1008.75 to 1058.75~ms & --- & passed \\
+G2 rate & Rate-loop margins, 15 cells & GM 6~dB, PM 45\textdegree{} & 15/15 pass; worst PM 45.26\textdegree{} (ba446c3a) & PM 49.54 to 52.83\textdegree{}, tuned, 8bd32ce9 era & passed \\
+G2 att & Margins at the acceleration input, xy & PM 45\textdegree{} & 7/7 pass; PM 45.52 to 48.40\textdegree{} (ba446c3a, cells shared with G2 accel xy) & --- & passed \\
+G2 accel & Whole outer chain, z and xy & GM 6~dB, PM 45\textdegree{}, cross-check 1.5~dB / 10\textdegree{} & xy 7/7, PM 45.52 to 48.40\textdegree{}; z 4/4, PM 58.44 to 61.73\textdegree{} (ba446c3a) & xy PM 46.56 to 50.60\textdegree{}, 8bd32ce9 era & passed \\
+G2 step r/p & Shaped step, jerk 4~m/s$^3$, 6 flights (definition chosen after the raw-step results) & overshoot $\le$ 5~\%, settle $\le$ 450~ms & 0/6; overshoot 14.1 to 25.3~\% (ba446c3a, reported only; verdict from 8bd32ce9) & --- & not passed \\
+G2 step yaw & 45\textdegree{} step, 3 cells & overshoot $\le$ 5~\%, settle $\le$ 1350~ms & 3/3 pass; settle 1038.75 to 1051.25~ms (ba446c3a) & --- & passed \\
 G3 & 150 plant draws, wind 0 to 8~m/s, gusts to 12~m/s & Items 1 to 5 met in every valid run & 49 of 150 draws fail at least one item; items 2, 3, 5 fail on draws PID passes & Item 1: 0 fail; item 2: 7 fail; item 3: 1; item 4: 150; item 5: 3 & not passed \\
 G4 profiles & Hover and cruise, 3 noise profiles, 3 seeds & Effort limits per profile & 18/18 pass, both scorers; worst cruise R20 0.03261~\% (freeze ba446c3a) & --- & passed \\
 G4 chatter & Sustained line 20 to 100~Hz & none above the PID guard & Hover 9/9 clean; cruise: 33.3~Hz line in 9/9, RMS 6.7 to $7.1\times10^{-4}$ (ba446c3a) & 20.3~Hz line, RMS $5.82\times10^{-4}$ (earlier P6 flight) & passed, with limit \\
@@ -77,64 +77,104 @@ N5 & Stock regression, INDI never entered & stock limits & 3/3 & --- & passed, o
 
 G2 tests the loops as linear systems.
 The analysis behind the margins is in \cref{ch:06_analysis}.
+All G2 numbers in this section come from the freeze ba446c3a (SITL binary 3d97667b), flown on INDI only, unless another freeze is named.
+The rate margins and the acceleration-input margins pass.
+The yaw step passes.
+The roll and pitch step does not pass.
 
 \subsection{Rate loop margins}
 
 The rate loop was excited with a multisine in roll, pitch and yaw.
-Fifteen cells cover three control rates (800, 400 and 267~Hz) with two seeds each.
+Fifteen cells cover three control rates (800, 400 and 267~Hz) with two seeds each at 800 and 400~Hz and one seed at 267~Hz.
 The limits are a gain margin of at least 6~dB and a phase margin of at least 45\textdegree{}.
 The delay margin must be at least two control periods, which is 2.5~ms at 800~Hz, 5~ms at 400~Hz and 7.5~ms at 267~Hz.
 
-All 15 cells pass.
-The worst phase margin is 46.24\textdegree{} for one scorer and 46.23\textdegree{} for the other, both in the roll cell at 800~Hz with seed 2.
-Roll and pitch have phase margins between 46.24\textdegree{} and 46.99\textdegree{}, gain margins between 9.10~dB and 10.87~dB, and delay margins between 24.04~ms and 29.90~ms.
-Yaw has phase margins between 49.86\textdegree{} and 52.00\textdegree{}, gain margins between 10.66~dB and 11.49~dB, and delay margins between 25.01~ms and 31.80~ms.
-The two scorers agree within 0.2~dB, 0.2\textdegree{} and 0.2~ms.
+All 15 cells pass on both scorers.
+The worst phase margin is 45.26\textdegree{} for one scorer and 45.28\textdegree{} for the other, both in the roll cell at 400~Hz with seed 2.
+Roll and pitch have phase margins between 45.26\textdegree{} and 46.10\textdegree{}, gain margins between 9.13~dB and 10.86~dB, and delay margins between 23.9~ms and 29.9~ms.
+Yaw has phase margins between 49.80\textdegree{} and 52.09\textdegree{}, gain margins between 10.71~dB and 11.62~dB, and delay margins between 25.1~ms and 32.1~ms.
+The two scorers agree within 0.1\textdegree{}, 0.1~dB and 0.1~ms.
 
-The phase margin of roll and pitch exceeds the limit by only about 1\textdegree{}.
-The roll and pitch gain was set to the highest value that still meets the 45\textdegree{} limit, so a small excess is expected.
+The phase margin of roll and pitch sits within 1\textdegree{} of the 45\textdegree{} limit by design.
+The rate gain is set to the highest value (K 8.5) that still meets the limit while keeping the loop responsive, so a small excess is the intended result and not a safety reserve.
 
-The stock PID stack was measured only on an earlier configuration.
-At 800~Hz its roll and pitch phase margins were 40.86\textdegree{} and 42.06\textdegree{}, with gain margins of 8.87~dB and 9.45~dB.
-The scorers flagged those cells invalid.
-The PID cells were not flown again on the final configuration, so the comparison is indicative.
+Three cells were flown again before the row was closed.
+Pitch at 800~Hz with seed 2 had a failed first flight with no data.
+Roll at 800~Hz with seed 1 and pitch at 800~Hz with seed 2 had gaps in the gyro log on the first flights.
+The values above are from the flights that were repeated on an idle host.
+Roll at 400~Hz with seed 1 gave a phase margin of 44.87\textdegree{} and 44.89\textdegree{} on a flight that ran while another job loaded the host, with a 394~ms gap in the control status log.
+The same cell flown again on an idle host gave 45.84\textdegree{} and 45.86\textdegree{}, and the owner decided that the idle flight counts.
+The loaded value is kept here because it shows that the margin depends on host load by about 0.4 to 1\textdegree{} in simulation.
+This is a limit of the test set-up (G1), not a property of the controller, and it means a 1\textdegree{} excess on this row cannot be read as a hardware margin.
+
+The stock PID stack was measured on the tuned PID configuration in the era of freeze 8bd32ce9, not on ba446c3a.
+Its roll phase margins are 49.54\textdegree{} to 50.64\textdegree{} and its pitch phase margins 51.65\textdegree{} to 52.83\textdegree{}, with gain margins of 7.15~dB to 7.90~dB and delay margins of 19.9~ms to 23.3~ms (10 cells).
+The INDI rate loop therefore has a lower phase margin than the tuned PID by about 4 to 7\textdegree{}, a higher gain margin by about 2 to 3~dB and a longer delay margin by about 2 to 6~ms.
+The PID values are a reference and not a pass condition.
 
 \subsection{Acceleration-input margins}
 
 In INDI mode the attitude loop has no break point where the stock stack has one.
-The attitude row is therefore scored at the acceleration input, with the whole outer chain in the loop.
+The attitude row (G2 att) is therefore scored at the acceleration input, with the whole outer chain in the loop, on the same cells as the horizontal part of G2 accel.
 Each acceleration cell also carries a cross-check between two ways of computing the response, which must agree within 1.5~dB and 10\textdegree{}.
 Only one scorer exists for these cells; the second review of it was a code review.
 
-In the horizontal axes the phase margin is 30.51 to 32.84\textdegree{} on all 7 cells, and 30.51 to 31.87\textdegree{} on the four cells that are fully valid.
-The gain margin is 7.54 to 8.12~dB and the delay margin 208.6 to 229.8~ms.
-The phase margin misses the 45\textdegree{} limit by 13 to 14.5\textdegree{}, so G2 att and the xy part of G2 accel do not pass.
-In the vertical axis, three of four valid cells pass with phase margins of 60.47 to 62.92\textdegree{}, gain margins of 16.11 to 16.44~dB and delay margins of 244.6 to 260.5~ms.
-The fourth z cell is invalid because its cross-check phase differs by 10.3\textdegree{}, just above the 10\textdegree{} limit.
-The row requires every cell to be valid, so G2 accel does not pass.
-See \cref{ch:08_limits}.
+In the horizontal axes all 7 cells are valid and pass.
+The phase margin is 45.52 to 48.40\textdegree{}, the gain margin 7.72 to 8.19~dB and the delay margin 321.3 to 369.1~ms.
+The lowest phase margin is 0.5\textdegree{} above the 45\textdegree{} limit (y axis, seed 2).
+In the vertical axis all 4 cells are valid and pass, with phase margins of 58.44 to 61.73\textdegree{}, gain margins of 14.58 to 16.21~dB and delay margins of 232.9 to 251.9~ms.
+So G2 accel passes, and G2 att passes with it.
+
+Every cell has some frequency bins below 3~Hz where the cross-check is outside its tolerance, and the scorer keeps the cells valid.
+In the horizontal axes this is explained by the velocity integral of the outer loop, which is in the measured path and not in the scorer model.
+Its predicted phase lag at crossover is 4.6 to 5.0\textdegree{}, against a measured mean drop of 4.7\textdegree{}.
+In the vertical axis the breaches are noise.
+One horizontal cell (x, amplitude 2, seed 1) was flown again after a one-cycle setpoint hold on the first flight.
+It has a breach at 2.55~Hz that has no explanation yet.
+This is an open anomaly with a phase margin 3.4\textdegree{} above the limit.
+\textit{(Unverified: whether the 2.55~Hz bin also appears on the other horizontal cells.)}
+
+On the earlier freeze 8bd32ce9 the horizontal phase margin was 30.51 to 32.84\textdegree{} and the vertical row had one invalid cell.
+Those numbers are history and are not used for the verdict.
+The phase margin of 31\textdegree{} on that freeze was shown to be real and not a measurement artefact; see \cref{ch:08_limits}.
+
+The tuned PID reference (freeze 8bd32ce9 era) has horizontal phase margins of 46.56 to 50.60\textdegree{}, gain margins of 15.92 to 16.13~dB and delay margins of 435.8 to 467.6~ms on 6 cells.
+INDI has the lower gain margin and the shorter delay margin in the horizontal axes.
 
 A separate test checked whether the peak of the command-to-acceleration response near 8~Hz is real.
 With the disturbance set to zero and a sine command, the ratio of acceleration to command is between 5.5 and 7.6 at 8~Hz and 9.0 at 8.5~Hz.
 The simulator truth and the firmware acceleration agree within 1~\% (6.32 against 6.32 at 8~Hz).
 The peak is real and not a measurement artefact.
 This test is an investigation and has no verdict.
+\textit{(Unverified: this test was flown on an earlier freeze and was not repeated on ba446c3a.)}
 
 \subsection{Step responses}
 
 The yaw step of 45\textdegree{} passes in all 3 cells for both scorers.
-The estimated overshoot is between 0~\% and 0.06~\%, the estimated settling time between 1008.75~ms and 1058.75~ms.
+The estimated overshoot is between 0.03~\% and 0.08~\%, the estimated settling time between 1038.75~ms and 1051.25~ms.
 The truth overshoot is 0~\%.
-The settling time measured on the simulator truth, which the gate does not use, is longer: 1278.75 to 2496.25~ms, above the 1350~ms limit in at least one cell.
+The gate limits are an overshoot of 5~\% and a settling time of 1350~ms.
 The row passes on the estimated value as the gate defines it.
+\textit{(Unverified: the settling time on the simulator truth, which the gate does not use, was 1278.75 to 2496.25~ms on an earlier freeze and was not read again on ba446c3a.)}
 
-The roll and pitch step is a 15\textdegree{} step that requests an acceleration of 2.628~m/s$^2$.
-Six cells were flown and both scorers agree on all six.
-None of them settles within the 2~\% band.
-The steady-state acceleration gap is between 7.97~\% and 9.42~\%.
-The overshoot lies between 3.87~\% and 6.23~\%.
-It exceeds 5~\% in four cells: roll seed 1 (5.15~\%), pitch seed 1 (5.66~\%), pitch seed 2 (5.17~\%) and pitch seed 3 (6.23~\%).
-The row does not pass.
+The roll and pitch step does not pass.
+It is scored as a shaped acceleration step: the setpoint ramps to 2.628~m/s$^2$ (a 15\textdegree{} tilt) at a jerk of 4~m/s$^3$ and holds for 1.5~s.
+The limits are an overshoot of 5~\% and a settling time of 450~ms within 2~\% of the final value, for every seed.
+This definition was chosen after the results of the raw step were known.
+The raw step (the whole 2.628~m/s$^2$ at once) was the first criterion.
+It failed with an overshoot of 15.8 to 17.0~\% and never settled (0 of 6 cells).
+
+The shaped step was flown first on freeze 8bd32ce9 and failed.
+It was flown again on ba446c3a to see whether the freeze changed anything.
+The result is reported only, and the verdict stays not passed from the first flights.
+On ba446c3a, 0 of 6 jerk-4 flights pass on either scorer.
+The overshoot is 14.1 to 25.3~\% on all six.
+One scorer finds no settling inside the band in 4 of the 6 flights and 988 and 1496~ms in the others.
+The other scorer finds 655 to 1448~ms.
+The steady-state gap to the setpoint is $-6.3$ to $-7.3$~\%.
+At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot is 41.6~\% in roll and 55.4~\% in pitch.
+The pattern of two clusters of overshoot (about 14 to 15~\% and 23 to 25~\%) repeats, but the seeds that fall in each cluster change between freezes.
+The overshoot is therefore not set by the seed alone.
 See \cref{ch:08_limits}.
 The stock stack has no acceleration-input step to compare with.
 
