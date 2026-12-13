@@ -2,6 +2,14 @@
 
 Closed questions Q1-Q57 and closed owner directives 2026-11-20..2026-12-06 (except the 2026-12-05 autonomy directive): QUESTIONS_ARCHIVE.md (grep, do not read).
 
+## Owner directive (2026-12-13): owner approval before writing report v3 (act on it at the next launch)
+P9.9 (report v3) is gated on an explicit owner approval. Until that approval is written here:
+1. Do not write report v3: no chapter text, figures, tables or PDF under report/v3/ (report/v3/OUTLINE.md stays as is).
+2. Carry on with P9.8.R as planned (score R1, then R2-R4, R5 optional), plus anything else that is not v3 writing.
+3. When P9.8.R is done (or when v3 writing is the only work left), ask a blocking checkpoint question: the results
+   that go into v3 (G3 verdict, R1-R5 outcomes), the proposed v3 scope and chapter plan, and the estimated cost.
+   Then create indi_flight/WAIT_OWNER and stop. Start v3 only after the owner answers that question.
+
 ## Owner directive (2026-12-05): more orchestrator autonomy on recurring issue types (act on it at the next launch)
 Why: P6 asks about twice as many questions per session as v1, mostly of the same few kinds (both stacks fail the
 same limit; a v1 scorer that does not fit the INDI mode). Those kinds now have standing answers. This directive

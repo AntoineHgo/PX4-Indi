@@ -23,7 +23,10 @@ R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8B
    scorers need scipy: run in docker via run_wt_f5.sh, see README), one haiku agent per leaf, max 2 at a time.
    Not pre-tested: ACCEL x/y (drive_bp.py) and rate pitch/yaw cells: check their rc first.
    R5 is optional (reported only), last, and cut if the v3 budget is tight. Stagger CPU jobs (shared host).
-V. P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
+   S471: R2 11/11 cells rc 0 -> scoring agent writes results/p98_refly/g2g4_refly/SCORES_R2_G2ACCEL.md.
+V. OWNER DIRECTIVE 2026-12-13: NO v3 writing until owner approves. When P9.8.R is done: blocking checkpoint question
+   (G3 verdict, R1-R5 outcomes, v3 scope + chapter plan, cost), WAIT_OWNER, stop. S470 v3 text predates it (kept).
+   P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
    report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
    G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its
    flags for P9.9.4 review: GATES G3 wind text 0-5/gust 3-9 vs flown 0-8/12 (Q40 B, check GATES amendment);
