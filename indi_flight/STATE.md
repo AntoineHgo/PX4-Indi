@@ -41,7 +41,8 @@ F. Route check 101 (S447) cut: no status-only sessions. Next session, if status.
    commit status.txt, launch P9.8.S scoring of the INDI half (haiku/sonnet, low/medium); else commit nothing and end.
    S448 (01:38Z): supervisor asked a route check (no DONE leaf for 3 sessions); answered by route check 101: the only
    blocker of leaf P9.8.I is CPU time (draw 127/150 flying, loop pid 1455442 alive, ETA ~02:45Z); nothing to cut.
-   Relaunch after ~02:50Z, not before.
+   Relaunch after ~02:50Z, not before. S449 (01:40Z): same ask, same answer (route check 101): draw 128/150 flying, loop
+   alive, PID loop waiting; blocker is CPU time only, nothing to cut. status.txt stays dirty (flight running).
 
 ## Tasks in flight
 - P9.8 pre-test DONE S440 (results/p98_pretest/README.md: draws 0/58/13 fly, 58 item 1 now PASS; f5 mount needed).
