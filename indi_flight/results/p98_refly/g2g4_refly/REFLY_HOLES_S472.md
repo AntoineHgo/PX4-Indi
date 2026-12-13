@@ -69,3 +69,13 @@ No cell from this batch remains invalid. The other open items from S472 are not 
 Notes:
 - The loop was started once without the CELLS restriction by mistake. It was stopped within the first flight, the partial run directory was deleted, and no status line was written for that attempt. The recorded flights are from the restricted batch above.
 - The three flights were run on a quiet host; the S472 concurrent-run caveat does not apply to these results.
+
+## Quiet-host re-fly roll_400hz_s1 (S472c)
+
+Alone on the host, `CELLS="indi_g2rate_roll_400hz_s1"`. Previous S472 flight kept as `build/p98_g2g4/indi_g2rate_roll_400hz_s1.s472a/` and `.s472a.out`; its status line prefixed `#S472-superseded`. Raw scores: `r4/*_s472c.*`.
+
+| cell | flight | key 1 / key 2 | valid k1/k2 | hole report | PM >= 45 | loaded S472 (PM) | S471 (PM) |
+|---|---|---|---|---|---|---|---|
+| indi_g2rate_roll_400hz_s1 | rc 0, driver OK at sim_t 127.3, no RunError/FAILED | PM 45.84 / 45.86 deg, GM 9.14 / 9.15 dB, DM 26.7 / 26.7 ms | True / True, no flags | PASS (0 FAIL topics) | yes | 44.87 / 44.89 | 45.19 / 45.21 |
+
+PM >= 45: yes (both keys).
