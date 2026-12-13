@@ -30,10 +30,10 @@ V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A
   ~7 h; status results/p98_refly/status_pid.txt (dirty while it runs), raw build/g3p6/p98_pid, log
   build/g3p6/p98_pid_loop.log; resume in README. Draw 113/150 at 07:47Z S458 (ETA ~09:30Z UTC); status_pid.txt dirty
   while it flies.
-- Route check S456-S462 (S462 07:53Z: 11 sessions, same: draw 114/150 done, loop alive, ETA ~09:30Z, same answer; S457 at 05:50Z, draw 70/150): the
-  only blocker of P9.8.P/P9.8.S is CPU wall-clock (PID half flying), not work. Scope cut (two `none` sessions): no
-  token work before the PID half ends; S, R, V wait on the G3 verdict, partial PID scoring rejected (re-done anyway,
-  loads the shared host). Next session: if status_pid.txt does not end in DONE, `tail -n 2` it and end at once.
+- Route check S463 (12 sessions without a DONE leaf): the blocker was CPU wall-clock only; PID half ended DONE 09:28Z,
+  P9.8.P marked DONE (status_pid.txt). Next leaf P9.8.S is unblocked: score PID (haiku agent, low) into
+  results/p98_refly/SCORES_PID.md, then the item 2 comparison on the same draws + rc-1 draws 75/76/143. Cut: R and V
+  wait on the G3 verdict; nothing else is started before it.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).
