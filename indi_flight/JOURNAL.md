@@ -217,3 +217,37 @@ S446 status check: INDI B150 at 126/150, PID loop waiting; no owner answer pendi
 - S469 (2026-12-13): startup check only: R1 G5 batch alive, 4/33 rc 0 (cell 5 vstep_indi_s1 flying); supervisor route-check request answered by route check 100 (S468, same blocker); no agent launched. Gate progress: none (R1 G5 batch still flying, 4/33; scope already cut per route check 100).
 - S470 (2026-12-13): R1 G5 batch done 33/33 rc 0, scored with the existing keyed scorers: G5.2, G5.3M, G5.3H 3/3 and G5.5 24/24 PASS both keys on freeze ba446c3a (P9.8.R1 DONE); A-77 vel-step vx offset 0.12 m/s under the 0.2 limit; R2+R4+R3 (G2.ACCEL, G2.RATE, STEP_YAW, G4) launched as one detached batch results/p98_refly/g2g4_refly. report v3 tree report/pdf_v3 + design text ch 4, 5, 10, A (P9.9.1 DONE). Gate progress: P9.8.R1 (G5 rows on the new freeze) DONE, 33/33 PASS; P9.9.1 DONE; v3 G3 ch 7 text and appendix B/C written.
 - S472 (2026-12-13): G2/G4 batch DONE 47/47; R3 G4 18/18 PASS both keys (hover_quiet_s2 re-flown, A-80 rc 0 on RunError); R2 G2.ACCEL 11/11 PASS (x_amp2.0_s1 re-fly PM 48.4, A-79); R4 STEP_YAW 3/3, rate 15/15 on deciding flights but roll_400hz_s1 loaded 44.87 vs quiet 45.84 (orchestrator ran a scorer beside flights; D-P98-QUIET-REFLY) -> Q63 v3 checkpoint asked, WAIT_OWNER. Gate progress: G2.ACCEL, G4 rows re-scored PASS on ba446c3a; G2.RATE scored, verdict waits Q63.
+
+- S473 2026-12-13: Q63 closed (owner: q1 A quiet flight counts, G2.RATE PASSED 15/15 on ba446c3a; q2 A fly R5; q3 A v3 scope as listed, v3 writing unblocked). Entry text:
+  > ## Q63 (S472, 2026-12-13): v3 checkpoint (directive 2026-12-13 item 3). BLOCKING report v3 and the G2.RATE verdict.
+  > Owner answer 2026-12-13 (Q63 closed; this is the owner approval for P9.9 required by the 2026-12-13 directive):
+  > - Question 1: **A**. Count the quiet flight: G2.RATE PASSED 15/15; the loaded value (44.87/44.89) and host-load
+  >   sensitivity ~0.4-1 deg stated as a G1 limit.
+  > - Question 2: **A**. Fly R5 (STEP_RP re-fly on ba446c3a, reported only) before the v3 G2 chapter.
+  > - Question 3: **A**. v3 scope as listed (ch 2 keeps the P8.4 numbers, freeze 0986b4b7 named, not re-flown); directive item 8
+  >   review economy. v3 writing is unblocked.
+  > Context: P9.8.R1-R4 are flown and scored on freeze ba446c3a (SITL 3d97667b), keyed scorers unchanged, no limit changed
+  > (GATES "G2/G4 re-fly on freeze ba446c3a"). Results that go into v3:
+  > - G3: NOT PASSED as flown (S464): items 2 (33 draws), 3 (draw 123), 5 (14) INDI-only; item 1 0 LOC (4 on the old freeze);
+  >   item 4 0 counted (9 draws shared with PID, PID fails 150/150; Q35 C guard, ITEM4_Q35C.md). Draws 75/76/143 refused entry (A-76).
+  > - R1 G5.2, G5.3M, G5.3H, G5.5: 33/33 PASS both keys (A-77: vel-step vx offset 0.12 m/s, under 0.2).
+  > - R2 G2.ACCEL z 4/4, xy 7/7 PASS. R3 G4 PROFILES 18/18, CHATTER 18/18 (cruise stated limit). R4 STEP_YAW 3/3.
+  > - R4 G2.RATE: 14/15 cells PASS (PM 45.2-45.9). roll_400hz_s1 was flown beside a scorer container (my error): PM 44.87/44.89,
+  >   log drop 394 ms; its quiet re-fly gives 45.84/45.86 (S471 flight, invalid holes: 45.19). The other three loaded cells
+  >   rose 0.4-0.5 deg when flown alone. Tuned PID same cell 49.5. D-P98-QUIET-REFLY.
+  > - G2.STEP_RP NOT PASSED (shaped, P9.1, freeze 8bd32ce9). R5 (its re-fly on ba446c3a, 9 flights, reported only) not flown.
+  > Question 1, G2.RATE roll_400hz_s1: A count the quiet flight (G2.RATE PASSED 15/15, loaded value and host-load
+  >   sensitivity ~0.4-1 deg stated as a G1 limit); B count the loaded flight (G2.RATE NOT PASSED, 44.87 < 45).
+  >   Recommendation A: the loaded flight has a shown set-up fault (log drop, CPU contention); the rule was fixed before the
+  >   quiet result was known. Either way v3 says the rate PM sits within 1 deg of the limit by design (K 8.5, D-OWNER-K-RESPONSIVE).
+  > Question 2, R5: A fly it (~10 min CPU, one haiku agent, ~$0.3) so every v3 G2 number is on ba446c3a; B skip, v3 cites the
+  >   8bd32ce9 STEP_RP numbers with the freeze named. Recommendation A.
+  > Question 3, v3 scope and plan (report/v3/OUTLINE.md, results-first): ch 1 summary table (one line per row, limit, INDI,
+  >   PID, verdict), 2 INDI vs tuned PID (P8.4 numbers, freeze 0986b4b7, kept with the era named, not re-flown), 3-5 design
+  >   (ch 4/5 done S470: F1, F2, z fix, F5), 6 G2, 7 G3 (draft S470, re-checked), 8 G4/G5/N, 9 limits (G3 F3/F4, STEP_RP, ACCEL
+  >   PM, A-77, host-load limit), 10 bring-up (done S470), 11 conclusion, appendix history/errata/traceability; docs/en page
+  >   updated for entry bounds and new parameters. Done: P9.9.1. Left: P9.9.2 ch 6-8, P9.9.3 ch 1/9/11/appendix, P9.9.4 one
+  >   sonnet tech review + one fix pass + BLOCKER/MAJOR re-check + PDF (directive item 8 economy).
+  >   Options: A as listed (recommended); B also re-fly the ch 2 comparison on ba446c3a (~60 flights, +1 session).
+  > Cost: A about 3 sessions, $15-18 total; B about 4 sessions, $20-24.
+  > Meanwhile: nothing (v3 is the only work left). Blocked: yes, WAIT_OWNER created.

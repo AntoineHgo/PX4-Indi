@@ -1010,5 +1010,7 @@ G2.ACCEL z 4/4 and xy 7/7 valid, PASS (SCORES_R2_G2ACCEL.md; x_amp2.0_s1 re-flow
 G4.PROFILES 18/18 both keys, G4.CHATTER 18/18 (cruise PASS with stated limit, D-OWNER-G4CHATTER) (SCORES_R3_G4.md;
 hover_quiet_s2 re-flown after a wall timeout, A-80). G2.STEP_YAW 3/3. G2.RATE 15/15 margins PASS both keys on the
 deciding flights, worst PM 45.2 deg (SCORES_R4_G2RATE.md, REFLY_HOLES_S472.md); roll_400hz_s1: loaded flight (parallel
-CPU job) PM 44.87/44.89, quiet re-fly 45.84/45.86 (tuned PID 49.5). Which flight decides is the owner's call (Q63,
-D-P98-QUIET-REFLY); G2.RATE verdict on ba446c3a waits for it. G2.STEP_RP stays NOT PASSED (P9.1). No limit changed.
+CPU job) PM 44.87/44.89, quiet re-fly 45.84/45.86 (tuned PID 49.5). Owner answer Q63 q1 A (2026-12-13): the quiet
+flight decides (set-up fault shown on the loaded one: log drop 394 ms, CPU contention; D-P98-QUIET-REFLY).
+**G2.RATE verdict on freeze ba446c3a (S473): PASSED 15/15**, worst PM 45.2 deg; the loaded value 44.87/44.89 and the
+host-load sensitivity of about 0.4-1 deg are stated as a G1 limit in report v3. G2.STEP_RP stays NOT PASSED (P9.1). No limit changed.

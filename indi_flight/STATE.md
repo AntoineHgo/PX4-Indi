@@ -6,7 +6,7 @@
 - GATE_STATUS.tsv = v1 verdicts (history). History: JOURNAL.md (S429 summary, P8, P9.4-P9.7 in S455 line).
 
 ## Status
-- WAIT_OWNER on Q63 (v3 checkpoint, S472). Freeze D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1, unpushed); D-FREEZE-8bd32ce9 (set F) is history for re-fly.
+- Q63 answered (all A, S473): v3 writing unblocked; G2.RATE PASSED 15/15 on ba446c3a (GATES). Freeze D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1, unpushed); D-FREEZE-8bd32ce9 (set F) is history for re-fly.
 - F-10 for every coder brief. Commit trailer: AGENTS.md wins, `Assisted-by:` only. Directive 2026-12-05 rules A/B/C:
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
@@ -17,12 +17,13 @@ S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GAT
    its 2 flags (metric = horizontal RMS; key-1 RMS not compared) go into report v3 text.
 R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
    DONE S470: 33/33 PASS both keys (g5_refly/SCORES_*.md); A-77 vstep vx offset (bound, report v3 limit).
-   S472: R2 DONE (11/11 PASS), R3 DONE (18/18 PASS), R4 scored, WAITING OWNER (Q63 q1: roll_400hz_s1 loaded 44.87
-   vs quiet 45.84, D-P98-QUIET-REFLY); GATES "G2/G4 re-fly on freeze ba446c3a". R5 not flown (Q63 q2).
-   On Q63 answer: q1 -> write G2.RATE verdict in GATES + PLAN P9.8.R4; q2 A -> R5 via one haiku agent alone on host
-   (loop/driver as P9.1, results/p91_step_rp_shaped); q3 -> start P9.9.2. Never run CPU jobs in parallel with a flight.
-V. OWNER DIRECTIVE 2026-12-13: NO v3 writing until owner approves. Checkpoint Q63 asked S472, WAIT_OWNER created.
-   S470 v3 text predates the directive (kept).
+   S472: R2 DONE (11/11 PASS), R3 DONE (18/18 PASS). S473: R4 DONE (G2.RATE PASSED 15/15, Q63 q1 A).
+   R5 (G2 STEP_RP re-fly, reported only): S473 haiku agent flying, output results/p98_refly/step_rp_r5/SCORES.md,
+   raw build/p98_r5_step_rp/. If missing at launch: re-brief (recipe p91_step_rp_shaped/README_KEY1.md, binary f5).
+   Never run CPU jobs in parallel with a flight.
+V. v3 writing approved (Q63 q3 A; ch 2 keeps P8.4 numbers, freeze 0986b4b7 named, not re-flown).
+   P9.9.2 G4/G5/N part: S473 sonnet agent editing pdf_v3/chapters/07_validation.tex, notes report/v3/G4G5N_TEXT_S473.md
+   (check, commit). G2 part after R5 (ch 6 numbers: R2 ACCEL, R4 RATE/STEP_YAW, R5 STEP_RP, G1 host-load limit).
    P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
    report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
    G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its
