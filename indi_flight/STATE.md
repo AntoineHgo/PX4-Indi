@@ -30,10 +30,10 @@ D. P9.8 re-fly on 3d97667b: G3 B150 in full (master seed 20261207) + PID60 + PID
    Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md). A-75 (STEP_RP jerk) open, no fix asked.
 E. Route check 100 (S443) cut: deferred until after the G3 verdict: A-75, F-fix MINORs, A-4/A-6/A-34/A-35 (park);
    A-74 only a v3 limit sentence; A-57/A-72 checked at scoring only. P9.8.R: first list the position-mode rows and the
-   three-part status of each: DONE S444 (results/p98_refly/ROWS_8BD32CE9.md): RE-FLY G5.2/G5.3M/G5.3H/G5.5 + presumed
-   position-loop G2.ATT/ACCEL xy, G2.ACCEL z, G4 (62 flights, unverified whether G2/G4 drivers run the position loop:
-   check the driver first); CANDIDATE-SKIP G2.RATE, G2.STEP_YAW (need parts 2+3: logs show no exit/re-entry/stale rpm,
-   F2 entry bounds; one spot cell). G2.STEP_RP is NOT PASSED: re-fly 6+3 flights for the v3 numbers. Fly after P9.8.I/P. P9.9 skeleton may be drafted from
+   three-part status: DONE S444 (results/p98_refly/ROWS_8BD32CE9.md + "Driver check (S444)"): F5 xy integral is on the
+   path of every row (all fly nav_state 23 through IndiPositionLoop), part (1) fails -> RE-FLY ALL: G2.RATE 15,
+   G2.STEP_YAW 3, G2.ATT/ACCEL xy 7, G2.ACCEL z 4, G4 18, G5.2/5.3M/5.3H/5.5 33 (~80 flights) + G2.STEP_RP 6+3 for v3
+   numbers (row stays NOT PASSED). Fly after P9.8.I/P; stagger with the PID flights (shared host). P9.9 skeleton may be drafted from
    P8 + P9.1-P9.4 numbers while the CPU jobs run. Stagger CPU jobs (RS and re-fly share the host).
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 

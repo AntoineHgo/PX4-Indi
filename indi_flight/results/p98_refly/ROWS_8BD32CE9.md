@@ -24,3 +24,17 @@ RE-FLY set: G5.2 3 + G5.3M 3 + G5.3H 3 + G5.5 24 + G2.ACCEL xy 7 + z 4 + G4 18 =
 CANDIDATE-SKIP: G2.RATE 15 + STEP_YAW 3 = 18 flights if re-flown; spot cells 1-2 instead. Worst case all re-flown: 80 flights, 80-240 min.
 Not counted: G2.STEP_RP (6 + 6 shaped).
 Assumption to verify: flights per row = scored cells (one ulg per cell; G2.RATE 267 Hz is a re-score of 400/800 cells, 15 flights).
+
+## Driver check (S444)
+Module branch (worktree /tmp/indi_pr_control_f5): every setpoint reaching mc_indi_control in nav_state 23 goes through IndiPositionLoop (IndiPositionLoop.cpp:185-203 position_control.update, demand += xy velocity integral); integral accumulates unless tilt/thrust/allocator limited or landed (IndiPositionLoop.cpp:236-247). A held position setpoint still gives a nonzero xy velocity error (noise, wind, disturbance), so F5 is active in any hold.
+
+| row | setpoint type in scored window | F5 integral active? | evidence | consequence |
+|---|---|---|---|---|
+| G2.RATE | trajectory_setpoint held at entry position (`sp_hold` after anchor nav_state=23), torque multisine injected at the plant; position loop runs | yes (small xy velocity error in hold) | indi_flight/results/p6_g2_rate_s329/drive.py:31-33; run.json "mode": "INDI nav_state 23" | RE-FLY (skip only via arguments (1)/(2), not by path) |
+| G2.STEP_YAW | trajectory_setpoint `sp 0 0 -9.9 yaw`, vel/acc NaN, position held 0.03 m xy, yaw step 91->136 deg | yes (position hold; velocity setpoint from position P) | indi_flight/results/p6_g2_step_yaw_s343/README.md:15,18,22 | RE-FLY |
+| G2.ATT / G2.ACCEL xy | constant trajectory_setpoint (position/vel/acc median), acceleration injected on indi_control_status.acceleration_setpoint, position loop is the measured loop | yes (the position/velocity loop IS the loop under test; integral changes F) | indi_flight/bench/g2_accel_cell.py:6,49,155-175 | RE-FLY |
+| G2.ACCEL z | same driver/hold as xy, z axis scored; xy integral coupled via tilt | yes (active, z path itself unchanged) | indi_flight/bench/g2_accel_cell.py:155-175 | RE-FLY (4), as listed |
+| G4.PROFILES / CHATTER | scenarios hover_long (position hold) and traj_lemniscate (position/velocity track) via run_scenario.py in INDI mode | yes (cruise tracking has large xy velocity error) | indi_flight/bench/gate_g4.sh:18,22-24 | RE-FLY (18) |
+
+Result: the position loop runs in all rows; no G2/G4 row bypasses it. G2.RATE and G2.STEP_YAW are not skippable on path grounds; they stay candidate skips only through the (1) argument/(2) logs rule (integral near 0 in a quiet hover, check logged velocity error and clamp state).
+Not verified: G2.ACCEL/G4 `nav_state` was not read from a log here (driver text and scorer only); the G2.RATE/G2.ATT flights were not opened.
