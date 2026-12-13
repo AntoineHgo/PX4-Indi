@@ -18,14 +18,15 @@ S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GAT
 R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
    DONE S470: 33/33 PASS both keys (g5_refly/SCORES_*.md); A-77 vstep vx offset (bound, report v3 limit).
    S472: R2 DONE (11/11 PASS), R3 DONE (18/18 PASS). S473: R4 DONE (G2.RATE PASSED 15/15, Q63 q1 A).
-   R5 (G2 STEP_RP re-fly, reported only): S473 haiku agent flying, output results/p98_refly/step_rp_r5/SCORES.md,
-   raw build/p98_r5_step_rp/. If missing at launch: re-brief (recipe p91_step_rp_shaped/README_KEY1.md, binary f5).
-   Never run CPU jobs in parallel with a flight.
+   R5 DONE S473 (0/8 both keys, reported only; step_rp_r5/SCORES.md). R6 (D-P98-R6): S473 haiku agent flying,
+   status results/p98_refly/g5b_r6/status.txt, raw build/p98_r6_g5b/; if incomplete at launch, re-brief for the
+   cells left (recipe results/p6_refly2/SCORES_G5B.md, wrappers /tmp/p98_r5/). Never run CPU jobs beside a flight.
 V. v3 writing approved (Q63 q3 A; ch 2 keeps P8.4 numbers, freeze 0986b4b7 named, not re-flown).
    P9.9.2 G4/G5/N part written S473 (07_validation.tex, notes report/v3/G4G5N_TEXT_S473.md; 3 Unverified there).
    G5.7/G5.8/G5.9K/R/N1-N5 text still on S373 numbers: P9.8.R6 (D-P98-R6) re-fly ~30 flights after R5, one haiku
    agent alone on host, drivers/scorers of results/p6_refly2/SCORES_G5B.md, then update val_g5/val_n. Stale:
-   08_limits sec:lim_g52, sec:lim_ekf (P9.9.3). G2 part after R5 (ch 6 numbers: R2 ACCEL, R4 RATE/STEP_YAW, R5 STEP_RP, G1 host-load limit).
+   08_limits sec:lim_g52, sec:lim_ekf (P9.9.3). G2 part: S473 sonnet agent on sec:val_g2, notes
+   report/v3/G2_TEXT_S473.md (check, commit; if absent, re-brief) (ch 6 numbers: R2 ACCEL, R4 RATE/STEP_YAW, R5 STEP_RP, G1 host-load limit).
    P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
    report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
    G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its
