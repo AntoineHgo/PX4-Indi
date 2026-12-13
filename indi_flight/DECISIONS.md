@@ -514,3 +514,14 @@ binary 3d97667b, queued by results/p98_refly/pid_loop.sh to start when status.tx
 Reported only for draws 0-59 and the counted item-4 draws >= 60; other PID draws are spare reference (F-5). Alternatives:
 score first, then fly the item-4 subset (one more session and a CPU gap). First PID draw is the pre-test (stock stack, new
 runner run_wt_f5.sh). Overturned by: a PID set-up fault on draw 0.
+
+### D-P98-QUIET-REFLY (S472, 2026-12-13): cells flown under concurrent CPU load get one quiet-host re-fly
+S472 flew 4 G2 hole cells while a G4 scorer container ran in parallel (STATE asked to stagger CPU jobs; orchestrator
+error). Those flights logged sensor_gyro holes (50-88) and, in roll_400hz_s1, a 394 ms indi_control_status drop. The
+quiet-host re-fly of roll_800hz_s1 and pitch_800hz_s2 gave clean logs and PM about 0.4 deg higher (45.2 -> 45.6).
+Rule, fixed before the roll_400hz_s1 re-fly result was known: every cell flown under concurrent load is re-flown once,
+alone; both values are reported. roll_400hz_s1 loaded flight: PM 44.87/44.89 (< 45, tuned PID 49.5); its quiet value
+is recorded beside it. Which flight decides the G2.RATE verdict is put to the owner in the v3 checkpoint question
+(directive item 4: options that could turn a FAIL into a PASS are asked), not decided here. Alternatives: count the
+loaded flight (NOT PASSED as flown); count the quiet one. Overturned by: the owner's answer. Also states a G1 limit:
+SITL margins near the limit vary by about 0.4 deg with host load.

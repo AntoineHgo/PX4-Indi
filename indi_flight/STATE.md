@@ -6,7 +6,7 @@
 - GATE_STATUS.tsv = v1 verdicts (history). History: JOURNAL.md (S429 summary, P8, P9.4-P9.7 in S455 line).
 
 ## Status
-- Freeze D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1, unpushed); D-FREEZE-8bd32ce9 (set F) is history for re-fly.
+- WAIT_OWNER on Q63 (v3 checkpoint, S472). Freeze D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1, unpushed); D-FREEZE-8bd32ce9 (set F) is history for re-fly.
 - F-10 for every coder brief. Commit trailer: AGENTS.md wins, `Assisted-by:` only. Directive 2026-12-05 rules A/B/C:
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
@@ -17,20 +17,12 @@ S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GAT
    its 2 flags (metric = horizontal RMS; key-1 RMS not compared) go into report v3 text.
 R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
    DONE S470: 33/33 PASS both keys (g5_refly/SCORES_*.md); A-77 vstep vx offset (bound, report v3 limit).
-   R2+R4+R3 = ONE detached batch (47 cells, launched S470 ~14:15Z, ~1.5-2 h, pre-test 4/4 rc 0 + key-1 verdicts):
-   results/p98_refly/g2g4_refly/README.md (resume command), status.txt dirty = running batch output. While it has
-   no DONE line, do not spend a session checking it. At DONE: score per leaf with the p85 key-1/key-2 scorers (G4
-   scorers need scipy: run in docker via run_wt_f5.sh, see README), one haiku agent per leaf, max 2 at a time.
-   Not pre-tested: ACCEL x/y (drive_bp.py) and rate pitch/yaw cells: check their rc first.
-   R5 is optional (reported only), last, and cut if the v3 budget is tight. Stagger CPU jobs (shared host).
-   S471 R2 scored (SCORES_R2_G2ACCEL.md "Verdict reading"): z 4/4, xy 6/6 valid PASS (PM 45.5-46.9, F5 lag
-   explained), x_amp2.0_s1 INVALID (A-78): after batch DONE re-fly it alone (move its build dir aside, then
-   CELLS="indi_g2accel_x_amp2.0_s1" loop.sh; rc-0 status line must not skip it), score, close R2.
-   R4 scored (SCORES_R4_G2RATE.md "Verdict reading"): all valid margins PASS both keys, STEP_YAW 3/3; re-fly
-   pitch_800hz_s2 (flight FAILED, rc 0 misreported), roll_800hz_s1, roll_400hz_s1 (holes) with the R2 cell.
-   rc 0 in status.txt does not prove a good flight: grep each <cell>.out for FAILED before scoring R3.
-V. OWNER DIRECTIVE 2026-12-13: NO v3 writing until owner approves. When P9.8.R is done: blocking checkpoint question
-   (G3 verdict, R1-R5 outcomes, v3 scope + chapter plan, cost), WAIT_OWNER, stop. S470 v3 text predates it (kept).
+   S472: R2 DONE (11/11 PASS), R3 DONE (18/18 PASS), R4 scored, WAITING OWNER (Q63 q1: roll_400hz_s1 loaded 44.87
+   vs quiet 45.84, D-P98-QUIET-REFLY); GATES "G2/G4 re-fly on freeze ba446c3a". R5 not flown (Q63 q2).
+   On Q63 answer: q1 -> write G2.RATE verdict in GATES + PLAN P9.8.R4; q2 A -> R5 via one haiku agent alone on host
+   (loop/driver as P9.1, results/p91_step_rp_shaped); q3 -> start P9.9.2. Never run CPU jobs in parallel with a flight.
+V. OWNER DIRECTIVE 2026-12-13: NO v3 writing until owner approves. Checkpoint Q63 asked S472, WAIT_OWNER created.
+   S470 v3 text predates the directive (kept).
    P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
    report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
    G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its

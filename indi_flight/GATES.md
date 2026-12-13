@@ -1003,3 +1003,12 @@ with no further redefinition. Item 1 passes: no LOC (B150 on 0986b4b7 had 4).
 Not deciding the verdict, recorded as open: draws 75, 76 and 143 have no INDI score because the rate guard
 refused INDI entry (A-76); PID flew them (item 2 fails on all three). The Q35 C guard is not yet applied to the
 9 shared item-4 draws.
+
+## G2/G4 re-fly on freeze ba446c3a (S470-S472, 2026-12-13), rows passed on 8bd32ce9 (P9.8.R2-R4)
+INDI only, SITL 3d97667b, same drivers, seeds and keyed scorers as P8.5 (results/p98_refly/g2g4_refly/README.md).
+G2.ACCEL z 4/4 and xy 7/7 valid, PASS (SCORES_R2_G2ACCEL.md; x_amp2.0_s1 re-flown after A-78, PM 48.4, A-79).
+G4.PROFILES 18/18 both keys, G4.CHATTER 18/18 (cruise PASS with stated limit, D-OWNER-G4CHATTER) (SCORES_R3_G4.md;
+hover_quiet_s2 re-flown after a wall timeout, A-80). G2.STEP_YAW 3/3. G2.RATE 15/15 margins PASS both keys on the
+deciding flights, worst PM 45.2 deg (SCORES_R4_G2RATE.md, REFLY_HOLES_S472.md); roll_400hz_s1: loaded flight (parallel
+CPU job) PM 44.87/44.89, quiet re-fly 45.84/45.86 (tuned PID 49.5). Which flight decides is the owner's call (Q63,
+D-P98-QUIET-REFLY); G2.RATE verdict on ba446c3a waits for it. G2.STEP_RP stays NOT PASSED (P9.1). No limit changed.
