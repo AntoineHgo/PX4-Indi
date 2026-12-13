@@ -1,26 +1,23 @@
-# Route check 100 (S419, 2026-12-10, supervisor: no verified DONE leaf in 2 sessions)
+# Route check 100 (S443, 2026-12-13, supervisor: no verified DONE leaf in 2 sessions)
 
-Read: STATE, PLAN.tsv P8*, JOURNAL tail 5, ANOMALIES head 60, DECISIONS D-OWNER-Q59 / D-VSTEP-WINDOW / D-TUNE, RC99 last 10 lines.
+Read: STATE, PLAN P9 rows, JOURNAL tail 5, open ANOMALIES rows (A-4, A-6, A-34, A-35, A-74), D-OWNER-Q62, D-FREEZE-ba446c3a, route_check_99 head. No logs, code or archives.
 
-1. Shortest path? Yes, with one detour. The next leaf is f1 (key 2 of the scorer window fix + re-score into TUNING_RESULTS e5), a
-   short no-flight job. f2 is DONE, so f1 is the only thing between here and f3 unless step (3) is run.
-2. Current difficulty is a consequence of: D-OWNER-Q59 (final set att P 9 / XY_P 0.6 / XY_VP 2.4 with a diagnose-confirm-freeze order),
-   on top of D-TUNE-E2-SETB / D-TUNE-E4-Q59 (set B chosen, then margins at +-20 % found unheld). The "no DONE" gap is only that
-   f1 was left open when f2 was closed (S418 agents cut by session end), not a technical blocker.
-3. Fresh start: write the scorer overshoot window fix and its self-test in the same commit as the diagnosis (one key, not a
-   separate key 2 pass), and run the confirming flights only after the scorer was final, so that no README quotes the old
-   window (f2 README says 4.95/5.64 old vs 0.76/1.20 new). Also keep the SITL worktree out of /tmp (lost at reboot, D-DIAGDIFF-LOST).
-4. Blocks f1: only key 2 (diff + self-test of track_metrics.py, sonnet medium), then re-score B and frozen -> e5, update PID notes
-   (PID_TUNING_RESULTS.md, p83c_pid) that quote the old window. Use /usr/bin/python3 (pyulog). Nothing blocks f3 technically beyond f1.
-5. Moved since RC99 (S283, P4 era): P4 and P5 through P7 closed (v2 PDF S401); P8.0, P8.1.a-f, P8.2.a-e4 DONE, P8.3.a-f DONE
-   (tuned PID), P8.2.f2 DONE. P8.2.f1 and f3, P8.4, P8.5 TODO. Gates: none moved in P8 yet; P6 verdicts (16 of 23 PASSED)
-   stand until P8.5.
-6. Drop / simplify to reach f3:
-   - Step (3) (<= 4 flights) is conditional in Q59 text: "only if (1) names a cause AND att P 9 still stalls". Step (1) named a
-     cause (small P command + 1.4 deg undershoot), but the owner's own gate is a stall; set F plateau 1.87 m/s is milder, vstep t90 0.44 s,
-     settle 0.95 s, overshoot 0.76/1.20 %, and xy PM 48.4-52.8 holds (overturn condition not met). Recommend SKIP step (3): record
-     D-AUTO-C-P8.2.f (precedent) that the residual plateau is a stated limit in the report, since the allowed fix (more att P / XY_VP)
-     would move the set the owner just picked and re-open margins. If the owner wants it, it is <= 4 flights, not a new question.
-   - f1: do key 2 as one reviewer pass, no extra review agents (F-10 economy); skip re-scoring any run not in e5.
-   - f3: freeze text = D-FREEZE entry + limits list (+-20 % margin shortfall, vstep plateau); push pr/indi-control with it.
-   - Do not touch P8.4 / P8.5 prep before f3; robustness work stays paused.
+1. Shortest path? Yes in direction, no leaf is missing from the plan. Order is the owner's (RS, re-fly, report v3). The delay is wall clock, not wrong work: INDI B150 is 89/150 at ~2.7 min (~2.7 h left), then PID60 and PID item-4 draws, then scoring. Two CPU jobs share one machine, so the RS re-score probably slows the re-fly (and the reverse). P9.6.RS and P9.8 are single big TODO leaves, so nothing counts as DONE while the jobs run: the stall is a leaf-granularity artefact.
+2. Cause: D-OWNER-Q62 (re-fly the full B150 + PID60 on a new freeze, D-FREEZE-ba446c3a, with the whole three-part rule for old rows) plus the owner-fixed order that makes the re-score and the re-fly sequential in plan but concurrent in CPU. Secondary: F5/F5b iterations (S436-S439) each needed probe, key 2 and a new binary before the freeze could be declared; the freeze was only fixed S439, so the 150-draw flight started S440.
+3. Fresh start: (a) fix scorer amendments T1-T3 (P9.6) BEFORE any F-fix, because the scorers define which draws fail and thus which fixes matter (F5 chase of item 5 ended as a stated limit anyway: D-P95-F4/F3); (b) declare stated limits (F3, F4, F5 onset) at the first probe that misses by design margin, not after 3 probe rounds; (c) fly B150 in chunks of 50 with an interim score so a scorer problem (A-57 false stale trip, rc 1 on draws 75/76) shows after 1 h, not after 7 h; (d) run RS and re-fly staggered or niced.
+5. Moved since route_check_99 (that check was S283, P4 stage; gates then unmoved): G2.ACCEL z PASSED (P9.4, 4/4 INDI, 3/3 PID); G2.STEP_RP NOT PASSED on shaped step (P9.1, 0/6); G5.11 removed (P9.2); G3 items classified (P9.3), F1-F5 fixed or stated limits, freeze declared (P9.5, P9.7); G3 T1-T3 scorer amendment keyed twice and written into GATES (P9.6.K1/K2, S442). No G3 verdict yet; no new gate row passed since P8.
+6. Drop or simplify:
+   - A-4, A-6, A-34, A-35 are open but not on the G3/report-v3 path: mark PARKED with a one-line limit in report ch limits, no work. Keep A-74 (H1 z_rms) only as a v3 limit sentence unless the three-part rule re-flies lemniscate anyway; keep A-57, A-72 as scoring-time checks only.
+   - Defer F5 MINORs (5), F5b MINORs, M1 glue-unpinned, F1 MINORs 4 unpinned behaviours, A-75 STEP_RP jerk: all already "no fix asked"; do not open leaves.
+   - Defer "unexamined draw 120 167 deg tilt in a stock window" to a v3 limit sentence unless scoring flags it as a verdict-changing draw.
+   - STATE: cut Notes "Recorded, not fixed" and Report v2 unverified bullets to archive; they are not read at launch.
+   - Do not start P9.9 prose before B150 is scored; but P9.9 skeleton (results-first structure, P8 and P9.1-P9.4 numbers, which are final) can be drafted now as the CPU is busy and the writer is not: that is the one parallel gain available.
+   - Do not re-fly PID item-4 draws beyond the minimum (>= 60 draws as the rule says); no extra draws.
+7. Split of P9.8 (each finishable in 1-2 sessions; sessions only launch, check status, score):
+   - P9.8.a INDI B150 flown (150 draws, rc!=0 draws listed; evidence: status.txt 150/150 + list of rc-nonzero draws). Remaining: ~2.7 h, detached, 1 check session.
+   - P9.8.b INDI B150 scored both keys (g3p6_final_score.sh --src build/g3p6/p98_b150, wrappers for early-exit draws), item table + A-57/A-72 closing tests. 1-2 sessions.
+   - P9.8.c PID60 flown + scored both keys (new rules). 1-2 sessions (can run while 8.b is scored: only if the CPU is idle).
+   - P9.8.d PID item-4 draws >= 60: flown + scored. 1 session.
+   - P9.8.e G3 verdict row written in GATES/D- record (PASSED / NOT PASSED per item, stated limits F3/F4/F5 cited), then P9.8.f three-part rule rows on freeze 8bd32ce9: list which position-mode rows are re-flown (list first, 1 session), re-fly + verdicts (1-2 sessions).
+   Put P9.6.RS DONE evidence as the 4 RS summaries read (haiku low) so its leaf closes the moment the job ends.
+Note: D-FREEZE-ba446c3a re-flies EVERY position-mode row (G2 vel/pos margins, G5.2, G5.3H/M, G5.5, G4 profiles, nominal tracking) because F5 is on their path. This is the largest hidden cost after B150; P9.8.f needs its own size estimate before report v3 can be promised.

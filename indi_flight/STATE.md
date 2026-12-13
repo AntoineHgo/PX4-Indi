@@ -31,6 +31,10 @@ D. P9.8 re-fly on 3d97667b: G3 B150 in full (master seed 20261207) + PID60 + PID
    needs the wrappers (g3p6_post.sh calls g3_checks.py directly, see results/p95_f1/PROBE.md). Watch A-57 (false stale
    trip), A-72 closing test at B150 scoring. Then P9.9 report v3 (Q60 B). Keep build/p84b, build/p85 raw logs until v3.
    Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md). A-75 (STEP_RP jerk) open, no fix asked.
+E. Route check 100 (S443) cut: deferred until after the G3 verdict: A-75, F-fix MINORs, A-4/A-6/A-34/A-35 (park);
+   A-74 only a v3 limit sentence; A-57/A-72 checked at scoring only. P9.8.R: first list the position-mode rows and the
+   three-part status of each (haiku/sonnet, no flight), size the re-fly, then fly. P9.9 skeleton may be drafted from
+   P8 + P9.1-P9.4 numbers while the CPU jobs run. Stagger CPU jobs (RS and re-fly share the host).
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
@@ -39,7 +43,8 @@ D. P9.8 re-fly on 3d97667b: G3 B150 in full (master seed 20261207) + PID60 + PID
   status build/g3p6/rs_status.txt, summaries results/p96_g3_amend/RS_{B150,PID60}_{NEW,PRE}.md, resume in RS_README.md.
   Next: read the 4 summaries (haiku low), PLAN P9.6.RS DONE (GATES "Owner amendment 2026-12-12 G3 T1-T3" written S442). Score the re-fly with `g3p6_final_score.sh --src build/g3p6/p98_b150`
   (PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra; script default dir is gone). Scratch build/g3p6/rs_one* (guard blocks rm).
-- P9.8 B150 INDI re-fly (S441: 88/150 flown at 00:57 CET, ~2.7 min each; rc 1 on draws 75, 76, check at scoring): detached loop results/p98_refly/b150_loop.sh, status results/p98_refly/status.txt, raw
+- P9.8 split S443 into leaves P9.8.I (INDI fly, ACTIVE) / .P (PID60 + item-4 >= 60) / .S (score, verdict) / .R (8bd32ce9 rows).
+- P9.8.I B150 INDI re-fly (S443: 89/150 flown at 01:00 CET, ~2.7 min each; rc 1 on draws 75, 76, check at scoring): detached loop results/p98_refly/b150_loop.sh, status results/p98_refly/status.txt, raw
   build/g3p6/p98_b150; resume command in results/p98_refly/README.md. Next after it: PID60 + PID item-4 draws >= 60.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
