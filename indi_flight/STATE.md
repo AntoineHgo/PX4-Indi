@@ -15,8 +15,9 @@ S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GAT
    ba446c3a (S464)". Leftover (not verdict-deciding): record 75/76/143 (INDI entry refused, A-76) in report v3.
    Q35 C guard applied S465: item 4 0 counted (9 shared draws INDI 0.51-0.61 m < PID 0.79-0.86 m), ITEM4_Q35C.md;
    its 2 flags (metric = horizontal RMS; key-1 RMS not compared) go into report v3 text.
-R. P9.8.R: after the G3 verdict re-fly all 8bd32ce9 rows (~80 flights, list results/p98_refly/ROWS_8BD32CE9.md) +
-   G2.STEP_RP 6+3 for v3 numbers. Stagger CPU jobs (shared host).
+R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
+   flights) launched S466 as a detached batch: results/p98_refly/g5_refly/README.md (status + resume command). Then
+   score R1 both keys, then R2-R5 one at a time. Stagger CPU jobs (shared host).
 V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A); deferred to after the G3 verdict:
    A-75, F-fix MINORs, A-4/A-6/A-34/A-35; A-74 only a v3 limit sentence. Keep build/p84b, build/p85 raw logs until v3.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
