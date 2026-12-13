@@ -34,7 +34,8 @@ E. Route check 100 (S443) cut: deferred until after the G3 verdict: A-75, F-fix 
    path of every row (all fly nav_state 23 through IndiPositionLoop), part (1) fails -> RE-FLY ALL: G2.RATE 15,
    G2.STEP_YAW 3, G2.ATT/ACCEL xy 7, G2.ACCEL z 4, G4 18, G5.2/5.3M/5.3H/5.5 33 (~80 flights) + G2.STEP_RP 6+3 for v3
    numbers (row stays NOT PASSED). Fly after P9.8.I/P; stagger with the PID flights (shared host). P9.9 skeleton may be drafted from
-   P8 + P9.1-P9.4 numbers while the CPU jobs run. Stagger CPU jobs (RS and re-fly share the host).
+   P8 + P9.1-P9.4 numbers while the CPU jobs run (outline S445: report/v3/OUTLINE.md, NEW-TEXT chapters 4, 5, 10, A).
+   Stagger CPU jobs (RS and re-fly share the host).
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
