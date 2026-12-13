@@ -60,16 +60,16 @@ G5.2 & Velocity steps, 3 seeds & settle $\le$ 4~s (band: larger of 2~\% of the s
 G5.3 hold & Hold in wind, 3 seeds & RMS $\le$ 0.3~m & RMS 0.055 to 0.061~m (ba446c3a) & RMS 0.065~m (8bd32ce9) & passed \\
 G5.3 mission & 4 waypoints, 3 seeds & waypoint $\le$ 1.0~m, $v_{\max}$ $\le$ 5.5~m/s & 0.117~m; 5.244~m/s (ba446c3a) & 0.193~m (8bd32ce9) & passed \\
 G5.5 & Trajectories o1 to o7 and velocity step & H $\le$ 0.5~m, V $\le$ 0.3~m & 24/24; H 0.249~m; V 0.088~m (ba446c3a) & 10/24 (8bd32ce9) & passed \\
-G5.7 & 10-edge mode switch, 3 seeds & thrust step $\le$ 20~\%, tilt jump $\le$ 5\textdegree{} & 2.8~\%; 1.37\textdegree{} & --- & passed \\
-G5.8 & RC loss and link loss & exit $\le$ 1~s, no LOC & rc 3/3; link 3/3, exit 0.010~s & --- & passed \\
-G5.9 kill & Kill in flight & motors 0 within one command period & 3/3, outputs 0 at 0.00~ms & --- & passed, one scorer \\
-G5.9 re-arm & Re-arm & first second $\le$ 5~\% & 0.00 to 0.01~\% & --- & passed, one scorer \\
+G5.7 & 10-edge mode switch, 3 seeds & thrust step $\le$ 20~\%, tilt jump $\le$ 5\textdegree{} & 3/3; 3.3~\%; 1.37\textdegree{} (ba446c3a) & 2.8~\%; 1.37\textdegree{} (0986b4b7) & passed \\
+G5.8 & RC loss and link loss & exit $\le$ 1~s, no LOC & rc 3/3; link 3/3, exit 0.010~s (ba446c3a) & rc 3/3; link 3/3, exit 0.010~s (0986b4b7) & passed \\
+G5.9 kill & Kill in flight & motors 0 within one command period & 3/3, outputs 0 at 0.00~ms (ba446c3a) & 3/3, 0.00~ms (0986b4b7) & passed, one scorer \\
+G5.9 re-arm & Re-arm & first second $\le$ 5~\% & 3/3; 0.01~\% (ba446c3a) & 0.00 to 0.01~\% (0986b4b7) & passed, one scorer \\
 G5.10 & Saturation step & all motors $\ge 0.99$ for $\ge$ 1~s & invalid, 0.054~s & 0~s & not tested \\
-N1 & Bumpless entry & thrust $\le$ 10~\%, tilt $\le$ 5\textdegree{} & 0.20 to 0.37~\%; 0.93\textdegree{} & --- & passed \\
-N2 & Entry refused & never INDI, no output & 9/9 & --- & passed \\
-N3 & Stale setpoint hold & hold RMS $\le$ 0.3~m & 6/6 & --- & passed \\
-N4 & Exit silence & thrust $\le$ 20~\%, tilt $\le$ 5\textdegree{} & edges 9/9 & --- & passed \\
-N5 & Stock regression, INDI never entered & stock limits & 3/3 & --- & passed, one scorer \\
+N1 & Bumpless entry & thrust $\le$ 10~\%, tilt $\le$ 5\textdegree{} & 9/9; moving entry 1.45 to 1.68~\%; 0.86\textdegree{} (ba446c3a) & moving entry 0.20 to 0.37~\%; 0.93\textdegree{} (0986b4b7) & passed, one scorer \\
+N2 & Entry refused & never INDI, no output & 9/9 (ba446c3a) & 9/9 (0986b4b7) & passed, one scorer \\
+N3 & Stale setpoint hold & hold RMS $\le$ 0.3~m & 6/6; RMS 0.035 to 0.129~m (ba446c3a) & 6/6 (0986b4b7) & passed, one scorer \\
+N4 & Exit silence & thrust $\le$ 20~\%, tilt $\le$ 5\textdegree{} & edges 9/9, hole report 9/9 (ba446c3a) & edges 9/9, hole report failed in 2 of 9 (0986b4b7) & passed, one scorer \\
+N5 & Stock regression, INDI never entered & stock limits & 3/3 (ba446c3a) & 3/3 (0986b4b7) & passed, one scorer \\
 \end{longtable}
 \endgroup
 
@@ -381,7 +381,7 @@ Each row was flown with three seeds unless stated.
 The rows N1 to N5 are in \cref{sec:val_n}.
 After the last code change (freeze ba446c3a) the rows whose path runs through the position loop were flown again: G5.2, G5.3 hold, G5.3 mission and G5.5, 33 flights, which pass in 33 of 33 with both scorers.
 Their numbers below are from ba446c3a.
-The rows G5.7 to G5.10 were not flown again on ba446c3a (see the end of this section).
+G5.7, G5.8 and G5.9 were flown again on ba446c3a; so were the rows N1 to N5 (\cref{sec:val_n}). G5.10 was not tested (see the end of this section).
 The stock stack values quoted as PID are the tuned stock stack on the earlier freeze 8bd32ce9.
 They are a reference and no row depends on them.
 The EKF reset row (G5.11) was removed by the owner; the behaviour it showed is described in \cref{sec:lim_ekf}.
@@ -425,29 +425,35 @@ The row passes with that margin.
 \textit{(Unverified: the cause. The integral state was not read from a flight log.)}
 
 \paragraph{Mode switching (G5.7).}
-A sequence of ten mode edges, including switches from the stock stack into INDI, passes in 3 of 3 runs.
-The thrust step at the switch is 1.2 to 2.8~\% of hover thrust, against 20~\%.
-The attitude jump is 1.25 to 1.37\textdegree{}, against 5\textdegree{}.
-The speed at entry is 1.65 to 1.67~m/s, with a minimum of 1.5~m/s.
+These rows were flown on the freeze ba446c3a.
+A sequence of ten mode edges, including switches from the stock stack into INDI, passes in 3 of 3 runs on both scorers.
+The thrust step at the switch is 2.1 to 3.3~\% of hover thrust, against 20~\%.
+The attitude jump is 0.94 to 1.37\textdegree{}, against 5\textdegree{}.
+The lowest speed at a switch from the stock stack into INDI is 1.6~m/s, against a minimum of 1.5~m/s.
 No run loses control.
+On 0986b4b7 the thrust step was 1.2 to 2.8~\%.
 
 \paragraph{RC loss and link loss (G5.8).}
 The failsafe must take over within 1~s of the timeout, with no loss of control.
-RC loss passes 3 of 3.
-Link loss passes 3 of 3 for both scorers, measured from the rise of the \topic{gcs_connection_lost} flag, with an exit after 0.010~s.
+RC loss passes 3 of 3 on both scorers, with an exit after 0.010~s and an excursion of at most 0.032~m against 1~m.
+Link loss passes 3 of 3 for both scorers, measured from the rise of the \topic{gcs_connection_lost} flag, with an exit after 0.010~s and an excursion of 0.031 to 0.086~m.
 The result depends on that reference.
-Measured from the last heartbeat instead, only 1 of 3 runs passes, at 1.014~s and 1.013~s in the other two.
-Those two runs miss by 13 to 14~ms, within the one-hertz telemetry sampling.
+Measured from the last heartbeat instead, 0 of 3 runs pass, with exits at 1.011 to 1.018~s.
+On 0986b4b7 the same reference gave 1 of 3.
+The misses are 11 to 18~ms, within the one-hertz telemetry sampling.
 The flag-based reference measures the failsafe the vehicle actually triggers, so it is the one reported.
 
 \paragraph{Kill in flight (G5.9 kill).}
 In 3 of 3 runs the motor outputs go to zero at 0.00~ms, within one command period.
-One scorer pair evaluated the row; the second scorer could not read the topic.
+The module sends a stop sample at that instant and no status again until the re-entry.
+One scorer evaluated the row; the second scorer could not read the topic \topic{indi_rate_status}, which this build does not publish.
+After the kill the motor commands stay non-zero until the disarm, 4.8 to 4.9~s later; they come from the stock failsafe path and not from the module.
+\textit{(Unverified: this attribution rests on the module status only; the motor source was not read directly.)}
 
 \paragraph{Re-arm (G5.9 re-arm).}
-In 3 of 3 runs the change of the motor command in the first second after re-arming is between 0.00~\% and 0.01~\% of full scale, against a limit of 5~\%.
-The thrust at re-entry is 0.01 to 0.75~\% against 10~\%, the tilt 0.000 to 0.029\textdegree{} against 5\textdegree{}, and the altitude dip at most 0.0044~m against 0.3~m.
-Two sub-checks of the gate could not be computed, and one scorer pair evaluated the row.
+In 3 of 3 runs the change of the motor command in the first second after re-arming is 0.01~\% of full scale, against a limit of 5~\%.
+The thrust at re-entry is 0.03 to 0.09~\% against 10~\%, the tilt at most 0.033\textdegree{} against 5\textdegree{}, and the altitude dip 0.0000~m against 0.3~m.
+Two sub-checks of the gate could not be computed, and one scorer evaluated the row.
 
 \subsection{Row not tested}
 
@@ -455,22 +461,27 @@ The saturation step requires all motors to stay at or above 0.99 for at least 1~
 The vehicle held all four motors saturated for 0.054~s in INDI and 0~s on the PID stack, so the test did not produce a valid saturation.
 The saturation behaviour is covered by a G3 item instead, and this row was not scored.
 
-\subsection{Rows not flown again on the final freeze}
+\subsection{Rows flown again on the final freeze}
 
-G5.7, G5.8, G5.9 kill, G5.9 re-arm and the rows N1 to N5 were flown on the earlier freeze 0986b4b7.
+G5.7, G5.8, G5.9 kill, G5.9 re-arm and the rows N1 to N5 were flown again on ba446c3a, after the entry check was added.
 Their numbers above and in \cref{sec:val_n} are from those flights.
-\textit{(Unverified: the argument that the changes after 0986b4b7 do not affect these rows. The re-fly decision list covers only G2, G4 and the position-loop rows of G5; the entry check added in ba446c3a acts at mode entry, which G5.7, N1 and N2 exercise.)}
+The earlier freeze 0986b4b7 is named where a number is compared.
 
 \section{N rows: the mode itself}\label{sec:val_n}
 
 The N rows test properties that come from running INDI as a separate mode.
 All five pass.
-They were flown on the earlier freeze 0986b4b7 and not flown again on ba446c3a; see the end of \cref{sec:val_g5}.
+They were flown on the freeze ba446c3a.
+One scorer evaluated each of the N rows; there is no second scorer defined for them.
 
 \paragraph{N1, bumpless entry.}
-Three entry cases were flown: while moving, from hover and a third case.
-In the moving entry, the thrust step is 0.20 to 0.37~\% against a limit of 10~\%, the tilt jump 0.84 to 0.93\textdegree{} against 5\textdegree{}, and the altitude dip 0.063 to 0.075~m against 0.3~m.
-All three entries pass in 3 of 3 runs for both scorers.
+Three entry cases were flown: while moving at 3~m/s, from hover, and a third case (fs).
+In the moving entry, the thrust step is 1.445 to 1.676~\% against a limit of 10~\%, the tilt jump 0.780 to 0.857\textdegree{} against 5\textdegree{}, and the altitude dip 0.077 to 0.083~m against 0.3~m.
+All 9 entries pass, 3 of 3 in each case.
+On 0986b4b7 the moving entry passed with a thrust step of 0.196 to 0.370~\%; the step is now larger and well inside the limit.
+The stopping distance after a moving entry is reported but not gated.
+The vehicle first falls below 0.1~m/s after 1.290 to 1.304~m and 0.627 to 0.638~s (mean 1.299~m), against a mean of 1.270~m on 0986b4b7 and 1.377~m before the entry fix.
+It then rests after 4.86 to 5.20~s, against 3.47 to 3.65~s on 0986b4b7.
 
 \paragraph{N2, entry refused.}
 When the rotor speed is frozen, lost or the vehicle has landed, the commander must not enter INDI, the module must send no output, and a refusal must be logged.
@@ -479,14 +490,16 @@ The frozen-rotor case is detected only while the motor commands vary, and a calm
 
 \paragraph{N3, stale setpoint hold.}
 When the setpoint stream stops, the mode must start holding within 1~s, with a hold RMS of at most 0.3~m and a tilt of at most 50\textdegree{}.
-All 6 runs pass.
+All 6 runs pass; the hold starts within 0.013~s and the hold RMS is 0.035 to 0.129~m.
+The tilt is at most 0.6\textdegree{} in the first case and 13.5 to 13.8\textdegree{} in the second.
 
 \paragraph{N4, exit silence.}
 After leaving INDI, the module must go silent without a thrust or tilt jump, and the publisher ratio must stay at or below 1.1.
-All 9 exit edges pass.
-The hole report shows gaps of 271~ms and 281~ms in two flights (1.04~\% and 1.08~\% of samples missing, against 0.1~\%), but they sit in the module's own status topic.
-The topics named by the gate stay below 0.1~\% missing, so the row passes.
+All 9 exit edges pass, with a thrust step of at most 1.861~\% and a tilt change of at most 0.198\textdegree{}.
+The hole report passes in 9 of 9 flights; the longest gap is 6.25~ms.
+On 0986b4b7 two flights showed gaps of 271~ms and 281~ms in the module's own status topic, which the gate does not list.
 
 \paragraph{N5, stock regression.}
 With INDI never entered, the stock stack meets its own limits in 3 of 3 runs.
 One scorer pair evaluated the row.
+The takeoff overshoot is $-0.119$ to $-0.053$~m and the bounce 0.20~m.

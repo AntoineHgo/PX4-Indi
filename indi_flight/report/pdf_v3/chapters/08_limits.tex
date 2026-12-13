@@ -182,8 +182,8 @@ The row passes; the offset is attributed to the velocity-error integral holding 
 \textit{(Unverified: this cause; the integral state was not read from a flight log.)}
 
 \paragraph{Logging gaps in the status topic.}
-\textit{(Unverified: the gap figures and hole fractions below come from earlier flights and were not re-read on ba446c3a; on ba446c3a only the G2 hole reports were read, with gate-topic gyro holes of 3 to 4 and at most 2.5~ms on the deciding quiet flights.)}
-The mode's status topic shows silent gaps of 271 to 804~ms in five rate-loop cells, and of 271 and 281~ms in two exit-silence runs.
+\textit{(Unverified: the gap figures and hole fractions below come from earlier flights and were not re-read on ba446c3a; on ba446c3a the G2 and N4 hole reports were read, with gate-topic gyro holes of 3 to 4 and at most 2.5~ms on the deciding quiet flights.)}
+The mode's status topic shows silent gaps of 271 to 804~ms in five rate-loop cells. On ba446c3a the nine exit-silence runs show no gap above 6.25~ms; the 271 and 281~ms gaps of the earlier freeze did not recur.
 Fault bits are not observed during those gaps.
 In the one cell that was checked, the motor command topic has no gap in the same window.
 The hole report counts the status topic and some further topics as controller topics, which the gate does not list.
@@ -194,7 +194,7 @@ The kill and re-arm rows pass on one scorer pair, because the second scorer coul
 Some derived re-arm values are not computed for the same reason.
 The acceleration margins rest on one scorer, and the second review of it covers the code and not the data.
 Fourteen of eighteen chatter cells differ by more than 2\% between the two scorers at the noise floor; both pass on the limits.
-The G5.8 link-loss result depends on the reference chosen: on the last heartbeat the exit takes 1.013 to 1.014~s in two of three runs, 13 to 14~ms over the limit at 1~Hz status sampling, and on the rise of the lost-link flag the exit takes 0.010~s in 3 of 3.
+The G5.8 link-loss result depends on the reference chosen: on the last heartbeat the exit takes 1.011 to 1.018~s in three of three runs on ba446c3a, 11 to 18~ms over the limit at 1~Hz status sampling, and on the rise of the lost-link flag the exit takes 0.010~s in 3 of 3.
 The first heartbeat-to-flag delay is 5.26 to 5.27~s in both stacks.
 
 \paragraph{Wind and fault references.}
@@ -202,7 +202,7 @@ The PID wind reference at 8~m/s with gusts of 12~m/s rests on one seed in $+x$ w
 It shows that PID flies that corner; it does not give a PID tracking figure for it.
 
 \paragraph{Entry and mode usage.}
-The moving entry at 3~m/s produces a thrust step of 0.20 to 0.37\% against the 10\% limit.
+The moving entry at 3~m/s produces a thrust step of 1.445 to 1.676\% against the 10\% limit (ba446c3a).
 In the simulation set-up, arming needed the failsafe parameters to be set after the ground link was up; this belongs to the set-up and the stock commander, not to the module.
 A re-arm is refused while the INDI mode is selected, which is consistent with the arming check of the mode reporting that it cannot run on the ground.
 The hover thrust is a mode parameter and not the stock estimate.

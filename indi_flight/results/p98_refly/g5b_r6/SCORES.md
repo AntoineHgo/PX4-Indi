@@ -58,7 +58,13 @@ Single scorer per row (no key 2 defined).
 | fs3 | 0.02 / 0.123 / 0.009 / 0.000 | PASS | 0.046 / 0.042 | PASS | 0.0045 (2.50) PASS | 0.053 |
 Row N1 (moving entry 3 m/s): **PASS 3/3** (S373 FAIL 0/3). Hover entries **PASS 3/3**, fs entries **PASS 3/3**. Row N1 total **9/9**.
 Row N4: edges **PASS 9/9**; hole_report **PASS 9/9** (S373 FAIL on hover2 and move1 holes of 271/281 ms; in this run all classes pass, sim/controller/logger).
-N1 stopping-distance before/after (D-OWNER-Q56, `n1n4_stop_distance.py`) was **not computed** in this run.
+N1 stopping distance (D-OWNER-Q56), `n1n4_stop_distance.py` run on the biggest `.ulg` of `n1n4_move1..3` (Docker, `run_wt_control.sh`), raw output `scores/n1_stop_distance.txt`. Horizontal truth, stop = speed < 0.1 m/s held 0.5 s; first-below = distance/time at first instant under 0.1 m/s. "S373" = values from `p6_refly2/SCORES_G5B.md` (freeze 0986b4b7, same tool); "pre-fix" = the s337 logs quoted there; "R6" = freeze ba446c3a.
+| run | entry speed m/s S373 / R6 | first-below dist m S373 / R6 | first-below t s S373 / R6 | stop dist m S373 / R6 | t_stop s S373 / R6 | overshoot beyond first rest m S373 / R6 |
+|---|---|---|---|---|---|---|
+| move1 | 3.014 / 3.010 | 1.274 / 1.290 | 0.587 / 0.627 | 0.374 / 0.331 | 3.65 / 5.20 | 0.901 / 0.960 |
+| move2 | 3.000 / 3.028 | 1.274 / 1.301 | 0.595 / 0.630 | 0.443 / 0.234 | 3.53 / 5.11 | 0.831 / 1.068 |
+| move3 | 3.004 / 3.003 | 1.263 / 1.304 | 0.584 / 0.638 | 0.425 / 0.357 | 3.47 / 4.86 | 0.841 / 0.949 |
+Mean first-below distance 1.377 (pre-fix s337) -> 1.270 (S373) -> 1.299 m (R6); mean first-below time 0.636 -> 0.589 -> 0.632 s; mean stop_dist 0.431 -> 0.414 -> 0.307 m. R6 first-below distance is 5.7 % shorter than pre-fix (D-Q56-ENTRY overturn bound: > 20 % longer, not reached), 2.3 % longer than S373. t_stop is longer than S373 (4.86-5.20 vs 3.47-3.65 s). Reporting only; no gate limit attached.
 
 ## N2 entry refused (a nav never 23, b no module output, c refusal logged, d thrust step <= 20 %, e tilt change <= 5 deg)
 | case | seed | a-e all True | thrust step % / tilt change deg | verdict | S373 |
@@ -109,4 +115,7 @@ N3 | 6/6 | 6/6
 N4 | 9/9 (edges), hole 9/9 | edges 9/9, hole FAIL 2 of 9
 N5 | 3/3 (overshoot -0.05 to -0.12 m, bounce 0.20 m) | 3/3
 
-Not computed, reported not dropped: G5.9K key 2 (KeyError on absent v1 topic `indi_rate_status`), G5.9b/9d (v1 topics), N1 stop-distance (D-OWNER-Q56 script not run in this batch). G5.11 not flown in R6 (row removed by owner directive 2026-12-12).
+Not computed, reported not dropped: G5.9K key 2 (KeyError on absent v1 topic `indi_rate_status`), G5.9b/9d (v1 topics), G5.11 not flown in R6 (row removed by owner directive 2026-12-12).
+
+
+Note (added with the stop-distance step): the `S373` column of the G5.7 and N1 tables above holds the s337 values (pre-fix), not S373. The S373 values in `p6_refly2/SCORES_G5B.md` are G5.7 thrust 1.2-2.8 % / tilt 1.25-1.37 deg and N1 moving thrust 0.196-0.370 %, PASS 3/3 (s337 was FAIL 0/3 at 14.9-15.1 %). The `S373` N4 hole column is correct.
