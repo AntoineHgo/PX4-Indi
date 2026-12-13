@@ -32,7 +32,8 @@ V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A
   while it flies.
 - Route check S463 (12 sessions without a DONE leaf): the blocker was CPU wall-clock only; PID half ended DONE 09:28Z,
   P9.8.P marked DONE (status_pid.txt). Next leaf P9.8.S is unblocked. Cut: R and V wait on the G3 verdict.
-- PID scoring running DETACHED (setsid nohup, S463 ~10:55Z; a first agent-child run died with its agent):
+- PID scoring running DETACHED (setsid nohup, pid 3503836 started 2026-12-13 10:55 local = 09:55Z, ~20 min like INDI;
+  S464 waited on it; a first agent-child run died with its agent):
   `g3p6_final_score.sh --force --src build/g3p6/p98_pid pid60 build/g3p6/p98_pid_score
   indi_flight/results/p98_refly/SCORE_SUMMARY_PID.md`, log build/g3p6/p98_pid_score.log. Next session: if
   `pgrep -f g3p6_final_score` is empty and SCORE_SUMMARY_PID.md exists, one haiku agent writes
