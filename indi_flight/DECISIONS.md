@@ -525,3 +525,13 @@ is recorded beside it. Which flight decides the G2.RATE verdict is put to the ow
 (directive item 4: options that could turn a FAIL into a PASS are asked), not decided here. Alternatives: count the
 loaded flight (NOT PASSED as flown); count the quiet one. Overturned by: the owner's answer. Also states a G1 limit:
 SITL margins near the limit vary by about 0.4 deg with host load.
+
+### D-P98-R6 (S473, 2026-12-13): re-fly G5.7, G5.8, G5.9K/R, N1-N5 on freeze ba446c3a
+Found by the P9.9.2 text agent (report/v3/G4G5N_TEXT_S473.md Unverified 2): these rows were last flown S373
+(P6.REFLY2.G5B, pre set F), so they were never flown on set F (S421) nor on ba446c3a, and are absent from
+results/p98_refly/ROWS_8BD32CE9.md. Same reason as the G3 re-fly in the 2026-12-12 directive (never flown on the
+final gains); F2 entry bounds and F5 are on their path (mode entry, position loop). Decision: new leaf P9.8.R6,
+re-fly them with the P6.REFLY2.G5B drivers and keyed scorers unchanged (results/p6_refly2/SCORES_G5B.md), INDI only,
+pre-test 1 flight, alone on the host. Alternative: v3 cites the 0986b4b7-era numbers with the freeze named and an
+Unverified tag (rejected: the final configuration is validated on the whole matrix, lesson 13). Overturn: an owner
+answer that prefers the alternative, or a written three-part argument per row. Cost ~30 flights, one haiku agent.

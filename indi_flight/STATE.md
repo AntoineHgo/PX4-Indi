@@ -22,8 +22,10 @@ R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8B
    raw build/p98_r5_step_rp/. If missing at launch: re-brief (recipe p91_step_rp_shaped/README_KEY1.md, binary f5).
    Never run CPU jobs in parallel with a flight.
 V. v3 writing approved (Q63 q3 A; ch 2 keeps P8.4 numbers, freeze 0986b4b7 named, not re-flown).
-   P9.9.2 G4/G5/N part: S473 sonnet agent editing pdf_v3/chapters/07_validation.tex, notes report/v3/G4G5N_TEXT_S473.md
-   (check, commit). G2 part after R5 (ch 6 numbers: R2 ACCEL, R4 RATE/STEP_YAW, R5 STEP_RP, G1 host-load limit).
+   P9.9.2 G4/G5/N part written S473 (07_validation.tex, notes report/v3/G4G5N_TEXT_S473.md; 3 Unverified there).
+   G5.7/G5.8/G5.9K/R/N1-N5 text still on S373 numbers: P9.8.R6 (D-P98-R6) re-fly ~30 flights after R5, one haiku
+   agent alone on host, drivers/scorers of results/p6_refly2/SCORES_G5B.md, then update val_g5/val_n. Stale:
+   08_limits sec:lim_g52, sec:lim_ekf (P9.9.3). G2 part after R5 (ch 6 numbers: R2 ACCEL, R4 RATE/STEP_YAW, R5 STEP_RP, G1 host-load limit).
    P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
    report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
    G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its
