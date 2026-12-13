@@ -27,8 +27,9 @@ V. P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf
    report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
    G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its
    flags for P9.9.4 review: GATES G3 wind text 0-5/gust 3-9 vs flown 0-8/12 (Q40 B, check GATES amendment);
-   Unverified causes on new freeze (item 3 draw 123, items 2/5 grouping from old freeze). Next without R2-R4:
-   appendix B/C traceability (freeze chain 0986b4b7 -> 8bd32ce9 -> ba446c3a).
+   Unverified causes on new freeze (item 3 draw 123, items 2/5 grouping from old freeze). Appendix B/C updated S470
+   (report/v3/APPENDIX_S470.md): G2/G4 PLACEHOLDER line in B and row in C, fill after R2-R4 scoring. Still stale:
+   00_summary.tex, 08_limits.tex non-G3 parts (OUTLINE "outdated" list), ch 6/8 numbers (P9.9.2), ch 1/11 (P9.9.3).
    Outline report/v3/OUTLINE.md; deferred to after the G3 verdict:
    A-75, F-fix MINORs, A-4/A-6/A-34/A-35; A-74 only a v3 limit sentence. Keep build/p84b, build/p85 raw logs until v3.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.

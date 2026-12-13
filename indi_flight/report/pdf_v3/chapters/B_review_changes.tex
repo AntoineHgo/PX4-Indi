@@ -65,3 +65,20 @@ The module now ships conservative default gains instead, and the descriptions of
 The user documentation describes how a user identifies the effectiveness values for another airframe.
 The module also refuses to enter the mode when the reference rotor speed is not set, instead of using a default that is wrong for most airframes.
 The tuning parameters of the module are its own and never change the PID behaviour of the stock stack.
+
+\section{Freeze history and amended rows}
+
+This section lists, in time order, the freezes and the amendments of the gate rows.
+Each line names its source file.
+\begin{itemize}
+  \item The freeze \texttt{0986b4b7} was declared after the re-fly of the frozen configuration (\texttt{DECISIONS.md}, \texttt{D-FREEZE-0986b4b7}).
+  \item The freeze \texttt{8bd32ce9} fixed gain set F: attitude P 9, position P 0.6, velocity P 2.4 (\path{results/p82f3_freeze/README.md}, \texttt{D-FREEZE-8bd32ce9}).
+  \item The freeze \texttt{ba446c3a} added the G3 fixes F1, F2, M1, F5 and F5b on top of \texttt{8bd32ce9}; the F4 parameter was handled as a stated limit and F3 had no confirmed path (\path{results/p97_freeze/README.md}, \texttt{D-FREEZE-ba446c3a}).
+  \item Row G5.11 was removed by owner amendment on 2026-12-12 (\path{GATES.md}, \texttt{D-OWNER-G511-REMOVED}).
+  \item Row G2.STEP\_RP was redefined as a shaped step by owner amendment on 2026-12-12 after the raw-step result was known; it is NOT PASSED on the shaped step (\path{GATES.md}, \path{results/p91_step_rp_shaped/SCORES.md}).
+  \item Row G2.ACCEL z was amended on 2026-12-12 and then passed 4/4 on the old logs (\path{results/p94_g2accelz/SCORES.md}).
+  \item G3 scoring was amended by T1 to T3 on 2026-12-12 and the earlier draws were re-scored (\path{results/p96_g3_amend/SPEC.md}, \path{results/p96_g3_amend/RS_SUMMARY.md}).
+  \item G3 was re-flown in full on \texttt{ba446c3a} with verdict NOT PASSED on items 2, 3 and 5 (\path{GATES.md}, \path{results/p98_refly/SCORES_INDI.md}).
+  \item G5.2, G5.3M, G5.3H and G5.5 were re-flown on \texttt{ba446c3a}: 33/33 PASS in both keys (\path{results/p98_refly/g5_refly/SCORES_G52_G53.md}, \path{results/p98_refly/g5_refly/SCORES_G55.md}).
+  \item The G2 and G4 rows are being re-flown on \texttt{ba446c3a}, 47 cells (\path{results/p98_refly/g2g4_refly/README.md}). PLACEHOLDER: the result on \texttt{8bd32ce9} stands until the scores are entered.
+\end{itemize}
