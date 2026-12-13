@@ -1,0 +1,198 @@
+{
+ "span_s": 107.0275,
+ "topics": [
+  {
+   "class": "sim",
+   "count": 3,
+   "missing": 3,
+   "samples": 42803,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 7.008363313554174e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "topic": "sim_ground_truth"
+  },
+  {
+   "class": "sim-info",
+   "count": 3,
+   "missing": 3,
+   "samples": 42809,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 7.007381108100533e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "topic": "vehicle_attitude_groundtruth"
+  },
+  {
+   "class": "sim-info",
+   "count": 3,
+   "missing": 3,
+   "samples": 42809,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 7.007381108100533e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "topic": "vehicle_angular_velocity_groundtruth"
+  },
+  {
+   "class": "sim-info",
+   "count": 3,
+   "missing": 3,
+   "samples": 42809,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 7.007381108100533e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "topic": "vehicle_local_position_groundtruth"
+  },
+  {
+   "class": "sim",
+   "count": 1,
+   "missing": 1,
+   "samples": 42807,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 2.3360119603812372e-05,
+   "max_hole_ms": 5.0,
+   "max_excess_ms": 2.5,
+   "pass": true,
+   "topic": "sensor_gyro"
+  },
+  {
+   "class": "controller",
+   "count": 1,
+   "missing": 1,
+   "samples": 42811,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 2.3357937027001774e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "missing_count_based": 2,
+   "count_tol": 1,
+   "count_disagree": false,
+   "topic": "vehicle_angular_velocity"
+  },
+  {
+   "class": "controller",
+   "count": 1,
+   "missing": 1,
+   "samples": 23603,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 4.236570072869005e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "missing_count_based": 2,
+   "count_tol": 1,
+   "count_disagree": false,
+   "topic": "vehicle_torque_setpoint",
+   "excluded_s": 48.03125
+  },
+  {
+   "class": "controller",
+   "count": 1,
+   "missing": 1,
+   "samples": 42811,
+   "median_ms": 2.5,
+   "rate_hz": 400.0,
+   "missing_frac": 2.3357937027001774e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "missing_count_based": 2,
+   "count_tol": 1,
+   "count_disagree": false,
+   "topic": "actuator_motors"
+  },
+  {
+   "class": "controller",
+   "count": 0,
+   "missing": 0,
+   "samples": 5245,
+   "median_ms": 11.25,
+   "rate_hz": 88.88888888888889,
+   "missing_frac": 0.0,
+   "max_hole_ms": 0.0,
+   "max_excess_ms": 0.0,
+   "pass": true,
+   "missing_count_based": 0,
+   "count_tol": 1,
+   "count_disagree": false,
+   "topic": "vehicle_local_position_setpoint",
+   "excluded_s": 48.03125
+  },
+  {
+   "class": "controller",
+   "count": 0,
+   "missing": 0,
+   "samples": 4697,
+   "median_ms": 10.0,
+   "rate_hz": 100.0,
+   "missing_frac": 0.0,
+   "max_hole_ms": 0.0,
+   "max_excess_ms": 0.0,
+   "pass": true,
+   "topic": "indi_control_status",
+   "window_only": true
+  }
+ ],
+ "classes": {
+  "sim": {
+   "count": 3,
+   "missing_frac": 7.008363313554174e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "limit_frac": 0.0005,
+   "present": true
+  },
+  "controller": {
+   "count": 1,
+   "missing_frac": 4.236570072869005e-05,
+   "max_hole_ms": 6.25,
+   "max_excess_ms": 3.75,
+   "pass": true,
+   "limit_frac": 0.001,
+   "present": true
+  },
+  "logger": {
+   "count": 0,
+   "missing_frac": 0.0,
+   "max_hole_ms": 0.0,
+   "max_excess_ms": 0.0,
+   "pass": true,
+   "limit_frac": 0.001,
+   "present": true
+  }
+ },
+ "indi_windows": {
+  "count": 1,
+  "duration_s": 48.03125,
+  "excluded_topics": [
+   "vehicle_torque_setpoint",
+   "vehicle_local_position_setpoint"
+  ],
+  "checked_topic": "indi_control_status"
+ },
+ "pass": true,
+ "limits": {
+  "frac": {
+   "sim": 0.0005,
+   "controller": 0.001,
+   "logger": 0.001
+  },
+  "single_hole_ms": 10.0
+ },
+ "source": "build/p98_g2g4/indi_g2rate_roll_400hz_s2/z.ulg"
+}
