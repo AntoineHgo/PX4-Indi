@@ -42,3 +42,30 @@ Rate row R4 is not closed: roll_400 fails margins, and roll_800 and pitch_800 fa
 - Rate key-1 for roll_400 returned exit code 1 because the scorer's pass is False. The JSON is complete and was used.
 - sensor_gyro hole counts are new in these flights (S471 roll_800 had 11). Their cause is not diagnosed.
 - Nothing committed. loop.sh and scorers unedited.
+
+## Quiet-host re-fly (S472b)
+
+Batch: `CELLS="indi_g2rate_roll_800hz_s1 indi_g2rate_pitch_800hz_s2 indi_g4_hover_quiet_s2" bash loop.sh`, run alone on the host (no other container or scorer running). Prior S472 flights kept as `build/p98_g2g4/<cell>.s472b/` and `<cell>.s472b.out`; status lines prefixed `#S472-superseded`. Raw scores: `r4/*_s472b.*` (rate), `r3/*_s472b.*` (G4). Scoring commands as in SCORES_R4_G2RATE.md and SCORES_R3_G4.md.
+
+| cell | flight | key 1 / key 2 | hole report | verdict | S472 (old value) |
+|---|---|---|---|---|---|
+| indi_g2rate_roll_800hz_s1 | rc 0, driver OK at sim_t 128.3, no RunError/FAILED | PM 45.59 / 45.60 deg, GM 10.86 / 10.85 dB, DM 23.9 / 23.9 ms, valid both keys | PASS (sensor_gyro 3 holes, max 2.50 ms; controller class max 3.75 ms) | PASS, clean | PM 45.21 / 45.20, GM 10.51 / 10.45, DM 24.2 / 24.3; holes FAIL (sensor_gyro 50, max 7.5 ms) |
+| indi_g2rate_pitch_800hz_s2 | rc 0, driver OK at sim_t 127.7, no RunError/FAILED | PM 45.68 / 45.69 deg, GM 10.86 / 10.85 dB, DM 24.0 / 23.9 ms, valid both keys | PASS (sensor_gyro 4 holes, max 2.50 ms; controller class max 3.75 ms) | PASS, clean | PM 45.24 / 45.24, GM 10.48 / 10.43, DM 24.3 / 24.3; holes FAIL (sensor_gyro 88, max 7.5 ms) |
+| indi_g4_hover_quiet_s2 | rc 0, driver OK at sim_t 148.9, phase hold completed, no RunError; PARAM SKIPPED COM_RC_OVERRIDE line benign | see below | n.a. | PASS both keys | INVALID (RunError wall timeout 300 s in phase hold, rc 0 misreported); not scored |
+
+G4 hover quiet s2, limits R20 % <= 1, R4 % <= 3, C20 <= 0.004, clip <= 0 (as SCORES_R3_G4.md):
+- PROFILES key 1: R20 0.00275 %, R4 0.00850 %, C20 2.5e-5, clip 0 -> PASS.
+- PROFILES key 2: R20 0.00275 %, R4 0.00850 %, C20 2.5e-5, clip 0 -> PASS. Key agreement.
+- CHATTER key 1 (after entry skip): no flag, 0 flagged windows; worst line 21.3 Hz, ratio 36, RMS 2.42e-5 (limit RMS >= 5e-4, ratio > 20, >= 3 windows) -> PASS.
+- CHATTER key 2: no flag; worst line 20.5 Hz, ratio 63.7, RMS 1.98e-5 -> PASS.
+
+Verdicts:
+- roll_800hz_s1: VALID, margins PASS on both keys, hole report PASS. Clean. Replaces the S472 hole FAIL.
+- pitch_800hz_s2: VALID, margins PASS on both keys, hole report PASS. Clean. Replaces the S472 hole FAIL.
+- indi_g4_hover_quiet_s2: VALID, PROFILES and CHATTER PASS on both keys. Replaces the RunError INVALID.
+
+No cell from this batch remains invalid. The other open items from S472 are not touched by this batch: roll_400hz_s1 (PM 44.87 / 44.89, below 45 deg, FAIL) and the accel x_amp2.0_s1 2.55 Hz xcheck breach (no ANOMALIES.md line yet).
+
+Notes:
+- The loop was started once without the CELLS restriction by mistake. It was stopped within the first flight, the partial run directory was deleted, and no status line was written for that attempt. The recorded flights are from the restricted batch above.
+- The three flights were run on a quiet host; the S472 concurrent-run caveat does not apply to these results.
