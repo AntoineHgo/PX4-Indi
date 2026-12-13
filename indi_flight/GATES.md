@@ -1015,3 +1015,12 @@ flight decides (set-up fault shown on the loaded one: log drop 394 ms, CPU conte
 **G2.RATE verdict on freeze ba446c3a (S473): PASSED 15/15**, worst PM 45.2 deg; the loaded value 44.87/44.89 and the
 host-load sensitivity of about 0.4-1 deg are stated as a G1 limit in report v3. G2.STEP_RP stays NOT PASSED (P9.1); R5 re-fly on ba446c3a (S473, reported only): 0/8 both keys, OS j4
 14.1-25.3 %, j8 41.6/55.4 % (results/p98_refly/step_rp_r5/SCORES.md). No limit changed.
+
+## G5 and N re-fly on freeze ba446c3a (S470-S475, 2026-12-13), rows passed on 8bd32ce9 (P9.8.R1, R6)
+SITL 3d97667b, same drivers, seeds and keyed scorers as P6.REFLY2.G5A/G5B; no limit changed.
+R1 (results/p98_refly/g5_refly/SCORES_G52_G53.md, SCORES_G55.md): G5.2 3/3, G5.3M 3/3, G5.3H 3/3, G5.5 24/24, both
+keys (A-77 vel-step vx offset 0.12 m/s, under 0.2, stated limit). R6 (results/p98_refly/g5b_r6/SCORES.md, 39/39 flights
+valid): G5.7 3/3, G5.8 rc 3/3 and link 3/3 (Q48 reference) both keys; G5.9K key 1 3/3, key 2 not computed (v1 topic
+absent, as S373); G5.9R 3/3 one scorer; N1 9/9, N2 9/9, N3 6/6, N4 9/9 (edges and holes), N5 3/3. G5.11 removed (owner
+directive 2026-12-12); G5.10 not tested (Q21). **Rows flown on ba446c3a: every computed row PASSED.**
+Summary of all rows on ba446c3a (report v3 tab:val_summary): 19 passed, 2 not passed (G3, G2.STEP_RP), 1 not tested.
