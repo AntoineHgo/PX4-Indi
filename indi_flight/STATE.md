@@ -22,8 +22,9 @@ R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8B
    27 rc=2 (drivers deleted by cleanup 60eda95871; restored S474 0f1fb3a490). S474 chain /tmp/p98_r6/chain_r6_rest.sh
    re-flew the 27. R6 DONE S475: 39/39 valid, every computed row passes (g5b_r6/SCORES.md); R6 text in
    07_validation/08_limits committed S475 (report/v3/R6_TEXT_S475.md). A-81 (N1 time to rest) logged.
-   S475 sonnet agent updates C_traceability.tex (notes appended to report/v3/APPENDIX_S470.md); if uncommitted
-   at launch, check the diff and commit. Next: P9.9.3 00_summary.tex, 10_conclusion, ch 1/11; then P9.9.4 review.
+   C_traceability.tex on ba446c3a committed S475 (APPENDIX_S470.md "C_traceability (S475)"; 5 rows Unverified:
+   G2.ACCEL_INV, G3.PRE, G3.WIND_PID, G5.10, v2 inventory). Next: P9.9.3 00_summary.tex, 10_conclusion, ch 1/11
+   (one sonnet medium agent, sources = ch 7/8 + report/v3 notes); then P9.9.4 review.
 V. v3 writing approved (Q63 q3 A; ch 2 keeps P8.4 numbers, freeze 0986b4b7 named, not re-flown).
    P9.9.2 G4/G5/N part written S473 (07_validation.tex, notes report/v3/G4G5N_TEXT_S473.md; 3 Unverified there).
    G5.7/G5.8/G5.9K/R/N1-N5 text still on S373 numbers: P9.8.R6 (D-P98-R6) re-fly ~30 flights after R5, one haiku
