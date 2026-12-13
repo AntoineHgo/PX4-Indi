@@ -23,8 +23,9 @@ R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8B
    scorers need scipy: run in docker via run_wt_f5.sh, see README), one haiku agent per leaf, max 2 at a time.
    Not pre-tested: ACCEL x/y (drive_bp.py) and rate pitch/yaw cells: check their rc first.
    R5 is optional (reported only), last, and cut if the v3 budget is tight. Stagger CPU jobs (shared host).
-V. P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 (S470 agent): report/pdf_v3/ tree + design text ch 4, 5,
-   10, A_parameters; change list report/v3/DESIGN_TEXT_S470.md (if absent, agent was cut: re-launch for the rest).
+V. P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
+   report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
+   Next without waiting on R2-R4: P9.9.3 part = appendix B/C traceability (freeze chain) + G3 ch 7 (P9.8.S final).
    Outline report/v3/OUTLINE.md; deferred to after the G3 verdict:
    A-75, F-fix MINORs, A-4/A-6/A-34/A-35; A-74 only a v3 limit sentence. Keep build/p84b, build/p85 raw logs until v3.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.

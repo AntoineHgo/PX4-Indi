@@ -1,0 +1,81 @@
+\chapter{Hardware bring-up}\label{ch:09_bringup}
+
+No flight with real hardware has been done (\cref{ch:08_limits}).
+This chapter lists what to measure on the bench before the first flight of the INDI mode on a vehicle, and how to make that flight.
+The mode depends on three things that simulation only models: the rotor-speed telemetry of the ESCs, the motor dynamics and the control effectiveness of the airframe.
+
+\section{Bench checks}\label{sec:bring_bench}
+
+Remove the propellers for the checks in \cref{tab:bring_bench}.
+The mode can be entered only while it reports itself available (\cref{sec:arch_mode}).
+When it is not, the module sends the warning ``INDI control: mode not available'' with a reason code: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, stale or frozen on a motor, 4 vehicle landed, 5 angular velocity data stale, 6 tilt above 20\textdegree{} or body rate above 1~rad/s at entry, 7 an estimate needed at entry is missing or old, 8 the control cycle does not run.
+Missing rotor-speed telemetry prevents entering the mode; it does not prevent arming.
+
+\begin{table}[!htbp]
+\caption{Bench checks before the first flight.}\label{tab:bring_bench}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.2cm} Y Y@{}}
+\toprule
+Check & What to measure & Pass condition \\
+\midrule
+Rotor-speed rate and latency
+  & Rate of the rotor-speed samples of each motor in \topic{esc_status}, and the delay between the command and the sample.
+  & Every motor delivers a sample at least every 20~ms. The latency is similar on all motors. Set \param{MC_INDI_ERPM_DLY} (in control samples, default 1) to the measured delay. \\
+Entry bounds
+  & Try to select the mode with the vehicle tilted by more than 20\textdegree{} or turning faster than 1~rad/s.
+  & The mode is not offered and the warning carries reason code 6. The bounds are constants of the code. \\
+Missing telemetry
+  & Unplug the telemetry of one motor, or disable it in the ESC, and try to select the mode.
+  & The mode is refused with the warning and reason code 3. \\
+Frozen values
+  & Check that the ESC driver does not repeat the last value when a frame is lost.
+  & A motor whose speed stays bit-identical for \param{MC_INDI_FRZ_T} (default 0.5~s) while its command varies by more than 2~\% is flagged frozen. A driver that repeats stale values with a constant command hides the fault. \\
+Loop timing
+  & Log the control rate of the module.
+  & The module runs at its configured rate without missed cycles. The margins in \cref{ch:06_analysis} are for 800, 400 and 267~Hz, with a delay margin of at least two control periods. \\
+Speed scale
+  & Rotor speed at full command.
+  & \param{MC_INDI_W_MAX} is set to that value in rad/s. With the default of zero the mode cannot be entered (reason code 1). \param{THR_MDL_FAC} is in the range from 0 (excluded) to 1 and matches the propulsion; 1 is for a command that is linear in rotor speed with thrust proportional to its square. \\
+Control effectiveness
+  & Roll, pitch and yaw control effectiveness $G_1$ and the yaw spin-up term $G_2$ of the airframe.
+  & \param{MC_INDI_G1_R}, \param{MC_INDI_G1_P}, \param{MC_INDI_G1_Y} and \param{MC_INDI_G2_Y} hold the identified values. The defaults are those of the reference 5-inch quadrotor. \\
+Motor time constant
+  & Step response of the motor speed to a command step.
+  & \param{MC_INDI_ACT_TC} equals the identified time constant. The reference airframe uses 0.033~s. \\
+Hover thrust
+  & Collective thrust that balances gravity at level attitude.
+  & \param{MC_INDI_THR_HOV} equals it. The default is 0.5; the reference airframe uses 0.137. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The user documentation of the mode gives a general way to identify the effectiveness values from logged flight data in a stock mode.
+It advises rounding the actuator time constant up when unsure, because an over-estimate of up to twice the true value keeps the stability margins and an under-estimate does not; this report did not test that rule.
+The simulation results hold for the reference airframe only.
+An airframe with other propellers, motors or inertia needs its own $G_1$, $G_2$ and time constant, and the margins of \cref{ch:06_analysis} have to be checked again for it.
+The frozen-value check works on the bench only while the command varies; a frozen speed in a calm hover is not observable by the mode (\cref{sec:lim_passed}).
+
+\section{First flight}\label{sec:bring_flight}
+
+\begin{enumerate}
+  \item Take off in a stock mode, such as Takeoff or Position.
+    The INDI mode cannot be selected on the ground.
+    The mode follows only the trajectory setpoints of an external source; without one it holds position.
+  \item Reach a stable hover at a safe height and clear space.
+  \item Select the INDI mode from the ground station or a switch.
+    The entry starts every state from the measurement (\cref{sec:arch_entry}), so the first command equals what the motors already do.
+  \item Hold the hover for some time and watch the rotor speeds and the setpoint tracking in the log before any manoeuvre.
+  \item Return to a stock mode to land.
+    The mode has no touchdown logic.
+\end{enumerate}
+
+The stock modes are the fallback.
+Selecting any other mode, or a failsafe of the commander, returns the motors to the stock stack, and the module stops publishing.
+The mode refuses a re-arm while it is selected, so select a stock mode first.
+A motor whose rotor speed is stale, frozen or implausible switches at once to the modelled state of its previous command, and the other motors stay measured (\cref{sec:inner_motorloss}).
+A loss of rotor speed for more than 100~ms makes the mode unavailable, and the commander leaves it.
+A return to the mode within 10~s while armed keeps the learned motor gains, the rate offset and the horizontal velocity integral (\cref{sec:inner_reentry}).
+The entry is refused above 20\textdegree{} of tilt or 1~rad/s of body rate.
+Keep the first flights in calm air with a pilot ready to switch to a stock mode.
+This is a recommendation drawn from that finding; it is not a validated procedure.

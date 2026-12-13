@@ -1,0 +1,94 @@
+\input{preamble}
+
+\begin{document}
+\pagenumbering{roman}
+
+% ---------------------------------------------------------------- title page
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[indiblue] (current page.north west) rectangle ([yshift=-2.2cm]current page.north east);
+  \fill[indiorange] ([yshift=-2.2cm]current page.north west) rectangle ([yshift=-2.35cm]current page.north east);
+\end{tikzpicture}\par
+\vspace*{3.2cm}
+\noindent{\raggedright
+{\sffamily\bfseries\fontsize{30}{36}\selectfont\color{indiblue} INDI flight mode\\ for PX4 Multicopters\par}
+\vspace{1.2cm}
+{\sffamily\Large\color{indigrey} Report v3 (draft skeleton)\par}
+\vspace{2cm}
+\noindent{\color{indiorange}\rule{6cm}{1.2pt}}\par
+\vspace{0.6cm}
+{\sffamily\large\color{indigrey} Technical report\par}
+\vspace{0.2cm}
+{\sffamily\large\color{indigrey} December 2026\par}
+}
+\vfill
+{\small\color{indigrey}\raggedright
+Simulation study on a 5-inch reference quadcopter (Gazebo SITL). No real flight was performed.\par}
+\end{titlepage}
+
+% ---------------------------------------------------------------- abstract
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+This report describes an incremental nonlinear dynamic inversion (INDI) controller for PX4 quadrotors, delivered as a self-contained flight mode, \module{mc_indi_control}, that runs next to the stock multicopter stack without changing it.
+The mode feeds back the torque and collective thrust measured from ESC rotor-speed telemetry, inverts the actuator model incrementally in both the angular-rate loop and the linear-acceleration loop, and drives the motors through its own allocator.
+All evidence comes from Gazebo simulation of one 5-inch quadrotor of about 600~g; no hardware flight has been made.
+16 of 23 gate rows passed, 6 did not pass and 1 was not tested.
+The rate loop meets its margin limits on all 15 cells (worst phase margin 46.24\textdegree{}), mode entry is bumpless (thrust step at most 0.52~\% from hover), and hover holds 0.062 to 0.083~m RMS in wind.
+The horizontal acceleration loop misses its phase-margin limit (30.5 to 32.8\textdegree{} against 45\textdegree{}), the 150-draw robustness campaign fails on 52 draws, four of them with loss of control after a rotor-speed fault, and an estimator reset in hold exceeds its excursion limit.
+The report gives the design, the margin analysis, the validation results, these limits and a bench checklist for a first hardware flight.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+
+\include{chapters/00_summary}
+\include{chapters/01_introduction}
+\include{chapters/02_background}
+\include{chapters/03_architecture}
+\include{chapters/04_inner_loop}
+\include{chapters/05_outer_loop}
+\include{chapters/06_analysis}
+\include{chapters/07_validation}
+\include{chapters/08_limits}
+\include{chapters/09_bringup}
+\include{chapters/10_conclusion}
+
+\appendix
+\include{chapters/A_parameters}
+\include{chapters/B_review_changes}
+\include{chapters/C_traceability}
+
+% ---------------------------------------------------------------- bibliography
+\begin{thebibliography}{9}
+\addtocontents{toc}{\protect\enlargethispage{3\baselineskip}}
+\addcontentsline{toc}{chapter}{Bibliography}
+\bibitem{sieberling2010}
+S.~Sieberling, Q.~P.~Chu and J.~A.~Mulder.
+Robust flight control using incremental nonlinear dynamic inversion and angular acceleration prediction.
+\emph{Journal of Guidance, Control, and Dynamics}, 33(6), 2010.
+
+\bibitem{smeur2016}
+E.~J.~J.~Smeur, Q.~Chu and G.~C.~H.~E.~de~Croon.
+Adaptive incremental nonlinear dynamic inversion for attitude control of micro air vehicles.
+\emph{Journal of Guidance, Control, and Dynamics}, 39(3), 2016.
+
+\bibitem{smeur2018}
+E.~J.~J.~Smeur, G.~C.~H.~E.~de~Croon and Q.~Chu.
+Cascaded incremental nonlinear dynamic inversion for MAV disturbance rejection.
+\emph{Control Engineering Practice}, 73, 2018.
+
+\bibitem{tal2021}
+E.~Tal and S.~Karaman.
+Accurate tracking of aggressive quadrotor trajectories using incremental nonlinear dynamic inversion and differential flatness.
+\emph{IEEE Transactions on Control Systems Technology}, 29(3), 2021.
+
+\bibitem{px4guide}
+PX4 Autopilot Project.
+\emph{PX4 User Guide}, \url{https://docs.px4.io}.
+\end{thebibliography}
+
+\end{document}
