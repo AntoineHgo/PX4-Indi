@@ -70,6 +70,7 @@ LIMIT_WAIT="${LIMIT_WAIT:-1800}"           # fallback wait after a failed or ver
 # tokens), and STATE.md, read at every launch, has a size budget the session prompt enforces.
 TOOLS="${TOOLS:-Bash,Read,Edit,Write,Task,Monitor,TaskStop,SendMessage,Skill,ToolSearch,WebSearch,WebFetch}"
 STATE_MAX_BYTES="${STATE_MAX_BYTES:-8000}" # bytes; the session prompt asks for a trim above it
+BATCH_STALE_S="${BATCH_STALE_S:-2700}" # s; a WAIT_BATCH status file older than this = stuck batch, a session diagnoses it
 MAX_RUNS="${MAX_RUNS:-300}"
 CHAIN_DIR=indi_flight/results/g3_campaign_f10 # the G3 campaign of indi_flight/bench/g3_chain.sh (lock in $LOG_DIR)
 mkdir -p "$LOG_DIR"
@@ -288,6 +289,28 @@ while [ ! -f indi_flight/DONE ] && [ ! -f indi_flight/STOP ]; do
 		log "G3 flight chain holds its lock but $CHAIN_DIR/chain_status.json is over 1 h old: launching a session to diagnose"
 	fi
 	chain_logged=
+	# a flight batch started by the orchestrator (indi_flight/WAIT_BATCH: pid=, status=): no session while it flies,
+	# unless its status file has not changed for BATCH_STALE_S (stuck: a session diagnoses it) (owner, 2026-12-13)
+	batch_stuck=
+	if [ -f indi_flight/WAIT_BATCH ]; then
+		b_pid=$(sed -n 's/^pid=//p' indi_flight/WAIT_BATCH | head -1)
+		b_status=$(sed -n 's/^status=//p' indi_flight/WAIT_BATCH | head -1)
+		if [ -n "$b_pid" ] && kill -0 "$b_pid" 2>/dev/null; then
+			b_age=$(($(date +%s) - $(stat -c %Y "$b_status" 2>/dev/null || echo 0)))
+			if [ "$b_age" -lt "$BATCH_STALE_S" ]; then
+				[ -n "${batch_logged:-}" ] || log "flight batch pid $b_pid flying ($b_status), no session until it stops"
+				batch_logged=1
+				sleep 60 9>&-
+				continue
+			fi
+			batch_stuck="pid $b_pid alive but $b_status unchanged for $((b_age / 60)) min"
+			log "flight batch $batch_stuck: launching a session to diagnose"
+		else
+			log "flight batch ${b_pid:-?} finished (or WAIT_BATCH malformed), removing WAIT_BATCH"
+			rm -f indi_flight/WAIT_BATCH
+		fi
+	fi
+	batch_logged=
 	# --- usage gate: launch only within the orchestrator's share of the owner's usage ---
 	load_targets
 	now=$(date +%s)
@@ -366,9 +389,9 @@ while [ ! -f indi_flight/DONE ] && [ ! -f indi_flight/STOP ]; do
 	start=$(date +%s)
 	log "run $runs: launching orchestrator (effort $TEFFORT) with a \$$budget cap (log: $LOG_DIR/run-$ts.jsonl)"
 
-	prompt="$(cat "$PROMPT_FILE")
-
-## This session
+	# MISSION.md goes into the system prompt (--append-system-prompt-file): identical across sessions, so the next
+	# session reads it from the prompt cache instead of writing it again; only the lines below change per launch
+	prompt="## This session
 
 - Launch $ts, model $MODEL. Spend cap for this session: about \$$budget, subagents included.
   When it is reached the session is cut off and running subagents are stopped, so save state and
@@ -419,6 +442,11 @@ $dirty_dirs"
 $chain_line"
 		log "run $runs: G3 chain $chain_dir: $(jq -r .state "$chain_dir/chain_status.json" 2>/dev/null)${chain_stuck:+ (stuck)}"
 	fi
+	if [ -n "$batch_stuck" ]; then
+		prompt="$prompt
+- Flight batch in indi_flight/WAIT_BATCH looks stuck: $batch_stuck. Diagnose it first (docker ps, the last .out
+  file); stop or restart it, then remove or rewrite WAIT_BATCH."
+	fi
 	# progress is measured on the DONE leaves of indi_flight/PLAN.tsv whose evidence indi_flight/plan.py verifies
 	# (commits, files, PR states, owner answers), not on edited notes or journal lines (owner, 2026-12-03)
 	prompt="$prompt
@@ -438,6 +466,7 @@ $chain_line"
 		--model "$MODEL" \
 		--effort "$TEFFORT" \
 		--max-budget-usd "$budget" \
+		--append-system-prompt-file "$PROMPT_FILE" \
 		--settings indi_flight/claude_settings.json \
 		--tools "$TOOLS" \
 		--strict-mcp-config \

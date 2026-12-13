@@ -209,6 +209,12 @@ Then:
 - if useful work exists on a gate item that no open question decides, continue with it and say so in `STATE.md`;
 - otherwise you are blocked: update `STATE.md`, commit, create the empty file `indi_flight/WAIT_OWNER` and end the session.
   The supervisor then waits without spending budget until the owner removes that file.
+- **Waiting on a flight batch.** When a batch you launched is flying and nothing else on the plan can move until it
+  ends (no scoring, no writing, no code that does not need its result), do not end sessions only to check on it.
+  Write `indi_flight/WAIT_BATCH` with `pid=<pid of the batch loop>` and `status=<path of its status file, appended
+  after each flight>` (one per line), commit, and end the session. The supervisor launches the next session when
+  the pid exits, or earlier if the status file stops changing for 45 min. If there is other useful work, do it
+  first and leave the marker for the end of the session.
 The owner writes the answer under the question. At each launch, act on new answers first and mark the entry
 "closed". Keep the file short: move closed entries to `JOURNAL.md`.
 
