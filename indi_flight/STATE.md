@@ -38,8 +38,9 @@ E. Route check 100 (S443) cut: deferred until after the G3 verdict: A-75, F-fix 
    Stagger CPU jobs (RS and re-fly share the host).
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 F. S450: P9.8.I DONE (status.txt DONE, 150 draws; rc 1 on 75, 76, 143: check at scoring). P9.8.S ACTIVE: score the
-   INDI half with `g3p6_final_score.sh --src build/g3p6/p98_b150` (output dir: results/p98_refly/score_indi/, log
-   build/g3p6/p98_score_indi.log). Next session: if that log is complete, a sonnet/medium agent writes
+   INDI half RUNNING (S450, pid 2570660, nice 19): `g3p6_final_score.sh --src build/g3p6/p98_b150 b150
+   build/g3p6/p98_score_indi indi_flight/results/p98_refly/SCORE_SUMMARY_INDI.md`, log build/g3p6/p98_score_indi.log
+   (resumable: valid jsons skipped). Next session: if the summary exists, a sonnet/medium agent writes
    results/p98_refly/SCORES_INDI.md (items 1-5 per key, failing draws vs P6 B150); else, start it. PID half when
    status_pid.txt ends in DONE (ETA ~10:30Z, draw 21/150 at 04:35Z). No route check needed: blocker is CPU time only.
 
