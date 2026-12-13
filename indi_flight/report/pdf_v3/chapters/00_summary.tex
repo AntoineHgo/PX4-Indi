@@ -2,7 +2,9 @@
 \chapter*{Executive summary}
 \addcontentsline{toc}{chapter}{Executive summary}
 
-16 of 23 gate rows passed in simulation, 6 did not pass and 1 was not tested; see \cref{ch:08_limits}.
+In simulation on the final freeze ba446c3a, gates G3 (robustness campaign) and G6 (default gains without manual tuning) are \emph{not passed}.
+G3 fails because items 2, 3 and 5 fail on draws that the stock stack passes; G6 requires G3 and so cannot pass.
+Of the 22 gate rows of \cref{tab:val_summary}, 19 passed, 2 did not pass (G3 and the roll and pitch acceleration step) and 1 was not tested; see \cref{ch:07_validation,ch:08_limits}.
 
 The report describes an incremental nonlinear dynamic inversion (INDI) controller for PX4 multicopters.
 It runs as a flight mode of its own, \module{mc_indi_control}, next to the stock stack.
@@ -13,14 +15,20 @@ The mode needs rotor-speed telemetry on every motor and a quadrotor in X layout.
 All evidence comes from Gazebo simulation of one 5-inch quadrotor of about 600~g.
 No flight with real hardware has been done.
 
-The rate loop meets its margin limits on all 15 cells: the worst phase margin is 46.24\textdegree{}, the gain margin is 9.10 to 11.49~dB and the delay margin 24.0 to 31.8~ms, against limits of 45\textdegree{}, 6~dB and two control periods.
-In hover the position error stays between 0.062 and 0.083~m RMS in wind, and over a four-waypoint mission the waypoint error is 0.061~m at a peak speed of 5.28~m/s.
-Trajectory tracking stays within 0.235~m horizontally and 0.096~m vertically.
-Entering the mode from a stock hover causes a thrust step of at most 0.52~\% and a tilt jump of at most 0.04\textdegree{}; entering at 3~m/s causes at most 0.37~\% and 0.93\textdegree{}.
-RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag (measured from the last heartbeat, two of three link-loss runs exceed 1~s by 13 to 14~ms).
+The rate loop meets its margin limits on all 15 cells: the worst phase margin is 45.26\textdegree{}, the gain margin is 9.13 to 11.62~dB and the delay margin 23.9 to 32.1~ms, against limits of 45\textdegree{}, 6~dB and two control periods.
+The horizontal acceleration loop passes with little reserve: its phase margin is 45.52 to 48.40\textdegree{} against 45\textdegree{}.
+In hover the position error stays between 0.055 and 0.061~m RMS in wind, and over a four-waypoint mission the waypoint error is 0.117~m at a peak speed of 5.244~m/s.
+Trajectory tracking stays within 0.249~m horizontally and 0.088~m vertically.
+A mode switch causes a thrust step of at most 3.3~\% and a tilt jump of at most 1.37\textdegree{}; entering at 3~m/s causes at most 1.68~\% and 0.86\textdegree{}.
+RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag (measured from the last heartbeat, the link-loss exits take 1.011 to 1.018~s, 11 to 18~ms over the limit).
 
-The horizontal acceleration loop has a phase margin of 30.5 to 32.8\textdegree{} against 45\textdegree{}, the roll and pitch acceleration step does not settle, and the velocity step settles in 4.06~s in one seed against 4~s.
-In a 150-draw robustness campaign with wind up to 8~m/s and gusts to 12~m/s, 52 draws fail at least one item.
-Four of them lose control on draws with a rotor-speed fault; in the one draw analysed, one stale motor invalidated the measured state of all four.
-After an estimator reset in hold, the horizontal excursion is 0.985 to 1.118~m against 0.5~m.
+What does not work.
+G3 uses 150 plant draws in wind up to 8~m/s and gusts to 12~m/s: 49 draws fail at least one item on INDI, 28 handed control to a stock mode after a rotor-speed fault and are scored on item 1 only, and 3 were refused at entry.
+There was no loss of control (item 1, 0 of 147 scored draws).
+Item 2 (sustained oscillation) fails on 34 of 119 scored draws, 33 of them draws that the stock stack passes; item 5 (recovery) fails on 15, 14 of them INDI only; item 3 fails on 1 (draw 123).
+Item 4 fails on 9 draws that the stock stack also fails and none counts under the test rule.
+The roll and pitch acceleration step does not pass the shaped-step definition: overshoot 14.1 to 25.3~\% against 5~\% in 0 of 6 flights.
+The saturation step could not be scored.
+The mode has no demonstrated behaviour after a rotor-speed fault hands control back to the stock stack.
+The stock stack serves as a reference only and is never a pass condition.
 \Cref{ch:09_bringup} lists the bench checks for a first flight on hardware.

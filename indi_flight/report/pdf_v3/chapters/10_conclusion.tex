@@ -10,19 +10,25 @@ The change is split over stacked pull requests, one for the simulation support a
 
 \section{Validation outcome}
 
-Of 23 gate rows, 16 passed, 6 did not pass and 1 was not tested (\cref{ch:07_validation}).
-The rate loop meets the margin limits on all 15 cells, with a worst phase margin of 46.24\textdegree{}.
-The yaw step, hover and waypoint tracking, trajectory tracking, mode switching, link and RC loss, kill, re-arm and the properties of the mode itself pass.
-The failed rows are the acceleration-loop phase margin (30.5 to 32.8\textdegree{} against 45\textdegree{}), the roll and pitch acceleration step, the robustness campaign (52 of 150 draws fail at least one item), the velocity step settling (4.06~s against 4~s) and the EKF reset in hold.
+On the final freeze ba446c3a, G3 and G6 are \emph{not passed}.
+Of the 22 gate rows of \cref{tab:val_summary}, 19 passed, 2 did not pass and 1 was not tested (\cref{ch:07_validation}).
+The rate loop meets the margin limits on all 15 cells, with a worst phase margin of 45.26\textdegree{}, set by design close to the limit.
+The horizontal acceleration loop passes with a phase margin of 45.52 to 48.40\textdegree{}, 0.52\textdegree{} above the limit at the lowest.
+The yaw step, hover and waypoint tracking, trajectory tracking, velocity step, mode switching, link and RC loss, kill, re-arm and the properties of the mode itself pass.
+G3 is not passed: items 2, 3 and 5 fail on draws that the stock stack passes (34 of 119, 1 of 119 and 15 of 119 scored draws), 49 of 150 draws fail at least one item, and item 1 has no loss of control.
+G6 requires G3 and is not passed for that reason.
+The roll and pitch acceleration step does not pass the shaped definition (overshoot 14.1 to 25.3~\% in 6 of 6 flights).
 The saturation step could not be scored.
 The causes, where known, and the effect on use are in \cref{ch:08_limits}.
 
 \section{Main limits}
 
 All results come from one simulated airframe, and no flight with real hardware has been done.
-The mode loses the measured actuator state of all four motors when one rotor-speed sample goes stale.
-In 4 of 150 draws with a rotor-speed fault the vehicle lost control; in the one draw analysed, that loss came before the hand-over to the stock stack.
-Recovery from the drawn disturbances is weaker than with the stock stack on the draws where both flew.
+In hover the mode shows a lightly damped roll and pitch oscillation of 1.66 to 2.25~Hz on six draws, the cause of which is unconfirmed, and the cause of the other 28 item-2 failures was not traced.
+A weak motor is rejected more slowly than item 5 allows.
+In 28 of 150 draws a rotor-speed fault handed control back to a stock mode, so the behaviour after such a fault is not demonstrated.
+The earlier campaign lost control on four such draws; in the one draw analysed, one stale motor invalidated the measured state of all four.
+\textit{(Unverified: whether the changes between the two freezes removed that cause; no flight tests draw 70 alone.)}
 The mode has no offboard-loss failsafe of its own; when the setpoint is older than 200~ms it holds the position where the setpoint went stale.
 Multicopters other than the quadrotor in X layout are not supported.
 
@@ -32,6 +38,6 @@ Multicopters other than the quadrotor in X layout are not supported.
   \item Keep the measured state of the three healthy motors when one is stale, instead of dropping all four to the model; this was not tested.
   \item Interpolate setpoints inside the mode when an offboard stream is slower than the control rate, since a probe with a 50~Hz stream reduced the cruise chatter line seen with a 33~Hz stream; the interpolation itself was not tested.
   \item Read the stock hover thrust estimate instead of a mode parameter.
-  \item Find the cause of the 8~Hz peak of the command-to-acceleration response, and of the missing margin in the horizontal acceleration loop.
+  \item Find the cause of the 2~Hz hover oscillation, of the overshoot of the roll and pitch acceleration step, and of the 8~Hz peak of the command-to-acceleration response.
   \item Repeat the validation on hardware, starting with the bench checks of \cref{ch:09_bringup}.
 \end{itemize}
