@@ -157,12 +157,12 @@ P9.5.F5	F5 slow xy offset estimate in the position loop	DONE	commit:51552f0957;f
 P9.5.F5k	F5 second key	DONE	file:results/p95_f5/F5_KEY2.md	AGREES WITH MINORS (5 MINOR, deferred: freeze not directional, stale integral on NaN vel sp in accel-only offboard, gain composition untested, tilt test gap, name)
 P9.6	G3 amendments T1, T2, T3 (scorers), re-score B150 from logs	DONE	file:results/p96_g3_amend/RS_SUMMARY.md	D-OWNER-Q62
 P9.7	new freeze for F1-F5	DONE	file:results/p97_freeze/README.md	D-FREEZE-ba446c3a, pr/indi-control ba446c3aa1, SITL 3d97667b
-P9.8	re-fly: G3 B150 + PID60 + PID item-4 draws >= 60; 8bd32ce9 rows per three-part rule	TODO		
-P9.9	report v3 results-first (Q60 B)	TODO		D-OWNER-Q60
+P9.8	re-fly: G3 B150 + PID60 + PID item-4 draws >= 60; 8bd32ce9 rows per three-part rule	DONE	file:results/p98_refly/SCORES_INDI.md;file:results/p98_refly/SCORES_PID.md	S477: S (G3 NOT PASSED S464) and R1-R6 done
+P9.9	report v3 results-first (Q60 B)	DONE	file:report/pdf_v3/indi_report_v3.pdf	S477 v3 PDF 75 pp
 P9.9.1	v3 tree report/pdf_v3 from v2 + NEW-TEXT design: ch 4 (F1, F2), ch 5 (z fix, F5), ch 10 (entry bounds, params)	DONE	file:report/v3/DESIGN_TEXT_S470.md;file:report/pdf_v3/main.tex	S470 ch 4/5/10/A_parameters, build.sh 66 pp clean; 2 Unverified (integral phase cost, z-fix climb)
 P9.9.2	v3 results chapters 6-8 + G3 ch 7 on ba446c3a numbers (after R2-R4 scored)	DONE	file:report/v3/G2_TEXT_S473.md;file:report/v3/G4G5N_TEXT_S473.md;file:report/v3/G3_TEXT_S470.md;file:report/v3/R6_TEXT_S475.md	S475 ch 7/8 on ba446c3a numbers incl. R6
 P9.9.3	v3 summary, limits, conclusion, appendix A traceability	DONE	file:report/v3/SUMMARY_TEXT_S476.md;file:report/v3/LIMITS_TEXT_S474.md;file:report/pdf_v3/chapters/00_summary.tex	S476 00/01/10 on ba446c3a, 07 row count fixed; 08 limits S474; C S475
-P9.9.4	v3 one tech review (sonnet) + one fix pass + BLOCKER/MAJOR re-check, PDF built	TODO		QUESTIONS PDF directive item 8 economy
+P9.9.4	v3 one tech review (sonnet) + one fix pass + BLOCKER/MAJOR re-check, PDF built	DONE	file:report/v3/REVIEW_S476.md;file:report/v3/FIXES_S476.md;file:report/v3/RECHECK_S477.md;file:report/pdf_v3/indi_report_v3.pdf	S477 re-check OK (1 GM range fixed), figs g2/g4 on ba446c3a, docs page c797ef03d4, PDF 75 pp clean
 P9.5.F1p	F1 fix probe: INDI draws 70, 103 on the F1 binary (LOC gone?)	DONE	commit:f79767e9ea;file:results/p95_f1/PROBE.md	no LOC: draw 70 tilt 3.9 (old 136), 103 tilt 39.7 (old 99); 103 motor 2 frozen undetected
 P9.5.F5p	F5 fix probe: 5-2 draws 18, 100, 113 on the F5 binary (back in band?)	DONE	file:results/p95_f5/PROBE.md	NOT removed: item 5 fails 18/100/113 both keys (0.51/0.69/0.55 m vs 0.54/0.75/0.68), item 2 new fail 100, 113; D-P95-F5-DESIGN overturn condition met
 P9.5.F5d	F5 diagnosis on probe logs: integral growing or frozen (allocator saturation?), item 2 new fails 100/113 2 Hz?	DONE	file:results/p95_f5/DIAG.md	integral works as designed, not frozen; clamp 1.0 binds on 100/113 (floor 0.30 m on 100); item 5 fails on onset peak (5-1 type); item 2 = known 2 Hz mode; D-P95-F5D
@@ -177,7 +177,7 @@ P9.6.K1t	key 1 one-sample step-start skip tolerance (D-P96-K2-SKIPTOL), test + b
 P9.8.I	INDI B150 re-fly on SITL 3d97667b, 150 draws flown (master seed 20261207)	DONE	file:results/p98_refly/status.txt	results/p98_refly/status.txt; raw build/g3p6/p98_b150
 P9.8.P	PID60 + PID item-4 draws >= 60 flown, same draws/seed	DONE	file:results/p98_refly/status_pid.txt	PID 150/150 draws, rc 0 tail, DONE 09:28Z S463; after P9.8.I
 P9.8.S	score re-fly both keys (g3p6_final_score.sh new rules), G3 verdict in GATES	DONE	file:results/p98_refly/SCORES_PID.md	G3 NOT PASSED (items 2, 3, 5 INDI-only), GATES S464; after P9.8.I/P
-P9.8.R	rows passed on 8bd32ce9: three-part rule or re-fly per row	TODO		D-FREEZE-ba446c3a
+P9.8.R	rows passed on 8bd32ce9: three-part rule or re-fly per row	DONE	file:results/p98_refly/g5b_r6/SCORES.md;file:results/p98_refly/ROWS_8BD32CE9.md	D-FREEZE-ba446c3a; S477 leaves R1-R6 DONE
 P9.8.R1	re-fly G5.2 + G5.3M + G5.3H + G5.5 o1-o7 (33 flights) on SITL 3d97667b, both keys	DONE	file:results/p98_refly/g5_refly/SCORES_G52_G53.md;file:results/p98_refly/g5_refly/SCORES_G55.md	S470 33/33 PASS both keys (G5.2 3, G5.3M 3, G5.3H 3, G5.5 24); vstep vx offset A-77
 P9.8.R2	re-fly G2.ACCEL xy (7) + z (4) on SITL 3d97667b, both keys	DONE	file:results/p98_refly/g2g4_refly/SCORES_R2_G2ACCEL.md;file:results/p98_refly/g2g4_refly/REFLY_HOLES_S472.md	S472 z 4/4, xy 7/7 valid PASS (x_amp2.0_s1 re-fly PM 48.4; A-79 2.55 Hz bin)
 P9.8.R3	re-fly G4 profiles/chatter (18) on SITL 3d97667b, both keys	DONE	file:results/p98_refly/g2g4_refly/SCORES_R3_G4.md;file:results/p98_refly/g2g4_refly/REFLY_HOLES_S472.md	S472 PROFILES 18/18 both keys, CHATTER 18/18 (cruise stated limit); hover_quiet_s2 re-flown quiet (A-80)
