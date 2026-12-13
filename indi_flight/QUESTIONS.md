@@ -98,3 +98,20 @@ Owner answer 2026-12-12 (Q62 closed, coding unblocked): recommended set **plus F
   stands as flown, no further redefinition.
 - Then report v3 (Q60 B).
 Context table and proposal (S431): QUESTIONS_ARCHIVE.md, "Moved (2026-12-13 trim)".
+
+## Q64 (S477, 2026-12-13): report v3 done; PR branch push and project end. BLOCKING (DONE, PR #3 update).
+Context: report v3 is built (report/pdf_v3/indi_report_v3.pdf, 75 pp, 0 undefined refs) on freeze ba446c3a: one
+sonnet review (REVIEW_S476.md), fix pass (FIXES_S476.md), fresh re-check S477 (RECHECK_S477.md: items 1-4 OK, one GM
+range fixed 9.1-11.6 dB; G3 summary row now gives INDI counts 0/34/1/9/15 with PID labelled). Figures g2_margins and
+g4_profiles regenerated from ba446c3a scores (bench/report_figs_v3, self-test). Results in v3 (GATE_STATUS v3.* rows):
+22 rows, 19 passed, 2 not passed (G3 items 2, 3, 5 INDI-only; G2.STEP_RP 0/8), 1 not tested (G5.10); G6 stays NOT
+PASSED (needs G3). docs/en/flight_modes_mc/indi.md updated for stale-rpm, entry bounds, MC_INDI_XY_VI_Z (docs-only
+commit c797ef03d4 on pr/indi-control, firmware = ba446c3aa1). origin/pr/indi-control (PR #3) is still at 8bd32ce9b5.
+Question 1, PR #3: A push pr/indi-control (ba446c3aa1 + c797ef03d4) to origin so PR #3 shows the final freeze;
+  B keep PR #3 at 8bd32ce9b5. Recommendation A (the report and docs describe ba446c3a).
+Question 2, project end: A create DONE now; the G6 outlook (x500, ~1 kg, >5 kg airframes) is not flown; one sentence saying so goes into
+  ch 10 (today it only says other airframes need their own identification); B fly the outlook on the stock x500 only (stock model exists; default gains + identification, short set:
+  hover, steps, one trajectory, one gust, margins; ~2 sessions, ~$15) then a v3 addendum and DONE; C full outlook on
+  three airframes (two new models with sourced data; ~5-6 sessions, ~$40). Recommendation B: mission lists the
+  outlook as the last step; x500 gives the transfer answer at a fraction of C.
+Meanwhile: nothing (every plan item waits on this). Blocked: yes, WAIT_OWNER created.

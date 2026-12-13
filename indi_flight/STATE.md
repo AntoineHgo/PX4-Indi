@@ -11,41 +11,12 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GATES "G3 verdict, re-fly on freeze
-   ba446c3a (S464)". Leftover (not verdict-deciding): record 75/76/143 (INDI entry refused, A-76) in report v3.
-   Q35 C guard applied S465: item 4 0 counted (9 shared draws INDI 0.51-0.61 m < PID 0.79-0.86 m), ITEM4_Q35C.md;
-   its 2 flags (metric = horizontal RMS; key-1 RMS not compared) go into report v3 text.
-R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
-   DONE S470: 33/33 PASS both keys (g5_refly/SCORES_*.md); A-77 vstep vx offset (bound, report v3 limit).
-   S472: R2 DONE (11/11 PASS), R3 DONE (18/18 PASS). S473: R4 DONE (G2.RATE PASSED 15/15, Q63 q1 A).
-   R5 DONE S473 (0/8 both keys, reported only; step_rp_r5/SCORES.md). R6 (D-P98-R6): S473 batch flew 12/39 ok,
-   27 rc=2 (drivers deleted by cleanup 60eda95871; restored S474 0f1fb3a490). S474 chain /tmp/p98_r6/chain_r6_rest.sh
-   re-flew the 27. R6 DONE S475: 39/39 valid, every computed row passes (g5b_r6/SCORES.md); R6 text in
-   07_validation/08_limits committed S475 (report/v3/R6_TEXT_S475.md). A-81 (N1 time to rest) logged.
-   C_traceability.tex on ba446c3a committed S475 (APPENDIX_S470.md "C_traceability (S475)"; 5 rows Unverified:
-   G2.ACCEL_INV, G3.PRE, G3.WIND_PID, G5.10, v2 inventory). P9.9.3 DONE S476 (c87676044b, SUMMARY_TEXT_S476.md).
-   P9.9.4: review S476 (REVIEW_S476.md, 1 BLOCKER/3 MAJOR/6 MINOR) and fix pass S476 (FIXES_S476.md, 91184c664e,
-   PDF 75 pp) done. Left for P9.9.4: (a) BLOCKER/MAJOR re-check by a fresh haiku/sonnet low agent against
-   REVIEW_S476.md + FIXES_S476.md; include the new G3 sentence "Items 1 to 5 fail on 0, 7, 1, 150, 3 of 150 draws"
-   (check vs 07 tab:val_g3_items: 34/1/9/15, may be PID or wrong); (b) figure g2_margins may still plot 0986b4b7
-   points (regenerate with its bench/report_figs script or caption it); (c) MINOR 10 (08 chatter/logging-gap
-   numbers) stays Unverified. Then mark P9.9.4 DONE and write the v3 checkpoint to the owner.
-V. v3 writing approved (Q63 q3 A; ch 2 keeps P8.4 numbers, freeze 0986b4b7 named, not re-flown).
-   P9.9.2 G4/G5/N part written S473 (07_validation.tex, notes report/v3/G4G5N_TEXT_S473.md; 3 Unverified there).
-   G5.7/G5.8/G5.9K/R/N1-N5 text still on S373 numbers: P9.8.R6 (D-P98-R6) re-fly ~30 flights after R5, one haiku
-   agent alone on host, drivers/scorers of results/p6_refly2/SCORES_G5B.md, then update val_g5/val_n. Stale:
-   08_limits sec:lim_g52, sec:lim_ekf (P9.9.3). G2 part DONE S473 (notes report/v3/G2_TEXT_S473.md,
-   4 Unverified). P9.9.2 left: val_g5/val_n after R6. P9.9.3 stale: 08_limits sec:lim_pm, sec:lim_step (old PM
-   30.5-32.8 and STEP_RP numbers), 00_summary.tex, C_traceability.tex. (ch 6 numbers: R2 ACCEL, R4 RATE/STEP_YAW, R5 STEP_RP, G1 host-load limit).
-   P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
-   report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
-   G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its
-   flags for P9.9.4 review: GATES G3 wind text 0-5/gust 3-9 vs flown 0-8/12 (Q40 B, check GATES amendment);
-   Unverified causes on new freeze (item 3 draw 123, items 2/5 grouping from old freeze). Appendix B/C updated S470
-   (report/v3/APPENDIX_S470.md): G2/G4 PLACEHOLDER line in B and row in C, fill after R2-R4 scoring. Still stale:
-   00_summary.tex, 08_limits.tex non-G3 parts (OUTLINE "outdated" list), ch 6/8 numbers (P9.9.2), ch 1/11 (P9.9.3).
-   Outline report/v3/OUTLINE.md; deferred to after the G3 verdict:
-   A-75, F-fix MINORs, A-4/A-6/A-34/A-35; A-74 only a v3 limit sentence. Keep build/p84b, build/p85 raw logs until v3.
+W. BLOCKED on Q64 (S477, WAIT_OWNER): q1 push pr/indi-control (ba446c3aa1 + docs c797ef03d4) to origin for PR #3;
+   q2 project end: A DONE now (+1 ch 10 sentence: G6 outlook not flown), B x500 outlook (~2 sessions) then DONE,
+   C three-airframe outlook. On the answer: act, close Q64, move it to JOURNAL.
+   Report v3 DONE S477: report/pdf_v3/indi_report_v3.pdf 75 pp (RECHECK_S477.md, FIGS_S477.md, DOCS_S477.md).
+   Left in v3 as stated Unverified: MINOR 10 (08 chatter/logging-gap numbers), K=8.5 "highest gain" claim, 8 Hz peak.
+   GATE_STATUS v3.* rows S477 (19 passed / 2 not passed / 1 not tested; GATES "G5 and N re-fly on freeze ba446c3a").
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
