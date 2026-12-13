@@ -42,8 +42,13 @@ E. Route check 100 (S443) cut: deferred until after the G3 verdict: A-75, F-fix 
 - P9.6 DONE S444 (results/p96_g3_amend/RS_SUMMARY.md). Score the re-fly with `g3p6_final_score.sh --src build/g3p6/p98_b150`
   (PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra; script default dir is gone). Scratch build/g3p6/rs_one* (guard blocks rm).
 - P9.8 split S443 into leaves P9.8.I (INDI fly, ACTIVE) / .P (PID60 + item-4 >= 60) / .S (score, verdict) / .R (8bd32ce9 rows).
-- P9.8.I B150 INDI re-fly (S444: 108/150 at 01:51 CET; S443: 89/150 flown at 01:00 CET, ~2.7 min each; rc 1 on draws 75, 76, check at scoring): detached loop results/p98_refly/b150_loop.sh, status results/p98_refly/status.txt, raw
-  build/g3p6/p98_b150; resume command in results/p98_refly/README.md. Next after it: PID60 + PID item-4 draws >= 60.
+- P9.8.I B150 INDI re-fly (S445: 112/150 at 02:00 CET, ~2.8 min each, ends ~03:50 CET; rc 1 on draws 75, 76, check at
+  scoring): detached loop results/p98_refly/b150_loop.sh, status results/p98_refly/status.txt (dirty while it runs), raw
+  build/g3p6/p98_b150; resume command in results/p98_refly/README.md.
+- P9.8.P PID on draws 0-149 (D-P98P-PID150): results/p98_refly/pid_loop.sh started S445, waits for status.txt DONE, then
+  ~7 h; status results/p98_refly/status_pid.txt (dirty while it runs), raw build/g3p6/p98_pid, log
+  build/g3p6/p98_pid_loop.log; resume in README. FIRST CHECK next session: PID draw 0 rc 0 and post-flight ran (pre-test).
+  P9.8.S (score INDI) may start once status.txt is DONE, while PID flies.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).

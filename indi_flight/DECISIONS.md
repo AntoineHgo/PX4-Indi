@@ -506,3 +506,11 @@ after t_a (up to 1.25 ms late), so a strict reading does not "hold" the step sta
 it and is skipped. Decision: skip a window when a step start lies within one truth sample of it (key 2 as written); key 1
 gets the same tolerance before P9.6.RS (scorer conformance to SPEC, rule B (i)), and the gust-window skip is aligned the same
 way. Alternatives: strict containment (contradicts the SPEC consequence line). Overturned by: a verdict that depends on it.
+
+### D-P98P-PID150 (S445, 2026-12-13): PID reference flies all 150 draws, queued behind the INDI loop
+Q62 A asks for PID60 plus PID on the counted item-4 draws >= 60. Which draws >= 60 count is known only after scoring the
+INDI re-fly. Decision: fly the stock PID (g3p6_run.py --stack pid, as pid60_loop.sh) on all draws 0-149 with the freeze
+binary 3d97667b, queued by results/p98_refly/pid_loop.sh to start when status.txt ends in DONE (~7 h CPU, no extra session).
+Reported only for draws 0-59 and the counted item-4 draws >= 60; other PID draws are spare reference (F-5). Alternatives:
+score first, then fly the item-4 subset (one more session and a CPU gap). First PID draw is the pre-test (stock stack, new
+runner run_wt_f5.sh). Overturned by: a PID set-up fault on draw 0.
