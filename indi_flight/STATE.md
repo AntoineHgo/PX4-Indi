@@ -17,8 +17,9 @@ S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GAT
    its 2 flags (metric = horizontal RMS; key-1 RMS not compared) go into report v3 text.
 R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
    flights) launched S466 as a detached batch (pre-test g52_s1 PASS both keys; 30 of 33 cell paths reconstructed from
-   p85_plan/RUNS.txt, check rc in status.txt): results/p98_refly/g5_refly/README.md (resume command). S468 12:04Z:
-   loop g5_loop.sh alive, 3/33 rc 0, cell 4 (lem6_indi_s1) flying; status.txt dirty = running batch output.
+   p85_plan/RUNS.txt, check rc in status.txt): results/p98_refly/g5_refly/README.md (resume command). S469 ~12:07Z:
+   4/33 rc 0, cell 5 (vstep_indi_s1) flying (~2 min/flight); status.txt dirty = running batch output.
+   S469: supervisor "no DONE leaf for 3 sessions" answered by route check 100 (only blocker = R1 batch wall time).
    Route check 100 (S468): no progress-check sessions while R1 flies. If status.txt has < 33 lines and the loop is
    alive, end the session at once. At 33 lines: score R1 with both keys (one agent each), then R2-R4 one at a time.
    R5 is optional (reported only), last, and cut if the v3 budget is tight. Stagger CPU jobs (shared host).
