@@ -28,7 +28,7 @@ The acceleration rebuilt from simulator truth equals the firmware estimate withi
 \textit{(Unverified: this test was flown on an earlier freeze and was not repeated on ba446c3a, and its cause is not explained.)}
 
 \paragraph{Impact.}
-A reserve of 0.5\textdegree{} means that any further lag in the horizontal chain, for example a different delay on hardware, takes the row below its limit.
+A reserve of 0.52\textdegree{} means that any further lag in the horizontal chain, for example a different delay on hardware, takes the row below its limit.
 The delay margin of more than 300~ms and the gain margin of more than 7.7~dB mean that the loop tolerates that much added delay or gain before it becomes unstable.
 The rate loop has the same property by design: its worst phase margin is 45.26\textdegree{} (roll, 400~Hz, seed 2), because the rate gain is set to the highest value that meets 45\textdegree{}.
 The rate row passes on the quiet flights; the one flight made with a parallel CPU job on the host gave 44.87\textdegree{}, against 45.84\textdegree{} when quiet, so the rate margin depends on host load by about 0.4 to 1\textdegree{} (owner answer Q63 q1 A: the quiet flight decides).
@@ -100,7 +100,7 @@ The 0.1~s setting is a user option, tested on two draws with one flight each.
 Three more draws (18, 100, 113) leave a steady offset and one (147) failed item 5 for a stale-setpoint reason on the earlier flights; their causes were not re-examined on this campaign.
 
 \paragraph{Item 4: sensitivity to the GNSS delay setting.}
-On the earlier flights, INDI position tracking degraded from a median horizontal RMS of 0.22~m with a matched delay to 0.55~m when the estimator's GNSS delay was 20 to 50~ms shorter than the real latency (18 of 26 such draws failed, against 1 of 59 matched draws).
+On the earlier campaign (freeze 8bd32ce9), INDI position tracking degraded from a median horizontal RMS of 0.22~m with a matched delay to 0.55~m when the estimator's GNSS delay was 20 to 50~ms shorter than the real latency (18 of 26 such draws failed, against 1 of 59 matched draws).
 The statistical fit explains part of the spread ($R^2$ of 0.63), and the mechanism was not traced in the code.
 In practice the estimator's GNSS delay parameter should be set within about 15~ms of the true latency; this figure is the analysis's proposed bring-up tolerance and was not tested.
 The nine failures of this campaign were not re-classified, and no matched flight tests the link.

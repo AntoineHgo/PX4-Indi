@@ -53,7 +53,7 @@ G2 att & Margins at the acceleration input, xy & PM 45\textdegree{} & 7/7 pass; 
 G2 accel & Whole outer chain, z and xy & GM 6~dB, PM 45\textdegree{}, cross-check 1.5~dB / 10\textdegree{} & xy 7/7, PM 45.52 to 48.40\textdegree{}; z 4/4, PM 58.44 to 61.73\textdegree{} (ba446c3a) & xy PM 46.56 to 50.60\textdegree{}, 8bd32ce9 era & passed \\
 G2 step r/p & Shaped step, jerk 4~m/s$^3$, 6 flights (definition chosen after the raw-step results) & overshoot $\le$ 5~\%, settle $\le$ 450~ms & 0/6; overshoot 14.1 to 25.3~\% (ba446c3a, reported only; verdict from 8bd32ce9) & --- & not passed \\
 G2 step yaw & 45\textdegree{} step, 3 cells & overshoot $\le$ 5~\%, settle $\le$ 1350~ms & 3/3 pass; settle 1038.75 to 1051.25~ms (ba446c3a) & --- & passed \\
-G3 & 150 plant draws, wind 0 to 8~m/s, gusts to 12~m/s & Items 1 to 5 met in every valid run & 49 of 150 draws fail at least one item; items 2, 3, 5 fail on draws PID passes & Item 1: 0 fail; item 2: 7 fail; item 3: 1; item 4: 150; item 5: 3 & not passed \\
+G3 & 150 plant draws, wind 0 to 8~m/s, gusts to 12~m/s & Items 1 to 5 met in every valid run & 49 of 150 draws fail at least one item; items 2, 3, 5 fail on draws PID passes & Items 1 to 5 fail on 0, 7, 1, 150, 3 of 150 draws & not passed \\
 G4 profiles & Hover and cruise, 3 noise profiles, 3 seeds & Effort limits per profile & 18/18 pass, both scorers; worst cruise R20 0.03261~\% (freeze ba446c3a) & --- & passed \\
 G4 chatter & Sustained line 20 to 100~Hz & none above the PID guard & Hover 9/9 clean; cruise: 33.3~Hz line in 9/9, RMS 6.7 to $7.1\times10^{-4}$ (ba446c3a) & 20.3~Hz line, RMS $5.82\times10^{-4}$ (earlier P6 flight) & passed, with limit \\
 G5.2 & Velocity steps, 3 seeds & settle $\le$ 4~s (band: larger of 2~\% of the step and 0.10~m) & 3/3; x settle $\le$ 0.03~s (ba446c3a) & 3/3, same band (8bd32ce9) & passed \\
@@ -121,7 +121,7 @@ Only one scorer exists for these cells; the second review of it was a code revie
 
 In the horizontal axes all 7 cells are valid and pass.
 The phase margin is 45.52 to 48.40\textdegree{}, the gain margin 7.72 to 8.19~dB and the delay margin 321.3 to 369.1~ms.
-The lowest phase margin is 0.5\textdegree{} above the 45\textdegree{} limit (y axis, seed 2).
+The lowest phase margin is 0.52\textdegree{} above the 45\textdegree{} limit (y axis, seed 2).
 In the vertical axis all 4 cells are valid and pass, with phase margins of 58.44 to 61.73\textdegree{}, gain margins of 14.58 to 16.21~dB and delay margins of 232.9 to 251.9~ms.
 So G2 accel passes, and G2 att passes with it.
 
@@ -181,7 +181,7 @@ The stock stack has no acceleration-input step to compare with.
 \section{G3: robustness campaign}\label{sec:val_g3}
 
 G3 flies many randomised plant draws and asks that none of them fails.
-The campaign has 150 draws, each in wind of 0 to 8~m/s with gusts up to 12~m/s, drawn from one master seed (20261207).
+The campaign has 150 draws, each in wind of 0 to 8~m/s with gusts up to 12~m/s (owner decision Q40, harsher than the original GATES table of 0 to 5 and 3 to 9~m/s), drawn from one master seed (20261207).
 The same 150 draws were flown on the INDI mode and on the stock PID stack.
 The draws vary, within owner-set ranges: the controller-to-plant gain error per axis (a factor of 0.5 to 2), the motor time constant (0.5 to 3 times nominal, with rise and fall asymmetry), added loop delay (0 to 10~ms), mass and inertia ($\pm$30\%), thrust sag (down to 0.7), one weak motor (down to 0.7), telemetry latency, dropout, loss and freeze, vibration (1 to 5 times a reference level), GNSS latency (80 to 250~ms) with a matched or mismatched estimator delay, and wind.
 Five items are scored on each draw: no loss of control (item 1), no sustained oscillation (item 2), steady-state accuracy (item 3), tracking (item 4) and recovery (item 5).
@@ -253,7 +253,7 @@ A PID value is a reference only and never a pass condition.
 \subsection{Results by item}
 
 \paragraph{Item 1, loss of control: passes, 0 of 147.}
-The previous campaign on the earlier firmware had four losses of control (draws 58, 70, 103 and 140), all on draws that exited early after a rotor-speed fault.
+The previous campaign, on freeze 8bd32ce9, had four losses of control (draws 58, 70, 103 and 140), all on draws that exited early after a rotor-speed fault.
 All four pass item 1 in this campaign, as do the other early-exit draws.
 The firmware differs between the two freezes, and the effect of each change was not separated.
 No loss of control occurred in this campaign, on INDI or on PID.
