@@ -192,3 +192,4 @@ P8.3 (tuned PID) continues in parallel; it does not depend on this answer.
 - S444: P9.8.R driver check: F5 integral on the path of every 8bd32ce9 row -> all re-flown (~80 + STEP_RP 9). Gate progress: G2/G4/G5 re-fly scope fixed (P9.8.R sized).
 - S445 2026-12-13: B150 INDI re-fly at 112/150; P9.8.P PID loop on draws 0-149 queued behind it (pid_loop.sh, D-P98P-PID150). Gate progress: G3 re-fly, PID reference queued (CPU).
 - S445: report v3 outline (report/v3/OUTLINE.md; 1 chapter READY, 6 wait G3/re-fly, 4 NEW-TEXT). Gate progress: none (report prep while G3 flies).
+S446 status check: INDI B150 at 126/150, PID loop waiting; no owner answer pending. Gate progress: none (G3 B150 flying, scoring waits for status DONE)
