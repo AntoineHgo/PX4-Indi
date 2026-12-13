@@ -195,3 +195,4 @@ P8.3 (tuned PID) continues in parallel; it does not depend on this answer.
 S446 status check: INDI B150 at 126/150, PID loop waiting; no owner answer pending. Gate progress: none (G3 B150 flying, scoring waits for status DONE)
 - S447 2026-12-13: route check 101 (design/route_check_101.md): blocker is wall clock (B150 126/150), cut status-only sessions; next session scores the INDI half (P9.8.S). Gate progress: none (G3 B150 flying, CPU only)
 - S448 2026-12-13: B150 INDI re-fly at 127/150 (loop alive); route check request answered by route check 101, nothing cut. Gate progress: none (G3 B150 still flying, CPU-bound).
+- S450 (2026-12-13): INDI B150 re-fly done (150 draws, rc 1 on 75 76 143), P9.8.I DONE, P9.8.S ACTIVE, scoring of the INDI half launched; PID half at draw 21/150. Gate progress: G3 re-fly INDI half flown (P9.8.I verified DONE).
