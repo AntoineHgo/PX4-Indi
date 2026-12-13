@@ -992,3 +992,14 @@ Reason class (iv) for all three, same rule for both stacks, limits and threshold
 - **Original criterion and result stay on record:** the B150 / PID60 tallies before this amendment
   (`results/p6_g3_b150/TALLY_FINAL.md`) and the `--pre-q62` re-score. All B150 and PID60 draws are re-scored from the
   logs under the amendment (P9.6.RS, `results/p96_g3_amend/RS_*`), and the previous result is shown beside the new one.
+
+## G3 verdict, re-fly on freeze ba446c3a (S464, 2026-12-13)
+Flown: INDI B150 (SITL 3d97667b, master seed 20261207) and PID on the same 150 draws; scored with
+g3p6_final_score.sh, both keys agree on every draw (results/p98_refly/SCORES_INDI.md, SCORES_PID.md).
+Fails INDI vs PID (draws): item 1 0 vs 0; item 2 34 vs 7 (same draws: 33 INDI-only, 2 PID-only, 1 shared);
+item 3 1 vs 1 (INDI 123, PID 21); item 4 9 vs 150 (all 9 INDI fails shared with PID); item 5 15 vs 3 (14 INDI-only).
+**Verdict: NOT PASSED** on items 2, 3 and 5 (INDI-specific fails). Per D-OWNER-Q62, the verdict stands as flown,
+with no further redefinition. Item 1 passes: no LOC (B150 on 0986b4b7 had 4).
+Not deciding the verdict, recorded as open: draws 75, 76 and 143 have no INDI score because the rate guard
+refused INDI entry (A-76); PID flew them (item 2 fails on all three). The Q35 C guard is not yet applied to the
+9 shared item-4 draws.

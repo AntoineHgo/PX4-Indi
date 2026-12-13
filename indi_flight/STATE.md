@@ -11,13 +11,9 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-S. P9.8.S (G3 verdict): INDI half scored (results/p98_refly/SCORES_INDI.md; item 2 34 fails vs 19 in P6 = G3 open
-   point). Blocker: PID half still flying (route check 109 stands, S455: no cut). When status_pid.txt ends in DONE:
-   score it `g3p6_final_score.sh --src build/g3p6/p98_pid` (PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra; pid_loop inline
-   scorer fails, harmless), then compare item 2 on the same draws (MISSION rule: PID reference before cause search;
-   one-session cause bound for INDI-only fails). rc 1 on INDI 75/76/143 = INDI entry refused by the rate guard (stock POSCTL |omega| up to 6 rad/s,
-   A-76): check PID half on those draws, then decide counting (verdict-deciding -> owner question if no precedent). Watch A-57, A-72.
-   Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md).
+S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GATES "G3 verdict, re-fly on freeze
+   ba446c3a (S464)". Leftovers (not verdict-deciding): apply Q35 C guard to the 9 shared item-4 draws; record 75/76/143
+   (INDI entry refused, A-76) in the report; owner digest line for the verdict.
 R. P9.8.R: after the G3 verdict re-fly all 8bd32ce9 rows (~80 flights, list results/p98_refly/ROWS_8BD32CE9.md) +
    G2.STEP_RP 6+3 for v3 numbers. Stagger CPU jobs (shared host).
 V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A); deferred to after the G3 verdict:
@@ -26,20 +22,6 @@ V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A
 
 ## Tasks in flight
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
-- P9.8.P PID on draws 0-149 (D-P98P-PID150): results/p98_refly/pid_loop.sh started S445, waits for status.txt DONE, then
-  ~7 h; status results/p98_refly/status_pid.txt (dirty while it runs), raw build/g3p6/p98_pid, log
-  build/g3p6/p98_pid_loop.log; resume in README. Draw 113/150 at 07:47Z S458 (ETA ~09:30Z UTC); status_pid.txt dirty
-  while it flies.
-- Route check S463 (12 sessions without a DONE leaf): the blocker was CPU wall-clock only; PID half ended DONE 09:28Z,
-  P9.8.P marked DONE (status_pid.txt). Next leaf P9.8.S is unblocked. Cut: R and V wait on the G3 verdict.
-- PID scoring running DETACHED (setsid nohup, pid 3503836 started 2026-12-13 10:55 local = 09:55Z, ~20 min like INDI;
-  S464 waited on it; a first agent-child run died with its agent):
-  `g3p6_final_score.sh --force --src build/g3p6/p98_pid pid60 build/g3p6/p98_pid_score
-  indi_flight/results/p98_refly/SCORE_SUMMARY_PID.md`, log build/g3p6/p98_pid_score.log. Next session: if
-  `pgrep -f g3p6_final_score` is empty and SCORE_SUMMARY_PID.md exists, one haiku agent writes
-  results/p98_refly/SCORES_PID.md (layout of SCORES_INDI.md: per-item fails both keys, item 2 INDI-only/PID-only/shared
-  on the same draws, PID on 75/76/143) and commits both; then the G3 verdict (rules A/C, Q62 item 4 A). Never run
-  long scorers as agent child jobs: setsid nohup.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).
