@@ -30,9 +30,10 @@ V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A
   ~7 h; status results/p98_refly/status_pid.txt (dirty while it runs), raw build/g3p6/p98_pid, log
   build/g3p6/p98_pid_loop.log; resume in README. Draw 69/150 at 05:48Z S456 (ETA ~09:30Z UTC); status_pid.txt dirty
   while it flies.
-- Route check S456 (supervisor: 5 sessions without a DONE leaf): the blocker of P9.8.P/P9.8.S is CPU wall-clock (PID
-  half flying), not work; no agent route check spent, no cut (S, R, V all wait on the G3 verdict). Next session
-  before ~09:30Z: end at once.
+- Route check S456+S457 (supervisor: 6 sessions without a DONE leaf; S457 at 05:50Z, draw 70/150, loop alive): the
+  only blocker of P9.8.P/P9.8.S is CPU wall-clock (PID half flying), not work. Scope cut (two `none` sessions): no
+  token work before the PID half ends; S, R, V wait on the G3 verdict, partial PID scoring rejected (re-done anyway,
+  loads the shared host). Next session: if status_pid.txt does not end in DONE, `tail -n 2` it and end at once.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
 - Guard blocks indi_project/docker/run.sh for agents: they used /tmp wrappers on image px4-indi-sim (S436).
