@@ -251,3 +251,4 @@ S446 status check: INDI B150 at 126/150, PID loop waiting; no owner answer pendi
   >   Options: A as listed (recommended); B also re-fly the ch 2 comparison on ba446c3a (~60 flights, +1 session).
   > Cost: A about 3 sessions, $15-18 total; B about 4 sessions, $20-24.
   > Meanwhile: nothing (v3 is the only work left). Blocked: yes, WAIT_OWNER created.
+- S473 2026-12-13: Q63 acted on (G2.RATE PASSED 15/15 ba446c3a, P9.8.R4 DONE); R5 STEP_RP re-fly 0/8 both keys (reported only, P9.8.R5 DONE); v3 07_validation G2, G4, G5 (R1 rows) text written; gap found: G5.7-G5.9/N1-N5 last flown S373 -> P9.8.R6 (D-P98-R6), haiku re-fly started. Gate progress: G2.RATE verdict PASSED on ba446c3a; G2.STEP_RP re-fly scored (verdict unchanged).
