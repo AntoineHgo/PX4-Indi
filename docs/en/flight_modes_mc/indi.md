@@ -74,6 +74,9 @@ If the mode is not available, the module sends a warning (repeated at most every
 | 3 | Rotor speed missing, stale or frozen on at least one motor |
 | 4 | Vehicle is landed or in ground contact |
 | 5 | Angular velocity data stale |
+| 6 | Tilt above 20 degrees or body rate above 1 rad/s (checked only when entering) |
+| 7 | Attitude, acceleration, position or velocity estimate missing or not valid (checked only when entering) |
+| 8 | Mode selected but could not start within 100 ms |
 
 ## Behaviour
 
@@ -83,6 +86,11 @@ If the mode is not available, the module sends a warning (repeated at most every
   It cannot be selected while the vehicle is landed or in ground contact.
   Take off with a stock mode (for example Takeoff or Position), then switch to INDI.
   Landing is also done with a stock mode.
+- Entry is refused while the vehicle is tilted by more than 20 degrees from level or rotating faster than 1 rad/s (reason code 6).
+  Select the mode again once the vehicle is steady.
+- If the mode could not start within 100 ms of being selected, the commander leaves it (reason code 8).
+- Re-entering the mode within 10 seconds of leaving it keeps the motor gains and the rate offset that were learned during the previous run, and the horizontal velocity integral (see [Position Loop](#position-loop-behaviour)).
+  A longer pause or a disarm starts from the defaults.
 - Missing or invalid rpm telemetry only prevents entering the mode (reason code 3), it does not prevent arming.
 - Entry is bumpless.
   All controller states are initialised from the measured vehicle state at the moment the mode becomes active, and the setpoint is the vehicle's current position and yaw until a trajectory setpoint arrives.
@@ -100,8 +108,17 @@ When fresh setpoints arrive again, the mode follows them.
 
 ### Rotor-Speed Loss
 
-A short loss of rotor-speed measurement (less than 100 ms) while the mode is active is bridged by an actuator model.
+A motor whose rpm becomes stale, frozen or implausible stops using the measured path at once: the state of that motor is taken from the actuator model, while the other motors stay measured.
+When the rpm of that motor is usable again for 50 ms, the measured value is blended in over 100 ms, so there is no step in torque or thrust.
+A loss of rotor-speed measurement shorter than 100 ms is bridged this way while the mode is active.
 A longer loss makes the mode unavailable (reason code 3).
+
+### Position Loop Behaviour
+
+The horizontal velocity error is also integrated and added to the horizontal acceleration setpoint, which removes a steady horizontal offset such as the one caused by wind or a weak motor.
+The integral gain is [MC_INDI_XY_VI_Z](../advanced_config/parameter_reference.md#MC_INDI_XY_VI_Z) times [MC_INDI_XY_VP](../advanced_config/parameter_reference.md#MC_INDI_XY_VP).
+The acceleration it adds is limited to 2 m/s^2, it is held while the tilt or the thrust is at a limit, and it is cleared when the vehicle is landed.
+Set `MC_INDI_XY_VI_Z` to `0` to disable it.
 
 ### Leaving the mode
 
@@ -194,6 +211,7 @@ The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
 | --- | --- | --- |
 | `MC_INDI_XY_P` | INDI horizontal position gain. Velocity setpoint per unit of horizontal position error. | 1.2 1/s |
 | `MC_INDI_XY_VP` | INDI horizontal velocity P gain. Acceleration setpoint per unit of horizontal velocity error. | 2.4 1/s |
+| `MC_INDI_XY_VI_Z` | INDI horizontal velocity integral zero. Frequency of the zero of the horizontal velocity error integral; the integral gain is this times `MC_INDI_XY_VP`. The added acceleration is limited to 2 m/s^2. 0 disables the integral. | 0.2 rad/s |
 | `MC_INDI_Z_P` | INDI vertical position gain. Velocity setpoint per unit of vertical position error. | 1.0 1/s |
 | `MC_INDI_Z_VP` | INDI vertical velocity P gain. Acceleration setpoint per unit of vertical velocity error. | 4.0 1/s |
 | `MC_INDI_XY_VMAX` | INDI maximum horizontal velocity. Limit of the horizontal velocity setpoint of the position loop. | 12.0 m/s |
