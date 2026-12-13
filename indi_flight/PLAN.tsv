@@ -159,6 +159,10 @@ P9.6	G3 amendments T1, T2, T3 (scorers), re-score B150 from logs	DONE	file:resul
 P9.7	new freeze for F1-F5	DONE	file:results/p97_freeze/README.md	D-FREEZE-ba446c3a, pr/indi-control ba446c3aa1, SITL 3d97667b
 P9.8	re-fly: G3 B150 + PID60 + PID item-4 draws >= 60; 8bd32ce9 rows per three-part rule	TODO		
 P9.9	report v3 results-first (Q60 B)	TODO		D-OWNER-Q60
+P9.9.1	v3 tree report/pdf_v3 from v2 + NEW-TEXT design: ch 4 (F1, F2), ch 5 (z fix, F5), ch 10 (entry bounds, params)	ACTIVE		report/v3/OUTLINE.md; S470 agent
+P9.9.2	v3 results chapters 6-8 + G3 ch 7 on ba446c3a numbers (after R2-R4 scored)	TODO		WAITS R2-R4
+P9.9.3	v3 summary, limits, conclusion, appendix A traceability	TODO		after P9.9.2
+P9.9.4	v3 one tech review (sonnet) + one fix pass + BLOCKER/MAJOR re-check, PDF built	TODO		QUESTIONS PDF directive item 8 economy
 P9.5.F1p	F1 fix probe: INDI draws 70, 103 on the F1 binary (LOC gone?)	DONE	commit:f79767e9ea;file:results/p95_f1/PROBE.md	no LOC: draw 70 tilt 3.9 (old 136), 103 tilt 39.7 (old 99); 103 motor 2 frozen undetected
 P9.5.F5p	F5 fix probe: 5-2 draws 18, 100, 113 on the F5 binary (back in band?)	DONE	file:results/p95_f5/PROBE.md	NOT removed: item 5 fails 18/100/113 both keys (0.51/0.69/0.55 m vs 0.54/0.75/0.68), item 2 new fail 100, 113; D-P95-F5-DESIGN overturn condition met
 P9.5.F5d	F5 diagnosis on probe logs: integral growing or frozen (allocator saturation?), item 2 new fails 100/113 2 Hz?	DONE	file:results/p95_f5/DIAG.md	integral works as designed, not frozen; clamp 1.0 binds on 100/113 (floor 0.30 m on 100); item 5 fails on onset peak (5-1 type); item 2 = known 2 Hz mode; D-P95-F5D

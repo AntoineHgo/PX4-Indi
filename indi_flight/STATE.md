@@ -16,11 +16,16 @@ S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GAT
    Q35 C guard applied S465: item 4 0 counted (9 shared draws INDI 0.51-0.61 m < PID 0.79-0.86 m), ITEM4_Q35C.md;
    its 2 flags (metric = horizontal RMS; key-1 RMS not compared) go into report v3 text.
 R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
-   flights) flown: 33/33 rc 0, DONE (S470, results/p98_refly/g5_refly/README.md). S470 scoring (existing keyed
-   scorers, both keys): g5_refly/SCORES_G52_G53.md and SCORES_G55.md (+ raw/); if missing, re-launch per README.
-   Route check 100 (S468) still holds: then R2-R4 one at a time as detached batches (g5_loop.sh pattern).
+   DONE S470: 33/33 PASS both keys (g5_refly/SCORES_*.md); A-77 vstep vx offset (bound, report v3 limit).
+   R2+R4+R3 = ONE detached batch (47 cells, launched S470 ~14:15Z, ~1.5-2 h, pre-test 4/4 rc 0 + key-1 verdicts):
+   results/p98_refly/g2g4_refly/README.md (resume command), status.txt dirty = running batch output. While it has
+   no DONE line, do not spend a session checking it. At DONE: score per leaf with the p85 key-1/key-2 scorers (G4
+   scorers need scipy: run in docker via run_wt_f5.sh, see README), one haiku agent per leaf, max 2 at a time.
+   Not pre-tested: ACCEL x/y (drive_bp.py) and rate pitch/yaw cells: check their rc first.
    R5 is optional (reported only), last, and cut if the v3 budget is tight. Stagger CPU jobs (shared host).
-V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A); deferred to after the G3 verdict:
+V. P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 (S470 agent): report/pdf_v3/ tree + design text ch 4, 5,
+   10, A_parameters; change list report/v3/DESIGN_TEXT_S470.md (if absent, agent was cut: re-launch for the rest).
+   Outline report/v3/OUTLINE.md; deferred to after the G3 verdict:
    A-75, F-fix MINORs, A-4/A-6/A-34/A-35; A-74 only a v3 limit sentence. Keep build/p84b, build/p85 raw logs until v3.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
