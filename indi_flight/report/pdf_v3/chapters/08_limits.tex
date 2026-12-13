@@ -5,53 +5,62 @@ The tables are in \cref{ch:06_analysis,ch:07_validation}.
 
 \section{Acceleration loop phase margin}\label{sec:lim_pm}
 
+This is a limit attached to a passing row.
+On the final freeze ba446c3a (SITL binary 3d97667b) the horizontal acceleration loop passes (\cref{sec:val_g2}), but with little reserve.
+
 \paragraph{What was measured.}
-The $xy$ acceleration loop has a phase margin of 30.5 to 32.8\textdegree{} on all seven cells, against the 45\textdegree{} limit.
-Gain margin (at least 7.2~dB) and delay margin (at least 208~ms) meet their limits.
-The crossover is at about 0.4~Hz.
-The $z$ loop has a phase margin of 60.5 to 62.9\textdegree{}.
-The attitude row is scored at the acceleration input, because the mode has no break point at the attitude loop, so the same shortfall fails the attitude row and the acceleration row.
-The acceleration row also fails as written because one $z$ cell is invalid: its cross-check phase differs by 10.3\textdegree{} against a limit of 10\textdegree{}.
-Three of the four $z$ cells are valid and pass.
+The $xy$ acceleration loop has a phase margin of 45.52 to 48.40\textdegree{} on all seven cells, against the 45\textdegree{} limit, a gain margin of 7.72 to 8.19~dB against 6~dB, and a delay margin of 321.3 to 369.1~ms.
+The lowest phase margin is 0.52\textdegree{} above the limit.
+The $z$ loop has a phase margin of 58.44 to 61.73\textdegree{}, a gain margin of 14.58 to 16.21~dB and a delay margin of 232.9 to 251.9~ms in four valid cells.
+The tuned stock stack, flown earlier on the freeze 8bd32ce9, has horizontal phase margins of 46.56 to 50.60\textdegree{} and gain margins of 15.92 to 16.13~dB, so INDI has the smaller gain margin.
+
+\paragraph{History: 31\textdegree{} on the first freeze.}
+On the freeze 0986b4b7 the horizontal phase margin was 30.5 to 32.8\textdegree{} and the row did not pass.
+After the gain set F of the freeze 8bd32ce9 it was 49.57 to 52.86\textdegree{} on the same seven cells.
+The final freeze lowers it by 2.7 to 6.4\textdegree{} (mean 4.7\textdegree{}).
+The cause of this last drop is the velocity-error integral added to the position loop in ba446c3a: it adds a phase lag of 4.6 to 5.0\textdegree{} at the crossover of about 0.4~Hz, which is in the measured loop and not in the scorer model.
+The gain margin falls from about 8.6--9.0 to 7.7--7.9~dB by a window effect of the same lag in the scorer, with no change of loop gain.
+\textit{(Unverified: which change of gain set F removed the 31\textdegree{}; no experiment in the files separates the stages of the $xy$ chain, and the earlier cause hypotheses were not tested.)}
 
 \paragraph{Peak at 8~Hz.}
-A separate sine test shows that the command-to-acceleration response has a real resonant peak.
-The gain $|a/c|$ is 5.5 to 7.6 at 8~Hz and 9.0 at 8.5~Hz, against 1.0 to 1.4 up to 4~Hz.
-The acceleration rebuilt from simulator truth equals the firmware estimate within 1\%, so the estimator does not produce the peak.
-The cause of the peak is not explained in the measurements.
-
-\paragraph{Likely cause.}
-The measurements give no cause for the $xy$ shortfall.
-The rate loop was tuned for a phase margin of at least 45\textdegree{}, and it reaches 46.2\textdegree{} at its worst cell.
-The $z$ loop, which carries only thrust through the same chain, reaches 60.5 to 62.9\textdegree{}, so the shortfall lies in the part that only the $xy$ loop uses, the tilt path through the attitude and rate loops.
-No experiment separated the contribution of each stage to the $xy$ phase.
+A separate sine test showed that the command-to-acceleration response has a real resonant peak: the gain $|a/c|$ is 5.5 to 7.6 at 8~Hz and 9.0 at 8.5~Hz, against 1.0 to 1.4 up to 4~Hz.
+The acceleration rebuilt from simulator truth equals the firmware estimate within 1\%.
+\textit{(Unverified: this test was flown on an earlier freeze and was not repeated on ba446c3a, and its cause is not explained.)}
 
 \paragraph{Impact.}
-A phase margin of 31\textdegree{} leaves less damping than the design target.
-It is consistent with the overshoot of 3.9 to 6.2\% in the roll and pitch steps (\cref{sec:lim_step}), but no test links the two measurements.
-The delay margin of more than 200~ms and the gain margin above 7~dB mean that the loop tolerates 208~ms of added delay and 7~dB of added gain before it becomes unstable.
-The stock stack has no acceleration-input break point, so there is no stock figure to compare against.
-The rate-loop phase margin rises as the rate gain falls (44.1\textdegree{} at 10~rad/s, 46.2\textdegree{} at 8.5, about 49\textdegree{} at 7 in the tuning grid).
-The project chose the highest gain that keeps the rate-loop phase margin at or above 45\textdegree{}, which favours response speed over margin.
-Whether a lower rate gain also raises the $xy$ acceleration margin was not measured.
-The next test should measure the phase of each stage of the $xy$ chain to find which stage limits it.
+A reserve of 0.5\textdegree{} means that any further lag in the horizontal chain, for example a different delay on hardware, takes the row below its limit.
+The delay margin of more than 300~ms and the gain margin of more than 7.7~dB mean that the loop tolerates that much added delay or gain before it becomes unstable.
+The rate loop has the same property by design: its worst phase margin is 45.26\textdegree{} (roll, 400~Hz, seed 2), because the rate gain is set to the highest value that meets 45\textdegree{}.
+The rate row passes on the quiet flights; the one flight made with a parallel CPU job on the host gave 44.87\textdegree{}, against 45.84\textdegree{} when quiet, so the rate margin depends on host load by about 0.4 to 1\textdegree{} (owner answer Q63 q1 A: the quiet flight decides).
+This is a stated limit of the simulation set-up.
+\textit{(Unverified: the 2.55~Hz cross-check bin of the re-flown cell x, amplitude 2, seed 1 has no explanation, and whether it appears on the other horizontal cells was not checked.)}
 
 \section{Roll and pitch acceleration step}\label{sec:lim_step}
 
-A 15\textdegree{} roll or pitch step, with an acceleration setpoint of 2.63~m/s$^2$, never settles within the 450~ms window in any of six cells.
-The measured acceleration stays 7.97 to 9.42\% away from the setpoint at steady state, against a band of 2\%.
-The overshoot is 3.87 to 6.23\% and exceeds the 5\% limit in four cells (roll seed 1, pitch seeds 1 to 3).
-Both scorers agree on all six cells.
-An earlier flight on a previous binary gave a gap of 9.0 to 10.2\%.
+The roll and pitch step is the one G2 row that does not pass.
+It is scored on the shaped acceleration step, which was defined after the result of the raw step was known.
 
-The measurements give no cause for the steady gap.
-The margins do not explain it.
-The step fails at every rate gain that was tried, and the gap appears under drag.
-Which part of the acceleration path leaves the gap was not tested.
-The yaw step is not affected: its estimated settling time is 1009 to 1059~ms with less than 0.1\% overshoot.
+\paragraph{Definition and its amendment.}
+The original criterion was a raw step: the acceleration setpoint jumps to 2.63~m/s$^2$ (a 15\textdegree{} tilt) at once, with an overshoot of at most 5\% and a settling time of at most 450~ms within 2\% of the final value.
+On freeze 8bd32ce9 it failed in 0 of 6 cells, with an overshoot of 15.8 to 17.0\%, no settling inside the band and a steady gap of 5.8 to 6.9\%.
+By owner amendment of 2026-12-12, taken after that result, the criterion became a shaped step: the setpoint ramps to $a_{sp}=2.6277$~m/s$^2$ at a constant jerk of 4~m/s$^3$ (ramp of 0.657~s) and holds for 1.5~s.
+The overshoot is taken against the setpoint, the settling time from the end of the ramp inside 2\% of the mean over the last 0.5~s of the hold, and the limits of 5\% and 450~ms are unchanged.
+The steady gap is reported and not scored.
+The amendment states that if the row fails the new definition it stays not passed, with no second redefinition.
 
-In flight, the gap means that the vehicle accelerates about 8 to 9\% less than commanded during a sustained tilt.
-The outer position loop acts on this gap, and the tracking rows show no position error that can be attributed to it (\cref{ch:07_validation}).
+\paragraph{Result.}
+The shaped step does not pass on either freeze.
+On 8bd32ce9, 0 of 6 jerk-4 cells pass, with an overshoot of 14.85 to 25.02\%.
+On ba446c3a (reported, the verdict is not changed by it) 0 of 6 jerk-4 flights pass on either scorer, with an overshoot of 14.1 to 25.3\% and a steady gap of $-6.3$ to $-7.3$\%.
+One scorer finds no settling inside the band on 4 of the 6 flights and 988 and 1496~ms on the others; the other finds 655 to 1448~ms.
+At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot is 41.6\% in roll and 55.4\% in pitch.
+The overshoot has two clusters (about 14 to 15\% and 23 to 25\%), and the seeds that fall in each cluster change between the two freezes.
+The overshoot rises with the jerk, against the prediction of about 0\% from linear superposition of the raw step.
+No test found the cause; a jerk-dependent path (jerk feed-forward or setpoint differentiation) is suspected and was not checked (ANOMALIES A-75).
+The steady gap means that the vehicle accelerates about 6 to 7\% less than commanded during a sustained tilt, and the outer position loop acts on this gap.
+The tracking rows show no position error that can be attributed to it (\cref{ch:07_validation}).
+The yaw step is not affected: its estimated settling time is 1038.75 to 1051.25~ms with 0.03 to 0.08\% overshoot, and it passes.
+On the first freeze 0986b4b7 the raw step gave an overshoot of 3.87 to 6.23\% and a gap of 7.97 to 9.42\%; those numbers are history.
 
 \section{Robustness campaign}\label{sec:lim_g3}
 
@@ -118,31 +127,25 @@ A draw with one motor at 70\% of its thrust (draw 007 in the pre-test) lost cont
 With the remover, a probe of the same draw does not lose control, and items 4 and 5 still fail on it.
 The campaign flies with the remover.
 
-\section{Velocity step settling (G5.2)}\label{sec:lim_g52}
+\section{EKF reset behaviour (row G5.11 removed)}\label{sec:lim_ekf}
 
-In seed 1 the $x$ velocity step settles after 4.06~s against 4~s; the second scorer reads 4.059~s.
-Seeds 2 and 3 settle after 0.66 and 0.04~s.
-The stock PID stack fails the same seed at 4.30~s, so the 4~s limit is missed in both stacks on that seed.
-The overshoot is 0.042~m in INDI and 0.104~m in PID.
-The measurements give no cause for the slow tail in seed 1.
-The stock stack misses the same seed, so the miss is not specific to INDI; the cause was not analysed.
-In use, the mode follows a velocity step with a small overshoot and settles slightly more slowly than 4~s in one case in three.
-An earlier flight on a previous binary reached 3.06~s on the same seed, which shows that the settling time is sensitive to small changes of the configuration.
+The row G5.11 was removed by the owner on 2026-12-12, so this section carries no verdict and the row is not in the tables.
+The reason given is that the simulated reset is not persistent: the estimate returns to the GNSS position within 2 to 5~s even with a smaller reset accuracy setting, so the truth excursion measures the correction of the estimator and not the controller.
+Both stacks missed the old limit, for opposite reasons.
+The row was not flown on ba446c3a.
+\textit{(Unverified: whether the velocity-error integral of ba446c3a changes this behaviour in hold.)}
 
-\section{EKF reset (G5.11)}\label{sec:lim_ekf}
+\paragraph{What the mode does.}
+After an injected horizontal reset of 1~m of the estimator, the hold point of the mode is rebased by the reset delta, so the vehicle moves with the reset.
+In the single-seed pre-test, the truth position ended at the reset offset of (0.57, 0.77)~m, and the estimate converged back to the truth: the offset was (0.07, 0.15)~m after 5~s and (0.02, 0.03)~m after 11~s.
+The offsets are from one INDI flight and come from the estimate-minus-truth reading, not from an estimator innovation log.
+In the three final runs on the freeze 0986b4b7 the truth position moved by 0.985 to 1.118~m and the tilt jump was 8.7 to 9.3\textdegree{}.
+In the pre-test with the smaller reset setting the truth moved by 0.771~m with a tilt jump of 1.14\textdegree{}, and the stock Hold mode moved by 0.530~m with 9.80\textdegree{}.
+The difference in tilt jump between the INDI settings is not explained, and the stock value is a single seed at the other setting, so the stacks cannot be compared on these figures.
+The yaw reset of 5\textdegree{} passed in 3 of 3 runs on 0986b4b7, and the $z$ reset was not tested.
 
-After an injected 1~m horizontal reset of the estimator, the truth position moves by 0.985 to 1.118~m in all three runs, against 0.5~m.
-The tilt jump is 8.67 to 9.30\textdegree{}.
-The yaw reset of 5\textdegree{} passes in 3 of 3 runs.
-In the pre-test, INDI re-anchored its setpoint to the reset estimate, and the truth position ended at the reset offset.
-The row states the limit as an excursion of the truth position, which assumes that the vehicle returns to its previous place.
-In the same pre-test the estimate itself returned toward the true position within about 2 to 5~s in both stacks, so the reset was not persistent; the row is counted as not passed as written, with a defect of the test on both stacks.
-The stock value is known only from a single-seed pre-test at another reset setting, where stock Hold shows 0.530~m with a 9.80\textdegree{} tilt jump and INDI shows 0.771~m with 1.14\textdegree{}.
-No stock run has the same setting as the final INDI runs, so the two stacks cannot be compared on this row.
-The z reset is not tested.
+In use, an estimator reset moves the vehicle by about the size of the reset, and the mode does not return it to its previous place.
 
-In use, an estimator reset moves the vehicle by the size of the reset.
-The tilt jump of about 9\textdegree{} in the final runs is large compared with 1.14\textdegree{} in the pre-test, and the difference between the two settings is not explained.
 
 \section{Saturation step (G5.10)}\label{sec:lim_g510}
 
@@ -156,7 +159,7 @@ The campaign draws that saturate (for example draw 70 above) show the behaviour 
 \section{Limits attached to passing rows}\label{sec:lim_passed}
 
 \paragraph{Command chatter in cruise (G4).}
-The strict detector flags all 9 cruise cells on a 33.3~Hz line with an RMS of $7.0\times10^{-4}$ to $8.2\times10^{-4}$, against a limit of $5\times10^{-4}$. The stock PID stack flown with the same 33~Hz stream shows a line there too, with an RMS of $4.96\times10^{-4}$, below the threshold and not flagged.
+The strict detector flags all 9 cruise cells on a 33.3~Hz line with an RMS of $6.7\times10^{-4}$ to $7.1\times10^{-4}$ (ba446c3a), against a limit of $5\times10^{-4}$. The stock PID stack flown with the same 33~Hz stream shows a line there too, with an RMS of $4.96\times10^{-4}$, below the threshold and not flagged.
 The row passes with this limit stated.
 The line follows the setpoint stream of the test harness, which publishes at about 33~Hz.
 A probe at 50~Hz reduced the line from $5.8\times10^{-4}$ to $8\times10^{-5}$ and left a 50~Hz component of $2.7\times10^{-4}$ below the flag.
@@ -165,7 +168,21 @@ The impact is that a low-rate offboard setpoint stream appears in the motor comm
 Interpolating setpoints inside the mode when the offboard stream is slower than the control rate was not tested.
 Hover is clean in 9 of 9 cells.
 
+\paragraph{Velocity step settling band (G5.2).}
+G5.2 passes in 3 of 3 seeds on both scorers on ba446c3a, in the band of the larger of 2\% of the step and 0.10~m.
+That band replaced the original 2\% band (6~cm for a 3~m step) by owner amendment, decided before the re-score because the tuned stock stack also fails the original band in the same conditions.
+On the original band alone the $x$ settling times are 3.38, 0.37 and 6.00~s, so seed 3 would exceed 4~s.
+The stock stack on its 2\% band settles in 6.0, 0.41 and 4.37~s.
+On the first freeze (0986b4b7, original band) seed 1 settled after 4.06~s against 4~s, and the stock stack missed the same seed at 4.30~s; that result is history.
+
+\paragraph{Velocity offset after a velocity step (G5.5).}
+In the velocity step the root mean square of the velocity error over the last 3~s is 0.118 to 0.129~m/s against a limit of 0.2~m/s, and the mean $x$ velocity is about 2.12~m/s against 2.0~m/s commanded.
+On 8bd32ce9 the same value was 0.010 to 0.014~m/s.
+The row passes; the offset is attributed to the velocity-error integral holding charge from the step.
+\textit{(Unverified: this cause; the integral state was not read from a flight log.)}
+
 \paragraph{Logging gaps in the status topic.}
+\textit{(Unverified: the gap figures and hole fractions below come from earlier flights and were not re-read on ba446c3a; on ba446c3a only the G2 hole reports were read, with gate-topic gyro holes of 3 to 4 and at most 2.5~ms on the deciding quiet flights.)}
 The mode's status topic shows silent gaps of 271 to 804~ms in five rate-loop cells, and of 271 and 281~ms in two exit-silence runs.
 Fault bits are not observed during those gaps.
 In the one cell that was checked, the motor command topic has no gap in the same window.
