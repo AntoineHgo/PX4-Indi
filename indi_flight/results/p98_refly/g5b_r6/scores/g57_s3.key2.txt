@@ -1,0 +1,16 @@
+g57_s3 G57 PASS
+  edges 10 PASS (expected order ok, INDI sequence)
+    posctl>indi t=  7.02s v=2.15 thr= 1.26% tilt= 0.79degJ
+    indi>posctl t=  9.03s v=0.40 thr= 3.31% tilt= 0.21degJ
+    posctl>indi t= 11.04s v=1.60 thr= 1.36% tilt= 1.37degJ
+    indi>hold t= 13.05s v=0.32 thr= 0.77% tilt= 0.47degJ
+    hold>indi t= 15.06s v=0.04 thr= 0.11% tilt= 0.03degJ
+    indi>altctl t= 17.07s v=0.02 thr= 1.21% tilt= 0.11degJ
+    altctl>indi t= 19.08s v=0.01 thr= 0.02% tilt= 0.01degJ
+    indi>stab t= 21.09s v=0.01 thr= 0.02% tilt= 0.08degJ
+    stab>indi t= 23.10s v=0.01 thr= 0.74% tilt= 0.03degJ
+    indi>posctl t= 25.11s v=0.01 thr= 0.75% tilt= 0.11degJ
+  validity (S334: speed >= 1.5 at the 2 edges leaving posctl/mission; others reported) min 1.60 VALID
+  max thrust step / hover          3.3119 %    limit <= 20 %  PASS
+  max attitude jump                1.3705 deg  limit <= 5 deg  PASS
+  LOC none  PASS

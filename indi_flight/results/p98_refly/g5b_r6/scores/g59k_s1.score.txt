@@ -1,0 +1,12 @@
+INFO          G5.9a commander latency (info): manual_control_switches.kill_switch change -> actuator_armed.kill rise 2.50 ms; event applied time -> kill rise 75.00 ms
+INFO          G5.9a kill command (info): actuator_motors 0 at 4810.00 ms after the reference; reference actuator_armed.kill rise (firmware applied flag, published on change, logged at every publication)
+INFO          G5.9a kill chain (info): actuator_armed.kill rise 0.00 ms after the switch; outputs 0 0.00 ms after the kill flag
+PASS          G5.9a kill motors: actuator_outputs all 0 at 0.00 ms after the reference (last non-zero 0.00 ms), command period 1.25 ms, output sample spacing 1.25 ms; actuator_armed.kill rise (firmware applied flag, published on change, logged at every publication) at 67.5000 s; reference = first publication carrying the change (on-change topic)
+NOT-COMPUTED  G5.9b rearm states: indi_pos_status; indi_rate_status
+PASS          G5.9c first second: max |0.1 s window mean - first window| over motors and windows = 0.01 % of full scale (<= 5); first-window means [0.001, 0.001, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+NOT-COMPUTED  G5.9d takeoff: g59d reads indi_pos_status.thrust (absent in mc_indi_control build); entry check is N1
+{"kill_us": 67500000, "nav_state_at_kill": 23, "nav_leaves_23_after_ms": 240.0, "disarm_after_ms": 4810.0, "last_status_mode_active_after_kill_ms": null, "status_period_ms": 10.0, "module_stopped_by_kill": true, "status_samples_between_disarm_and_rearm": 0}
+entry status {'t_s': 56.86125, 'thrust_increment': -0.00023521482944488525, 'thrust_measured': 0.13656304776668549, 'torque_increment[0]': 0.0001167114096460864, 'torque_increment[1]': -2.928998810602934e-06, 'torque_increment[2]': -1.2779227290593553e-05, 'setpoint_hold': 1.0, 'thrust_scale': 1.0, 'yaw_scale': 1.0, 'roll_pitch_scale': 1.0, 'saturated': 0.0, 'acceleration_setpoint[0]': -0.05413578450679779}
+entry status {'t_s': 105.06125, 'thrust_increment': -0.0, 'thrust_measured': 0.13656304776668549, 'torque_increment[0]': -4.5183773181634024e-05, 'torque_increment[1]': 2.9046837880741805e-05, 'torque_increment[2]': -4.4948799882149615e-07, 'setpoint_hold': 1.0, 'thrust_scale': 1.0, 'yaw_scale': 1.0, 'roll_pitch_scale': 1.0, 'saturated': 0.0, 'acceleration_setpoint[0]': nan}
+N1 entry t=56.82 thrust 0.11% tilt 0.019 deg dip 0.0039 m loc False src truth {'thrust': True, 'tilt': True, 'dip': True, 'no_loc': True}
+N1 entry t=105.06 thrust 0.04% tilt 0.028 deg dip 0.0000 m loc False src truth {'thrust': True, 'tilt': True, 'dip': True, 'no_loc': True}

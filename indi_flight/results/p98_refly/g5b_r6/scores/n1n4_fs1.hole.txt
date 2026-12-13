@@ -1,0 +1,17 @@
+hole report: build/p98_r6_g5b/work/n1n4_fs1/rootfs/fs/log/2026-12-13/18_01_53.ulg  (span 70.4 s after the first second)
+topic                                 class       rate Hz holes  miss   miss %  max ms  exc ms  verdict
+sim_ground_truth                      sim           800.0     0     0   0.0000    0.00    0.00  PASS
+vehicle_attitude_groundtruth          sim-info      800.0  6632  6634  11.7820    5.00    3.75  info
+vehicle_angular_velocity_groundtruth  sim-info      800.0  6698  6700  11.8993    5.00    3.75  info
+vehicle_local_position_groundtruth    sim-info      800.0  6657  6659  11.8264    5.00    3.75  info
+sensor_gyro                           sim           800.0     4     4   0.0071    2.50    1.25  PASS
+vehicle_angular_velocity              controller    800.0     6     7   0.0124    3.75    2.50  PASS
+vehicle_torque_setpoint               controller    800.0     4     4   0.0090    2.50    1.25  PASS
+actuator_motors                       controller    800.0     3     4   0.0071    3.75    2.50  PASS
+vehicle_local_position_setpoint       controller     88.9     0     0   0.0000    0.00    0.00  PASS
+indi_control_status                   controller    100.0     0     0   0.0000    0.00    0.00  PASS
+CLASS sim        holes    4  missing 0.0000 % (limit 0.05 %)  max 2.50 ms, excess 1.25 ms (limit 10 excess)  PASS
+CLASS controller holes    6  missing 0.0124 % (limit 0.10 %)  max 3.75 ms, excess 2.50 ms (limit 10 excess)  PASS
+CLASS logger     holes    0  missing 0.0000 % (limit 0.10 %)  max 0.00 ms, excess 0.00 ms (limit 10 excess)  PASS
+INDI mode: 1 window(s), 15.0 s; excluded from the scan: vehicle_torque_setpoint, vehicle_local_position_setpoint; checked inside the windows: indi_control_status
+OVERALL PASS
