@@ -34,3 +34,14 @@ Limits (from p85 SCORES.md): PM >= 45 deg, GM >= 6 dB (min classic/plateau), DM 
 ## Caveat for owner decision
 
 Every one of the 11 cells carries per-bin xcheck breaches (mag or phase beyond 1.5 dB / 10 deg on bins <= 3 Hz). The scorer keeps valid=True and states these "must be explained in ANOMALIES.md before the cell counts". The p85 rule in SCORES.md says a breach makes the cell INVALID. The PASS verdicts above follow the scorer's valid column; under the stricter p85 reading all 11 would be INVALID until ANOMALIES.md explains them. Not resolved here.
+
+## Verdict reading (S471, orchestrator)
+- Per-bin cross-check breaches explained from the data (Q61 rule), EXPLAIN_R2_XCHECK.md: xy = F5 velocity integral
+  (MC_INDI_XY_VI_Z 0.2 rad/s) in the measured path, absent from the scorer model F; predicted lag 4.6-5.0 deg at
+  crossover vs mean PM drop 4.7 deg; what-if model with F5 leaves 2 of 18 bins (2.90 Hz, 0.1-0.3 deg over). z = noise
+  class (coherence 0.91-0.99, alternating signs); larger cross-cell scatter at 0.3-0.4 Hz than p85 unexplained, flagged.
+  Scorer unchanged (its model lacks F5: stated limit, not edited).
+- xy: 6/6 valid cells PASS, PM 45.52-46.87 deg (0.5 deg above the 45 deg limit on y_amp1.0_s2: report it).
+  x_amp2.0_s1 INVALID (A-78, one-cycle setpoint_hold, pre-existing race): re-fly that cell after the batch DONE.
+- z: 4/4 PASS.
+- Row R2 closes after the x_amp2.0_s1 re-fly.
