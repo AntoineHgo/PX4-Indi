@@ -25,7 +25,10 @@ R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8B
    R5 is optional (reported only), last, and cut if the v3 budget is tight. Stagger CPU jobs (shared host).
 V. P9.9 report v3 (Q60 B), leaves P9.9.1-4 in PLAN. P9.9.1 DONE S470 (report/pdf_v3/, ch 4/5/10/A_parameters,
    report/v3/DESIGN_TEXT_S470.md); open: 09_bringup cites sec:lim_passed (ch 8, update in P9.9.3); A-77 limit line.
-   Next without waiting on R2-R4: P9.9.3 part = appendix B/C traceability (freeze chain) + G3 ch 7 (P9.8.S final).
+   G3 ch 7 + ch 8 G3 limits written S470 (report/v3/G3_TEXT_S470.md; fig bench/report_figs_v3/g3_b150.py). Its
+   flags for P9.9.4 review: GATES G3 wind text 0-5/gust 3-9 vs flown 0-8/12 (Q40 B, check GATES amendment);
+   Unverified causes on new freeze (item 3 draw 123, items 2/5 grouping from old freeze). Next without R2-R4:
+   appendix B/C traceability (freeze chain 0986b4b7 -> 8bd32ce9 -> ba446c3a).
    Outline report/v3/OUTLINE.md; deferred to after the G3 verdict:
    A-75, F-fix MINORs, A-4/A-6/A-34/A-35; A-74 only a v3 limit sentence. Keep build/p84b, build/p85 raw logs until v3.
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.

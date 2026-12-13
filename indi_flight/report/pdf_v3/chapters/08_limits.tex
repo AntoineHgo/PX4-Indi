@@ -55,61 +55,63 @@ The outer position loop acts on this gap, and the tracking rows show no position
 
 \section{Robustness campaign}\label{sec:lim_g3}
 
-The campaign of 150 draws fails the row: 52 draws fail at least one item, and 73 of the 121 draws that ran to the end pass every item.
-Item 3 passes on all 121.
-The four items below did not pass.
-For each, the text separates failures that only INDI shows from failures that the stock PID stack shares on draws 0 to 59.
+The campaign of 150 draws fails the row on three items (\cref{sec:val_g3}).
+INDI fails item 2 on 34 of 119 scored draws, item 3 on 1 and item 5 on 15, on draws that the stock PID stack mostly passes.
+Item 4 fails on nine draws that PID also fails, and none of them counts under the test rule.
+Item 1 has no failure.
+This section states what is known about the cause of each limit and what is not.
+Two of the limits are stated limits, meaning that the cause was traced or probed within a fixed budget, no change was made to the frozen firmware, and the behaviour is reported as it is.
 
-\paragraph{Item 1, loss of control (draws 58, 70, 103 and 140).}
-All four are draws that ended early through the rotor-speed fault exit; the failure of draw 58 occurs after the mode was entered again, and the one of draw 70 before the exit.
-The PID stack passes item 1 on all 60 of its draws, so draw 58 is an INDI-only failure; draws 70, 103 and 140 lie outside the PID range and have no stock counterpart.
-Draw 70 is explained.
-During a 2~s loss of rotor-speed telemetry on one motor, the mode declares that motor stale after 53~ms.
-One stale motor invalidates the measured actuator state of all four motors, so the law runs on its command model alone.
-With the drawn actuator (falling time constant 1.27 times and rising 0.58 times nominal, 4~ms delay) and a wind of 5.9~m/s gusting to 9.4~m/s, that model-only loop diverged in about 0.1~s.
-The motor commands saturated, the roll rate passed 600\textdegree{}/s, and the tilt reached 82\textdegree{} when the failsafe took over.
-The mode bridges a rotor-speed loss for 100~ms before it hands over, and the failsafe took about 0.44~s from the fault onset, longer than the bridge.
-Why the hand-over lags the bridge by about 0.3~s is not explained.
-Draws 62 and 58 show the same early signature (stale flag, saturation, rate above 100\textdegree{}/s); the analysis of draw 58 stops at a later event after re-entry that was not examined.
-Draws 103 and 140 were not investigated.
+\paragraph{Item 2: a 2~Hz roll and pitch mode in hover (stated limit).}
+Six of the failing draws (65, 90, 104, 109, 142, 146) show a sustained oscillation in hover.
+It has a frequency between 1.66 and 2.25~Hz, which differs from draw to draw.
+Roll and pitch have the same amplitude, 90\textdegree{} apart in phase, so the attitude vector circles with a tilt amplitude of 0.5 to 0.7\textdegree{}.
+It is a cone motion and not two independent axes.
+The body-rate amplitude is 7 to 11~deg/s, and the estimated damping is about 0.04.
+The PID stack shows 0.1 to 1.8~deg/s on the same draws, so the effect is specific to INDI.
+It appears only in hover and not while the trajectory feed-forward is active.
+The position loop is a passenger: the truth position error is 0.001~m.
+No saturation, stale rotor speed or oscillation of the gain learning was found.
+The trace was made on the earlier flights of these draws.
+One suspected path was ranked, with low confidence: the acceleration loop filters and delays the measured acceleration but not the thrust-model acceleration, which gives a lead on the tilt rate.
+A linear model of that path gives peaking of 1.3 to 2.7 at 1.0 to 1.5~Hz and no undamped mode at 2~Hz, so it does not reproduce the observation.
+No firmware change was made, because the freeze rule forbids a change on a hypothesis.
+The mode therefore has a small, lightly damped roll and pitch oscillation in hover on the six draws, with a weak ranking toward high mass and low gain error and the cause unconfirmed.
+The cause of the other 28 failing draws was not traced.
 
-For draw 70 the cause is the design of the measured state, which is all-or-nothing across the four motors, and the mode flew on the model alone for the bridge time.
-Only draw 70 has this analysis; the cause for draws 58, 103 and 140 is not established.
-The impact is a loss of control in 4 of 150 draws, all of them draws with a rotor-speed fault.
-These are the cases that the early exit is meant to protect.
-Keeping the measured state of the three healthy motors when one is stale is a change that could be tested; it was not.
-A second open question is whether the divergence comes from the model-state path or from the allocator-valid flag that goes false at the same moment; the allocator path was not traced.
+\paragraph{Item 5: weak-motor onset peak (stated limit).}
+Eleven of the 15 failing draws were classified, on the earlier flights, as a weak-motor step.
+When one motor loses thrust, the rate loop rejects the torque step more slowly than the item allows.
+On two draws (46 and 149), the position error peaks at 1.22 and 1.28~m at about 1.3~s after the onset, against a 0.3~m limit after 5~s.
+Lowering the motor-gain filter time constant from 0.2 to 0.1~s reduced the onset peak by about 22\% (to 0.94 and 1.01~m) and shortened the time to learn 90\% of the gain from 0.75 and 0.98~s to 0.61 and 0.67~s.
+Item 5 part A still failed on both draws (0.96 and 1.03~m against 0.3~m), and part B passed on both at 0.1~s.
+The peak body rate rose 6 to 7\%, and the tilt did not change.
+The default stays at 0.2~s, because 0.1~s is the parameter minimum, its estimator bandwidth of 1.6~Hz is close to the 2~Hz mode above, and one non-sustained item-2 window was flagged per draw at 0.1~s.
+The 0.1~s setting is a user option, tested on two draws with one flight each.
+Three more draws (18, 100, 113) leave a steady offset and one (147) failed item 5 for a stale-setpoint reason on the earlier flights; their causes were not re-examined on this campaign.
 
-\paragraph{The early exit to the stock stack.}
-In 29 of 150 draws, a rotor-speed fault handed control back to a stock mode before the end of the run.
-Only item 1 is scored on those draws, so items 2, 4 and 5 are unobserved for 29 draws.
+\paragraph{Item 4: sensitivity to the GNSS delay setting.}
+On the earlier flights, INDI position tracking degraded from a median horizontal RMS of 0.22~m with a matched delay to 0.55~m when the estimator's GNSS delay was 20 to 50~ms shorter than the real latency (18 of 26 such draws failed, against 1 of 59 matched draws).
+The statistical fit explains part of the spread ($R^2$ of 0.63), and the mechanism was not traced in the code.
+In practice the estimator's GNSS delay parameter should be set within about 15~ms of the true latency; this figure is the analysis's proposed bring-up tolerance and was not tested.
+The nine failures of this campaign were not re-classified, and no matched flight tests the link.
+The stock stack fails the same item on all 150 draws, and it is stated here as the stock reference and not as evidence for INDI.
+
+\paragraph{Item 3.}
+One draw (123) fails, and the cause was not examined.
+
+\paragraph{Draws refused at entry.}
+On three draws (75, 76 and 143), the mode refused entry because the stock mode left the body rate above the 1~rad/s entry limit (peaks of 3.0, 6.3 and 4.4~rad/s).
+The guard acted as designed.
+The mode has no behaviour to report on these draws, and how the stock stack comes to oscillate on them is not analysed.
+
+\paragraph{Item 1 and the early exit to the stock stack.}
+The earlier campaign lost control on four draws (58, 70, 103 and 140), all after a rotor-speed fault.
+Only draw 70 was analysed: one stale motor invalidated the measured actuator state of all four motors and the model-only loop diverged in about 0.1~s.
+None of the four fails in this campaign, but the firmware changed between the two flights, and no flight tests the cause on draw 70 alone.
+In 28 of 150 draws a rotor-speed fault handed control back to a stock mode before the end of the run.
+Only item 1 is scored on those draws, so items 2 to 5 are unobserved for 28 draws.
 The mode therefore has no demonstrated behaviour for the remainder of a flight after such a fault.
-The exit hands control to the stock stack, and it also limits what the campaign can say about faulted flight.
-
-\paragraph{Item 2, sustained oscillation (19 draws).}
-One scorer counts 18 failing draws and the other 15.
-Five draws on which they disagree (10, 34, 74, 82, 88) are counted as failures without adjudication.
-Within draws 0 to 59, INDI fails item 2 on draws 3, 10, 30 and 34, which PID passes; PID fails one draw (21) on which the scorers also disagree.
-The pre-test gives two causes for two draws.
-In draw 016 the flagged line comes from manoeuvre content: the detector sits at its lower band edge of 2~Hz and sees the skirt of a sharper rate profile during a lemniscate, so it is not an oscillation.
-In draw 017 a continuous 1.5~Hz limit cycle of about 6.5\textdegree{}/s appears when INDI engages, and it is real.
-A weak 1.5~Hz component exists in both stacks before the mode starts, and INDI raises it by a factor of 5.5.
-Draw 018 fails in both stacks at 10.25~Hz.
-The cause of the other failing draws was not analysed, and the land-entry lines of most draws are not tabulated.
-The impact is that the mode amplifies a low-frequency disturbance that the stock stack leaves small, at a level just above the detector threshold of 5\textdegree{}/s.
-
-\paragraph{Item 4, tracking (19 draws).}
-The PID reference also fails item 4, on all 60 of its draws, so a comparison between the stacks says nothing for this item.
-Four INDI failures in draws 0 to 59 (24, 28, 32, 47) are therefore shared.
-The pre-test showed a horizontal RMS of 0.58 to 0.65~m against 0.5~m on 12 of its 19 runs.
-The logs trace this to a mismatch of the GNSS delay in the pre-test set-up, which was corrected afterwards; no matched flight of one of those draws confirmed that the correction is sufficient.
-The cause of the INDI tracking error in the draws of the campaign is not explained.
-
-\paragraph{Item 5, recovery (21 draws).}
-INDI fails seven draws in the shared range (12, 18, 26, 36, 46, 47, 49) that PID passes, and PID fails none.
-Draw 47 also fails item 4 in both stacks.
-These are INDI-only failures, and their cause is not explained.
-The campaign therefore leaves recovery from the drawn disturbances as the weaker area of the mode compared with the stock stack.
 
 \paragraph{Weak-motor case.}
 A draw with one motor at 70\% of its thrust (draw 007 in the pre-test) lost control with a 171\textdegree{} tilt before the allocator received a command-to-output gap remover.

@@ -53,7 +53,7 @@ G2 att & Margins at the acceleration input, xy & PM 45\textdegree{} & PM 30.51 t
 G2 accel & Whole outer chain, z and xy & GM 6~dB, PM 45\textdegree{}, cross-check 1.5~dB / 10\textdegree{} & xy PM 30.51 to 32.84\textdegree{}; z 3 of 4 cells valid and passing, 1 invalid & --- & not passed \\
 G2 step r/p & 15\textdegree{} step, 6 cells & overshoot $\le$ 5~\%, settle $\le$ 450~ms & never settles; gap 7.97 to 9.42~\%; overshoot up to 6.23~\% & --- & not passed \\
 G2 step yaw & 45\textdegree{} step, 3 cells & overshoot $\le$ 5~\%, settle $\le$ 1350~ms & 3/3 pass; settle 1008.75 to 1058.75~ms & --- & passed \\
-G3 & 150 plant draws, wind 0 to 8~m/s, gusts to 12~m/s & Items 1 to 5 met in every valid run & 52 of 150 draws fail at least one item & Items 1, 3, 5: 0 or 1 fail in 60; item 4: 60 fail & not passed \\
+G3 & 150 plant draws, wind 0 to 8~m/s, gusts to 12~m/s & Items 1 to 5 met in every valid run & 49 of 150 draws fail at least one item; items 2, 3, 5 fail on draws PID passes & Item 1: 0 fail; item 2: 7 fail; item 3: 1; item 4: 150; item 5: 3 & not passed \\
 G4 profiles & Hover and cruise, 3 noise profiles, 3 seeds & Effort limits per profile & 18/18 pass; worst cruise R20 0.03737~\% & --- & passed \\
 G4 chatter & Sustained line 20 to 100~Hz & none above the PID guard & Hover 9/9 clean; cruise: 33.3~Hz line in 9/9 & 20.3~Hz line, RMS $5.82\times10^{-4}$ & passed, with limit \\
 G5.2 & Velocity steps, 3 seeds & settle $\le$ 4~s & seed 1: 4.06~s & 4.30~s & not passed \\
@@ -142,50 +142,152 @@ The stock stack has no acceleration-input step to compare with.
 \section{G3: robustness campaign}\label{sec:val_g3}
 
 G3 flies many randomised plant draws and asks that none of them fails.
-The campaign has 150 INDI draws, each in wind of 0 to 8~m/s with gusts up to 12~m/s.
+The campaign has 150 draws, each in wind of 0 to 8~m/s with gusts up to 12~m/s, drawn from one master seed (20261207).
+The same 150 draws were flown on the INDI mode and on the stock PID stack.
+The draws vary, within owner-set ranges: the controller-to-plant gain error per axis (a factor of 0.5 to 2), the motor time constant (0.5 to 3 times nominal, with rise and fall asymmetry), added loop delay (0 to 10~ms), mass and inertia ($\pm$30\%), thrust sag (down to 0.7), one weak motor (down to 0.7), telemetry latency, dropout, loss and freeze, vibration (1 to 5 times a reference level), GNSS latency (80 to 250~ms) with a matched or mismatched estimator delay, and wind.
 Five items are scored on each draw: no loss of control (item 1), no sustained oscillation (item 2), steady-state accuracy (item 3), tracking (item 4) and recovery (item 5).
 The pass rule has no quota.
 One failing item in one valid run fails the row.
-29 of the 150 draws ended early, when a rotor-speed fault handed control back to a stock mode.
-For those draws only item 1 is scored.
+In 28 of the 150 draws a rotor-speed fault handed control back to a stock mode before the end of the run.
+On those draws only item 1 is scored.
+Three draws (75, 76 and 143) have no INDI score at all, because the mode refused entry (see below).
+Item 1 is therefore scored on 147 draws and items 2 to 5 on 119.
+The PID stack flew all 150 draws and is scored on all of them.
+Two independent scorers agree on every draw and every item of both stacks.
 
-The stock PID stack flew the first 60 of the same draws.
-It is reported and does not decide the verdict.
-A pre-test of 19 flights preceded the campaign and carries no verdict.
-\Cref{fig:g3_items} gives the failing draws per item.
+\subsection{Owner amendments to the scoring}
 
-\indifigure{g3_b150}{G3 failing draws per item, as a percentage of the scored draws. INDI: 150-draw campaign (items 2 to 5 are scored on the 121 draws that did not exit early). PID: the first 60 draws, reported only. Labels give failing/scored draws.}{fig:g3_items}
-
-\subsection{Items that passed}
-
-Item 3 passes without exception: 121 of 121 scored draws.
-Item 1 passes on 146 of 150 draws.
-Item 2 passes on 102 of 121 scored draws, item 4 on 102 of 121 and item 5 on 100 of 121.
-Of the 121 draws that ran to the end, 73 pass every item.
-
-\subsection{Items that did not pass}
-
+Three amendments were made after the first campaign.
+They apply to both stacks, with the same rule and the same limits and thresholds.
+The first campaign is kept on record and was re-scored under them, so the effect of each amendment is visible.
 \begin{itemize}
-  \item Item 1 fails on four draws: 58, 70, 103 and 140.
-    All four are early-exit draws.
-    The PID stack passes item 1 on all 60 of its draws, including draw 58, which fails in INDI.
-  \item Item 2 fails on 19 draws.
-    One scorer counts 18 and the other 15.
-    Five draws on which they disagree (10, 34, 74, 82, 88) are counted as failures.
-    The PID stack fails one draw of its 60 (draw 21, on which the scorers also disagree).
-  \item Item 4 fails on 19 draws.
-    On draws 0 to 59 the PID stack fails item 4 on all 60.
-    The four INDI failures in that range (24, 28, 32, 47) are therefore shared with PID.
-  \item Item 5 fails on 21 draws.
-    On draws 0 to 59 INDI fails seven (12, 18, 26, 36, 46, 47, 49) that the PID stack passes.
-    PID fails none.
+  \item \emph{T1, item 2 window.}
+    As first defined, item 2 looked for a sustained oscillation of the body rates over the whole flight.
+    Under the amendment it is scored on one window, from the start of the event hover to the end of the hold, and for INDI not beyond the end of the mode's own flight.
+    Take-off, return and land-entry phases no longer enter item 2.
+    The detector, the skips and the thresholds are unchanged.
+  \item \emph{T2, item 5 for the INDI mode.}
+    As first defined, item 5 required the position back within 0.3~m and the tilt within 3\textdegree{} of the commanded attitude.
+    For INDI, the position part is kept (0.3~m on every sample from 5 to 10~s after the event) and the tilt-versus-setpoint part is replaced by a settledness test: the truth tilt stays within 3\textdegree{} of its window mean.
+    The reason is that the mode publishes no attitude setpoint, so the logged setpoint is stale.
+    The PID scoring is unchanged.
+  \item \emph{T3, item 2 window grid.}
+    The 4~s windows with 1~s steps start at the first truth sample of the T1 window in both scorers.
+    A window is skipped when a fault or gust step starts within one truth sample of it.
+    Before the amendment the two scorers started their grids 0.72 to 0.75~s apart.
 \end{itemize}
+Under these amendments the earlier campaign on the previous firmware counted 13 item-2 failures instead of 19, and 17 item-5 failures instead of 21.
+The amendments reduce the failure counts and do not change which items fail.
 
-In all, 52 draws fail at least one item, and the row does not pass.
-On the 60 shared draws, PID additionally fails item 3 on draw 44, a draw INDI passes.
-See \cref{ch:08_limits}.
+\subsection{Verdict}
 
-As a reference for the harshest wind, the PID stack flew the corner of 8~m/s with a 12~m/s gust once.
+The firmware was frozen before the re-fly, and nothing was redefined after it was flown.
+The row is \emph{not passed}.
+Items 2, 3 and 5 fail on draws that the PID stack passes.
+Item 4 fails on nine draws, all shared with the PID stack, and none counts against INDI under the test rule explained below.
+Item 1 passes.
+In all, 49 of the 150 draws fail at least one item on INDI, 28 ended early, 3 were refused, and 70 pass every item.
+\Cref{fig:g3_items} gives the failing draws per item and \cref{tab:val_g3_items} the counts.
+
+\indifigure{g3_b150}{G3 failing draws per item, as a percentage of the scored draws. INDI: items 2 to 5 are scored on the 119 draws that neither exited early nor were refused, item 1 on 147. PID, the reference: all 150 draws. Labels give failing/scored draws.}{fig:g3_items}
+
+\begin{table}[htbp]
+\centering
+\caption{G3 failing draws per item, INDI and the PID reference on the same draws. ``INDI only'' counts draws that INDI fails and PID passes, on the draws where INDI has a verdict for that item.}\label{tab:val_g3_items}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Item & INDI fails & PID fails & INDI only & Shared \\
+\midrule
+1 no loss of control & 0 of 147 & 0 of 150 & 0 & 0 \\
+2 no sustained oscillation & 34 of 119 & 7 of 150 & 33 & 1 \\
+3 steady state & 1 of 119 & 1 of 150 & 1 & 0 \\
+4 tracking & 9 of 119 & 150 of 150 & 0 & 9 \\
+5 recovery & 15 of 119 & 3 of 150 & 14 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The PID counts are for all 150 draws, and the comparison columns use the 119 draws on which INDI has a verdict.
+The PID stack fails item 2 on four further draws (75, 76, 120, 143) and item 5 on two (76, 143) that have no INDI verdict for that item.
+A PID value is a reference only and never a pass condition.
+
+\subsection{Results by item}
+
+\paragraph{Item 1, loss of control: passes, 0 of 147.}
+The previous campaign on the earlier firmware had four losses of control (draws 58, 70, 103 and 140), all on draws that exited early after a rotor-speed fault.
+All four pass item 1 in this campaign, as do the other early-exit draws.
+The firmware differs between the two freezes, and the effect of each change was not separated.
+No loss of control occurred in this campaign, on INDI or on PID.
+
+\paragraph{Item 2, sustained oscillation: fails, 34 of 119 (INDI only 33).}
+Both scorers count the same 34 draws, with no disagreement.
+The PID stack fails 7 of 150 (draws 21, 75, 76, 105, 107, 120, 143); only draw 107 is shared with INDI.
+Six of the INDI draws (65, 90, 104, 109, 142 and 146) show a roll and pitch oscillation in hover at 1.66 to 2.25~Hz, traced on the earlier flights of the same draws (\cref{sec:lim_g3}).
+The cause of the other failing draws was not analysed on this campaign.
+Compared with the earlier campaign, 20 draws fail item 2 that did not before, and 6 of them (12, 36, 99, 100, 102, 108) had then failed item 5 instead; no cause is established for the change.
+
+\paragraph{Item 3, steady-state accuracy: fails, 1 of 119 (draw 123).}
+The PID stack also fails one draw (21), a different one.
+The earlier campaign had no item 3 failure on INDI.
+The measured value and the cause on draw 123 were not examined.
+
+\paragraph{Item 4, tracking: nine failures, none counted.}
+Item 4 is the horizontal and vertical RMS error against a lemniscate with amplitudes of 5~m and 2.5~m, limits 0.5~m and 0.3~m.
+INDI misses the horizontal limit on nine draws, by 0.014 to 0.108~m, and meets the vertical limit on all.
+The PID stack misses the horizontal limit on all 150 draws, with 0.79 to 0.86~m on the nine shared draws, so the item says nothing about INDI against PID.
+The test carries a rule written before the first campaign: a draw on which PID fails the same item is a defect of the test, is reported for both stacks and is not counted against INDI, \emph{only if} the INDI value is not worse than the PID value.
+This is a test rule and not a finding about the mode.
+Applied as written, all nine draws are not counted, so item 4 contributes no counted failure (\cref{tab:val_g3_item4}).
+Two points of the application are judgement and are stated here.
+First, the guard does not name the metric.
+The comparison uses the failing metric, the horizontal RMS, on which INDI is lower on all nine draws by 0.21 to 0.32~m.
+On the vertical RMS, which both stacks pass, INDI is higher on seven of the nine draws (96, 100, 102, 116, 135, 136, 138); a comparison on a combined or vertical value could give another outcome.
+Second, the values come from one scorer; the other scorer agrees on pass or fail for every draw but its RMS values were not compared.
+
+\begin{table}[htbp]
+\centering
+\caption{G3 item 4, the nine INDI failures and the PID value on the same draw (horizontal RMS, limit 0.5~m).}\label{tab:val_g3_item4}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Draw & INDI (m) & PID (m) & Counted against INDI \\
+\midrule
+96 & 0.549 & 0.789 & no \\
+100 & 0.555 & 0.855 & no \\
+102 & 0.534 & 0.835 & no \\
+114 & 0.548 & 0.810 & no \\
+116 & 0.514 & 0.817 & no \\
+135 & 0.514 & 0.829 & no \\
+136 & 0.608 & 0.839 & no \\
+137 & 0.556 & 0.826 & no \\
+138 & 0.535 & 0.840 & no \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The earlier campaign had 19 item-4 failures.
+Its analysis found that 18 of the 19 had the estimator's GNSS delay set 20 to 50~ms below the true latency; the median horizontal RMS was 0.55~m on the 26 draws with such a mismatch (18 failed) and 0.22~m on the 59 matched draws (1 failed).
+That analysis was not repeated on the nine failures here, and the link was not tested by a matched flight of the same draw.
+
+\paragraph{Item 5, recovery: fails, 15 of 119 (INDI only 14).}
+The PID stack fails 3 draws (76, 143, 147); only draw 147 is shared.
+On the earlier flights of these draws, the classification gave three groups.
+Eleven of the 15 (12, 46, 47, 78, 102, 104, 108, 138, 145, 146, 149) are a weak-motor step that is recovered too slowly, three (18, 100, 113) leave a steady offset, and one (147) was a stale-setpoint case, a term the amendment T2 no longer scores; draw 147 still fails.
+This grouping was not redone on this campaign's logs.
+The weak-motor onset peak is a stated limit (\cref{sec:lim_g3}).
+
+\paragraph{Draws refused at entry (75, 76 and 143).}
+On these three draws the command to switch into the INDI mode was answered as temporarily rejected, at about 56~s of simulated time, while the stock position mode flew on.
+The entry guard refuses entry when the body rate exceeds 1~rad/s; the tilt bound of 20\textdegree{} was not the cause.
+The body rate before the command, in the stock mode, reached 3.0, 6.3 and 4.4~rad/s on the three draws (2.7, 5.4 and 2.0~rad/s at the command), with the tilt below 5.1\textdegree{}.
+Draw 74, which was accepted, had a body rate below 0.01~rad/s.
+The guard acted as designed, and there was no loss of control.
+Why the stock stack oscillates on these draws is not analysed.
+The PID stack flew all three, and fails item 2 on each and item 5 on 76 and 143.
+These draws are outside the INDI scores.
+Whether an entry refusal counts as a failure is open; the verdict does not depend on it, because the row fails on items 2, 3 and 5 without them.
+
+\paragraph{Reference at the harshest wind.}
+The PID stack flew the corner of 8~m/s with a 12~m/s gust once, in an earlier test.
 Its tilt was 8.5\textdegree{}, its horizontal error 0.30~m, and no motor saturated.
 That run used one seed and the +x direction only.
 It used a drag area of 0.012~m$^2$, scaled from a larger airframe and not verified, so it shows that the corner is flyable and nothing more.
