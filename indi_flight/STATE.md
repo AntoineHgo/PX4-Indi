@@ -24,8 +24,12 @@ R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8B
    07_validation/08_limits committed S475 (report/v3/R6_TEXT_S475.md). A-81 (N1 time to rest) logged.
    C_traceability.tex on ba446c3a committed S475 (APPENDIX_S470.md "C_traceability (S475)"; 5 rows Unverified:
    G2.ACCEL_INV, G3.PRE, G3.WIND_PID, G5.10, v2 inventory). P9.9.3 DONE S476 (c87676044b, SUMMARY_TEXT_S476.md).
-   Next: P9.9.4 = review (sonnet, result-to-report interface) -> report/v3/REVIEW_S476.md; then one fix pass,
-   BLOCKER/MAJOR re-check, PDF rebuilt (pdf is pre-07-line-4 fix). If REVIEW_S476.md exists, start at the fix pass.
+   P9.9.4: review S476 (REVIEW_S476.md, 1 BLOCKER/3 MAJOR/6 MINOR) and fix pass S476 (FIXES_S476.md, 91184c664e,
+   PDF 75 pp) done. Left for P9.9.4: (a) BLOCKER/MAJOR re-check by a fresh haiku/sonnet low agent against
+   REVIEW_S476.md + FIXES_S476.md; include the new G3 sentence "Items 1 to 5 fail on 0, 7, 1, 150, 3 of 150 draws"
+   (check vs 07 tab:val_g3_items: 34/1/9/15, may be PID or wrong); (b) figure g2_margins may still plot 0986b4b7
+   points (regenerate with its bench/report_figs script or caption it); (c) MINOR 10 (08 chatter/logging-gap
+   numbers) stays Unverified. Then mark P9.9.4 DONE and write the v3 checkpoint to the owner.
 V. v3 writing approved (Q63 q3 A; ch 2 keeps P8.4 numbers, freeze 0986b4b7 named, not re-flown).
    P9.9.2 G4/G5/N part written S473 (07_validation.tex, notes report/v3/G4G5N_TEXT_S473.md; 3 Unverified there).
    G5.7/G5.8/G5.9K/R/N1-N5 text still on S373 numbers: P9.8.R6 (D-P98-R6) re-fly ~30 flights after R5, one haiku
