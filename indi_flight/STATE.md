@@ -37,13 +37,15 @@ E. Route check 100 (S443) cut: deferred until after the G3 verdict: A-75, F-fix 
    P8 + P9.1-P9.4 numbers while the CPU jobs run (outline S445: report/v3/OUTLINE.md, NEW-TEXT chapters 4, 5, 10, A).
    Stagger CPU jobs (RS and re-fly share the host).
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
+F. Route check 101 (S447) cut: no status-only sessions. Next session, if status.txt ends in DONE: mark P9.8.I DONE,
+   commit status.txt, launch P9.8.S scoring of the INDI half (haiku/sonnet, low/medium); else commit nothing and end.
 
 ## Tasks in flight
 - P9.8 pre-test DONE S440 (results/p98_pretest/README.md: draws 0/58/13 fly, 58 item 1 now PASS; f5 mount needed).
 - P9.6 DONE S444 (results/p96_g3_amend/RS_SUMMARY.md). Score the re-fly with `g3p6_final_score.sh --src build/g3p6/p98_b150`
   (PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra; script default dir is gone). Scratch build/g3p6/rs_one* (guard blocks rm).
 - P9.8 split S443 into leaves P9.8.I (INDI fly, ACTIVE) / .P (PID60 + item-4 >= 60) / .S (score, verdict) / .R (8bd32ce9 rows).
-- P9.8.I B150 INDI re-fly (S446: 126/150 at 02:35 CET, all rc 0 since 76, ~2.8 min each, ends ~03:45 CET; rc 1 on
+- P9.8.I B150 INDI re-fly (S447: 126/150 at 02:36 CET, all rc 0 since 76, ~2.8 min each, ends ~03:45 CET; rc 1 on
   draws 75, 76, check at scoring; PID loop pid 2186788 alive, waiting): detached loop results/p98_refly/b150_loop.sh, status results/p98_refly/status.txt (dirty while it runs), raw
   build/g3p6/p98_b150; resume command in results/p98_refly/README.md.
 - P9.8.P PID on draws 0-149 (D-P98P-PID150): results/p98_refly/pid_loop.sh started S445, waits for status.txt DONE, then
