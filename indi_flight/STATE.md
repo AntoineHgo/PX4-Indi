@@ -15,8 +15,8 @@ S. P9.8.S (G3 verdict): INDI half scored (results/p98_refly/SCORES_INDI.md; item
    point). Blocker: PID half still flying (route check 109 stands, S455: no cut). When status_pid.txt ends in DONE:
    score it `g3p6_final_score.sh --src build/g3p6/p98_pid` (PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra; pid_loop inline
    scorer fails, harmless), then compare item 2 on the same draws (MISSION rule: PID reference before cause search;
-   one-session cause bound for INDI-only fails). rc 1 on INDI 75/76/143 = INDI entry REJECTED (A-76, RC1_75_76_143.md):
-   one log read of readiness/tilt at entry, then count or re-fly per A-76. Watch A-57, A-72.
+   one-session cause bound for INDI-only fails). rc 1 on INDI 75/76/143 = INDI entry refused by the rate guard (stock POSCTL |omega| up to 6 rad/s,
+   A-76): check PID half on those draws, then decide counting (verdict-deciding -> owner question if no precedent). Watch A-57, A-72.
    Unexamined: draw 120 167 deg tilt in a stock window (ITEM1.md).
 R. P9.8.R: after the G3 verdict re-fly all 8bd32ce9 rows (~80 flights, list results/p98_refly/ROWS_8BD32CE9.md) +
    G2.STEP_RP 6+3 for v3 numbers. Stagger CPU jobs (shared host).
