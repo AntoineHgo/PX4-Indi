@@ -32,17 +32,16 @@ Row rc: **PASS 3/3 both keys** (S373 3/3).
 | linkq3 | 0.010 | 0.010 | 0.086 / 0.086 | no | PASS | PASS | 1.018 / 1.018 FAIL (log) | 1.013 FAIL |
 Row link (Q48): **PASS 3/3 both keys**, keys agree. Under the old Q47 C reference the row is **FAIL 0/3** on both keys (1.011-1.018 s, telemetry_status 1 Hz sample phase), S373 was 1/3. Caveat as Q48: hover case, hold action only.
 
-## G5.9K kill in flight / G5.9R re-arm (`score.py` + `check_k.py`)
-| seed | G5.9a kill motors k1 | G5.9c first second % (<= 5) k1 | key 2 | S373 |
-|---|---|---|---|---|
-| 1 | PASS (outputs 0 at 0.00 ms after flag) | 0.01 PASS | NOT COMPUTED (rc=1) | PASS |
-| 2 | PASS (0.00 ms) | 0.01 PASS | NOT COMPUTED (rc=1) | PASS |
-| 3 | PASS (0.00 ms; controller command up to 0.349 until disarm at 4.85 s, stock RTL/failsafe path, info) | 0.01 PASS | NOT COMPUTED (rc=1) | PASS |
-G5.9K row: **key 1 PASS 3/3, key 2 NOT COMPUTED 0/3** (single scorer pair as S373). G5.9b (`indi_pos_status`, `indi_rate_status`) and G5.9d (takeoff) NOT-COMPUTED as S373.
-G5.9R row: **no separate G5.9R verdict was produced by this scorer run** (`g59k` output has only G5.9a/b/c/d). Not scored here; the N1 entries below cover the re-entry data. Unverified for this batch.
+## G5.9K kill in flight / G5.9R re-arm (`score.py` + `check_k.py`; key 2 `g5_rows_key2.py` NOT COMPUTED)
+| seed | (a) outputs 0 after kill flag | module after kill | G5.9c first second % (<= 5) | N1 re-entry thr % / tilt deg / dip m (limits 10 / 5 / 0.3) | verdict | S373 N1 re-entry thr % |
+|---|---|---|---|---|---|---|
+| 1 | 0.00 ms PASS | stop sample at 0 ms (mode_active 0, NaN acc_sp), no status until re-entry at +37.6 s (t=105.06 s), 0 between disarm and re-arm | 0.01 | 0.04 / 0.028 / 0.0000 | PASS | 0.41 |
+| 2 | 0.00 ms PASS | same, re-entry t=105.04 s (+37.7 s) | 0.01 | 0.03 / 0.002 / 0.0000 | PASS | 0.75 |
+| 3 | 0.00 ms PASS | same, re-entry t=104.50 s (+37.3 s) | 0.01 | 0.09 / 0.033 / 0.0000 | PASS | 0.01 |
+G5.9K row: **key 1 PASS 3/3 (single scorer pair; key 2 NOT COMPUTED 0/3, KeyError on absent v1 topic `indi_rate_status`, as S373)**. G5.9R row: **PASS 3/3** (re-entry = second `N1 entry` line of `g59kN.score.txt`; first line is the initial entry at t=56.8/56.7/56.6 s: 0.11/0.43/0.16 % thrust, 0.019/0.045/0.021 deg, dip 0.0039/0.0023/0.0044 m, also within limits). G5.9b (rearm states) and G5.9d (takeoff) NOT-COMPUTED (v1 topics `indi_pos_status`/`indi_rate_status` absent), as S373. Caveat: non-zero finite actuator_motors after the NaN sample (up to 0.368 / 0.370 / 0.349, last non-zero at the disarm, 4.81 / 4.90 / 4.85 s after kill) is the stock RTL/failsafe path until disarm; attribution by status only.
 
 ## G5.11 estimator reset in hold
-**NOT SCORED in this run** (group g511 skipped as instructed; no flights in batch). S373 result: FAIL (xy 3/3, yaw PASS) stays the last scored verdict.
+**Not flown in R6 (row removed by owner directive 2026-12-12).** S373 result: FAIL (xy 3/3, yaw PASS) stays the last scored verdict.
 
 ## N1 bumpless entry / N4 exit silence (`n1n4_edges.py`; N1 thrust <= 10 %, tilt <= 5 deg, dip <= 0.3 m; N4 thrust <= 20 %, tilt <= 5, status silent, single publisher) and `hole_report.py`
 Single scorer per row (no key 2 defined).
@@ -61,32 +60,39 @@ Row N1 (moving entry 3 m/s): **PASS 3/3** (S373 FAIL 0/3). Hover entries **PASS 
 Row N4: edges **PASS 9/9**; hole_report **PASS 9/9** (S373 FAIL on hover2 and move1 holes of 271/281 ms; in this run all classes pass, sim/controller/logger).
 N1 stopping-distance before/after (D-OWNER-Q56, `n1n4_stop_distance.py`) was **not computed** in this run.
 
-## N2 entry refused (a nav never 23, b no module output, c refusal logged, d thrust step, e tilt change)
-| case | seeds | a-e all True | thrust step % / tilt change deg (from txt) | verdict | S373 |
+## N2 entry refused (a nav never 23, b no module output, c refusal logged, d thrust step <= 20 %, e tilt change <= 5 deg)
+| case | seed | a-e all True | thrust step % / tilt change deg | verdict | S373 |
 |---|---|---|---|---|---|
-| F rpm frozen | s1/s2/s3 | yes | 0.012 / 0.18 (s1, others see `n2_F_s*.txt`) | PASS 3/3 | PASS 3/3 |
-| L rpm lost | s1/s2/s3 | yes | 0.050 / 0.27 (s1) | PASS 3/3 | PASS 3/3 |
-| G landed | s1/s2/s3 | yes | 0.000 / 0.017 (s1) | PASS 3/3 | PASS 3/3 |
+| F rpm frozen | 1 | yes | 0.012 / 0.179 | PASS | PASS |
+| F rpm frozen | 2 | yes | 0.016 / 0.070 | PASS | PASS |
+| F rpm frozen | 3 | yes | 0.006 / 0.176 | PASS | PASS |
+| L rpm lost | 1 | yes | 0.050 / 0.268 | PASS | PASS |
+| L rpm lost | 2 | yes | 0.033 / 0.290 | PASS | PASS |
+| L rpm lost | 3 | yes | 0.026 / 0.131 | PASS | PASS |
+| G landed | 1 | yes | 0.000 / 0.017 | PASS | PASS |
+| G landed | 2 | yes | 0.000 / 0.039 | PASS | PASS |
+| G landed | 3 | yes | 0.000 / 0.033 | PASS | PASS |
 Row N2: **PASS 9/9** (single scorer), refusal event `commander_modeswitch_not_avail` logged in all.
 
 ## N3 stale setpoint hold (engaged <= 1 s, hold RMS <= 0.3 m, tilt <= 50 deg)
-| run | engaged s | max horiz dev m | max tilt deg | verdict | S373 RMS / tilt |
-|---|---|---|---|---|---|
-| A s1 | 0.009 | 0.059 | 0.0 | PASS | 0.051-0.052 / 0.5-0.9 |
-| A s2 | 0.009 (see json) | 0.063 | see `n3_A_s2.json` | PASS | same |
-| A s3 | 0.009 (see json) | 0.052 | see `n3_A_s3.json` | PASS | same |
-| B s1 | 0.011 | 0.365 | 13.6 | PASS | 0.097-0.117 / 13.5-13.7 |
-| B s2 | see json | 0.396 | 13.8 | PASS | same |
-| B s3 | see json | 0.377 | 13.5 | PASS | same |
-Row N3: **PASS 6/6** (single scorer; per-seed `n3_*.txt` verdict PASS on all six, no INVALID). Note: the table columns for A and B are from `n3_*.txt`/`.json`; B deviation reported, not gated.
+| run | engaged s | hold RMS m | max horiz m (rep.) | max tilt deg | verdict | S373 RMS / tilt |
+|---|---|---|---|---|---|---|
+| A s1 | 0.009 | 0.035 | 0.059 | 0.4 | PASS | 0.051-0.052 / 0.5-0.9 |
+| A s2 | 0.012 | 0.062 | 0.101 | 0.6 | PASS | same |
+| A s3 | 0.013 | 0.038 | 0.052 | 0.5 | PASS | same |
+| B s1 | 0.011 | 0.109 | 0.365 | 13.6 | PASS | 0.097-0.117 / 13.5-13.7 |
+| B s2 | 0.008 | 0.129 | 0.396 | 13.8 | PASS | same |
+| B s3 | 0.011 | 0.119 | 0.377 | 13.5 | PASS | same |
+Row N3: **PASS 6/6** (single scorer; per-seed `n3_*.txt` verdict PASS on all six, no INVALID). B max horizontal deviation reported, not gated.
 
-## N5 stock regression, INDI loaded never entered (`auto_smoke_check.py` + `check_never_entered.py`)
-| seed | touchdown vz m/s (<= 0.8) | tilt deg (<= 10) | re-lift m (<= 0.15) | RTL err m (<= 1) | never entered (nav 3,4,5,17; 0 INDI status; rate ratio) | overshoot / bounce | verdict | S373 |
+## N5 stock regression, INDI loaded never entered (`auto_smoke_check.py` + `check_never_entered.py`; overshoot <= 0.5, bounce <= 0.3, vz <= 0.8, tilt <= 10, re-lift <= 0.15, RTL err <= 1)
+Overshoot/bounce via `takeoff_overshoot()` (`score_g5b_n5row_r6.py`, copy of `score_g5b_n5row.py` with paths only changed, output `n5_rows.txt`).
+| seed | overshoot / bounce m | touchdown vz m/s | tilt deg | re-lift m | RTL err m | never entered (nav 3,4,5,17; 0 INDI status; rate ratio) | verdict | S373 |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 0.683 | 0.21 | 0.049 | 0.081 | yes (0.9999) | NOT COMPUTED (`score_g5b_n5row.py` not in this run) | PASS (smoke + never) | PASS |
-| 2 | 0.694 | 0.16 | 0.050 | 0.113 | yes | NOT COMPUTED | PASS | PASS |
-| 3 | 0.711 | 0.30 | 0.050 | 0.087 | yes | NOT COMPUTED | PASS | PASS |
-Row N5: **PASS 3/3** on the smoke and never-entered checks. Overshoot/bounce NOT COMPUTED in this run (S373 PASS 3/3 with overshoot -0.09 to -0.10 m, bounce 0.20 m).
+| 1 | -0.119 / 0.200 | 0.683 | 0.21 | 0.049 | 0.081 | yes (0.9999) | PASS | PASS |
+| 2 | -0.104 / 0.200 | 0.694 | 0.16 | 0.050 | 0.113 | yes (1.0000) | PASS | PASS |
+| 3 | -0.053 / 0.200 | 0.711 | 0.30 | 0.050 | 0.087 | yes (0.9999) | PASS | PASS |
+Row N5: **PASS 3/3** (single scorer pair). S373: overshoot -0.09 to -0.10 m, bounce 0.20 m.
 
 ## Summary
 Row | cells passing both keys / cells | S373
@@ -95,13 +101,12 @@ G5.7 | 3/3 | 3/3
 G5.8 rc | 3/3 | 3/3
 G5.8 link (Q48 reference) | 3/3 | 1/3 (Q47 ref); under Q47 now 0/3
 G5.9K | key 1 3/3; key 2 not computed (0/3 both keys) | key 1 3/3; key 2 not computed
-G5.9R | not computed in this run | 3/3
-G5.11 | not computed in this run | FAIL (xy 3/3)
+G5.9R | 3/3 (re-entry thr 0.03-0.09 %, tilt <= 0.033 deg, dip 0.0000 m) | 3/3
+G5.11 | not flown in R6 (row removed by owner directive 2026-12-12) | FAIL (xy 3/3)
 N1 (moving + hover + fs) | 9/9 | moving 0/3 FAIL, hover/fs 6/6
 N2 | 9/9 | 9/9
 N3 | 6/6 | 6/6
 N4 | 9/9 (edges), hole 9/9 | edges 9/9, hole FAIL 2 of 9
-N5 | 3/3 (overshoot/bounce not computed) | 3/3
+N5 | 3/3 (overshoot -0.05 to -0.12 m, bounce 0.20 m) | 3/3
 
-Not computed, reported not dropped: G5.9K key 2 (KeyError on absent v1 topic), G5.9b/9d (v1 topics), G5.9R (no output), G5.11 (group skipped), N1 stop-distance, N5 overshoot/bounce.
-Scorer note: the N5 `check_never_entered` and `auto_smoke_check` pass; `n5_rows.txt` not produced.
+Not computed, reported not dropped: G5.9K key 2 (KeyError on absent v1 topic `indi_rate_status`), G5.9b/9d (v1 topics), N1 stop-distance (D-OWNER-Q56 script not run in this batch). G5.11 not flown in R6 (row removed by owner directive 2026-12-12).
