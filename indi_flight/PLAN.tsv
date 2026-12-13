@@ -155,7 +155,7 @@ P9.5.F3p	F3 fix probe: draw 104 hover, t_f filtered like a_f; >=5x drop -> fix, 
 P9.5.F4	F4 motor-gain learning rate for 5-1, effect on 5-1 draws	DONE	file:results/p95_f4/PROBE.md	stated limit (D-P95-F4): TC 0.1 peak -22 %, item 5 A still fails; default 0.2 kept, no firmware change
 P9.5.F5	F5 slow xy offset estimate in the position loop	DONE	commit:51552f0957;file:results/p95_f5/README.md	MC_INDI_XY_VI_Z 0.2 rad/s (gain 0.48), 18 break-checks, SITL f9ac044f; design D-P95-F5-DESIGN (velocity-error integral, zero ~crossover/10)
 P9.5.F5k	F5 second key	DONE	file:results/p95_f5/F5_KEY2.md	AGREES WITH MINORS (5 MINOR, deferred: freeze not directional, stale integral on NaN vel sp in accel-only offboard, gain composition untested, tilt test gap, name)
-P9.6	G3 amendments T1, T2, T3 (scorers), re-score B150 from logs	TODO		D-OWNER-Q62
+P9.6	G3 amendments T1, T2, T3 (scorers), re-score B150 from logs	DONE	file:results/p96_g3_amend/RS_SUMMARY.md	D-OWNER-Q62
 P9.7	new freeze for F1-F5	DONE	file:results/p97_freeze/README.md	D-FREEZE-ba446c3a, pr/indi-control ba446c3aa1, SITL 3d97667b
 P9.8	re-fly: G3 B150 + PID60 + PID item-4 draws >= 60; 8bd32ce9 rows per three-part rule	TODO		
 P9.9	report v3 results-first (Q60 B)	TODO		D-OWNER-Q60
@@ -168,7 +168,7 @@ P9.5.F5bp	F5b probe: draw 100 on SITL 3d97667b (floor gone?)	DONE	file:results/p
 P9.5.F4p	F4 probe: MC_INDI_GAIN_TC 0.2 -> 0.1 (param only, no rebuild) on 5-1 draws 46, 149: onset peak lower?	DONE	file:results/p95_f4/PROBE.md	decides whether F4 is a default change or a stated limit
 P9.6.K1	T1-T3 spec + key-1 scorer (g3_checks.py) with break-checked self-tests	DONE	file:results/p96_g3_amend/README_KEY1.md	results/p96_g3_amend/SPEC.md, README_KEY1.md
 P9.6.K2	T1-T3 key-2 scorer from SPEC.md only, independent; keys agree on synthetic + sanity draws	DONE	file:results/p96_g3_amend/README_KEY2.md	keys agree 7 draws; D-P96-K2-SKIPTOL
-P9.6.RS	re-score B150 + PID60 from logs both keys, GATES amendment note	TODO		
+P9.6.RS	re-score B150 + PID60 from logs both keys, GATES amendment note	DONE	file:results/p96_g3_amend/RS_SUMMARY.md	keys agree NEW; B150 item2 19->13, item5 21->17; GATES T1-T3 S442
 P9.6.K1t	key 1 one-sample step-start skip tolerance (D-P96-K2-SKIPTOL), test + break-check	DONE	commit:1d88ed437c;file:results/p96_g3_amend/README_KEY1_SKIPTOL.md	before RS
 P9.8.I	INDI B150 re-fly on SITL 3d97667b, 150 draws flown (master seed 20261207)	ACTIVE		results/p98_refly/status.txt; raw build/g3p6/p98_b150
 P9.8.P	PID60 + PID item-4 draws >= 60 flown, same draws/seed	TODO		after P9.8.I
