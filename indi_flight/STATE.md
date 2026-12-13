@@ -16,12 +16,9 @@ S. G3 verdict DONE S464: NOT PASSED (items 2, 3, 5 INDI-only; item 1 0 LOC), GAT
    Q35 C guard applied S465: item 4 0 counted (9 shared draws INDI 0.51-0.61 m < PID 0.79-0.86 m), ITEM4_Q35C.md;
    its 2 flags (metric = horizontal RMS; key-1 RMS not compared) go into report v3 text.
 R. P9.8.R split S466 into leaves R1-R5 (PLAN.tsv; list results/p98_refly/ROWS_8BD32CE9.md). R1 (G5 rows, 33
-   flights) launched S466 as a detached batch (pre-test g52_s1 PASS both keys; 30 of 33 cell paths reconstructed from
-   p85_plan/RUNS.txt, check rc in status.txt): results/p98_refly/g5_refly/README.md (resume command). S469 ~12:07Z:
-   4/33 rc 0, cell 5 (vstep_indi_s1) flying (~2 min/flight); status.txt dirty = running batch output.
-   S469: supervisor "no DONE leaf for 3 sessions" answered by route check 100 (only blocker = R1 batch wall time).
-   Route check 100 (S468): no progress-check sessions while R1 flies. If status.txt has < 33 lines and the loop is
-   alive, end the session at once. At 33 lines: score R1 with both keys (one agent each), then R2-R4 one at a time.
+   flights) flown: 33/33 rc 0, DONE (S470, results/p98_refly/g5_refly/README.md). S470 scoring (existing keyed
+   scorers, both keys): g5_refly/SCORES_G52_G53.md and SCORES_G55.md (+ raw/); if missing, re-launch per README.
+   Route check 100 (S468) still holds: then R2-R4 one at a time as detached batches (g5_loop.sh pattern).
    R5 is optional (reported only), last, and cut if the v3 budget is tight. Stagger CPU jobs (shared host).
 V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A); deferred to after the G3 verdict:
    A-75, F-fix MINORs, A-4/A-6/A-34/A-35; A-74 only a v3 limit sentence. Keep build/p84b, build/p85 raw logs until v3.
