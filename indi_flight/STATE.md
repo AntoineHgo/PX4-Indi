@@ -37,6 +37,10 @@ E. Route check 100 (S443) cut: deferred until after the G3 verdict: A-75, F-fix 
    P8 + P9.1-P9.4 numbers while the CPU jobs run (outline S445: report/v3/OUTLINE.md, NEW-TEXT chapters 4, 5, 10, A).
    Stagger CPU jobs (RS and re-fly share the host).
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
+G. S454: INDI summary DONE (SCORE_SUMMARY_INDI.md: item 1 0 fail/147, item 2 34, item 3 1, item 4 9, item 5 15; 28
+   early-exit; 75/76/143 unscored). Route check: 109 (S453) stands, no new agent: next leaf P9.8.S blocked only by the
+   PID half (draw 66/150 at 05:40Z, ETA ~10:00Z UTC); no cut. Next: results/p98_refly/SCORES_INDI.md (agent launched
+   S454; if absent, relaunch sonnet/medium), then diagnose 75/76/143 (rc 1) and the item-2 rise 19 -> 34 vs P6 B150.
 F. S450: P9.8.I DONE (status.txt DONE, 150 draws; rc 1 on 75, 76, 143: check at scoring). P9.8.S ACTIVE: score the
    INDI half RUNNING (S450, pid 2570660, nice 19): `g3p6_final_score.sh --src build/g3p6/p98_b150 b150
    build/g3p6/p98_score_indi indi_flight/results/p98_refly/SCORE_SUMMARY_INDI.md`, log build/g3p6/p98_score_indi.log
