@@ -28,9 +28,9 @@ V. P9.9 report v3 (Q60 B): outline report/v3/OUTLINE.md (NEW-TEXT ch 4, 5, 10, A
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
 - P9.8.P PID on draws 0-149 (D-P98P-PID150): results/p98_refly/pid_loop.sh started S445, waits for status.txt DONE, then
   ~7 h; status results/p98_refly/status_pid.txt (dirty while it runs), raw build/g3p6/p98_pid, log
-  build/g3p6/p98_pid_loop.log; resume in README. Draw 69/150 at 05:48Z S456 (ETA ~09:30Z UTC); status_pid.txt dirty
+  build/g3p6/p98_pid_loop.log; resume in README. Draw 113/150 at 07:47Z S458 (ETA ~09:30Z UTC); status_pid.txt dirty
   while it flies.
-- Route check S456+S457 (supervisor: 6 sessions without a DONE leaf; S457 at 05:50Z, draw 70/150, loop alive): the
+- Route check S456+S457+S458 (S458: 7 sessions, draw 113/150, same answer; supervisor: 6 sessions without a DONE leaf; S457 at 05:50Z, draw 70/150, loop alive): the
   only blocker of P9.8.P/P9.8.S is CPU wall-clock (PID half flying), not work. Scope cut (two `none` sessions): no
   token work before the PID half ends; S, R, V wait on the G3 verdict, partial PID scoring rejected (re-done anyway,
   loads the shared host). Next session: if status_pid.txt does not end in DONE, `tail -n 2` it and end at once.
