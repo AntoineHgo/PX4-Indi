@@ -3,7 +3,8 @@
 This appendix links the report to its evidence and to the code.
 It is the only place where development identifiers appear.
 Paths in the first table are relative to the \texttt{indi\_flight} directory of the repository.
-\texttt{R2} abbreviates the directory \texttt{results/p6\_refly2}, the re-fly of the frozen configuration.
+\texttt{R2} abbreviates the directory \texttt{results/p6\_refly2}, the re-fly of the earlier frozen configuration 0986b4b7; it is cited only as history.
+\texttt{RF} abbreviates \texttt{results/p98\_refly/g2g4\_refly}, the re-fly of G2 and G4 on the final freeze ba446c3a.
 
 \section{Results and their evidence}
 
@@ -19,29 +20,29 @@ Report item & Leaf & Evidence file \\
 \endhead
 \bottomrule
 \endfoot
-\cref{sec:margin_rate}, \cref{fig:margins_all} & P6.G2.RATE & \path{R2/SCORES_RATE.md} \\
-\cref{sec:margin_accel} & P6.G2.ACCEL, P6.G2.ATT & \path{R2/SCORES_ACCEL.md} \\
-\cref{sec:lim_pm} & P6.G2.ACCEL\_INV & \path{results/p6_g2_accel_inv_s304/README.md} \\
-\cref{sec:val_g2}, \cref{sec:lim_step} & P6.G2.STEP\_RP (raw step, history), P6.G2.STEP\_YAW & \path{R2/SCORES_STEP.md} \\
-\cref{sec:lim_step} & G2.STEP\_RP shaped step, NOT PASSED (jerk 4, 0/6, overshoot 14.85--25.02 \%) & \path{results/p91_step_rp_shaped/SCORES.md}, \path{GATES.md} (amendment 2026-12-12) \\
-\cref{sec:margin_accel} & G2.ACCEL z, amended criterion, PASSED 4/4 & \path{results/p94_g2accelz/SCORES.md}, \path{results/p94_g2accelz/REVIEW_KEY2.md} \\
+\cref{sec:margin_rate}, \cref{fig:margins_all} & P6.G2.RATE, 15/15 on ba446c3a, worst phase margin 45.26 degrees & \path{RF/SCORES_R4_G2RATE.md}, \path{RF/REFLY_HOLES_S472.md}; history on 0986b4b7: \path{R2/SCORES_RATE.md} \\
+\cref{sec:margin_accel} & P6.G2.ACCEL xy 7/7 (phase margin 45.52--48.40 degrees), P6.G2.ATT (same 7 cells) on ba446c3a & \path{RF/SCORES_R2_G2ACCEL.md}, \path{RF/REFLY_HOLES_S472.md}, \path{results/p98_refly/ROWS_8BD32CE9.md} (identification of G2.ATT with G2.ACCEL xy); history on 0986b4b7: \path{R2/SCORES_ACCEL.md} \\
+\cref{sec:lim_pm} & P6.G2.ACCEL\_INV & \path{results/p6_g2_accel_inv_s304/README.md} \textit{(Unverified: no source on ba446c3a; earlier freeze)} \\
+\cref{sec:val_g2}, \cref{sec:lim_step} & P6.G2.STEP\_RP (raw step, history on 0986b4b7), P6.G2.STEP\_YAW 3/3 on ba446c3a & \path{RF/SCORES_R4_G2RATE.md} (step yaw, scorer key 1), \path{R2/SCORES_STEP.md} (raw step, history) \\
+\cref{sec:lim_step} & G2.STEP\_RP shaped step on ba446c3a, NOT PASSED (jerk 4, 0/6, overshoot 14.1--25.3 \%; jerk 8 reported only) & \path{results/p98_refly/step_rp_r5/SCORES.md}, \path{GATES.md} (amendment 2026-12-12); earlier freeze 8bd32ce9: \path{results/p91_step_rp_shaped/SCORES.md} \\
+\cref{sec:margin_accel} & G2.ACCEL z, amended criterion, PASSED 4/4 on ba446c3a (phase margin 58.44--61.73 degrees) & \path{RF/SCORES_R2_G2ACCEL.md}; amendment and earlier freeze: \path{results/p94_g2accelz/SCORES.md}, \path{results/p94_g2accelz/REVIEW_KEY2.md} \\
 \cref{sec:val_g3}, \cref{sec:lim_g3}, \cref{fig:g3_items} & P6.G3.B150, P6.G3.PID60 & \path{results/p98_refly/SCORES_INDI.md}, \path{results/p98_refly/SCORES_PID.md}, \path{GATES.md} (G3 verdict, re-fly on freeze ba446c3a); history on 0986b4b7: \path{results/p6_g3_b150/TALLY_FINAL.md}; amended scoring T1--T3: \path{results/p96_g3_amend/SPEC.md}, \path{results/p96_g3_amend/RS_SUMMARY.md} \\
-\cref{sec:val_g3}, \cref{sec:lim_g3} & P6.G3.PRE & \path{results/p6_g3_pre/README.md}, \path{results/p6_g3_pre/A70_CHECK.md}, \path{results/p6_g3_pre/OSC016_017_CAUSE.md} \\
+\cref{sec:val_g3}, \cref{sec:lim_g3} & P6.G3.PRE & \path{results/p6_g3_pre/README.md}, \path{results/p6_g3_pre/A70_CHECK.md}, \path{results/p6_g3_pre/OSC016_017_CAUSE.md} \textit{(Unverified: earlier freeze, not repeated on ba446c3a)} \\
 \cref{sec:lim_g3} & P6.G3.B150 (draw 70, history on 0986b4b7) & \path{results/p6_g3_b150/LOC070_CAUSE.md} \\
 \cref{sec:lim_g3} & G3 draws 75, 76, 143 (entry refused by the rate guard, A-76) & \path{results/p98_refly/RC1_75_76_143.md} \\
 \cref{sec:lim_g3} & G3 item 4 under the Q35 C guard (not yet applied) & \path{results/p98_refly/ITEM4_Q35C.md} \\
-\cref{sec:lim_passed} & P6.G2.RATE holes & \path{R2/HOLE_CLASS_CHECK_S378.md} \\
-\cref{sec:lim_g3} & P6.G3.WIND\_PID & \path{results/g3_wind_corner_pid_s293/README.md} \\
-\cref{sec:val_g4}, \cref{fig:g4_profiles} & P6.G4.PROFILES, P6.G4.CHATTER & \path{R2/SCORES_G4.md}, \path{results/p6_g4_s320/CHATTER_SCORES.md} \\
+\cref{sec:lim_passed} & P6.G2.RATE holes (ba446c3a: quiet re-flies of the deciding cells) & \path{RF/REFLY_HOLES_S472.md}; history on 0986b4b7: \path{R2/HOLE_CLASS_CHECK_S378.md} \\
+\cref{sec:lim_g3} & P6.G3.WIND\_PID & \path{results/g3_wind_corner_pid_s293/README.md} \textit{(Unverified: earlier campaign, carried over unchanged)} \\
+\cref{sec:val_g4}, \cref{fig:g4_profiles} & P6.G4.PROFILES, P6.G4.CHATTER on ba446c3a (worst cruise effort 0.03261, cruise chatter 6.7--7.1e-4) & \path{RF/SCORES_R3_G4.md}, \path{RF/REFLY_HOLES_S472.md}; PID chatter line (earlier P6 flight): \path{results/p6_g4_s320/CHATTER_SCORES.md}; history on 0986b4b7: \path{R2/SCORES_G4.md} \\
 \cref{sec:val_g5} & P6.G5.2 (history; re-fly on ba446c3a: \path{results/p98_refly/g5_refly/SCORES_G52_G53.md}) & \path{R2/SCORES_G5A.md}, \path{R2/G52_PID_REF.md} \\
 \cref{sec:val_g5} & P6.G5.3H, G5.3M, G5.5 (history) & \path{R2/SCORES_G5A.md} \\
 \cref{sec:val_g5} & G5.2, G5.3M, G5.3H, G5.5 re-fly on ba446c3a, 33/33 PASS in both keys & \path{results/p98_refly/g5_refly/SCORES_G52_G53.md}, \path{results/p98_refly/g5_refly/SCORES_G55.md} \\
-\cref{sec:val_g2}, \cref{sec:val_g4} & G2 and G4 re-fly on ba446c3a, 47 cells (PLACEHOLDER: scores not yet entered) & \path{results/p98_refly/g2g4_refly/README.md} \\
-\cref{sec:val_g5}, \cref{sec:lim_ekf} & P6.G5.7, G5.8, G5.9K, G5.9R & \path{R2/SCORES_G5B.md} \\
-\cref{sec:lim_ekf} & G5.11 (removed by owner amendment 2026-12-12, history only: xy 0.771 m, yaw PASS 3/3) & \path{results/p6_g5_11_q49_s342/README.md}, \path{GATES.md} (amendment G5.11 removed) \\
-\cref{sec:lim_g510} & P6.G5.10 & \path{results/p6_g5_10_s311/README.md} \\
-\cref{sec:val_n} & P6.G5.N1 and the other N rows & \path{R2/SCORES_G5B.md} \\
-\cref{sec:val_summary} & all rows & \path{design/v2_results_inventory.md} \\
+\cref{sec:val_g2}, \cref{sec:val_g4} & G2 and G4 re-fly on ba446c3a, 47 cells, scores entered: G2 rate \path{RF/SCORES_R4_G2RATE.md}, G2 accel \path{RF/SCORES_R2_G2ACCEL.md}, G4 \path{RF/SCORES_R3_G4.md} & \path{RF/README.md}, \path{RF/REFLY_HOLES_S472.md}, \path{RF/EXPLAIN_R2_XCHECK.md} \\
+\cref{sec:val_g5}, \cref{sec:lim_ekf} & G5.7, G5.8, G5.9K, G5.9R re-fly on ba446c3a (G5.7 thrust 2.1--3.3 \%) & \path{results/p98_refly/g5b_r6/SCORES.md}; history on 0986b4b7: \path{R2/SCORES_G5B.md} \\
+\cref{sec:lim_ekf} & G5.11, removed by owner amendment 2026-12-12; no result is reported & \path{GATES.md} (amendment G5.11 removed) \\
+\cref{sec:lim_g510} & P6.G5.10 (not flown again on ba446c3a) & \path{results/p6_g5_10_s311/README.md} \textit{(Unverified: earlier freeze only)} \\
+\cref{sec:val_n} & N1 to N5 re-fly on ba446c3a (N1 moving thrust 1.445--1.676 \%, stop distance mean 1.299 m) & \path{results/p98_refly/g5b_r6/SCORES.md}, \path{results/p98_refly/g5b_r6/scores/n1_stop_distance.txt}; history on 0986b4b7: \path{R2/SCORES_G5B.md} \\
+\cref{sec:val_summary} & all rows (inventory of the earlier report version) & \path{design/v2_results_inventory.md} \textit{(Unverified: not updated to ba446c3a)} \\
 Frozen configuration 0986b4b7 (history) & P6.REFLY2, .DIFF, .FREEZE & \path{R2/FREEZE_CHECK.md}, \path{R2/DEFAULTS_DIFF.md} \\
 Frozen configuration 8bd32ce9 (history) & set F & \path{results/p82f3_freeze/README.md} \\
 Current frozen configuration ba446c3a & fixes F1, F2, M1, F5, F5b & \path{results/p97_freeze/README.md}, \path{results/p98_refly/ROWS_8BD32CE9.md} \\
