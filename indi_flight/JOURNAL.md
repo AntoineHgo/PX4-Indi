@@ -197,3 +197,4 @@ S446 status check: INDI B150 at 126/150, PID loop waiting; no owner answer pendi
 - S448 2026-12-13: B150 INDI re-fly at 127/150 (loop alive); route check request answered by route check 101, nothing cut. Gate progress: none (G3 B150 still flying, CPU-bound).
 - S450 (2026-12-13): INDI B150 re-fly done (150 draws, rc 1 on 75 76 143), P9.8.I DONE, P9.8.S ACTIVE, scoring of the INDI half launched; PID half at draw 21/150. Gate progress: G3 re-fly INDI half flown (P9.8.I verified DONE).
 - S451 2026-12-13 03:38Z: check only. INDI B150 scoring (pid 2570660) running 1.5 min, no summary yet; PID loop at draw 21/150 (status_pid.txt dirty while it flies, allowed). No agent launched ($1 cap, nothing to score). Gate progress: none (waiting on CPU: P9.8.S scoring, P9.8.P PID flights).
+- S452 2026-12-13: status check: PID B150 loop at draw 23/150 (inline post-scorer lacks scipy, final scorer re-scores), INDI scoring running. Gate progress: none (G3 re-fly CPU time only).

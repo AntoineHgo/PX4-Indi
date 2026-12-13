@@ -42,7 +42,9 @@ F. S450: P9.8.I DONE (status.txt DONE, 150 draws; rc 1 on 75, 76, 143: check at 
    build/g3p6/p98_score_indi indi_flight/results/p98_refly/SCORE_SUMMARY_INDI.md`, log build/g3p6/p98_score_indi.log
    (resumable: valid jsons skipped). Next session: if the summary exists, a sonnet/medium agent writes
    results/p98_refly/SCORES_INDI.md (items 1-5 per key, failing draws vs P6 B150); else, start it. PID half when
-   status_pid.txt ends in DONE (ETA ~10:30Z, draw 21/150 at 04:35Z). No route check needed: blocker is CPU time only.
+   status_pid.txt ends in DONE (ETA ~10:00Z UTC, draw 23/150 at 03:39Z UTC). No route check needed: blocker is CPU time only.
+   S452: pid_loop inline post-scorer fails on every run (no scipy in its PYTHONPATH; plain ulg kept): harmless, score the
+   PID half with g3p6_final_score.sh --src build/g3p6/p98_pid under PYTHONPATH=/tmp/f1_pydeps:/tmp/p96_extra.
 
 ## Tasks in flight
 - P9.8 pre-test DONE S440 (results/p98_pretest/README.md: draws 0/58/13 fly, 58 item 1 now PASS; f5 mount needed).
