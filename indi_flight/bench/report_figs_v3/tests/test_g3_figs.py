@@ -57,6 +57,37 @@ def test_pairing():
     assert c.pairing_check(a, b, 3, 4) == ["file index"]
 
 
+def test_att_rate_effort_fault():
+    # Euler round trip and yaw wrap: truth yaw +179 deg vs setpoint yaw -179 deg -> error +-2 deg, not 358
+    def qz(a, ax=2):
+        q = np.zeros(4); q[0] = np.cos(a / 2); q[1 + ax] = np.sin(a / 2); return q
+    d = np.pi / 180
+    n = 200
+    tt = np.linspace(0, 1, n)
+    qt = np.tile(qz(179 * d), (n, 1)); qs = np.tile(qz(-179 * d), (3, 1)); tsp = np.array([-0.1, 0.5, 1.1])
+    e, ok = c.att_err(tt, qt, tsp, qs)
+    assert ok.all() and np.allclose(e[:, 2], -2 * d, atol=1e-9) and np.allclose(e[:, :2], 0, atol=1e-9)
+    # decimated ramp setpoint: roll truth = t, setpoint roll ramp sampled at 3 points -> linear interp gives zero error (ZOH would not)
+    ang = lambda a: np.array([np.cos(a / 2), np.sin(a / 2), 0, 0])
+    qt = np.stack([ang(t) for t in tt]); tsp = np.array([-0.1, 0.45, 1.1]); qs = np.stack([ang(t) for t in tsp])
+    e, ok = c.att_err(tt, qt, tsp, qs)
+    assert np.abs(e[:, 0]).max() < 2e-3, np.abs(e[:, 0]).max()   # chord vs arc only; ZOH would give 0.45 rad
+    # rate: linear interp of a ramp setpoint
+    v, ok = c.lin_onto(tt, np.array([0.0, 1.0]), np.array([[0.0], [2.0]]))
+    assert np.allclose(v[:, 0], 2 * tt)
+    # tilt from acceleration setpoint: a_x = g tan(10 deg) forward at yaw 0 -> pitch -10 deg (nose down for forward accel), roll 0
+    g = 9.80665
+    th = c.tilt_from_accsp(np.array([[g * np.tan(10 * d), 0, 0]]), np.array([0.0]))
+    assert abs(th[0, 1] + 10 * d) < 1e-9 and abs(th[0, 0]) < 1e-9, th
+    th = c.tilt_from_accsp(np.array([[0, g * np.tan(10 * d), 0]]), np.array([0.0]))   # east accel at yaw 0 -> roll +10 deg
+    assert abs(th[0, 0] - 10 * d) < 1e-9
+    th = c.tilt_from_accsp(np.array([[g * np.tan(10 * d), 0, 0]]), np.array([np.pi / 2]))   # heading east: north accel is a left-hand accel -> roll -10
+    assert abs(th[0, 0] + 10 * d) < 1e-9
+    # fault grouping: unscored counted per group
+    gc = f.group_counts(np.array([1, 1, 0, 1, 0], bool), np.array([1, 0, 1, 0, 0], bool))
+    assert gc[("fault", "n")] == 2 and gc[("fault", "unscored")] == 1 and gc[("nofault", "scored")] == 2 and gc[("nofault", "unscored")] == 1
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

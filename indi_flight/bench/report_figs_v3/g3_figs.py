@@ -143,12 +143,91 @@ def f15(di, dp, m):
     fig.tight_layout(); S.save(fig, "g3_rms_scatter")
 
 
+def loadx(stack, cache=CACHE):
+    d = np.load(os.path.join(cache, f"g3x_{stack}.npz"), allow_pickle=True)
+    return {k: d[k] for k in d.files}
+
+
+def group_counts(scored_mask, fault):
+    """Pure. Returns {(group, 'n'|'scored'|'unscored'): int} for group in fault / nofault."""
+    out = {}
+    for g, sel in (("fault", fault), ("nofault", ~fault)):
+        out[(g, "n")] = int(sel.sum()); out[(g, "scored")] = int((sel & scored_mask).sum()); out[(g, "unscored")] = int((sel & ~scored_mask).sum())
+    return out
+
+
+def _box(ax, pos, v, col, rng, hatch=None, label=None):
+    v = v[np.isfinite(v)]
+    if not len(v):
+        return
+    ax.boxplot(v, positions=[pos], widths=0.3, showfliers=False, patch_artist=True, boxprops=dict(facecolor="none", edgecolor=col, hatch=hatch),
+               medianprops=dict(color=col, lw=1.5), whiskerprops=dict(color=col), capprops=dict(color=col))
+    ax.plot(pos + rng.uniform(-0.07, 0.07, len(v)), v, ".", ms=2.5, color=col, alpha=0.5, label=label)
+
+
+def f05(di, dp, m):
+    xi, xp = loadx("indi"), loadx("pid")
+    assert (xi["idx"] == di["idx"]).all() and (xp["idx"] == dp["idx"]).all()
+    rh_i, rh_p = rms_axes(di)[:, 3], rms_axes(dp)[:, 3]
+    fig, axs = plt.subplots(1, 2, figsize=(S.FULL, 3.2))
+    for a, key, yl in ((axs[0], "motor_std", "motor command std [norm., mean of 4]"), (axs[1], "motor_peak", "peak motor command [norm.]")):
+        for s, rh, x in (("pid", rh_p, xp), ("indi", rh_i, xi)):
+            a.scatter(rh[m], x[key][m], s=12, color=COL[s], alpha=0.75, edgecolor="k", linewidths=0.2, label=f"{LAB[s]} (n={int(m.sum())})")
+        a.set_xlabel("horizontal RMS error [m]"); a.set_ylabel(yl)
+    axs[0].legend(loc="best")
+    fig.suptitle(note(di, dp, m).replace("; ", "\n") + "\nactuator_motors logged at %.0f Hz, window = traj segment" % np.nanmedian(xi["motor_hz"]), fontsize=6.5, y=1.07)
+    fig.tight_layout(); S.save(fig, "g3_effort")
+    return {s: (np.nanmedian(x["motor_std"][m]), np.nanmedian(x["motor_peak"][m])) for s, x in (("indi", xi), ("pid", xp))}
+
+
+def f06(di, dp, m):
+    xi, xp = loadx("indi"), loadx("pid")
+    rng = np.random.default_rng(0)
+    fig, axs = plt.subplots(1, 2, figsize=(S.FULL, 3.3))
+    deg = 180 / np.pi
+    names = ("roll", "pitch", "yaw")
+    for a, key, unit, ttl in ((axs[0], "att_rms", "deg", "attitude error RMS"), (axs[1], "rate_rms", "deg/s", "body-rate error RMS")):
+        for j, nm in enumerate(names):
+            _box(a, j + 0.2, xp[key][m, j] * deg, COL["pid"], rng, label=f"{LAB['pid']} vs logged setpoint" if j == 0 else None)
+            if key == "att_rms" and j < 2:   # INDI: derived reference, hatched
+                _box(a, j - 0.2, xi["tilt_rms"][m, j] * deg, COL["indi"], rng, hatch="//", label="INDI vs tilt derived from acceleration_setpoint" if j == 0 else None)
+            else:
+                a.text(j - 0.2, 0.8, "INDI: no\nsetpoint\nlogged", transform=a.get_xaxis_transform(), ha="center", va="bottom", fontsize=5.5, color=COL["indi"])
+        a.set_xticks(range(3)); a.set_xticklabels(names); a.set_ylabel(f"{ttl} [{unit}]"); a.set_title(ttl, fontsize=7)
+    axs[0].set_ylim(top=axs[0].get_ylim()[1] * 1.25); axs[0].legend(loc="upper left", fontsize=5.5, markerscale=3)
+    fig.suptitle(note(di, dp, m).replace("; ", "\n") + "\nINDI logs no vehicle_attitude_setpoint / vehicle_rates_setpoint in the traj window (0 samples);\nINDI roll/pitch use a derived reference, not the same definition as PID",
+                 fontsize=6, y=1.1)
+    fig.tight_layout(); S.save(fig, "g3_att_rate")
+
+
+def f07(di, dp, m):
+    xi, xp = loadx("indi"), loadx("pid")
+    rng = np.random.default_rng(0)
+    fig, axs = plt.subplots(1, 2, figsize=(S.FULL, 3.3))
+    cnt = {}
+    for s, d, x in (("indi", di, xi), ("pid", dp, xp)):
+        sc = scored(d); fl = x["fault"].astype(bool); r = rms_axes(d)
+        cnt[s] = group_counts(sc, fl)
+        for a, col in ((axs[0], 3), (axs[1], 2)):
+            for g, sel, off in ((0, ~fl, 0.0), (1, fl, 1.0)):
+                _box(a, g + (-0.18 if s == "indi" else 0.18), r[sel & sc, col], COL[s], rng, label=LAB[s] if g == 0 and col == 3 else None)
+    for a, nm in zip(axs, ("horizontal", "z (height)")):
+        a.set_xticks([0, 1]); a.set_xticklabels(["no motor fault", "motor fault"]); a.set_ylabel(f"{nm} RMS error [m]"); a.set_title(nm, fontsize=7)
+    axs[0].legend(loc="upper left")
+    txt = "; ".join(f"{LAB[s]}: no fault {cnt[s][('nofault','scored')]} scored/{cnt[s][('nofault','unscored')]} unscored, fault {cnt[s][('fault','scored')]}/{cnt[s][('fault','unscored')]}" for s in ("indi", "pid"))
+    fig.suptitle("150 draws per stack (fault = draw_factors weak_motor.on, %d draws); each stack uses its own scored draws\n%s" % (cnt["indi"][("fault", "n")], txt), fontsize=6.5, y=1.04)
+    fig.tight_layout(); S.save(fig, "g3_fault")
+    return cnt
+
+
 def main():
     S.apply()
     di, dp = load("indi"), load("pid")
     m = paired(di, dp)
     for f in (f01, f02, f03, f15):
         f(di, dp, m)
+    if os.path.exists(os.path.join(CACHE, "g3x_indi.npz")):
+        print("F05", f05(di, dp, m)); f06(di, dp, m); print("F07", f07(di, dp, m))
     print("done", int(m.sum()), "paired")
 
 
