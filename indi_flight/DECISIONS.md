@@ -535,3 +535,10 @@ re-fly them with the P6.REFLY2.G5B drivers and keyed scorers unchanged (results/
 pre-test 1 flight, alone on the host. Alternative: v3 cites the 0986b4b7-era numbers with the freeze named and an
 Unverified tag (rejected: the final configuration is validated on the whole matrix, lesson 13). Overturn: an owner
 answer that prefers the alternative, or a written three-part argument per row. Cost ~30 flights, one haiku agent.
+
+## D-P10-FIGDATA (S478): figure data only from the freeze binary with stock PID
+Directive 2026-12-14 figures. Choice: every INDI-vs-PID figure uses flights on SITL 3d97667b (freeze ba446c3a) with
+stock PID: the G3 B150 paired set (F01-F07, F15), INDI-only G2.STEP_RP/G4 logs (F13, F14), and 30 new flights M1,
+M1b, M2, M3 (results/p10_figflights) for the nominal/wind/gust/vstep figures F08-F11. Alternative: reuse P8.4/P8.5
+logs (old freeze 7dd93a74, tuned PID), cheaper but compares a different INDI and a non-stock PID; rejected (F-5, the
+reader would compare unlike stacks). Overturn if the new flights fail their pre-test or exceed ~2 sessions.
