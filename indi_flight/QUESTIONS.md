@@ -2,6 +2,31 @@
 
 Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the parts still in force are kept below): QUESTIONS_ARCHIVE.md (grep, do not read).
 
+## Owner directive (2026-12-14): more figures in report v3 (act on it at the next launch)
+Why: the report has too few figures to show the results. The owner is waiting for PR reviews; use that time for this.
+1. **Goal.** Add about 15 new figures that present the results clearly. Each figure must answer a question a reader
+   has about INDI vs PID; no filler figures.
+2. **Figures wanted (examples, not a closed list):**
+   - xyz trajectories over several seeds, INDI and PID on the same axes or side by side: the mean position over time
+     and the spread across seeds (e.g. a band of +/- 1 std or min-max), for each axis.
+   - nominal vs disturbed runs of the same scenario (e.g. no wind vs gust), for both stacks, so the reader sees how
+     much each stack degrades.
+   - more RMS comparisons: tracking error per axis and per scenario, INDI vs PID, with the seed spread shown.
+   - anything else that makes a gate result easier to understand (e.g. error distributions, attitude/rate tracking).
+3. **Data.** Reuse existing logs where they fit. You may run new simulations to get what is missing. Fly on the
+   final freeze ba446c3a (firmware and parameters unchanged, no tuning). Use the same scenarios, wind models and
+   seeds as the gates where possible, with enough seeds to show variability (state the count on each figure).
+   New flights are for figures only: they do not change any gate verdict. If a new flight contradicts a reported
+   result, record it in ANOMALIES and ask the owner; do not edit the verdict.
+4. **Report.** Put the figures into the v3 report where they belong (results chapters), each with a caption that
+   says what is plotted, the stack, the scenario, the seed count and the take-away in one sentence. Rebuild the
+   PDF. Keep the figure scripts under bench/ with a self-test, as for the earlier v3 figures.
+5. **Review economy** (same as the PDF directive item 8): one technical review of the new figures, one fix pass,
+   targeted re-check of BLOCKER/MAJOR only.
+6. **Budget.** Follow USAGE_TARGETS. If the simulation runs needed look larger than about 2 sessions, say so in a
+   short non-blocking note here and keep going with the most useful figures first.
+7. **When done.** Short Q65 checkpoint listing the new figures (one line each), then create DONE.
+
 ## Owner directive (2026-12-13): owner approval before writing report v3 (act on it at the next launch)
 P9.9 (report v3) is gated on an explicit owner approval. Until that approval is written here:
 1. Do not write report v3: no chapter text, figures, tables or PDF under report/v3/ (report/v3/OUTLINE.md stays as is).
@@ -99,19 +124,3 @@ Owner answer 2026-12-12 (Q62 closed, coding unblocked): recommended set **plus F
 - Then report v3 (Q60 B).
 Context table and proposal (S431): QUESTIONS_ARCHIVE.md, "Moved (2026-12-13 trim)".
 
-## Q64 (S477, 2026-12-13): report v3 done; PR branch push and project end. BLOCKING (DONE, PR #3 update).
-Context: report v3 is built (report/pdf_v3/indi_report_v3.pdf, 75 pp, 0 undefined refs) on freeze ba446c3a: one
-sonnet review (REVIEW_S476.md), fix pass (FIXES_S476.md), fresh re-check S477 (RECHECK_S477.md: items 1-4 OK, one GM
-range fixed 9.1-11.6 dB; G3 summary row now gives INDI counts 0/34/1/9/15 with PID labelled). Figures g2_margins and
-g4_profiles regenerated from ba446c3a scores (bench/report_figs_v3, self-test). Results in v3 (GATE_STATUS v3.* rows):
-22 rows, 19 passed, 2 not passed (G3 items 2, 3, 5 INDI-only; G2.STEP_RP 0/8), 1 not tested (G5.10); G6 stays NOT
-PASSED (needs G3). docs/en/flight_modes_mc/indi.md updated for stale-rpm, entry bounds, MC_INDI_XY_VI_Z (docs-only
-commit c797ef03d4 on pr/indi-control, firmware = ba446c3aa1). origin/pr/indi-control (PR #3) is still at 8bd32ce9b5.
-Question 1, PR #3: A push pr/indi-control (ba446c3aa1 + c797ef03d4) to origin so PR #3 shows the final freeze;
-  B keep PR #3 at 8bd32ce9b5. Recommendation A (the report and docs describe ba446c3a).
-Question 2, project end: A create DONE now; the G6 outlook (x500, ~1 kg, >5 kg airframes) is not flown; one sentence saying so goes into
-  ch 10 (today it only says other airframes need their own identification); B fly the outlook on the stock x500 only (stock model exists; default gains + identification, short set:
-  hover, steps, one trajectory, one gust, margins; ~2 sessions, ~$15) then a v3 addendum and DONE; C full outlook on
-  three airframes (two new models with sourced data; ~5-6 sessions, ~$40). Recommendation B: mission lists the
-  outlook as the last step; x500 gives the transfer answer at a fraction of C.
-Meanwhile: nothing (every plan item waits on this). Blocked: yes, WAIT_OWNER created.

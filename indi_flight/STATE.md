@@ -11,10 +11,11 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-W. BLOCKED on Q64 (S477, WAIT_OWNER): q1 push pr/indi-control (ba446c3aa1 + docs c797ef03d4) to origin for PR #3;
-   q2 project end: A DONE now (+1 ch 10 sentence: G6 outlook not flown), B x500 outlook (~2 sessions) then DONE,
-   C three-airframe outlook. On the answer: act, close Q64, move it to JOURNAL.
-   Report v3 DONE S477: report/pdf_v3/indi_report_v3.pdf 75 pp (RECHECK_S477.md, FIGS_S477.md, DOCS_S477.md).
+W. Owner directive 2026-12-14 (QUESTIONS.md): ~15 new v3 figures INDI vs PID (PLAN P10.1-P10.7), then Q65
+   checkpoint and DONE. Q64 closed (A/A): ch 10 G6-outlook sentence added S478 (PDF not yet rebuilt: P10.5).
+   Do not push to or rework PR branches while the owner waits for reviews.
+   P10.1 in flight (sonnet): report/v3/FIG_PLAN_S478.md (inventory of logs per figure, missing flights).
+   Report v3 S477: report/pdf_v3/indi_report_v3.pdf 75 pp (RECHECK_S477.md, FIGS_S477.md, DOCS_S477.md).
    Left in v3 as stated Unverified: MINOR 10 (08 chatter/logging-gap numbers), K=8.5 "highest gain" claim, 8 Hz peak.
    GATE_STATUS v3.* rows S477 (19 passed / 2 not passed / 1 not tested; GATES "G5 and N re-fly on freeze ba446c3a").
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
