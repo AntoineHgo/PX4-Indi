@@ -67,6 +67,10 @@ All 8 overshoots agree with the scores to 0.01\%, and all are above the 5\% limi
 
 \indifigure{step_rp_overlay}{Filtered true acceleration against the setpoint after the end of the ramp, INDI only, roll and pitch shaped step, 8 flights (jerk 4~m/s$^3$ seeds 1 to 3, jerk 8~m/s$^3$ seed 1). Take-away: the overshoot is 14.1 to 25.2\% at jerk 4 and 41.6\% (roll) and 55.4\% (pitch) at jerk 8, all above the 5\% limit.}{fig:step_rp_overlay}
 
+\Cref{fig:p10_vstep} shows a 0 to 2~m/s velocity step in x for INDI and PID (illustration on freeze ba446c3a, no gate verdict changes).
+
+\indifigure{p10_vstep}{True vx after a 0 to 2~m/s velocity step, mean and min to max over 3 seeds, INDI (from p98\_g5) and PID. PID flights use PID\_PARAMS=none with the MPC limits pinned to those of INDI. Take-away: INDI has a 10 to 90\% rise time of 0.37~s and 8\% overshoot, and is within 5\% of 2~m/s after 3.9 to 4.9~s (slow creep down from the overshoot). PID has a rise time of 1.9~s, no overshoot, and reaches only about 1.9~m/s within the 5~s window; no settling time is claimed for PID.}{fig:p10_vstep}
+
 \section{Robustness campaign}\label{sec:lim_g3}
 
 The campaign of 150 draws fails the row on three items (\cref{sec:val_g3}).
