@@ -14,7 +14,18 @@
 W. Owner directive 2026-12-14 (QUESTIONS.md): ~15 new v3 figures INDI vs PID (PLAN P10.1-P10.7), then Q65
    checkpoint and DONE. Q64 closed (A/A): ch 10 G6-outlook sentence added S478 (PDF not yet rebuilt: P10.5).
    Do not push to or rework PR branches while the owner waits for reviews.
-   P10.1 in flight (sonnet): report/v3/FIG_PLAN_S478.md (inventory of logs per figure, missing flights).
+   P10.1 DONE: report/v3/FIG_PLAN_S478.md (17 candidates; D-P10-FIGDATA: freeze-binary data only).
+   P10.2 done S478: F01-F03, F05, F07, F15 (g3_figs.py, cache build/figcache_g3, FIGS_G3_S478.md), F13, F14
+   (FIGS_INDI_S478.md). F04 dropped (no wind dependence, F15 colour). F06 built, not inserted (INDI publishes no
+   attitude/rate setpoint; references differ). 9 figures so far -> need ~6 more: F08-F11 from the flights, plus
+   candidates: G5 hold (F12) / G5.5 (F16) need stock-PID flights M5 (optional, 18).
+   P10.5 part 1 done S478: 8 figures in ch 07 (sec:val_g3_pid, G4 chatter) and 08 (lim_step), PDF 82 pp.
+   Next (WAIT_BATCH pid 3786209): P10.4 one sonnet agent F08 (nominal/wind6 bars), F09 (mean xyz +band,
+   lem6 vs wind6), F10 (gust_hover18 deviation), F11 (vstep vx) from build/p10_figflights (+ INDI lem6 s1-3,
+   vstep s1-3 in build/p98_g5); check the gust is applied (PID gust_hover18 moved only ~0.6 m); state that PID
+   flights use PID_PARAMS=none (MPC limits pinned as drive.py does). Then P10.5 part 2, P10.6 review (one sonnet
+   high, figures vs raw data), P10.7 Q65 + DONE. ~15 figures total (8 in + 4 = 12; add F12/F16 via M5 only if cheap).
+   P10.3 in flight: 30 flights results/p10_figflights/ (status.txt, README.md has pid + resume command).
    Report v3 S477: report/pdf_v3/indi_report_v3.pdf 75 pp (RECHECK_S477.md, FIGS_S477.md, DOCS_S477.md).
    Left in v3 as stated Unverified: MINOR 10 (08 chatter/logging-gap numbers), K=8.5 "highest gain" claim, 8 Hz peak.
    GATE_STATUS v3.* rows S477 (19 passed / 2 not passed / 1 not tested; GATES "G5 and N re-fly on freeze ba446c3a").
