@@ -22,8 +22,10 @@ W. Owner directive 2026-12-14 (QUESTIONS.md): ~15 new v3 figures INDI vs PID (PL
    P10.5 part 1 done S478: 8 figures in ch 07 (sec:val_g3_pid, G4 chatter) and 08 (lim_step), PDF 82 pp.
    P10.3 done (30/30 flights). P10.4 done S479 (dbb8f43cc8): F08-F11 p10_flight_figs.py, captions
    report/v3/FIGS_P10_S479.md (gust applied, along y; unverified: p98_g5 seeds sha, F11 axis inferred, F09 z offset).
-   P10.5 done S479 (c298327bb9): F08-F10 ch 07 sec:val_g3_pid, F11 ch 08; PDF 87 pp. Next: P10.6 review (one sonnet high, figures vs raw
-   data; include the S479 unverified items, PID vstep reaching only 1.9 m/s at 5 s), P10.7 Q65 + DONE.
+   P10.5 done S479 (c298327bb9): F08-F10 ch 07 sec:val_g3_pid, F11 ch 08; PDF 87 pp. P10.6 review done S479 (report/v3/REVIEW_FIGS_S479.md,
+   0 BLOCKER/3 MAJOR/6 MINOR). Next: P10.6 fix pass (one sonnet medium: captions per MAJOR 1-3 + MINORs,
+   F10 title gust_y, F09 setpoint/label; say 3d97667b = binary sha256 of commit ba446c3a; rebuild PDF), then
+   targeted re-check of MAJOR 1-3 only (haiku low), P10.7 Q65 + DONE. PID vstep oddity: A-82 (bounded).
    12 figures (F12/F16 via M5 only if cheap).
    Report v3 S477: report/pdf_v3/indi_report_v3.pdf 75 pp (RECHECK_S477.md, FIGS_S477.md, DOCS_S477.md).
    Left in v3 as stated Unverified: MINOR 10 (08 chatter/logging-gap numbers), K=8.5 "highest gain" claim, 8 Hz peak.
