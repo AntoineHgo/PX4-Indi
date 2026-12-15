@@ -34,7 +34,7 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   C35K DONE: AGREE WITH MINORS (C35_KEY2.md), 0 BLOCKER/MAJOR; minors M1-M4 -> C8. Law fixes C1-C5 complete.
   C6 spec written: D-PR3-C6 + design/C6_SPEC_DRAFT.md (3 commits). NEXT: C6 coder, one commit per agent (commit 1
   items 9,10,17,16,8 first) -> C6 key over the three -> C7 spec/coder (parameters) -> C8 (+ key minors) -> C9 -> freeze.
-  No agent in flight.
+  S486: C6 commit 1 coder in flight (items 9,10,17,16,8) -> results/p12_pr3/C6A_IMPL.md; C7 spec drafter -> design/C7_SPEC_DRAFT.md.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
