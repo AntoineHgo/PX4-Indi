@@ -32,9 +32,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   C4 DONE f90b26eabe (343 gtest; updateGain now runs before the u_state loop, blend starts from model -> C35K checks).
   C5 DONE 90afa574f0 (PosLoop 65 gtest; McIndiControl call site compile-only).
   C35K DONE: AGREE WITH MINORS (C35_KEY2.md), 0 BLOCKER/MAJOR; minors M1-M4 -> C8. Law fixes C1-C5 complete.
-  NEXT: C6 spec (D-PR3-C6, mode shell: entry/config/stop/events/timers; PR3_FIX_PLAN row C6 + review items) -> C6 coder
-  -> C6 key -> C7 spec/coder (parameters) -> C8 -> C9 -> freeze. S485 agent drafting design/C6_SPEC_DRAFT.md (may be
-  partial if cut): review it, write D-PR3-C6 from it, then brief the C6 coder.
+  C6 spec written: D-PR3-C6 + design/C6_SPEC_DRAFT.md (3 commits). NEXT: C6 coder, one commit per agent (commit 1
+  items 9,10,17,16,8 first) -> C6 key over the three -> C7 spec/coder (parameters) -> C8 (+ key minors) -> C9 -> freeze.
+  No agent in flight.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
