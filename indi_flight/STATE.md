@@ -22,7 +22,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 
 ## Tasks in flight
 - P12.C1 DONE dca7f77a40, key 2 AGREE (results/p12_pr3/C1_KEY2.md; minors -> C8).
-- P12.C2 coder (sonnet high, S482) on /tmp/indi_pr_control, notes results/p12_pr3/C2_IMPL.md. If cut: check
+- P12.C2 coder (S482 cut with 14 files uncommitted; S483 resume agent sonnet high finishing it) on /tmp/indi_pr_control,
+  notes results/p12_pr3/C2_IMPL.md ("Progress S483"). If cut: check
   `git -C /tmp/indi_pr_control log -3`, `git -C /tmp/indi_pr_control status --short` and the notes; resume or relaunch.
   Next: C2 key 2 (code vs D-PR3-C2), then P12.M (SITL build, 3-flight pre-test, G2 rate margins).
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
