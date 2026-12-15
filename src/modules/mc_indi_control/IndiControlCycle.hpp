@@ -209,7 +209,8 @@ class IndiControlCycle
 public:
 	static constexpr float kRecoveryHold_s = 0.05f;  ///< usable rpm is observed this long before it is blended in
 	static constexpr float kRecoveryBlend_s = 0.1f;  ///< linear ramp from the modelled to the measured motor state
-	static constexpr uint64_t kReentryKeepWindow_us = 10000000; ///< a re-entry within this time of the exit keeps the motor gains
+	/// a re-entry within this time of the exit keeps the motor gains
+	static constexpr uint64_t kReentryKeepWindow_us = 10000000;
 	/// longest time the last attitude setpoint is held without an accepted position cycle
 	static constexpr uint64_t kPositionLossMax_us = 1000000;
 
@@ -228,7 +229,8 @@ public:
 		matrix::Vector3f omega_rad_s;
 		matrix::Vector3f omega_dot_rad_s2;
 		IndiAllocator::Vector4f u_meas;         ///< measured motor state, normalised thrust, read where rpm_usable
-		bool rpm_usable[IndiAllocator::kNumMotors] {}; ///< measured state of the motor is fresh, plausible and not frozen
+		/// measured state of the motor is fresh, plausible and not frozen
+		bool rpm_usable[IndiAllocator::kNumMotors] {};
 		float dt_s{0.002f};
 		bool landed{false};
 		bool maybe_landed{false};
@@ -344,7 +346,8 @@ private:
 
 	IndiAllocator::Vector4f _u_prev;        ///< command sent in the previous cycle
 	IndiAllocator::Vector4f _u_state_prev;  ///< motor state that command is expected to deliver
-	float _usable_time_s[IndiAllocator::kNumMotors] {};     ///< time the rpm of the motor has been usable without a break
+	/// time the rpm of the motor has been usable without a break
+	float _usable_time_s[IndiAllocator::kNumMotors] {};
 	float _measured_weight[IndiAllocator::kNumMotors] {};   ///< share of the measured state in the motor state, [0, 1]
 	float _blend_start_state[IndiAllocator::kNumMotors] {}; ///< modelled motor state when the blend of the motor began
 	IndiAllocator::Vector4f _retained_gain;

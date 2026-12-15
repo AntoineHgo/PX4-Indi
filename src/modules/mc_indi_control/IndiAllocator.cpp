@@ -65,7 +65,8 @@ bool IndiAllocator::configure(ActuatorEffectiveness &effectiveness, uint32_t rev
 		return false;
 	}
 
-	return setEffectiveness(configuration.effectiveness_matrices[0], configuration.num_actuators[(int)ActuatorType::MOTORS],
+	return setEffectiveness(configuration.effectiveness_matrices[0],
+				configuration.num_actuators[(int)ActuatorType::MOTORS],
 				configuration.num_actuators_matrix[0], reversible_mask);
 }
 
@@ -83,7 +84,8 @@ bool IndiAllocator::isQuadXPattern(const Matrix4f &e)
 		for (int i = 0; i < kNumMotors; i++) {
 			const float magnitude = fabsf(e(axis, i));
 
-			if (!(magnitude * kMaxMagnitudeRatio > mean_abs[axis]) || !(magnitude < mean_abs[axis] * kMaxMagnitudeRatio)) {
+			if (!(magnitude * kMaxMagnitudeRatio > mean_abs[axis])
+			    || !(magnitude < mean_abs[axis] * kMaxMagnitudeRatio)) {
 				return false;
 			}
 		}
@@ -122,7 +124,8 @@ bool IndiAllocator::setEffectiveness(const ActuatorEffectiveness::EffectivenessM
 	}
 
 	// rows roll, pitch, yaw, thrust z
-	static constexpr int kAxis[4] = {ActuatorEffectiveness::ROLL, ActuatorEffectiveness::PITCH, ActuatorEffectiveness::YAW,
+	static constexpr int kAxis[4] = {ActuatorEffectiveness::ROLL, ActuatorEffectiveness::PITCH,
+					 ActuatorEffectiveness::YAW,
 					 ActuatorEffectiveness::THRUST_Z
 					};
 	Matrix4f e;
@@ -491,7 +494,8 @@ IndiAllocator::Output IndiAllocator::allocate(const Input &request) const
 
 	if (!yawFits(1.f, reduction_yaw)) {
 		float unused = 0.f;
-		scale_yaw = yawFits(0.f, unused) ? largestScaleThatFits([&](float scale) { return yawFits(scale, unused); }) : 0.f;
+		scale_yaw = yawFits(0.f, unused) ? largestScaleThatFits([&](float scale) { return yawFits(scale, unused); })
+			: 0.f;
 		fitCollective(stateWithYaw(scale_yaw), decrease, reduction_yaw);
 	}
 

@@ -91,7 +91,7 @@ The reason is one of the following:
   Landing is also done with a stock mode.
 - Entry is refused while the vehicle is tilted by more than 20 degrees from level or rotating faster than 1 rad/s (reason code 6).
   Select the mode again once the vehicle is steady.
-- If the mode could not start within 100 ms of being selected, the commander leaves it (reason code 8).
+- If the mode could not start within 100 ms of being selected, or its entry was refused, the arming check reports that the cycle is not running (reason code 8) and the commander leaves the mode.
 - Re-entering the mode within 10 seconds of leaving it keeps the motor gains and the rate offset that were learned during the previous run, and the horizontal velocity integral (see [Position Loop](#position-loop-behaviour)).
   A longer pause or a disarm starts from the defaults.
 - Missing or invalid rpm telemetry only prevents entering the mode (reason code 3), it does not prevent arming.

@@ -1,3 +1,4 @@
+# Status of the INDI multicopter control mode
 uint64 timestamp		# [us] time since system start
 uint64 timestamp_sample		# [us] timestamp of the data this status is based on
 
@@ -19,10 +20,10 @@ float32[3] acceleration_setpoint	# [m/s^2] commanded acceleration of the positio
 float32[3] torque_measured	# [-] normalised roll, pitch, yaw torque, body frame
 float32 thrust_measured		# [-] normalised collective thrust along body -Z axis, [0, 1]
 
-float32[3] torque_increment	# [-] normalised roll, pitch, yaw torque increment, body frame
-float32 thrust_increment	# [-] normalised collective thrust increment along body -Z axis
+float32[3] torque_increment	# [-] rate law increment (commanded minus feedback torque), normalised roll, pitch, yaw, body frame
+float32 thrust_increment	# [-] collective thrust setpoint minus the filtered base, normalised, along body -Z axis
 
-float32 thrust_scale		# [-] priority scale applied to the collective thrust demand, [0, 1]
+float32 thrust_scale		# [-] applied over requested collective thrust, [0, 1]
 float32 yaw_scale		# [-] priority scale applied to the yaw torque demand, [0, 1]
 float32 roll_pitch_scale	# [-] priority scale applied to the roll and pitch torque demand, [0, 1]
 

@@ -96,13 +96,16 @@ public:
 		matrix::Vector3f f_b{};    ///< accelerometer specific force, body frame (m/s^2)
 		float mean_u{NAN};         ///< mean normalised rotor thrust (only used if mean_u_valid)
 		bool mean_u_valid{false};
-		bool f_b_valid{true};      ///< false: f_b ignored (may be non-finite), replaced by the delayed modelled specific force; mean_u treated as invalid, blend held
+		/// false: f_b ignored (may be non-finite), replaced by the delayed modelled specific force; mean_u treated as
+		/// invalid, blend held
+		bool f_b_valid{true};
 		bool alloc_saturated{false}; ///< allocator reports saturation (motors or unallocated thrust): b is frozen
 		matrix::Vector3f p_ref{NAN, NAN, NAN};  ///< NaN component: no position term on that axis
 		matrix::Vector3f v_ref{NAN, NAN, NAN};  ///< NaN component: 0 feedforward on that axis
 		matrix::Vector3f a_ref{NAN, NAN, NAN};  ///< NaN component: 0
 		matrix::Vector3f j_ref{NAN, NAN, NAN};  ///< NaN component: backward difference of a_ff
-		/// feed-forward acceleration only (no feedback), source of the jerk difference. NaN component: no jerk, history forgotten
+		/// feed-forward acceleration only (no feedback), source of the jerk difference. NaN component: no jerk, history
+		/// forgotten
 		matrix::Vector3f a_ff{NAN, NAN, NAN};
 		float yaw_ref{NAN};        ///< NaN: keep the yaw of q
 		float yawspeed_ref{NAN};   ///< NaN: 0
@@ -147,7 +150,8 @@ public:
 
 	/**
 	 * One filter for f_b (3D) and one for the mean thrust, same sample rate and cut-off (filter matching).
-	 * cutoff_hz <= 0, non finite or >= sample_freq_hz / 2 disables both. Re-seeds the filter states from their last outputs.
+	 * cutoff_hz <= 0, non finite or >= sample_freq_hz / 2 disables both. Re-seeds the filter states from their last
+	 * outputs.
 	 */
 	void setFilter(float sample_freq_hz, float cutoff_hz);
 
@@ -155,7 +159,8 @@ public:
 	 * Feed every specific-force sample (native rate, above the control rate) through a low-pass of the same
 	 * cut-off as setFilter() but configured at the sample rate of the force itself (a vibration line above the
 	 * control rate must be removed before decimation, else it folds into the control band).
-	 * update() then uses this output instead of filtering the decimated in.f_b. Non finite samples and dt <= 0 are ignored.
+	 * update() then uses this output instead of filtering the decimated in.f_b. Non finite samples and dt <= 0 are
+	 * ignored.
 	 * Until a sample was fed, update() filters in.f_b with _force_lowpass at the control rate.
 	 */
 	void sampleSpecificForce(const matrix::Vector3f &f_b, float dt_s);
@@ -185,14 +190,6 @@ public:
 	/// Clear b (arm/disarm edge: a blend learned in the previous flight must not seed the next one).
 	void resetBlend() { _blend_offset = 0.f; }
 
-	/**
-	 * System identification loop break at the controller output: the vehicle receives a thrust-acceleration magnitude c_applied (m/s^2)
-	 * other than the one update() returned. Sets the previous thrust command to the clamped normalised value of it
-	 * (same conversion and limits as update()), so the blend model path follows what the actuator was given.
-	 * Non finite values are ignored.
-	 */
-	void setAppliedThrust(float c_applied);
-
 	void setFeedforward(bool jerk_ff) { _jerk_ff = jerk_ff; }
 
 	/**
@@ -205,12 +202,6 @@ public:
 	 * Non finite coll_cmd or f_b are replaced by hover values.
 	 */
 	void reset(const matrix::Vector3f &f_b, float coll_cmd, float mean_u);
-
-	/**
-	 * Forget the jerk difference history only (estimator reset). The measured force and collective
-	 * filters, the delay buffers and the previous thrust command are kept: they do not depend on the estimator frame.
-	 */
-	void resetJerkHistory();
 
 	/**
 	 * Run one cycle.
@@ -227,12 +218,16 @@ public:
 	static matrix::Quatf bodyzToAttitude(matrix::Vector3f body_z, float yaw_sp);
 
 private:
+	/// Forget the jerk difference history (the filters and delay buffers are kept)
+	void resetJerkHistory();
+
 	static bool allFinite(const matrix::Vector3f &v)
 	{
 		return PX4_ISFINITE(v(0)) && PX4_ISFINITE(v(1)) && PX4_ISFINITE(v(2));
 	}
 
-	/// jerk reference from the a_ff difference, per axis, holds between changes of a_ff (at most kJerkHold), then low-pass filtered
+	/// jerk reference from the a_ff difference, per axis, holds between changes of a_ff (at most kJerkHold), then
+	/// low-pass filtered
 	void updateJerkDifference(const matrix::Vector3f &a_ff, const bool a_valid[3], float dt);
 
 	// configuration

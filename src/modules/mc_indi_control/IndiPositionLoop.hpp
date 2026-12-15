@@ -61,8 +61,10 @@ class IndiPositionLoop
 public:
 	struct Config {
 		// position and velocity loop, x, y, z
-		matrix::Vector3f position_p_gain{1.2f, 1.2f, 1.f};                  ///< velocity setpoint per position error [1/s]
-		matrix::Vector3f velocity_p_gain{2.4f, 2.4f, 4.f};                  ///< acceleration setpoint per velocity error [1/s]
+		/// velocity setpoint per position error [1/s]
+		matrix::Vector3f position_p_gain{1.2f, 1.2f, 1.f};
+		/// acceleration setpoint per velocity error [1/s]
+		matrix::Vector3f velocity_p_gain{2.4f, 2.4f, 4.f};
 		float velocity_xy_max_m_s{12.f};
 		float velocity_up_max_m_s{3.f};
 		float velocity_down_max_m_s{1.5f};
@@ -76,16 +78,19 @@ public:
 		float thrust_min{0.12f};                                            ///< normalised collective thrust
 		float thrust_max{1.f};
 		float thrust_xy_margin{0.3f};                                       ///< horizontal thrust kept at saturation
-		float hover_thrust{0.5f};                                           ///< normalised thrust that balances gravity at level attitude
+		/// normalised thrust that balances gravity at level attitude
+		float hover_thrust{0.5f};
 
 		// measured acceleration and thrust paths
-		float sample_rate_hz{100.f};                                        ///< rate of update() calls, for the measurement filters
+		/// rate of update() calls, for the measurement filters
+		float sample_rate_hz{100.f};
 		float measurement_cutoff_hz{10.f};                                  ///< 0 = no filter
 		int measurement_delay_samples{1};                                   ///< delay of the measured collective thrust
 		float blend_time_constant_s{0.3f};                                  ///< 0 = measured collective thrust only
 		bool jerk_feedforward{true};
 
-		/// After a reset the acceleration demand starts at the measured acceleration and changes by at most this per second
+		/// After a reset the acceleration demand starts at the measured acceleration and changes by at most this per
+		/// second
 		float entry_jerk_limit_m_s3{30.f};
 	};
 
@@ -94,8 +99,10 @@ public:
 		matrix::Vector3f position_m{NAN, NAN, NAN};
 		matrix::Vector3f velocity_m_s{NAN, NAN, NAN};                       ///< feedforward when a position is set
 		matrix::Vector3f acceleration_m_s2{NAN, NAN, NAN};                  ///< feedforward
-		matrix::Vector3f jerk_m_s3{NAN, NAN, NAN};                          ///< NaN: derived from the acceleration feedforward
-		float yaw_rad{NAN};                                                 ///< NaN: keep the yaw of the attitude estimate
+		/// NaN: derived from the acceleration feedforward
+		matrix::Vector3f jerk_m_s3{NAN, NAN, NAN};
+		/// NaN: keep the yaw of the attitude estimate
+		float yaw_rad{NAN};
 		float yawspeed_rad_s{NAN};                                          ///< NaN: 0
 	};
 
@@ -104,11 +111,13 @@ public:
 		matrix::Vector3f velocity_m_s{NAN, NAN, NAN};
 		matrix::Quatf q;                                                    ///< attitude estimate, body to world
 		matrix::Vector3f specific_force_body_m_s2;                          ///< accelerometer
-		bool specific_force_valid{true};                                    ///< false: the force the thrust model predicts is used instead
+		/// false: the force the thrust model predicts is used instead
+		bool specific_force_valid{true};
 		float mean_u{NAN};                                                  ///< measured mean rotor thrust, normalised
 		bool mean_u_valid{false};
 		bool allocator_saturated{false};                                    ///< holds the collective blend
-		bool landed{false};                                                 ///< clears the horizontal velocity error integral
+		/// clears the horizontal velocity error integral
+		bool landed{false};
 		Setpoint setpoint;
 		float dt_s{0.f};                                                    ///< time since the previous update()
 	};
@@ -117,20 +126,27 @@ public:
 	struct MeasuredState {
 		matrix::Quatf q;
 		matrix::Vector3f specific_force_body_m_s2;
-		float collective_thrust{0.f};                                       ///< collective thrust the reset output reports, normalised
-		float mean_u{NAN};                                                  ///< measured mean rotor thrust that seeds the delayed measurement, NaN if not available
+		/// collective thrust the reset output reports, normalised
+		float collective_thrust{0.f};
+		/// measured mean rotor thrust that seeds the delayed measurement, NaN if not available
+		float mean_u{NAN};
 	};
 
 	struct Output {
 		matrix::Quatf q_d;                                                  ///< attitude setpoint
-		float yawspeed_rad_s{0.f};                                          ///< yaw rate of the setpoint about the world z axis
-		float thrust{0.f};                                                  ///< collective thrust, normalised; reset and held outputs can lie outside the limits
-		matrix::Vector3f rate_feedforward_rad_s;                            ///< body rate feedforward from the jerk, z = 0
+		/// yaw rate of the setpoint about the world z axis
+		float yawspeed_rad_s{0.f};
+		/// collective thrust, normalised; reset and held outputs can lie outside the limits
+		float thrust{0.f};
+		/// body rate feedforward from the jerk, z = 0
+		matrix::Vector3f rate_feedforward_rad_s;
 		matrix::Vector3f acceleration_setpoint_m_s2;                        ///< from the position and velocity loop
 		matrix::Vector3f acceleration_measured_m_s2;                        ///< filtered
-		float blend{0.f};                                                   ///< collective blend state, normalised thrust
+		/// collective blend state, normalised thrust
+		float blend{0.f};
 		bool blend_frozen{false};
-		bool held{false};                                                   ///< the inputs were rejected, the previous output is repeated
+		/// the inputs were rejected, the previous output is repeated
+		bool held{false};
 	};
 
 	/// Largest magnitude of the horizontal acceleration the velocity error integral adds [m/s^2]
@@ -151,7 +167,8 @@ public:
 	 * Start every state from the measured state: the attitude setpoint of the returned output is q and its
 	 * thrust is collective_thrust, the measurement filters and the delay line start at the measured force and
 	 * mean_u, the blend and the jerk history are cleared. The acceleration demand of the following updates starts
-	 * at the measured acceleration (see sampleSpecificForce()) and is jerk limited until it has caught up with the unlimited
+	 * at the measured acceleration (see sampleSpecificForce()) and is jerk limited until it has caught up with the
+	 * unlimited
 	 * demand. The first accepted update() already thrusts from the
 	 * delayed measurement (mean_u), so its thrust can differ from the returned one.
 	 * @return the output that is held until the first accepted update()
@@ -190,17 +207,22 @@ private:
 	Output _output;
 
 	float _measurement_cutoff_hz{Config().measurement_cutoff_hz};
-	float _designed_sample_rate_hz{Config().sample_rate_hz};                ///< update() rate the measurement filters are designed for
+	/// update() rate the measurement filters are designed for
+	float _designed_sample_rate_hz{Config().sample_rate_hz};
 
 	float _entry_jerk_limit_m_s3{Config().entry_jerk_limit_m_s3};
-	bool _entry_limit_active{false};                                        ///< from a reset until the demand has caught up
-	matrix::Vector3f _demand_m_s2;                                          ///< acceleration demand of the previous accepted cycle
-	matrix::Vector3f _seed_force_body_m_s2;                                 ///< average of the recent specific force samples
+	/// from a reset until the demand has caught up
+	bool _entry_limit_active{false};
+	/// acceleration demand of the previous accepted cycle
+	matrix::Vector3f _demand_m_s2;
+	/// average of the recent specific force samples
+	matrix::Vector3f _seed_force_body_m_s2;
 	bool _seed_force_valid{false};
 
 	float _velocity_xy_integral_gain{Config().velocity_xy_integral_gain};
 	float _tilt_max_rad{Config().tilt_max_rad};
 	float _thrust_min{Config().thrust_min};
 	float _thrust_max{Config().thrust_max};
-	matrix::Vector2f _velocity_integral_m_s2;                               ///< added to the horizontal acceleration setpoint
+	/// added to the horizontal acceleration setpoint
+	matrix::Vector2f _velocity_integral_m_s2;
 };

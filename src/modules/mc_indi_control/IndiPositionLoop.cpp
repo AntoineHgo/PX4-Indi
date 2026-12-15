@@ -62,7 +62,8 @@ IndiPositionLoop::IndiPositionLoop()
 void IndiPositionLoop::setConfig(const Config &config)
 {
 	_position_control.setPositionGains(config.position_p_gain);
-	// The velocity integral of the stock controller is not used: the loop below adds its own horizontal integral, and the
+	// The velocity integral of the stock controller is not used: the loop below adds its own horizontal integral, and
+	// the
 	// collective blend of the acceleration loop removes vertical offsets
 	_position_control.setVelocityGains(config.velocity_p_gain, Vector3f(), Vector3f());
 	_position_control.setVelocityLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s,
@@ -136,10 +137,12 @@ void IndiPositionLoop::sampleSpecificForce(const Vector3f &specific_force_body_m
 
 IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
 {
-	const float collective_thrust = PX4_ISFINITE(state.collective_thrust) ? math::max(state.collective_thrust, 0.f) : 0.f;
+	const float collective_thrust = PX4_ISFINITE(state.collective_thrust) ? math::max(state.collective_thrust, 0.f)
+					: 0.f;
 
 	// the average of the recent samples, a single sample carries the full vibration
-	const Vector3f specific_force_body_m_s2 = _seed_force_valid ? _seed_force_body_m_s2 : state.specific_force_body_m_s2;
+	const Vector3f specific_force_body_m_s2 = _seed_force_valid ? _seed_force_body_m_s2
+			: state.specific_force_body_m_s2;
 
 	_accel_control.reset(specific_force_body_m_s2, collective_thrust, state.mean_u);
 	_accel_control.resetBlend();
@@ -257,11 +260,13 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	// Hold the integral while the tilt or the collective thrust is at its limit, or the allocator is saturated
 	const Vector2f tilt_horizontal_m_s2(accel_output.t_c(0), accel_output.t_c(1));
 	const bool tilt_limited = tilt_horizontal_m_s2.norm() >= -accel_output.t_c(2) * tanf(_tilt_max_rad) * (1.f - kLimitMargin);
-	const bool thrust_limited = accel_output.thrust_limited || (accel_output.thrust <= _thrust_min * (1.f + kLimitMargin))
+	const bool thrust_limited = accel_output.thrust_limited
+				    || (accel_output.thrust <= _thrust_min * (1.f + kLimitMargin))
 				    || (accel_output.thrust >= _thrust_max * (1.f - kLimitMargin));
 	const bool limited = still_limited || input.allocator_saturated || tilt_limited || thrust_limited;
 
-	const Vector2f velocity_error_m_s(local_setpoint.vx - input.velocity_m_s(0), local_setpoint.vy - input.velocity_m_s(1));
+	const Vector2f velocity_error_m_s(local_setpoint.vx - input.velocity_m_s(0),
+					  local_setpoint.vy - input.velocity_m_s(1));
 
 	if (!limited && !input.landed && velocity_error_m_s.isAllFinite()) {
 		setVelocityIntegral(_velocity_integral_m_s2 + velocity_error_m_s * (_velocity_xy_integral_gain * input.dt_s));

@@ -106,10 +106,12 @@ void IndiAccelControl::sampleSpecificForce(const Vector3f &f_b, float dt_s)
 		return;
 	}
 
-	// same hysteresis as the control-rate check: a rate deviation of more than 20 % must persist for kNativeRateDevSamples samples
+	// same hysteresis as the control-rate check: a rate deviation of more than 20 % must persist for
+	// kNativeRateDevSamples samples
 	constexpr int kNativeRateDevSamples = 16;
 	const float rate = roundf(1.f / dt_s);
-	const bool rate_dev = (_force_native_rate_hz > 0.f) && (fabsf(rate - _force_native_rate_hz) > 0.2f * _force_native_rate_hz);
+	const bool rate_dev = (_force_native_rate_hz > 0.f)
+			      && (fabsf(rate - _force_native_rate_hz) > 0.2f * _force_native_rate_hz);
 	_force_native_rate_dev_count = rate_dev ? math::min(_force_native_rate_dev_count + 1, kNativeRateDevSamples) : 0;
 
 	if (rate >= 5.f && (_force_native_rate_hz <= 0.f || _force_native_rate_dev_count >= kNativeRateDevSamples)) {
@@ -154,7 +156,8 @@ void IndiAccelControl::setBlendTimeConstant(float blend_tc_s)
 void IndiAccelControl::reset(const Vector3f &f_b, float coll_cmd, float mean_u)
 {
 	const Vector3f f = allFinite(f_b) ? f_b : Vector3f(0.f, 0.f, -kGravity);
-	const float c = PX4_ISFINITE(coll_cmd) ? math::max(coll_cmd, 0.f) : kGravity / (_thrust_gain_mps2 * _mean_thrust_per_command);
+	const float c = PX4_ISFINITE(coll_cmd) ? math::max(coll_cmd, 0.f)
+			: kGravity / (_thrust_gain_mps2 * _mean_thrust_per_command);
 
 	// Model path = commanded collective (u_model = c * k_cmd). Measured path = the measured mean u when it is
 	// given, else its steady relation to the model path, u_model - b. Only the second case gives u_meas + b = u_model
@@ -278,18 +281,12 @@ Quatf IndiAccelControl::bodyzToAttitude(Vector3f body_z, const float yaw_sp)
 	return Quatf(R_sp);
 }
 
-void IndiAccelControl::setAppliedThrust(float c_applied)
-{
-	if (PX4_ISFINITE(c_applied)) {
-		_thrust_prev = math::constrain(c_applied / (_thrust_gain_mps2 * _mean_thrust_per_command), _thr_min, _thr_max);
-	}
-}
-
 bool IndiAccelControl::update(const Input &in, Output &out)
 {
 	// Required inputs: this early check rejects before any state is touched; the late finiteness checks (jerk
 	// history, delay buffer, filters and blend are already advanced then) do not
-	if ((!in.accel_only && (!allFinite(in.p) || !allFinite(in.v))) || (in.f_b_valid && !allFinite(in.f_b)) || !PX4_ISFINITE(in.q(0))
+	if ((!in.accel_only && (!allFinite(in.p) || !allFinite(in.v))) || (in.f_b_valid && !allFinite(in.f_b))
+	    || !PX4_ISFINITE(in.q(0))
 	    || !PX4_ISFINITE(in.q(1))
 	    || !PX4_ISFINITE(in.q(2)) || !PX4_ISFINITE(in.q(3)) || !PX4_ISFINITE(in.dt)
 	    || (in.mean_u_valid && !PX4_ISFINITE(in.mean_u))) {
@@ -388,7 +385,8 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	const Vector3f f_in = in.f_b_valid ? in.f_b : Vector3f(0.f, 0.f, -_thrust_gain_mps2 * u_sub);
 	Vector3f f_bf;
 
-	// invalid -> valid edge: the native filter held (or was not fed during) the gap while the law ran on the modelled path;
+	// invalid -> valid edge: the native filter held (or was not fed during) the gap while the law ran on the modelled
+	// path;
 	// continue from the force used last cycle, then converge to the measured value at the filter bandwidth
 	if (in.f_b_valid && !_prev_f_b_valid && _native_fed) {
 		_force_lowpass_native.reset(_last_f_b);
@@ -477,7 +475,8 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 
 		// what is left of the thrust, within the tilt limit that the vertical part may have lowered
 		const float z_abs = -t_c(2);
-		const float h_allowed = math::min(sqrtf(math::max(c_max * c_max - z_abs * z_abs, 0.f)), z_abs * tanf(_tilt_max));
+		const float h_allowed = math::min(sqrtf(math::max(c_max * c_max - z_abs * z_abs, 0.f)),
+						  z_abs * tanf(_tilt_max));
 
 		if (h_now > h_allowed) {
 			const float s = (h_now > FLT_EPSILON) ? h_allowed / h_now : 0.f;

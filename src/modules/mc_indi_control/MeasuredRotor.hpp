@@ -63,7 +63,8 @@ public:
 	};
 
 	struct Result {
-		float u_meas[kNumMotors] {};               ///< (omega / omega_max)^2 limited to [0, 1], 0 for a motor that is not usable
+		/// (omega / omega_max)^2 limited to [0, 1], 0 for a motor that is not usable
+		float u_meas[kNumMotors] {};
 		bool stale[kNumMotors] {};                 ///< no sample, offline or older than kSampleMaxAge_us
 		bool frozen[kNumMotors] {};                ///< rpm unchanged although the command varied
 		bool implausible[kNumMotors] {};           ///< non finite or implausibly above the full thrust speed

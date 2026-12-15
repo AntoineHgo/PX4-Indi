@@ -76,7 +76,8 @@ TEST(SetpointHoldTest, SetpointPublishedBeforeEntryIsNotFollowed)
 	// 50 ms old, so fresh by age, but published before the entry
 	IndiPositionLoop::Setpoint setpoint = hold.select(kSecond_us + 50000, trajectoryAt(kSecond_us - 50000), Vector3f(9.f, 9.f, -9.f), 0.1f);
 	EXPECT_TRUE(hold.holding());
-	EXPECT_FLOAT_EQ(setpoint.position_m(0), 1.f); // the entry point, not the setpoint and not the estimate of this cycle
+	// the entry point, not the setpoint and not the estimate of this cycle
+	EXPECT_FLOAT_EQ(setpoint.position_m(0), 1.f);
 	EXPECT_EQ(setpoint.velocity_m_s, Vector3f());
 
 	// published after the entry

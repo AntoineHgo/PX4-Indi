@@ -193,7 +193,7 @@ private:
 	trajectory_setpoint_s _trajectory_setpoint{};
 
 	// mode registration
-	uint8_t _mode_request_id{0};          ///< random per start, as the registration request asks
+	uint8_t _mode_request_id{0};          ///< hash of the start time, as the registration request asks
 	int8_t _arming_check_id{-1};
 	int8_t _mode_id{-1};
 	bool _sent_mode_registration{false};

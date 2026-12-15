@@ -39,4 +39,4 @@ target_compile_options(IndiRateControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
 target_include_directories(IndiRateControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(IndiRateControl PRIVATE mathlib)
 
-px4_add_unit_gtest(SRC indi_rate_control_test.cpp LINKLIBS IndiRateControl)
+px4_add_unit_gtest(SRC IndiRateControlTest.cpp LINKLIBS IndiRateControl)

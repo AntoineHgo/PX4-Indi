@@ -83,7 +83,8 @@ public:
 		event.timestamp = _reply.timestamp;
 		event.id = event_id;
 		event.log_levels = ((uint8_t)log_levels.internal << 4) | (uint8_t)log_levels.external;
-		events::util::fillEventArguments((uint8_t *)event.arguments, uint32_t{}, _reply.health_component_index, args...);
+		events::util::fillEventArguments((uint8_t *)event.arguments, uint32_t{}, _reply.health_component_index,
+						 args...);
 		return true;
 	}
 

@@ -155,7 +155,8 @@ public:
 	 * @param measurement_usable the measurement path takes over from the model, as after kMeasValidCycles valid cycles
 	 * @param dt expected cycle time, designs the filters when they have not been designed for this rate
 	 */
-	void resetToSteadyState(const matrix::Vector3f &torque, const matrix::Vector3f &rate, const MotorVector &motor_state,
+	void resetToSteadyState(const matrix::Vector3f &torque, const matrix::Vector3f &rate,
+				const MotorVector &motor_state,
 				bool measurement_usable, float dt);
 
 	/** Filtered and clamped derivative of the rate setpoint used in the last cycle (rad/s^2), for logging. */
@@ -173,17 +174,26 @@ public:
 
 	/**
 	 * Set the cutoff of an extra second order low pass applied to the yaw component of both the
-	 * angular acceleration and the filtered torque, and of the measured rate in nu. A value <= 0 or non finite disables it, as
+	 * angular acceleration and the filtered torque, and of the measured rate in nu. A value <= 0 or non finite disables
+	 * it, as
 	 * does a value above 0.45 x the controller sample rate. Roll and pitch are not affected.
 	 */
-	void setYawCutoff(float cutoff_hz) { _yaw_cutoff_hz = (math::isFinite(cutoff_hz) && (cutoff_hz > 0.f)) ? cutoff_hz : 0.f; }
+	void setYawCutoff(float cutoff_hz)
+	{
+		_yaw_cutoff_hz = (math::isFinite(cutoff_hz) && (cutoff_hz > 0.f)) ? cutoff_hz
+				 : 0.f;
+	}
 
 	/**
 	 * Set the pure delay applied to the actuator model output, clamped to [0, kMaxDelaySamples].
 	 * A change is applied at once by reset(), and otherwise by one sample per update(), so that a change in
 	 * flight moves t_f by at most one cycle of actuator history per cycle instead of jumping several cycles.
 	 */
-	void setDelaySamples(int delay_samples) { _delay_samples_target = math::constrain(delay_samples, 0, kMaxDelaySamples); }
+	void setDelaySamples(int delay_samples)
+	{
+		_delay_samples_target = math::constrain(delay_samples, 0,
+							kMaxDelaySamples);
+	}
 
 	/**
 	 * Set the pure delay applied to the measured torque, same clamping and one sample per update() slew as
@@ -232,7 +242,8 @@ public:
 	 */
 	static bool normalisedThrustFromRotorSpeed(float rotor_speed_rad_s, float max_rotor_speed_rad_s, float &u)
 	{
-		if (!math::isFinite(rotor_speed_rad_s) || !math::isFinite(max_rotor_speed_rad_s) || !(max_rotor_speed_rad_s > 0.f)
+		if (!math::isFinite(rotor_speed_rad_s) || !math::isFinite(max_rotor_speed_rad_s)
+		    || !(max_rotor_speed_rad_s > 0.f)
 		    || (rotor_speed_rad_s < 0.f) || (rotor_speed_rad_s > kMaxSpeedRatio * max_rotor_speed_rad_s)) {
 			return false;
 		}
@@ -250,17 +261,6 @@ public:
 	{
 		if (math::isFinite(max_increment) && (max_increment > 0.f)) {
 			_max_increment = max_increment;
-		}
-	}
-
-	/**
-	 * Set the slew of the feedback torque on both edges of landed, in normalised torque per second.
-	 * Non finite or <= 0 values are ignored.
-	 */
-	void setLandedSlew(float slew)
-	{
-		if (math::isFinite(slew) && (slew > 0.f)) {
-			_landed_slew = slew;
 		}
 	}
 
@@ -331,7 +331,8 @@ public:
 	 */
 	static constexpr int kMeasValidCycles = 20;
 
-	/// A speed above this multiple of the full thrust speed is rejected as implausible by normalisedThrustFromRotorSpeed()
+	/// A speed above this multiple of the full thrust speed is rejected as implausible by
+	/// normalisedThrustFromRotorSpeed()
 	static constexpr float kMaxSpeedRatio = 1.5f;
 
 private:
@@ -340,8 +341,10 @@ private:
 	static constexpr float kMaxBlend = 2.f; ///< bound of the blend state per axis, both torques are within [-1, 1]
 	static constexpr int kDelayBufferSize = kMaxDelaySamples + 1;
 	static constexpr float kRedesignRatio = 0.1f; ///< relative sample rate change that triggers a filter redesign
-	static constexpr float kSampleFreqAlpha = 0.01f; ///< low pass on 1/dt for the design rate, so dt jitter does not redesign
-	static constexpr float kMaxYawCutoffRatio = 0.45f; ///< yaw low pass is disabled above this fraction of the sample rate
+	/// low pass on 1/dt for the design rate, so dt jitter does not redesign
+	static constexpr float kSampleFreqAlpha = 0.01f;
+	/// yaw low pass is disabled above this fraction of the sample rate
+	static constexpr float kMaxYawCutoffRatio = 0.45f;
 
 	bool paramsValid() const;
 	void designSyncFilters(float sample_freq, bool reset_states);
@@ -430,12 +433,3 @@ private:
 	matrix::Vector3f _rate_sp_dot;
 	bool _fault{false};
 };
-
-/**
- * Rate bandwidth gains K applied by the loop: the set gains while the physical parameters are identified,
- * half of them before (conservative gains until identification).
- */
-inline matrix::Vector3f indiEffectiveGainK(const matrix::Vector3f &k_set, bool identified)
-{
-	return identified ? k_set : k_set * 0.5f;
-}

@@ -101,13 +101,15 @@ public:
 		Vector4f u_state;               ///< motor state the command is expected to deliver, [0, gain]
 		float torque_meas[3] {};        ///< B * u_meas, roll, pitch, yaw
 		float thrust_z_meas{0.f};
-		float scale_thrust{1.f};        ///< applied over requested collective thrust, 1 if the collective was not reduced
+		/// applied over requested collective thrust, 1 if the collective was not reduced
+		float scale_thrust{1.f};
 		float scale_yaw{1.f};           ///< applied fraction of the yaw increment
 		float scale_roll_pitch{1.f};    ///< applied fraction of the roll and pitch increment
 		bool saturated{false};          ///< collective reduced, any scale below 1, or a motor clipped
 		bool thrust_unachieved{false};  ///< the collective was reduced to fit
 		bool valid{false};              ///< measured state valid and all inputs finite
-		bool command_usable{false};     ///< geometry valid and all inputs finite: u_cmd can be sent, also from a modelled state
+		/// geometry valid and all inputs finite: u_cmd can be sent, also from a modelled state
+		bool command_usable{false};
 	};
 
 	IndiAllocator() { _gain.setAll(1.f); }

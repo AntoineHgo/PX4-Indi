@@ -62,7 +62,8 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 	       && (config.velocity_down_max_m_s > 0.f)
 	       && (config.tilt_max_rad > 0.f) && (config.tilt_max_rad < M_PI_2_F)
 	       && (config.thrust_min >= 0.f) && (config.thrust_min < config.hover_thrust)
-	       && (config.hover_thrust < config.thrust_max) && (config.thrust_max <= 1.f) && (config.thrust_xy_margin >= 0.f)
+	       && (config.hover_thrust < config.thrust_max) && (config.thrust_max <= 1.f)
+	       && (config.thrust_xy_margin >= 0.f)
 	       && (config.sample_rate_hz > 0.f) && (config.measurement_cutoff_hz >= 0.f)
 	       && (config.blend_time_constant_s >= 0.f) && (config.entry_jerk_limit_m_s3 > 0.f);
 }
@@ -258,7 +259,8 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 	loop_input.mean_u_valid = _mean_u_valid;
 	loop_input.allocator_saturated = _allocator_saturated;
 	loop_input.landed = input.landed;
-	loop_input.setpoint = _setpoint_hold.select(input.now_us, input.trajectory, input.position_m, Eulerf(input.q).psi());
+	loop_input.setpoint = _setpoint_hold.select(input.now_us, input.trajectory, input.position_m,
+			      Eulerf(input.q).psi());
 	loop_input.dt_s = input.dt_s;
 
 	_position_output = _position_loop.update(loop_input);

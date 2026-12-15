@@ -157,7 +157,8 @@ void McIndiControl::updateConfiguration()
 	}
 
 	_rate_config_valid = rate_config_valid || _rate_config_valid;
-	_parameters_valid = (_param_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f && _param_thr_mdl_fac.get() <= 1.f);
+	_parameters_valid = (_param_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f
+			    && _param_thr_mdl_fac.get() <= 1.f);
 	_cycle.allocator().setGainTimeConstant(_param_gain_tc.get());
 	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
 
@@ -167,7 +168,8 @@ void McIndiControl::updateConfiguration()
 		/* EVENT
 		 * @description
 		 * The position loop limits and gains have to be finite, the hover thrust between MPC_THR_MIN and
-		 * MPC_THR_MAX, and the velocity and tilt limits above zero. The previous values stay in use.
+		 * MPC_THR_MAX, and the velocity and tilt limits above zero. The previous values stay in use while the mode
+		 * is running; entering the mode is refused until the values are valid.
 		 */
 		events::send(events::ID("mc_indi_control_position_config_invalid"), events::Log::Error,
 			     "INDI control: invalid position loop parameters, keeping the previous ones");

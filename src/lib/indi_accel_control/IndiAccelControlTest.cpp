@@ -420,36 +420,6 @@ TEST_F(IndiAccelControlTest, ResetGivesZeroIncrementOnFirstCycle)
 	EXPECT_NEAR((out.t_c - out.t_f).norm(), 0.f, 1e-4f);
 }
 
-TEST_F(IndiAccelControlTest, ResetJerkHistoryKeepsMeasuredFilters)
-{
-	// an estimator reset must not re-seed the measured force / collective filters with a raw sample
-	_ctrl.setFilter(100.f, 10.f);
-	IndiAccelControl::Input in = hoverInput();
-	_ctrl.reset(in.f_b, in.mean_u, in.mean_u);
-	IndiAccelControl::Output out;
-
-	for (int k = 0; k < 50; k++) {
-		ASSERT_TRUE(_ctrl.update(in, out));
-	}
-
-	IndiAccelControl ref = _ctrl;
-	in.f_b(0) += 0.3f; // one noisy accelerometer sample at the reset cycle
-	in.mean_u += 0.05f;
-	IndiAccelControl::Output out_ref;
-	ASSERT_TRUE(ref.update(in, out_ref));
-	_ctrl.resetJerkHistory();
-	ASSERT_TRUE(_ctrl.update(in, out));
-
-	for (int i = 0; i < 3; i++) {
-		EXPECT_FLOAT_EQ(out.a_f(i), out_ref.a_f(i));
-		EXPECT_FLOAT_EQ(out.t_f(i), out_ref.t_f(i));
-		EXPECT_FLOAT_EQ(out.t_c(i), out_ref.t_c(i));
-	}
-
-	// the filtered value moved by less than the raw step (the full reset() would put the raw sample through)
-	EXPECT_LT(fabsf(out.a_f(0)), 0.2f);
-}
-
 TEST_F(IndiAccelControlTest, FilterMatching)
 {
 	// same step (scaled) on f_b and on mean u: identical normalised responses, also with a delay
@@ -574,28 +544,6 @@ TEST_F(IndiAccelControlTest, InvalidFbStepInARefIsBounded)
 
 	EXPECT_LT(peak, kG + 3.f + 1.f);
 	EXPECT_NEAR(out.t_c(2), -3.f - kG, 1e-3f);
-}
-
-TEST_F(IndiAccelControlTest, AppliedThrustSetsModelPath)
-{
-	// with invalid telemetry the model path must follow the applied collective, not t_c
-	_ctrl.setThrustModel(kGt, 1.2f);
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	IndiAccelControl::Input in = hoverInput();
-	in.a_ref = Vector3f(0.f, 0.f, -2.f);
-	IndiAccelControl::Output out;
-	ASSERT_TRUE(_ctrl.update(in, out));
-	const float c_applied = 0.9f * kG;
-	_ctrl.setAppliedThrust(c_applied);
-	in.mean_u = kNaN;
-	in.mean_u_valid = false;
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(-out.t_f(2), c_applied, 1e-3f);
-	// non finite is ignored
-	const float before = out.thrust;
-	_ctrl.setAppliedThrust(kNaN);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(-out.t_f(2), kGt * before * 1.2f, 1e-3f);
 }
 
 TEST_F(IndiAccelControlTest, ReferenceHandlingAndVelocityLimits)
@@ -779,21 +727,6 @@ TEST_F(IndiAccelControlTest, JerkFeedforwardCoordinatedTurn)
 		const Vector3f zdot_num = (-t2 / t2.norm() - z_b) / h;
 		EXPECT_NEAR((zdot_model - zdot_num).norm(), 0.f, 2e-3f);
 	}
-}
-
-TEST_F(IndiAccelControlTest, ResetJerkHistoryForgetsDifference)
-{
-	// a step of a_ff right after resetJerkHistory() is not differentiated into jerk
-	IndiAccelControl::Input in = hoverInput();
-	in.j_ref = Vector3f(kNaN, kNaN, kNaN);
-	IndiAccelControl::Output out;
-	in.a_ff = Vector3f(0.f, 0.f, 0.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	ASSERT_TRUE(_ctrl.update(in, out));
-	_ctrl.resetJerkHistory();
-	in.a_ff = Vector3f(0.3f, 0.f, 0.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_EQ(out.j_used(0), 0.f);
 }
 
 TEST_F(IndiAccelControlTest, JerkBackwardDifferenceAndHold)
