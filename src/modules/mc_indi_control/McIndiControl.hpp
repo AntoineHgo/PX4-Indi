@@ -74,6 +74,7 @@
 
 #include <ActuatorEffectivenessMultirotor.hpp>
 
+#include "ArmingCheckEvents.hpp"
 #include "EstimatorResets.hpp"
 #include "IndiControlCycle.hpp"
 #include "MeasuredRotor.hpp"
@@ -123,7 +124,6 @@ private:
 	/// Longest time between gyro samples before the mode reports that it cannot run
 	static constexpr uint64_t kAngularVelocityMaxAge_us = 100000;
 	static constexpr uint64_t kAccelerationMaxAge_us = 100000;
-	static constexpr uint64_t kNotReadyReportInterval_us = 10000000;
 	static constexpr uint64_t kStatusInterval_us = 10000;
 
 	void Run() override;
@@ -133,7 +133,6 @@ private:
 	void checkRegistration();
 	void configureSetpoint(uint16_t type);
 	void replyToArmingCheck(uint8_t request_id);
-	void reportNotReady(NotReady reason);
 
 	void updateConfiguration();
 	IndiRateLoop::Config rateConfig();
@@ -188,7 +187,7 @@ private:
 	trajectory_setpoint_s _trajectory_setpoint{};
 
 	// mode registration
-	uint8_t _mode_request_id{232};
+	uint8_t _mode_request_id{0};          ///< random per start, as the registration request asks
 	int8_t _arming_check_id{-1};
 	int8_t _mode_id{-1};
 	bool _sent_mode_registration{false};
@@ -203,6 +202,7 @@ private:
 	WaitTimeout _start_wait;
 	bool _start_overdue{false};        ///< selected but not running for longer than the rotor speed loss window
 	bool _position_updated{false};
+	GyroCallbackRate _gyro_callback_rate;
 	EstimatorResets _resets;
 
 	// configuration, applied at the entry of the cycle
@@ -224,8 +224,6 @@ private:
 	uint64_t _last_rotor_valid_us{0};
 
 	NotReady _not_ready{NotReady::AngularVelocityStale};
-	NotReady _reported_not_ready{NotReady::None};
-	hrt_abstime _last_not_ready_report{0};
 	hrt_abstime _last_status_us{0};
 
 	IndiControlCycle _cycle;

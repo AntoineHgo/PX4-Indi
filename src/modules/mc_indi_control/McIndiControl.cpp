@@ -61,6 +61,8 @@ McIndiControl::~McIndiControl()
 
 bool McIndiControl::init()
 {
+	_mode_request_id = modeRequestId(hrt_absolute_time());
+
 	if (!_angular_velocity_sub.registerCallback()) {
 		PX4_ERR("callback registration failed");
 		return false;
@@ -249,33 +251,6 @@ McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 	return NotReady::None;
 }
 
-void McIndiControl::reportNotReady(NotReady reason)
-{
-	if (reason == NotReady::None) {
-		_reported_not_ready = NotReady::None;
-		return;
-	}
-
-	if (reason == _reported_not_ready && hrt_elapsed_time(&_last_not_ready_report) < kNotReadyReportInterval_us) {
-		return;
-	}
-
-	_reported_not_ready = reason;
-	_last_not_ready_report = hrt_absolute_time();
-
-	/* EVENT
-	 * @description
-	 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a fresh rotor
-	 * speed on every motor, and a vehicle that is flying, within 20 deg of tilt and 1 rad/s of body rate
-	 * while the mode is not active. It also needs recent attitude and acceleration and valid position and velocity
-	 * estimates to start, and leaves the selected mode when it could not start within 100 ms.
-	 * Reason: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, 4 landed, 5 angular velocity stale,
-	 * 6 tilt or body rate too high, 7 estimates not usable, 8 mode selected but not running.
-	 */
-	events::send<uint8_t>(events::ID("mc_indi_control_not_ready"), events::Log::Warning,
-			      "INDI control: mode not available ({1})", (uint8_t)reason);
-}
-
 void McIndiControl::replyToArmingCheck(uint8_t request_id)
 {
 	arming_check_reply_s reply{};
@@ -286,17 +261,33 @@ void McIndiControl::replyToArmingCheck(uint8_t request_id)
 	reply.num_events = 0;
 	reply.can_arm_and_run = (_not_ready == NotReady::None);
 
-	reportNotReady(_not_ready);
+	if (_not_ready != NotReady::None) {
+		using Reason = events::px4::enums::mc_indi_not_ready_reason_t;
+		static_assert((uint8_t)NotReady::ParametersInvalid == (uint8_t)Reason::parameters_invalid
+			      && (uint8_t)NotReady::GeometryInvalid == (uint8_t)Reason::geometry_unsupported
+			      && (uint8_t)NotReady::RotorSpeedMissing == (uint8_t)Reason::rotor_speed_missing
+			      && (uint8_t)NotReady::Landed == (uint8_t)Reason::landed
+			      && (uint8_t)NotReady::AngularVelocityStale == (uint8_t)Reason::angular_velocity_stale
+			      && (uint8_t)NotReady::TiltOrRateTooHigh == (uint8_t)Reason::tilt_or_rate_too_high
+			      && (uint8_t)NotReady::EstimatesUnusable == (uint8_t)Reason::estimates_unusable
+			      && (uint8_t)NotReady::CycleNotRunning == (uint8_t)Reason::not_running,
+			      "reasons of the mode and of the event differ");
 
-	reply.mode_req_angular_velocity = true;
-	reply.mode_req_attitude = true;
-	reply.mode_req_local_position = true;
-	reply.mode_req_local_alt = true;
-	reply.mode_req_home_position = false;
-	reply.mode_req_mission = false;
-	reply.mode_req_global_position = false;
-	reply.mode_req_prevent_arming = false;
-	reply.mode_req_manual_control = false;
+		ArmingCheckEvents reporter{reply};
+
+		/* EVENT
+		 * @description
+		 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a fresh rotor
+		 * speed on every motor, and a vehicle that is flying, within 20 deg of tilt and 1 rad/s of body rate
+		 * while the mode is not active. It also needs recent attitude and acceleration and valid position and velocity
+		 * estimates to start, and leaves the selected mode when it could not start within 100 ms.
+		 */
+		reporter.armingCheckFailureExt<events::px4::enums::mc_indi_not_ready_reason_t>(
+			events::ID("mc_indi_control_not_ready"), events::Log::Warning,
+			"INDI control: mode not available ({1})", (Reason)_not_ready);
+	}
+
+	setModeRequirements(reply);
 	_arming_check_reply_pub.publish(reply);
 }
 
@@ -590,8 +581,8 @@ void McIndiControl::Run()
 		return;
 	}
 
-	// keeps the module answering the commander when the gyro stops
-	ScheduleDelayed(kAngularVelocityMaxAge_us / 2);
+	// keeps the module answering the commander when the gyro stops, before the commander gives up waiting
+	ScheduleDelayed(GyroCallbackRate::kFallbackDelay_us);
 
 	if (!_sent_mode_registration) {
 		registerMode();
@@ -707,6 +698,13 @@ void McIndiControl::Run()
 		replyToArmingCheck(request.request_id);
 	}
 
+	// the gyro callback runs at a reduced rate while the mode is not active
+	const GyroCallbackRate::Result callback_rate = _gyro_callback_rate.update(_mode_active);
+
+	if (callback_rate.changed) {
+		_angular_velocity_sub.set_interval_us(callback_rate.interval_us);
+	}
+
 	// every gyro sample, so that the first cycle of the mode gets the period of the gyro
 	float dt_s = IndiRateLoop::kMaxDt_s;
 
@@ -714,7 +712,7 @@ void McIndiControl::Run()
 		dt_s = _gyro_period.update(_angular_velocity.timestamp_sample, IndiRateLoop::kMinDt_s, IndiRateLoop::kMaxDt_s);
 	}
 
-	if (!_mode_active || !gyro_updated) {
+	if (!_mode_active || !gyro_updated || !callback_rate.entry_allowed) {
 		_position_updated = _position_updated && _mode_active;
 		perf_end(_loop_perf);
 		return;

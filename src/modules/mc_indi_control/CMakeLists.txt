@@ -43,6 +43,7 @@ px4_add_library(IndiControlLogic
 	IndiRateLoop.hpp
 	MeasuredRotor.cpp
 	MeasuredRotor.hpp
+	ArmingCheckEvents.hpp
 	ModeActivation.hpp
 	SetpointHold.cpp
 	SetpointHold.hpp
@@ -77,6 +78,7 @@ px4_add_module(
 
 px4_add_unit_gtest(SRC MeasuredRotorTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC ModeActivationTest.cpp LINKLIBS IndiControlLogic)
+px4_add_unit_gtest(SRC ArmingCheckEventsTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiAllocatorTest.cpp LINKLIBS IndiControlLogic ControlAllocation)
 px4_add_unit_gtest(SRC IndiPositionLoopTest.cpp LINKLIBS IndiControlLogic)
 px4_add_unit_gtest(SRC IndiRateLoopTest.cpp LINKLIBS IndiControlLogic)

@@ -44,6 +44,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 class ModeActivation
 {
 public:
@@ -130,4 +132,51 @@ private:
 inline bool stopAllowed(bool armed, bool mode_active)
 {
 	return !(armed && mode_active);
+}
+
+/**
+ * Rate of the gyro callback that runs the module. While the mode is not active only the commander requests need an
+ * answer, so the callback is limited, and the full rate is back before the first entry attempt.
+ */
+class GyroCallbackRate
+{
+public:
+	static constexpr uint32_t kInactiveInterval_us = 10000;
+	/// Delay of the fallback run that answers the commander when no gyro sample arrives
+	static constexpr uint64_t kFallbackDelay_us = 30000;
+	/// Time the commander waits for a reply to an arming check request (ExternalChecks::REQUEST_TIMEOUT)
+	static constexpr uint64_t kReplyTimeout_us = 50000;
+
+	struct Result {
+		bool changed{false};         ///< the interval of the callback is to be set to interval_us
+		uint32_t interval_us{0};     ///< minimum time between callbacks, 0 for every sample
+		bool entry_allowed{false};   ///< the full rate has been in place for one run
+	};
+
+	Result update(bool mode_active)
+	{
+		Result result;
+		result.interval_us = mode_active ? 0 : kInactiveInterval_us;
+		result.changed = (result.interval_us != _interval_us);
+		_interval_us = result.interval_us;
+
+		// the run that restores the rate has a sample period of the limited rate, the next one the real one
+		result.entry_allowed = mode_active && !result.changed;
+		return result;
+	}
+
+private:
+	uint32_t _interval_us{0};
+};
+
+/// Request id of the mode registration, a hash of entropy (for example the time of the start) to one byte
+inline uint8_t modeRequestId(uint64_t entropy)
+{
+	uint32_t hash = 2166136261u;
+
+	for (int i = 0; i < 8; i++) {
+		hash = (hash ^ (uint32_t)((entropy >> (8 * i)) & 0xff)) * 16777619u;
+	}
+
+	return (uint8_t)(hash ^ (hash >> 8) ^ (hash >> 16) ^ (hash >> 24));
 }

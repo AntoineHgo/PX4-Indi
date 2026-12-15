@@ -42,6 +42,7 @@ It is not a replacement for the stock flight modes: take-off, landing and all ot
 - A position estimate (local position and altitude), because the mode controls position.
 - Angular velocity data with a sample interval between 0.125 ms and 20 ms (50 Hz to 8 kHz).
   The mode runs on every angular velocity update, and reports reason code 5 if no sample arrives for 100 ms.
+  While the mode is not active the module only answers the commander, and runs at most every 10 ms.
 
 ## Enabling the Mode
 
@@ -65,7 +66,9 @@ It is not a replacement for the stock flight modes: take-off, landing and all ot
 The module registers an external flight mode named INDI with the commander.
 The mode appears in the flight mode list of ground stations that support external modes, and can be selected from there.
 
-If the mode is not available, the module sends a warning (repeated at most every 10 seconds) "INDI control: mode not available" with a reason code:
+If the mode is not available, the module reports the warning "INDI control: mode not available" with a reason code to the commander, as part of its arming check reply.
+The commander attaches it to the INDI mode, so it does not appear for other modes.
+The reason is one of the following:
 
 | Code | Reason |
 | --- | --- |
@@ -83,8 +86,8 @@ If the mode is not available, the module sends a warning (repeated at most every
 ### Entry
 
 - The mode is entered in flight only.
-  It cannot be selected while the vehicle is landed or in ground contact.
-  Take off with a stock mode (for example Takeoff or Position), then switch to INDI.
+  It requires that arming is not allowed in the mode, so the vehicle cannot be armed while INDI is selected, and the mode is not offered while the vehicle is landed or in ground contact.
+  Arm and take off with a stock mode (for example Takeoff or Position), then switch to INDI.
   Landing is also done with a stock mode.
 - Entry is refused while the vehicle is tilted by more than 20 degrees from level or rotating faster than 1 rad/s (reason code 6).
   Select the mode again once the vehicle is steady.

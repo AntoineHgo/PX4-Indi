@@ -286,3 +286,74 @@ TEST(StopAllowedTest, OnlyRefusedWhileArmedWithTheModeActive)
 	EXPECT_TRUE(stopAllowed(true, false)) << "armed in another mode: the commander has the mode unregistered";
 	EXPECT_TRUE(stopAllowed(false, true)) << "active is never true when disarmed, the module can leave";
 }
+
+TEST(GyroCallbackRateTest, IsLimitedWhileTheModeIsNotActive)
+{
+	GyroCallbackRate rate;
+	GyroCallbackRate::Result result = rate.update(false);
+	EXPECT_TRUE(result.changed);
+	EXPECT_EQ(result.interval_us, GyroCallbackRate::kInactiveInterval_us);
+	EXPECT_FALSE(result.entry_allowed);
+
+	result = rate.update(false);
+	EXPECT_FALSE(result.changed) << "set once";
+	EXPECT_EQ(result.interval_us, GyroCallbackRate::kInactiveInterval_us);
+}
+
+TEST(GyroCallbackRateTest, TheFullRateIsRestoredBeforeTheFirstEntryAttempt)
+{
+	GyroCallbackRate rate;
+	rate.update(false);
+
+	GyroCallbackRate::Result result = rate.update(true);
+	EXPECT_TRUE(result.changed);
+	EXPECT_EQ(result.interval_us, 0u);
+	EXPECT_FALSE(result.entry_allowed) << "this run measured the sample period of the limited rate";
+
+	result = rate.update(true);
+	EXPECT_FALSE(result.changed);
+	EXPECT_EQ(result.interval_us, 0u);
+	EXPECT_TRUE(result.entry_allowed);
+}
+
+TEST(GyroCallbackRateTest, IsLimitedAgainWhenTheModeIsLeftAndRestoredOnTheNextEntry)
+{
+	GyroCallbackRate rate;
+	rate.update(false);
+	rate.update(true);
+	EXPECT_TRUE(rate.update(true).entry_allowed);
+
+	GyroCallbackRate::Result result = rate.update(false);
+	EXPECT_TRUE(result.changed);
+	EXPECT_EQ(result.interval_us, GyroCallbackRate::kInactiveInterval_us);
+
+	result = rate.update(true);
+	EXPECT_TRUE(result.changed);
+	EXPECT_FALSE(result.entry_allowed);
+	EXPECT_TRUE(rate.update(true).entry_allowed);
+}
+
+TEST(GyroCallbackRateTest, TheCommanderGetsAnAnswerBeforeItGivesUpWaiting)
+{
+	// a request arrives just after a run, and is answered by the next one: a callback or the fallback run
+	EXPECT_LT(GyroCallbackRate::kInactiveInterval_us, GyroCallbackRate::kReplyTimeout_us);
+	EXPECT_LT(GyroCallbackRate::kFallbackDelay_us, GyroCallbackRate::kReplyTimeout_us);
+	EXPECT_LE(GyroCallbackRate::kFallbackDelay_us + 10000u, GyroCallbackRate::kReplyTimeout_us)
+			<< "leaves 10 ms for the run itself";
+}
+
+TEST(ModeRequestIdTest, DiffersBetweenStartsAndIsNotTheFormerFixedValue)
+{
+	bool seen[256] = {};
+	int distinct = 0;
+
+	for (uint64_t start_us = 20000000; start_us < 20000000 + 64 * 1237; start_us += 1237) {
+		const uint8_t id = modeRequestId(start_us);
+		distinct += seen[id] ? 0 : 1;
+		seen[id] = true;
+	}
+
+	EXPECT_GE(distinct, 40);
+	EXPECT_NE(modeRequestId(20000000), modeRequestId(20000001));
+	EXPECT_EQ(modeRequestId(20000000), modeRequestId(20000000)) << "a function of the entropy only";
+}
