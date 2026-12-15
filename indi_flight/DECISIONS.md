@@ -542,3 +542,23 @@ stock PID: the G3 B150 paired set (F01-F07, F15), INDI-only G2.STEP_RP/G4 logs (
 M1b, M2, M3 (results/p10_figflights) for the nominal/wind/gust/vstep figures F08-F11. Alternative: reuse P8.4/P8.5
 logs (old freeze 7dd93a74, tuned PID), cheaper but compares a different INDI and a non-stock PID; rejected (F-5, the
 reader would compare unlike stacks). Overturn if the new flights fail their pre-test or exceed ~2 sessions.
+
+## D-OWNER-Q66 (S482, 2026-12-15): PR #3 fix plan approved
+Owner answer to Q66: 1 A (C1-C9 of design/PR3_FIX_PLAN.md as written, with the "keep last valid allocation" and
+"re-entry after kill release" adjustments; G2 rate margins right after C1+C2, before anything else); 2 A with
+guardrails (if set F fails G2 after C1/C2: ONE re-tune on 4040 by the G2 procedure, highest K meeting PM 45 deg,
+recorded here, before the new freeze, all rows re-flown; if no K meets PM 45 it is a stated limit); 3 A (report v4
+replaces v3 after the re-fly, v3 archived, v3 figure scripts reused). Still in force: no GitHub replies, no thread
+resolving, no push. Overturn: owner only.
+
+## D-PR3-C1 (S482): rate-loop base state, specification for the C1 commit
+Law: u_cmd = u_f + B^-1 [t_cmd - M_tau u_f ; T_sp - T(u_f)], with u_f the per-motor state (the existing measured/
+model blend u_state) passed through the same delay (measured-path delay samples) and the same low-pass + lead chain
+as the measured torque path of the rate law, and t_cmd the rate law's synchronised output (t_fb + increment, the
+torque_cmd output, which the closed-loop unit test already uses). For a square quad M this makes the unsaturated
+command independent of the per-axis filter choice for u_f; the base only shapes the saturation path (C2). Fault hold:
+the increment is zero during the fault hold (the held absolute torque is used). One discretisation: the allocator's
+actuator model uses 1 - exp(-dt/tc) like the rate model. Alternatives: (a) keep raw base and read t_cmd (rejected:
+owner decision, base and a_f must be synchronised); (b) filter per-axis torque only and keep the raw per-motor base
+(rejected: same as today under saturation). Overturn: G2 rate margins after C1+C2 below the gate with no K meeting
+PM 45 (then D-OWNER-Q66 q2), or the second key finds the per-motor chain is not the a_f chain.

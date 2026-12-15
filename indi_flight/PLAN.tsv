@@ -192,7 +192,24 @@ P10.4	figure scripts batch 2 on new flights + self-test	DONE	file:report/v3/FIGS
 P10.5	figures into v3 results chapters with captions, PDF rebuilt	DONE	file:report/v3/FIGS_INSERT_S478.md;file:report/v3/FIGS_INSERT_S479.md;commit:c298327bb9	S478 8 figs + S479 F08-F11, PDF 87 pp
 P10.6	one technical review of new figures + fix pass + BLOCKER/MAJOR re-check	DONE	file:report/v3/REVIEW_FIGS_S479.md;file:report/v3/FIXES_FIGS_S480.md;commit:f60e239878	S479 review, S480 fix + re-check MAJOR 1-3 FIXED
 P10.7	Q65 checkpoint (one line per figure), create DONE	DONE	file:QUESTIONS.md	S480 Q65 written; DONE not created (owner directive 2026-12-14 later: PR3 review next)
-P11	Owner directive 2026-12-14 later: PR #3 review check, fix plan, Q66	ACTIVE		
+P11	Owner directive 2026-12-14 later: PR #3 review check, fix plan, Q66	DONE		
 P11.1	verify each PR3 comment on pr/indi-control head: CONFIRMED/PARTLY/WRONG with evidence	DONE	file:design/PR3_REVIEW_CHECK.tsv	S481 39 items: 31 CONFIRMED, 8 PARTLY, 0 WRONG; out design/PR3_REVIEW_CHECK.tsv; batches of ~10 comments per sonnet agent
 P11.2	fix plan: commit groups, control-law/default impact, re-test per group, cost	DONE	file:design/PR3_FIX_PLAN.md	S481 9 commit groups, ~12-13 sessions; out design/PR3_FIX_PLAN.md
-P11.3	Q66 blocking checkpoint, WAIT_OWNER	WAITING OWNER	file:QUESTIONS.md	S481 Q66 filed, WAIT_OWNER; 
+P11.3	Q66 blocking checkpoint, WAIT_OWNER	DONE	q:Q66	S481 Q66 filed, WAIT_OWNER; 
+P12	PR #3 fixes C1-C9 (D-OWNER-Q66), re-verify, new freeze, re-fly, report v4	ACTIVE	
+P12.C1	C1 base state u_f synchronised with a_f, fault-hold zero increment, exp discretisation (D-PR3-C1)	ACTIVE	
+P12.C1K	C1 second key (code vs D-PR3-C1)	TODO	
+P12.C2	C2 allocator: base clamp [0,gain], stock priority, collective below measured, MPC_THR_MAX, xy margin	TODO	
+P12.C2K	C2 second key	TODO	
+P12.M	pre-test 3 flights + G2 rate margins after C1+C2 (re-tune once per D-OWNER-Q66 q2 if PM < 45)	TODO	
+P12.C3	C3 landed: zero increments on ground, publish vehicle_thrust_setpoint while active	TODO	
+P12.C4	C4 stale-rpm bridge from allocator actuator model	TODO	
+P12.C5	C5 position-rate accel: native sampleSpecificForce path, filter redesign on rate change	TODO	
+P12.C35K	C3-C5 second key	TODO	
+P12.C6	C6 mode shell (entry/config/stop/events/timers)	TODO	
+P12.C7	C7 parameters: x500 G1/G2 defaults, 5-inch into 4040, stock limits	TODO	
+P12.C8	C8 build/cleanup neutral (same .text/tests)	TODO	
+P12.C9	C9 docs	TODO	
+P12.FZ	new freeze after C1-C8	TODO	
+P12.RF	re-fly G2, G4, G5, G3 B150 INDI on the new freeze, scored	TODO	
+P12.R4	report v4 (v3 archived, v3 figure scripts)	TODO	

@@ -2,48 +2,8 @@
 
 Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the parts still in force are kept below): QUESTIONS_ARCHIVE.md (grep, do not read).
 
-## Q66 (S481, 2026-12-15): PR #3 review checked, fix plan. BLOCKING (all code on PR branches, every gate re-fly).
-Check (design/PR3_REVIEW_CHECK.tsv, head c797ef03d4 = freeze ba446c3a + docs): 39 items (35 inline + 4 summary
-bullets): **31 CONFIRMED, 8 PARTLY, 0 WRONG**. No unit test or SITL probe run (code tracing only). PARTLY, with evidence:
-- 0 (BLOCKER base state): mechanism true (base = raw u_meas, IndiControlCycle.cpp:244; only torque_increment read,
-  :296; t_f/H/ERPM_DLY/ACT_BLD inert). "Unstable" not shown: estimate |(1-H)M| <~0.5 -> peaking, not divergence.
-- 7: native accel path never called (true); filters ARE redesigned at every entry (McIndiControl.cpp:342), only a
-  rate change while active is missed.
-- 8: bound 526 right; typical 150-280 calls (500 needs dt <= 0.5 ms); one-shot per entry.
-- 20: rate config never validated (true); position config is validated, so the doc text is half true.
-- 24: reboot_required missing (true); "long repeats short" overstated. 26: G1 descriptions give default origin only.
-- 33: header missing (true); float32[4] appears 3 times, not 4. S2: Euler/exp mismatch true; G2 1/omega not traced.
-Caveats on your fixes: 11 "never publish an invalid allocation" alone freezes outputs (mixer has no timeout) -> plan
-keeps the last valid latched allocation; 9 deferring setpoint_config must also cover re-entry after kill release.
-Fix plan (design/PR3_FIX_PLAN.md): 9 commit groups. Law/defaults (invalidate freeze ba446c3a, all flight results):
-C1 base sync + fault hold + one discretisation; C2 allocator latch/priority/collective/ceiling/xy margin; C3 landed;
-C4 stale-rpm model; C5 position-rate accel; C7 defaults (x500 G1/G2, 5-inch into 4040, stock limits). C6 shell (G5
-paths). C8 cleanup, C9 docs neutral. Re-test: tests + second key per law group, 3-flight pre-test, G2 rate margins
-right after C1+C2, new freeze, re-fly G2, G4, G5, G3 B150 (PID cells reused), report v4. Cost ~12-13 sessions (~$60).
-Questions:
-1. Approve the plan as written? Options: A as written (recommended); B C6-C9 only first (no law change, freeze kept).
-2. If set F gains fail G2 after C1 (base sync changes plant lag): A allow one re-tune of K/attitude P on 4040 by the
-   G2 procedure, recorded, all rows re-flown (recommended); B gains stay frozen, failures stated as limits.
-3. Report: A v4 replaces v3 after the re-fly (recommended); B v3 stays, v4 appendix only.
-Meanwhile: nothing (blocked). WAIT_OWNER created.
-
-## Q65 (S480, 2026-12-15): figures checkpoint (directive 2026-12-14 item 7). NOT blocking (no gate verdict).
-12 new figures in report v3 (report/pdf_v3/indi_report_v3.pdf, 87 pp), all on freeze ba446c3a, INDI vs PID:
-- F01 lemniscate x/y/z error vs time, mean + seed band (G3 draws).
-- F02 per-axis RMS error, paired boxplot + per-draw dots.
-- F03 error distribution (ECDF) pooled: typical case vs tails.
-- F05 accuracy vs actuator effort scatter (motor command std vs RMS).
-- F07 RMS error with vs without motor fault.
-- F08 lemniscate nominal / wind / payload, horizontal RMS bars.
-- F09 mean xyz trajectory over seeds, nominal vs gusty, both stacks.
-- F10 hover 18 m/s gust (along y): excursion and recovery, mean + band.
-- F11 velocity step 0 -> 2 m/s: rise and overshoot (ch 08 limits).
-- F13 roll/pitch acceleration step overlay with the overshoot limit (INDI).
-- F14 motor-command chatter vs vibration level, hover and cruise (INDI).
-- F15 per-draw INDI RMS vs PID RMS with y = x: where the INDI advantage vanishes.
-Dropped: F04 (no wind dependence), F06 (references differ), F12/F16 (need extra PID flights). Review: 0 BLOCKER, 3 MAJOR
-fixed and re-checked (report/v3/FIXES_FIGS_S480.md). Seed counts on each caption. DONE not created: the PR #3 directive
-below runs next, as ordered.
+Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Still in force from Q66: no GitHub
+replies, no thread resolving, no push.
 
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a

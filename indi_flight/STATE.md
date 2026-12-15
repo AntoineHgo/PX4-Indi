@@ -11,17 +11,19 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-W. BLOCKED on Q66 (WAIT_OWNER, S481). P11.1 check done (design/PR3_REVIEW_CHECK.tsv: 31 CONFIRMED, 8 PARTLY,
-   0 WRONG), P11.2 plan done (design/PR3_FIX_PLAN.md, groups C1-C9). On the answer: act per Q66 (1 plan A/B,
-   2 re-tune A/B, 3 report A/B), split C1-C9 into PLAN leaves, coder briefs F-10, C1+C2 first then G2 rate margins.
-   No code on PR branches, no GitHub replies/push to PR branches before Q66 answer. PID vstep oddity: A-82 (bounded).
+W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-control (worktree
+   /tmp/indi_pr_control), coder briefs F-10. Order: C1 (spec D-PR3-C1) -> C1K -> C2 -> C2K -> P12.M pre-test + G2
+   rate margins (one re-tune allowed, D-OWNER-Q66 q2) -> C3-C9 -> freeze -> re-fly -> report v4. Freeze ba446c3a and
+   all flight results are invalidated by C1. No GitHub replies, thread resolving or push. PID vstep oddity: A-82.
    Report v3: report/pdf_v3/indi_report_v3.pdf (figures: report/v3/FIXES_FIGS_S480.md).
    Left in v3 as stated Unverified: MINOR 10 (08 chatter/logging-gap numbers), K=8.5 "highest gain" claim, 8 Hz peak.
    GATE_STATUS v3.* rows S477 (19 passed / 2 not passed / 1 not tested; GATES "G5 and N re-fly on freeze ba446c3a").
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- None. PR head c797ef03d4 = ba446c3a + docs only (src identical).
+- P12.C1 coder (sonnet high, S482): commit on pr/indi-control in /tmp/indi_pr_control, notes
+  results/p12_pr3/C1_IMPL.md. If cut: check `git -C /tmp/indi_pr_control log -3` and the notes, resume from there.
+- PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
