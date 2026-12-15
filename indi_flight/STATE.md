@@ -21,8 +21,10 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- P12.C1 DONE as dca7f77a40 on pr/indi-control (326 gtest pass, 5 break-checks; notes results/p12_pr3/C1_IMPL.md).
-  P12.C1K second key (sonnet high, S482) -> results/p12_pr3/C1_KEY2.md; if missing, relaunch it. Then C2 per D-PR3-C2.
+- P12.C1 DONE dca7f77a40, key 2 AGREE (results/p12_pr3/C1_KEY2.md; minors -> C8).
+- P12.C2 coder (sonnet high, S482) on /tmp/indi_pr_control, notes results/p12_pr3/C2_IMPL.md. If cut: check
+  `git -C /tmp/indi_pr_control log -3`, `git -C /tmp/indi_pr_control status --short` and the notes; resume or relaunch.
+  Next: C2 key 2 (code vs D-PR3-C2), then P12.M (SITL build, 3-flight pre-test, G2 rate margins).
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
