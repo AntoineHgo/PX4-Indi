@@ -11,12 +11,9 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-W. P10 DONE S480 (12 figures, Q65 filed non-blocking, PDF 87 pp). DONE NOT created: owner directive 2026-12-14
-   later (QUESTIONS.md) = PR #3 review, PLAN P11. Next: P11.1 verify each comment of design/PR3_REVIEW_2026-12-14.json
-   against pr/indi-control head (worktree /tmp/indi_pr_control_f5 = ba446c3aa1; check head first), CONFIRMED/PARTLY/
-   WRONG with file:line -> design/PR3_REVIEW_CHECK.tsv; sonnet medium, ~10 comments per agent, 2 BLOCKERs first
-   (high only for control-law tracing). Then P11.2 fix plan (design/PR3_FIX_PLAN.md: commit groups, which change
-   law/defaults -> invalidate freeze ba446c3a, re-test per group, cost), P11.3 Q66 blocking + WAIT_OWNER.
+W. BLOCKED on Q66 (WAIT_OWNER, S481). P11.1 check done (design/PR3_REVIEW_CHECK.tsv: 31 CONFIRMED, 8 PARTLY,
+   0 WRONG), P11.2 plan done (design/PR3_FIX_PLAN.md, groups C1-C9). On the answer: act per Q66 (1 plan A/B,
+   2 re-tune A/B, 3 report A/B), split C1-C9 into PLAN leaves, coder briefs F-10, C1+C2 first then G2 rate margins.
    No code on PR branches, no GitHub replies/push to PR branches before Q66 answer. PID vstep oddity: A-82 (bounded).
    Report v3: report/pdf_v3/indi_report_v3.pdf (figures: report/v3/FIXES_FIGS_S480.md).
    Left in v3 as stated Unverified: MINOR 10 (08 chatter/logging-gap numbers), K=8.5 "highest gain" claim, 8 Hz peak.
@@ -24,9 +21,7 @@ W. P10 DONE S480 (12 figures, Q65 filed non-blocking, PDF 87 pp). DONE NOT creat
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- P11.1 (S481): PR head c797ef03d4 = ba446c3a + docs only. Parts: A idx 0-8 (sonnet high), B 9-20 (sonnet medium)
-  -> design/PR3_REVIEW_CHECK_part{A,B}.tsv; C idx 21-34 + review summary body -> partC; then merge to
-  PR3_REVIEW_CHECK.tsv. If a part file is missing/partial at relaunch, re-brief only the missing idx.
+- None. PR head c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
