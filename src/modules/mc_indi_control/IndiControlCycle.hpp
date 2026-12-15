@@ -130,6 +130,40 @@ inline float limitPerSample(float rate_per_s, float period_s)
 	return rate_per_s * period_s;
 }
 
+/// Largest angle between the thrust vector and up that the acceleration loop uses, from a limit in degrees
+inline float tiltLimit(float tilt_max_deg)
+{
+	const float tilt_max_rad = math::radians(tilt_max_deg);
+	return PX4_ISFINITE(tilt_max_rad) ? math::min(tilt_max_rad, IndiAccelControl::kMaxTiltLimit) : tilt_max_rad;
+}
+
+/**
+ * Hover thrust of the position loop. latch() takes the estimate when it is valid and between the thrust limits,
+ * otherwise the parameter, and the value stays the same until the next latch().
+ */
+class HoverThrustLatch
+{
+public:
+	float latch(bool estimate_valid, float estimate, float parameter, float thrust_min, float thrust_max)
+	{
+		const bool estimate_usable = estimate_valid && PX4_ISFINITE(estimate) && (estimate > thrust_min)
+					     && (estimate < thrust_max);
+		_hover_thrust = estimate_usable ? estimate : parameter;
+		return _hover_thrust;
+	}
+
+	float value() const { return _hover_thrust; }
+
+private:
+	float _hover_thrust{NAN};
+};
+
+/// Limits of the rate setpoint of the attitude loop in rad/s, from the roll, pitch and yaw rate limits in deg/s
+inline matrix::Vector3f rateLimit(float roll_deg_s, float pitch_deg_s, float yaw_deg_s)
+{
+	return matrix::Vector3f(math::radians(roll_deg_s), math::radians(pitch_deg_s), math::radians(yaw_deg_s));
+}
+
 /// Tells when a wait has lasted longer than a window
 class WaitTimeout
 {

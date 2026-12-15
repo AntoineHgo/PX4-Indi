@@ -56,6 +56,7 @@
 #include <uORB/topics/arming_check_reply.h>
 #include <uORB/topics/arming_check_request.h>
 #include <uORB/topics/esc_status.h>
+#include <uORB/topics/hover_thrust_estimate.h>
 #include <uORB/topics/indi_control_status.h>
 #include <uORB/topics/parameter_update.h>
 #include <uORB/topics/register_ext_component_reply.h>
@@ -139,6 +140,7 @@ private:
 	void updateConfiguration();
 	IndiRateLoop::Config rateConfig(float dt_s);
 	IndiPositionLoop::Config positionConfig();
+	void latchHoverThrust();
 	int modelDelaySamples(float dt_s);  ///< MC_INDI_DELAY in gyro samples
 	NotReady evaluateReadiness(hrt_abstime now) const;
 	EntryEstimates entryEstimates(hrt_abstime now) const;
@@ -163,6 +165,7 @@ private:
 	uORB::Subscription _actuator_armed_sub{ORB_ID(actuator_armed)};
 	uORB::Subscription _vehicle_control_mode_sub{ORB_ID(vehicle_control_mode)};
 	uORB::Subscription _vehicle_land_detected_sub{ORB_ID(vehicle_land_detected)};
+	uORB::Subscription _hover_thrust_estimate_sub{ORB_ID(hover_thrust_estimate)};
 	uORB::Subscription _attitude_sub{ORB_ID(vehicle_attitude)};
 	uORB::Subscription _local_position_sub{ORB_ID(vehicle_local_position)};
 	uORB::Subscription _acceleration_sub{ORB_ID(vehicle_acceleration)};
@@ -217,6 +220,7 @@ private:
 	bool _geometry_valid{false};
 	float _position_period_s{kPositionPeriod_s};
 	float _gyro_dt_s{kNominalGyroPeriod_s};  ///< last gyro sample period
+	HoverThrustLatch _hover_thrust;
 	uint64_t _last_position_sample_us{0};
 	SamplePeriod _gyro_period;
 	uint64_t _last_acceleration_sample_us{0};
@@ -259,14 +263,17 @@ private:
 		(ParamFloat<px4::params::MC_INDI_XY_VI_Z>) _param_xy_vi_z,
 		(ParamFloat<px4::params::MC_INDI_Z_P>) _param_z_p,
 		(ParamFloat<px4::params::MC_INDI_Z_VP>) _param_z_vp,
-		(ParamFloat<px4::params::MC_INDI_XY_VMAX>) _param_xy_vmax,
-		(ParamFloat<px4::params::MC_INDI_VMAX_UP>) _param_z_vmax_up,
-		(ParamFloat<px4::params::MC_INDI_VMAX_DN>) _param_z_vmax_dn,
-		(ParamFloat<px4::params::MC_INDI_TILT_MAX>) _param_tilt_max,
+		(ParamFloat<px4::params::MPC_XY_VEL_MAX>) _param_mpc_xy_vel_max,
+		(ParamFloat<px4::params::MPC_Z_VEL_MAX_UP>) _param_mpc_z_vel_max_up,
+		(ParamFloat<px4::params::MPC_Z_VEL_MAX_DN>) _param_mpc_z_vel_max_dn,
+		(ParamFloat<px4::params::MPC_TILTMAX_AIR>) _param_mpc_tiltmax_air,
+		(ParamFloat<px4::params::MC_ROLLRATE_MAX>) _param_mc_rollrate_max,
+		(ParamFloat<px4::params::MC_PITCHRATE_MAX>) _param_mc_pitchrate_max,
+		(ParamFloat<px4::params::MC_YAWRATE_MAX>) _param_mc_yawrate_max,
 		(ParamFloat<px4::params::MPC_THR_MIN>) _param_mpc_thr_min,
 		(ParamFloat<px4::params::MPC_THR_MAX>) _param_mpc_thr_max,
 		(ParamFloat<px4::params::MPC_THR_XY_MARG>) _param_mpc_thr_xy_marg,
-		(ParamFloat<px4::params::MC_INDI_THR_HOV>) _param_thr_hover,
+		(ParamFloat<px4::params::MPC_THR_HOVER>) _param_mpc_thr_hover,
 		(ParamFloat<px4::params::MC_INDI_POS_LPF>) _param_pos_lpf,
 		(ParamFloat<px4::params::MC_INDI_POS_DLY>) _param_pos_dly,
 		(ParamFloat<px4::params::MC_INDI_POS_TB>) _param_pos_tb,

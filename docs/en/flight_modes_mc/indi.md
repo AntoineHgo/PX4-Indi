@@ -119,7 +119,7 @@ A longer loss makes the mode unavailable (reason code 3).
 ### Position Loss
 
 If the position or velocity estimate is not valid while the mode is active, the mode keeps the last attitude and thrust setpoint for at most 1 second.
-After that it commands level attitude at the current heading with the thrust of [MC_INDI_THR_HOV](../advanced_config/parameter_reference.md#MC_INDI_THR_HOV), and reports reason code 7 so that the commander applies its failsafe.
+After that it commands level attitude at the current heading with the hover thrust latched at entry, and reports reason code 7 so that the commander applies its failsafe.
 The mode does not leave itself: the commander selects the failsafe mode.
 If valid estimates return before the commander has switched, the mode follows the setpoint again.
 
@@ -231,8 +231,17 @@ The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
 
 ### Position Loop
 
-The thrust limits of the position loop are the multicopter parameters `MPC_THR_MIN` (minimum), `MPC_THR_MAX` (maximum) and `MPC_THR_XY_MARG` (horizontal thrust kept when the vertical thrust saturates).
-The minimum has to be below `MC_INDI_THR_HOV` and the maximum above it.
+The limits of the position loop are the multicopter parameters:
+
+- velocity: `MPC_XY_VEL_MAX` (horizontal), `MPC_Z_VEL_MAX_UP` (ascent) and `MPC_Z_VEL_MAX_DN` (descent)
+- tilt: `MPC_TILTMAX_AIR`, limited to 85.9 degrees
+- thrust: `MPC_THR_MIN` (minimum), `MPC_THR_MAX` (maximum) and `MPC_THR_XY_MARG` (horizontal thrust kept when the vertical thrust saturates)
+
+The attitude loop limits the rate setpoint to `MC_ROLLRATE_MAX`, `MC_PITCHRATE_MAX` and `MC_YAWRATE_MAX`.
+
+The hover thrust used to convert the measured acceleration to thrust is the `hover_thrust_estimate` when it is valid and between `MPC_THR_MIN` and `MPC_THR_MAX`, otherwise `MPC_THR_HOVER`.
+It is read when the mode is entered and kept while the mode is active, so a change of the estimate takes effect at the next entry.
+`MPC_THR_HOVER` has to be above `MPC_THR_MIN` and below `MPC_THR_MAX`.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
@@ -241,11 +250,6 @@ The minimum has to be below `MC_INDI_THR_HOV` and the maximum above it.
 | `MC_INDI_XY_VI_Z` | INDI horizontal velocity integral zero. Frequency of the zero of the horizontal velocity error integral; the integral gain is this times `MC_INDI_XY_VP`. The added acceleration is limited to 2 m/s^2. 0 disables the integral. | 0.2 rad/s |
 | `MC_INDI_Z_P` | INDI vertical position gain. Velocity setpoint per unit of vertical position error. Raising it makes the altitude hold stiffer. | 1.0 1/s |
 | `MC_INDI_Z_VP` | INDI vertical velocity P gain. Acceleration setpoint per unit of vertical velocity error. Raising it tracks the velocity setpoint more closely. | 4.0 1/s |
-| `MC_INDI_XY_VMAX` | INDI maximum horizontal velocity. Limit of the horizontal velocity setpoint of the position loop. | 12.0 m/s |
-| `MC_INDI_VMAX_UP` | INDI maximum ascent velocity. Limit of the upward velocity setpoint of the position loop. | 3.0 m/s |
-| `MC_INDI_VMAX_DN` | INDI maximum descent velocity. Limit of the downward velocity setpoint of the position loop. | 1.5 m/s |
-| `MC_INDI_TILT_MAX` | INDI maximum tilt. Maximum angle between the thrust vector and the vertical. | 45.0 deg |
-| `MC_INDI_THR_HOV` | INDI hover thrust. Normalised collective thrust that balances gravity at level attitude. Used to convert the measured acceleration to thrust. | 0.5 |
 | `MC_INDI_POS_LPF` | INDI acceleration and thrust filter cutoff. Cutoff of the second order low-pass filters on the accelerometer and on the measured mean rotor thrust. Lowering it reduces noise and adds lag. Set to 0 to disable. | 10.0 Hz |
 | `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm. Set it so that the latency matches that of the accelerometer. Converted to position loop cycles of 0.01 s when the mode is entered, at most 4. | 0.01 s |
 | `MC_INDI_POS_TB` | INDI collective blend time constant. Time constant of the blend that restores the thrust model at low frequency. A shorter time removes a thrust gap (e.g. weak motor, battery sag) sooner. Set to 0 to use the measured thrust only. | 0.3 s |

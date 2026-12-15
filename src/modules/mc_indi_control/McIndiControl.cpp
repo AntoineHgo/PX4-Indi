@@ -81,6 +81,8 @@ IndiRateLoop::Config McIndiControl::rateConfig(float dt_s)
 	IndiRateLoop::Config config;
 	config.attitude_p_gain = Vector3f(_param_roll_p.get(), _param_pitch_p.get(), _param_yaw_p.get());
 	config.yaw_weight = _param_yaw_wt.get();
+	config.rate_limit_rad_s = rateLimit(_param_mc_rollrate_max.get(), _param_mc_pitchrate_max.get(),
+					    _param_mc_yawrate_max.get());
 	config.rate_bandwidth_rad_s = Vector3f(_param_k_r.get(), _param_k_p.get(), _param_k_y.get());
 	config.g1 = Vector3f(_param_g1_r.get(), _param_g1_p.get(), _param_g1_y.get());
 	config.g2_yaw_rad_s = _param_g2_y.get();
@@ -107,14 +109,14 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 	config.position_p_gain = Vector3f(_param_xy_p.get(), _param_xy_p.get(), _param_z_p.get());
 	config.velocity_p_gain = Vector3f(_param_xy_vp.get(), _param_xy_vp.get(), _param_z_vp.get());
 	config.velocity_xy_integral_gain = _param_xy_vi_z.get() * _param_xy_vp.get();
-	config.velocity_xy_max_m_s = _param_xy_vmax.get();
-	config.velocity_up_max_m_s = _param_z_vmax_up.get();
-	config.velocity_down_max_m_s = _param_z_vmax_dn.get();
-	config.tilt_max_rad = math::radians(_param_tilt_max.get());
+	config.velocity_xy_max_m_s = _param_mpc_xy_vel_max.get();
+	config.velocity_up_max_m_s = _param_mpc_z_vel_max_up.get();
+	config.velocity_down_max_m_s = _param_mpc_z_vel_max_dn.get();
+	config.tilt_max_rad = tiltLimit(_param_mpc_tiltmax_air.get());
 	config.thrust_min = _param_mpc_thr_min.get();
 	config.thrust_max = _param_mpc_thr_max.get();
 	config.thrust_xy_margin = _param_mpc_thr_xy_marg.get();
-	config.hover_thrust = _param_thr_hover.get();
+	config.hover_thrust = _hover_thrust.value();
 	config.sample_rate_hz = 1.f / _position_period_s;
 	config.measurement_cutoff_hz = _param_pos_lpf.get();
 	config.measurement_delay_samples = delaySamples(_param_pos_dly.get(), kPositionPeriod_s,
@@ -124,8 +126,18 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 	return config;
 }
 
+void McIndiControl::latchHoverThrust()
+{
+	hover_thrust_estimate_s estimate{};
+	_hover_thrust_estimate_sub.copy(&estimate);
+	_hover_thrust.latch(estimate.valid, estimate.hover_thrust, _param_mpc_thr_hover.get(), _param_mpc_thr_min.get(),
+			    _param_mpc_thr_max.get());
+}
+
 void McIndiControl::updateConfiguration()
 {
+	latchHoverThrust();
+
 	// a configuration that is not usable is not applied, the previous one keeps running
 	const bool rate_config_valid = _cycle.setRateConfig(rateConfig(_gyro_dt_s));
 
@@ -148,7 +160,7 @@ void McIndiControl::updateConfiguration()
 	if (!position_config_valid && _position_config_valid) {
 		/* EVENT
 		 * @description
-		 * The position loop limits and gains have to be finite, MPC_THR_MIN below MC_INDI_THR_HOV below
+		 * The position loop limits and gains have to be finite, the hover thrust between MPC_THR_MIN and
 		 * MPC_THR_MAX, and the velocity and tilt limits above zero. The previous values stay in use.
 		 */
 		events::send(events::ID("mc_indi_control_position_config_invalid"), events::Log::Error,
@@ -352,8 +364,13 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 		return false;
 	}
 
+	// the hover thrust is taken now and kept while the mode is active
+	latchHoverThrust();
+
 	// the filters of the acceleration loop run at the rate the position estimate arrives
-	_cycle.setPositionConfig(positionConfig());
+	if (!_cycle.setPositionConfig(positionConfig())) {
+		return false;
+	}
 
 	// delays and the increment limit are converted with the gyro period of this entry and kept while active
 	_cycle.setRateConfig(rateConfig(dt_s));

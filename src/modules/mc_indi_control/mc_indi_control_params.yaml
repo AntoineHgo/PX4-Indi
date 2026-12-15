@@ -325,61 +325,6 @@ parameters:
       min: 0
       max: 20
       decimal: 2
-    MC_INDI_XY_VMAX:
-      description:
-        short: INDI maximum horizontal velocity
-        long: >-
-          Limit of the horizontal velocity setpoint of the position loop.
-      type: float
-      default: 12.0
-      unit: m/s
-      min: 0.1
-      max: 20
-      decimal: 1
-    MC_INDI_VMAX_UP:
-      description:
-        short: INDI maximum ascent velocity
-        long: >-
-          Limit of the upward velocity setpoint of the position loop.
-      type: float
-      default: 3.0
-      unit: m/s
-      min: 0.1
-      max: 8
-      decimal: 1
-    MC_INDI_VMAX_DN:
-      description:
-        short: INDI maximum descent velocity
-        long: >-
-          Limit of the downward velocity setpoint of the position loop.
-      type: float
-      default: 1.5
-      unit: m/s
-      min: 0.1
-      max: 4
-      decimal: 1
-    MC_INDI_TILT_MAX:
-      description:
-        short: INDI maximum tilt
-        long: >-
-          Maximum angle between the thrust vector and the vertical.
-      type: float
-      default: 45.0
-      unit: deg
-      min: 1
-      max: 89
-      decimal: 0
-    MC_INDI_THR_HOV:
-      description:
-        short: INDI hover thrust
-        long: >-
-          Normalised collective thrust that balances gravity at level attitude. Used to convert the measured
-          acceleration to thrust.
-      type: float
-      default: 0.5
-      min: 0.1
-      max: 0.8
-      decimal: 2
     MC_INDI_POS_LPF:
       description:
         short: INDI acceleration and thrust filter cutoff

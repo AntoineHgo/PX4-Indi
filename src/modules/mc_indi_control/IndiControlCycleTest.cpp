@@ -1930,3 +1930,125 @@ TEST(DelayConversionTest, IncrementLimitThatTheCycleAccepts)
 	config.max_increment = limitPerSample(0.f, 1.f / 800.f);
 	EXPECT_FALSE(cycle.setRateConfig(config));
 }
+
+// limits and hover thrust come from the vehicle parameters
+
+TEST(VehicleLimitsTest, TiltLimitIsInRadiansAndNotAboveTheLibraryMaximum)
+{
+	EXPECT_NEAR(tiltLimit(45.f), math::radians(45.f), 1e-6f);
+	EXPECT_NEAR(tiltLimit(30.f), math::radians(30.f), 1e-6f);
+
+	// the stock parameter goes up to 89 deg, the acceleration loop stops at 85.9 deg
+	EXPECT_FLOAT_EQ(tiltLimit(89.f), IndiAccelControl::kMaxTiltLimit);
+	EXPECT_FLOAT_EQ(tiltLimit(180.f), IndiAccelControl::kMaxTiltLimit);
+	EXPECT_NEAR(tiltLimit(85.f), math::radians(85.f), 1e-6f);
+
+	// the limited value is a valid configuration, the unlimited 89 deg and 180 deg are not
+	IndiPositionLoop::Config config;
+	config.tilt_max_rad = tiltLimit(180.f);
+	EXPECT_TRUE(isValidPositionConfig(config));
+	config.tilt_max_rad = math::radians(180.f);
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	EXPECT_FALSE(PX4_ISFINITE(tiltLimit(NAN)));
+}
+
+TEST(VehicleLimitsTest, TheStockDefaultsAreTheLimitsOfThePositionLoopConfiguration)
+{
+	// stock defaults of MPC_TILTMAX_AIR, MPC_XY_VEL_MAX, MPC_Z_VEL_MAX_UP, MPC_Z_VEL_MAX_DN
+	const IndiPositionLoop::Config config;
+	EXPECT_NEAR(tiltLimit(45.f), config.tilt_max_rad, 1e-6f);
+	EXPECT_FLOAT_EQ(config.velocity_xy_max_m_s, 12.f);
+	EXPECT_FLOAT_EQ(config.velocity_up_max_m_s, 3.f);
+	EXPECT_FLOAT_EQ(config.velocity_down_max_m_s, 1.5f);
+}
+
+TEST(VehicleLimitsTest, RateLimitsAreTheRollPitchYawLimitsInRadiansPerSecond)
+{
+	const matrix::Vector3f limit = rateLimit(220.f, 180.f, 90.f);
+	EXPECT_NEAR(limit(0), math::radians(220.f), 1e-6f);
+	EXPECT_NEAR(limit(1), math::radians(180.f), 1e-6f);
+	EXPECT_NEAR(limit(2), math::radians(90.f), 1e-6f);
+
+	// the stock defaults are the limits the rate loop started with
+	const matrix::Vector3f defaults = rateLimit(220.f, 220.f, 200.f);
+	const IndiRateLoop::Config rate_config;
+	EXPECT_NEAR((defaults - rate_config.rate_limit_rad_s).norm(), 0.f, 1e-6f);
+
+	IndiControlCycle cycle;
+	IndiRateLoop::Config config;
+	config.rate_limit_rad_s = limit;
+	EXPECT_TRUE(cycle.setRateConfig(config));
+}
+
+TEST(HoverThrustTest, ValidEstimateInsideTheThrustLimitsIsUsed)
+{
+	HoverThrustLatch latch;
+	EXPECT_FLOAT_EQ(latch.latch(true, 0.31f, 0.5f, 0.12f, 1.f), 0.31f);
+	EXPECT_FLOAT_EQ(latch.value(), 0.31f);
+}
+
+TEST(HoverThrustTest, InvalidEstimateGivesTheParameter)
+{
+	HoverThrustLatch latch;
+	EXPECT_FLOAT_EQ(latch.latch(false, 0.31f, 0.5f, 0.12f, 1.f), 0.5f);
+	EXPECT_FLOAT_EQ(latch.latch(true, NAN, 0.5f, 0.12f, 1.f), 0.5f);
+	EXPECT_FLOAT_EQ(latch.value(), 0.5f);
+}
+
+TEST(HoverThrustTest, EstimateOutsideTheThrustLimitsGivesTheParameter)
+{
+	HoverThrustLatch latch;
+	EXPECT_FLOAT_EQ(latch.latch(true, 0.05f, 0.4f, 0.12f, 0.9f), 0.4f);
+	EXPECT_FLOAT_EQ(latch.latch(true, 0.95f, 0.4f, 0.12f, 0.9f), 0.4f);
+	// the limits themselves are not inside: the thrust limits have to be strictly around the hover thrust
+	EXPECT_FLOAT_EQ(latch.latch(true, 0.12f, 0.4f, 0.12f, 0.9f), 0.4f);
+	EXPECT_FLOAT_EQ(latch.latch(true, 0.9f, 0.4f, 0.12f, 0.9f), 0.4f);
+}
+
+TEST(HoverThrustTest, NothingIsLatchedBeforeTheFirstLatch)
+{
+	const HoverThrustLatch latch;
+	IndiPositionLoop::Config config;
+	config.hover_thrust = latch.value();
+	EXPECT_FALSE(isValidPositionConfig(config));
+}
+
+TEST(HoverThrustTest, ValueStaysWhenTheEstimateMovesUntilTheNextLatch)
+{
+	HoverThrustLatch latch;
+	latch.latch(true, 0.30f, 0.5f, 0.12f, 1.f);
+
+	// the estimate converges while the mode is active: nobody latches, the value does not follow
+	for (float estimate = 0.30f; estimate < 0.45f; estimate += 0.01f) {
+		EXPECT_FLOAT_EQ(latch.value(), 0.30f);
+	}
+
+	EXPECT_FLOAT_EQ(latch.latch(true, 0.44f, 0.5f, 0.12f, 1.f), 0.44f);
+	EXPECT_FLOAT_EQ(latch.value(), 0.44f);
+}
+
+TEST_F(PositionLossTest, LevelHoldUsesTheHoverThrustOfTheConfiguration)
+{
+	for (const float hover_thrust : {0.3f, 0.7f}) {
+		IndiPositionLoop::Config position_config;
+		position_config.entry_jerk_limit_m_s3 = 1e6f;
+		position_config.hover_thrust = hover_thrust;
+		ASSERT_TRUE(cycle.setPositionConfig(position_config));
+		cycle.enter(entryState(q));
+		time_us = kStart_us;
+
+		const IndiControlCycle::RateOutput level = fly(2.0, offset_position_m, false);
+		ASSERT_TRUE(cycle.positionLost(time_us));
+		EXPECT_NEAR(-level.thrust_setpoint(2), hover_thrust, 3e-3f);
+	}
+}
+
+TEST_F(PositionLossTest, ConfigurationWithHoverThrustOutsideTheThrustLimitsIsRefused)
+{
+	IndiPositionLoop::Config position_config;
+	position_config.hover_thrust = position_config.thrust_min;
+	EXPECT_FALSE(cycle.setPositionConfig(position_config));
+	position_config.hover_thrust = position_config.thrust_max;
+	EXPECT_FALSE(cycle.setPositionConfig(position_config));
+}
