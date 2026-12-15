@@ -223,14 +223,15 @@ P12.C7D	C7 commit 4: item 22 x500 G1/G2 defaults, 4040 explicit 5-inch values	DO
 P12.C7K	C7 second key over the four commits	DONE	file:results/p12_pr3/C7_KEY2.md	S488 AGREE WITH MINORS, 0 BLOCKER/MAJOR; MINOR-1 -> C7F; MINOR-2 event text -> C8; MINOR-3 4040 param diff -> pre-test; MINOR-4 + NITs -> C9
 P12.C7F	C7 key MINOR-1: mean gyro period for delay conversion (D-PR3-C7-U conformance)	DONE	commit:40086e7b9d@pr/indi-control;file:results/p12_pr3/C7F_IMPL.md	S488 77 gtest, break-checked; mean updated on full-rate runs only
 P12.C7G	C7F gap: mean seeded by first full-rate sample, so first entry after boot still uses ~1 sample; seed from nominal gyro rate (e.g. IMU_GYRO_RATEMAX) or equivalent, test + break-check	DONE	commit:24ca6854a8@pr/indi-control;file:results/p12_pr3/C7G_IMPL.md	S488 seed 1/IMU_GYRO_RATEMAX, 77 gtest, break-checked; other suites not re-run (C8 runs all)
-P12.C8	C8 build/cleanup neutral + key minors (D-PR3-C8)	ACTIVE	
+P12.C8	C8 build/cleanup neutral + key minors (D-PR3-C8)	DONE	file:results/p12_pr3/C8_KEY2.md;commit:6ff1fd6d0c@pr/indi-control	S490 C8N/C8B/C8D/C8E keyed (C8E by orchestrator: veto unreachable, isValidPositionConfig)
 P12.C8N	C8N neutral: items 21,33,34,S1 + text-only minors, disassembly identical for kept functions	DONE	commit:15e226b631@pr/indi-control;file:results/p12_pr3/C8N_IMPL.md	S489 681/683 functions identical, 2 removed; 11 unit binaries pass
 P12.C8D	C8D remaining dead API (accel_only false branch, z_only, accel setGains, setBlendHold) + 5 long non-test lines; production-neutral, separate commit, keyed in C8K	DONE	commit:f2a8c2d12f@pr/indi-control;file:results/p12_pr3/C8D_IMPL.md	S489 4 functions changed (equivalence argued, C8K checks), 16 tests of removed paths dropped, check_format clean
 P12.C8S	C8B spec: fix or accept per behaviour minor (design/C8B_SPEC.md)	DONE	file:design/C8B_SPEC.md	S489 no firmware FIX; tests-only C8B; ruling in D-PR3-C8
 P12.C8B	C8B tests-only commit (C1 6d, C2 F2, F5, C35 M3) per C8B_SPEC, break-checked	DONE	commit:98c8dd0cef@pr/indi-control;commit:a967fe5a05@pr/indi-control;file:results/p12_pr3/C8B_IMPL.md	S489 420 gtest; F5(2) dropped unreachable; reset/cutoff base mismatch -> A-83
 P12.C8K	C8 key: C8B tests vs spec, C8D production equivalence (update, setLimits, PosLoop update/ctor), A-83 trace, ALL unit suites, check_format	DONE	file:results/p12_pr3/C8_KEY2.md	S490 AGREE WITH MINORS, 0 BLOCKER/MAJOR, 404 INDI gtest + neighbours, A-83 closed ACCEPT
-P12.C8E	C8E neutral: orphan comment lines from C8N rewrap, remove setLimits velocity args (C8_KEY2 MINORs)	TODO		
-P12.C9	C9 docs	TODO	
+P12.C8E	C8E neutral: orphan comment lines from C8N rewrap, remove setLimits velocity args (C8_KEY2 MINORs)	DONE	commit:6ff1fd6d0c@pr/indi-control;file:results/p12_pr3/C8E_C9_IMPL.md	S490 404 INDI gtest + neighbours, check_format clean
+P12.C9	C9 docs	DONE	commit:95a591312a@pr/indi-control;file:results/p12_pr3/C8E_C9_IMPL.md	S490 docs/en only; x500 example unflown -> pre-test
+P12.PT	SITL pre-test on head 95a591312a: 4040 hover/rate step/cruise, C6 shell items, 4040 param diff, x500 docs example enters the mode	ACTIVE		
 P12.FZ	new freeze after C1-C8	TODO	
 P12.RF	re-fly G2, G4, G5, G3 B150 INDI on the new freeze, scored	TODO	
 P12.R4	report v4 (v3 archived, v3 figure scripts)	TODO	

@@ -28,13 +28,11 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   C2F_KEY2 F1 (enter-path clamp), F3; C35_KEY2 M1-M4; C6_KEY2 MINOR-1 (hold unbounded, silent), -2 (reason 8 vs 6/7),
   -5 (request id repeats in lockstep), NITs; C7_KEY2 MINOR-2 (event text "previous values stay"); C7G: RATEMAX is an
   upper bound, C8 runs ALL unit suites.
-- C8 coded: C8N 15e226b631, C8B 98c8dd0cef + a967fe5a05 (tests only), C8D f2a8c2d12f (PR head; dead accel paths
-  removed, 4 functions changed). C8K DONE S490 (C8_KEY2.md AGREE WITH MINORS; A-83 closed ACCEPT).
-  In flight S490: C8E (orphan comments, setLimits vel args, ACT_TC yaml text) + C9 docs, one sonnet agent ->
-  results/p12_pr3/C8E_C9_IMPL.md. Then: read the C8E diff (own key, neutral), pre-test, freeze.
+- C8 DONE S490: C8N 15e226b631, C8B 98c8dd0cef + a967fe5a05, C8D f2a8c2d12f, C8E 6ff1fd6d0c (keyed C8_KEY2.md; C8E
+  read by orchestrator). C9 docs 95a591312a = PR head (results/p12_pr3/C8E_C9_IMPL.md). A-83 closed ACCEPT.
+  In flight S490: P12.PT SITL pre-test (sonnet) -> results/p12_pr3/PT_S490.md (4040 a/b/c flights, 4040 param diff
+  vs ba446c3a, kill/re-arm/pos-loss shell, x500 docs example). Then freeze (P12.FZ), re-fly (P12.RF).
   Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
-- C9 docs: remove parameter tables; C7_KEY2 MINOR-4 (x500 claim needs THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text,
-  x500 250 Hz ERPM 0 samples).
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
   in the air (who flies?). Then freeze, re-fly (PR3_FIX_PLAN.md "Re-verification").
