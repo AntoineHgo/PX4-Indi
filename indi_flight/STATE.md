@@ -54,8 +54,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   S488: C7 commit order 1=24+26 (yaml text) 2=25 (units) 3=23 (dedup) 4=22 (defaults). C7A DONE 71e4d09b4a (text
   only; it regenerated the docs parameter table: C9 removes tables per owner). C7B DONE 79eeb5f535 (C7B_IMPL.md;
   C7K must judge: entry dt is one gyro sample, not filtered as D-PR3-C7-U says; tie risk at 1 kHz only). C7C DONE
-  cb0e139be4 (C7K judges: entry refused on rejected position config; hover estimate path compile-only). C7D coder in
-  flight -> results/p12_pr3/C7D_IMPL.md (x500 ACT_TC 0.019 = mean of SDF up/down, if yaml default is 5-inch). Then C7K.
+  cb0e139be4 (C7K judges: entry refused on rejected position config; hover estimate path compile-only). C7D DONE
+  f9875a4e85 (W_MAX/ACT_TC defaults not 5-inch, left). C7K key in flight -> results/p12_pr3/C7_KEY2.md. Then C8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
