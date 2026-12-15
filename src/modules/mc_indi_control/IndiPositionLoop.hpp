@@ -89,8 +89,7 @@ public:
 		float blend_time_constant_s{0.3f};                                  ///< 0 = measured collective thrust only
 		bool jerk_feedforward{true};
 
-		/// After a reset the acceleration demand starts at the measured acceleration and changes by at most this per
-		/// second
+		/// After a reset the acceleration demand starts at the measured acceleration and changes by at most this per second
 		float entry_jerk_limit_m_s3{30.f};
 	};
 
@@ -168,9 +167,8 @@ public:
 	 * thrust is collective_thrust, the measurement filters and the delay line start at the measured force and
 	 * mean_u, the blend and the jerk history are cleared. The acceleration demand of the following updates starts
 	 * at the measured acceleration (see sampleSpecificForce()) and is jerk limited until it has caught up with the
-	 * unlimited
-	 * demand. The first accepted update() already thrusts from the
-	 * delayed measurement (mean_u), so its thrust can differ from the returned one.
+	 * unlimited demand. The first accepted update() already thrusts from the delayed measurement (mean_u), so its
+	 * thrust can differ from the returned one.
 	 * @return the output that is held until the first accepted update()
 	 */
 	Output reset(const MeasuredState &state);

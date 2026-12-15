@@ -38,8 +38,7 @@
  *
  * The stock attitude P controller turns the attitude setpoint into a rate setpoint, the INDI rate law turns
  * the rate setpoint into a torque increment in the normalised torque units of the control allocation. The
- * feedback torque is the measured torque while it is valid and an actuator model of the allocated torque
- * otherwise.
+ * feedback torque is the measured torque while it is valid and an actuator model of the allocated torque otherwise.
  *
  * No uORB, no parameters: the caller passes plain structs.
  */
@@ -124,8 +123,7 @@ public:
 	/**
 	 * Start every state from the measured state: the attitude reference at q, the torque filters and the
 	 * actuator model at the measured torque, no rate setpoint derivative. Uses q, omega_rad_s, torque_meas,
-	 * torque_meas_valid, motor_state, torque_allocated_prev and dt_s of the input. While the measured torque is not
-	 * valid
+	 * torque_meas_valid, motor_state, torque_allocated_prev and dt_s of the input. While the measured torque is not valid
 	 * the state starts from torque_allocated_prev.
 	 */
 	void reset(const Input &input);

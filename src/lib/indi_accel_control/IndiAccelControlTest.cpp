@@ -52,7 +52,7 @@ class IndiAccelControlTest : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		_ctrl.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.1f, 1.f);
+		_ctrl.setLimits(0.7f, 0.1f, 1.f);
 		_ctrl.setThrustModel(kGt, 1.f);
 		_ctrl.setFilter(0.f, 0.f);
 		_ctrl.setMeasurementDelay(0);
@@ -163,7 +163,7 @@ TEST_F(IndiAccelControlTest, ModelErrorIsRemovedByMeasuredAcceleration)
 
 TEST_F(IndiAccelControlTest, TiltLimitKeepsVerticalComponent)
 {
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 0.5f, 0.1f, 1.f); // 28.6 deg
+	_ctrl.setLimits(0.5f, 0.1f, 1.f); // 28.6 deg
 	IndiAccelControl::Input in = hoverInput();
 	in.a_ref = Vector3f(20.f, 0.f, 0.f);
 	IndiAccelControl::Output out;
@@ -180,7 +180,7 @@ TEST_F(IndiAccelControlTest, TiltLimitKeepsVerticalComponent)
 
 TEST_F(IndiAccelControlTest, ThrustSaturationKeepsVertical)
 {
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.6f); // c_max = 12 m/s^2
+	_ctrl.setLimits(1.2f, 0.1f, 0.6f); // c_max = 12 m/s^2
 	IndiAccelControl::Input in = hoverInput();
 	in.a_ref = Vector3f(8.f, 0.f, -1.5f); // z = -11.30665, horizontal 8
 	IndiAccelControl::Output out;
@@ -204,7 +204,7 @@ TEST_F(IndiAccelControlTest, ThrustSaturationKeepsVertical)
 TEST_F(IndiAccelControlTest, HorizontalMarginIsKeptWhenTheVerticalThrustSaturates)
 {
 	// c_max = 12 m/s^2, margin 0.3 of the thrust range: 6 m/s^2
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.6f, 0.3f);
+	_ctrl.setLimits(1.2f, 0.1f, 0.6f, 0.3f);
 	IndiAccelControl::Input in = hoverInput();
 	in.a_ref = Vector3f(8.f, 0.f, -5.f); // vertical demand 14.8 m/s^2 alone is above the maximum
 	IndiAccelControl::Output out;
@@ -222,7 +222,7 @@ TEST_F(IndiAccelControlTest, HorizontalMarginIsKeptWhenTheVerticalThrustSaturate
 	EXPECT_NEAR(out.t_c.norm(), 12.f, 1e-4f);
 
 	// no margin: the vertical thrust takes everything
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.6f, 0.f);
+	_ctrl.setLimits(1.2f, 0.1f, 0.6f, 0.f);
 	in.a_ref = Vector3f(8.f, 0.f, -5.f);
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_NEAR(out.t_c(0), 0.f, 1e-5f);
@@ -230,9 +230,9 @@ TEST_F(IndiAccelControlTest, HorizontalMarginIsKeptWhenTheVerticalThrustSaturate
 
 TEST_F(IndiAccelControlTest, NegativeOrNonFiniteMarginRefusesTheLimits)
 {
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.6f, 0.3f);
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.9f, -0.1f);
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.9f, kNaN);
+	_ctrl.setLimits(1.2f, 0.1f, 0.6f, 0.3f);
+	_ctrl.setLimits(1.2f, 0.1f, 0.9f, -0.1f);
+	_ctrl.setLimits(1.2f, 0.1f, 0.9f, kNaN);
 
 	IndiAccelControl::Input in = hoverInput();
 	in.a_ref = Vector3f(0.f, 0.f, -5.f);
@@ -608,7 +608,7 @@ TEST_F(IndiAccelControlTest, JerkFeedforwardDisabledAndLowThrust)
 	EXPECT_GT(out.omega_ff.norm(), 0.f);
 
 	// thrust below 1 m/s^2: zero
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.0f, 1.f);
+	_ctrl.setLimits(0.7f, 0.0f, 1.f);
 	_ctrl.setThrustModel(kGt, 1.f);
 	in.a_ref = Vector3f(0.f, 0.f, kG - 0.5f); // t_c,z = -0.5 -> forced to -kMinUpThrust, c = 0.1 (thr_min 0)
 	ASSERT_TRUE(_ctrl.update(in, out));
@@ -642,7 +642,7 @@ TEST_F(IndiAccelControlTest, JerkFeedforwardCoordinatedTurn)
 		in.a_ref = a;
 		in.j_ref = j;
 		in.yaw_ref = 0.f;
-		_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 1.f);
+		_ctrl.setLimits(1.2f, 0.1f, 1.f);
 		_ctrl.reset(in.f_b, in.mean_u, in.mean_u);
 		IndiAccelControl::Output out;
 		ASSERT_TRUE(_ctrl.update(in, out));
@@ -967,13 +967,13 @@ TEST_F(IndiAccelBlendTest, FrozenWhileCollectiveClamped)
 {
 	warmUp();
 	// upper limit just below the collective the loop asks for
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.1f, _u_cmd - 0.005f);
+	_ctrl.setLimits(0.7f, 0.1f, _u_cmd - 0.005f);
 	run(2);
 	const float b0 = _ctrl.blend();
 	run(50);
 	EXPECT_LT(fabsf(_ctrl.blend() - b0), 1e-6f);
 	EXPECT_TRUE(_out.blend_frozen);
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.1f, 1.f);
+	_ctrl.setLimits(0.7f, 0.1f, 1.f);
 	run(2); // the clamp flag of the previous cycle clears
 	expectNoStepAfter(_ctrl.blend());
 	EXPECT_GE(_ctrl.blend(), b0 - 1e-6f);

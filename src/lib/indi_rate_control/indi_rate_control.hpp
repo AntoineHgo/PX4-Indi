@@ -175,8 +175,7 @@ public:
 	/**
 	 * Set the cutoff of an extra second order low pass applied to the yaw component of both the
 	 * angular acceleration and the filtered torque, and of the measured rate in nu. A value <= 0 or non finite disables
-	 * it, as
-	 * does a value above 0.45 x the controller sample rate. Roll and pitch are not affected.
+	 * it, as does a value above 0.45 x the controller sample rate. Roll and pitch are not affected.
 	 */
 	void setYawCutoff(float cutoff_hz)
 	{

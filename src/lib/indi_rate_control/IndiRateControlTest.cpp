@@ -1253,8 +1253,7 @@ TEST(IndiRateControlBlendTest, SwitchFromModelToMeasurementIsBumpless)
 		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
 		const float t_f = ctrl.getFilteredTorque()(0);
 		const float model = ctrl.getFilteredModelTorque()(0);
-		// the measurement filters are still converging from the model value, a few 1e-4 per cycle, against a gap of
-		// 0.15
+		// the measurement filters are still converging from the model value, a few 1e-4 per cycle, against a gap of 0.15
 		EXPECT_LE(fabsf(t_f - t_f_prev), fabsf(model - model_prev) + 1e-3f) << "cycle " << i;
 		switched = switched || ctrl.measurementInUse();
 		t_f_prev = t_f;
@@ -2395,8 +2394,7 @@ TEST(IndiRateControlSetpointLeadTest, LeadZeroIsPreviousLawOnRandomInput)
 TEST(IndiRateControlSetpointLeadTest, StaircaseSetpointRippleIsFilteredAt889Hz)
 {
 	// outer loop at 88.9 Hz (11.25 ms) feeds a staircase of a 2 rad/s^2 ramp to an 800 Hz inner loop. The raw
-	// derivative
-	// is a 18 rad/s^2 spike every 9th cycle. Computed ripple (peak to peak) of rate_sp_dot: 0.65 rad/s^2 with
+	// derivative is a 18 rad/s^2 spike every 9th cycle. Computed ripple (peak to peak) of rate_sp_dot: 0.65 rad/s^2 with
 	// kSetpointLeadTc = 0.03 s, 1.87 rad/s^2 with 0.01 s. The bound is 0.6 of the mean ramp rate (1.2 rad/s^2): between
 	// the two, so the lead may not carry a ripple of more than ~60 % of the signal at the outer loop frequency
 	const float dt = 0.00125f;

@@ -135,8 +135,8 @@ parameters:
       description:
         short: INDI actuator time constant
         long: >-
-          Time constant of the first order actuator model. Used while the measured motor state is not valid
-          and by the rate lead (MC_INDI_LEAD). If unsure, use a larger value.
+          Time constant of the first order actuator model. Used while the measured motor state is not valid,
+          by the rate lead (MC_INDI_LEAD) and as the actuator model of the control allocator.
       type: float
       default: 0.05
       unit: s

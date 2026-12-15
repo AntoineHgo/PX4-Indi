@@ -42,12 +42,9 @@
 
 using namespace matrix;
 
-void IndiAccelControl::setLimits(float vel_xy_max, float vel_z_up_max, float vel_z_down_max, float tilt_max_rad,
-				 float thr_min, float thr_max, float thr_xy_margin)
+void IndiAccelControl::setLimits(float tilt_max_rad, float thr_min, float thr_max, float thr_xy_margin)
 {
-	if (!PX4_ISFINITE(vel_xy_max) || !PX4_ISFINITE(vel_z_up_max) || !PX4_ISFINITE(vel_z_down_max)
-	    || !PX4_ISFINITE(tilt_max_rad) || !PX4_ISFINITE(thr_min) || !PX4_ISFINITE(thr_max)
-	    || (vel_xy_max <= 0.f) || (vel_z_up_max <= 0.f) || (vel_z_down_max <= 0.f)
+	if (!PX4_ISFINITE(tilt_max_rad) || !PX4_ISFINITE(thr_min) || !PX4_ISFINITE(thr_max)
 	    || !PX4_ISFINITE(thr_xy_margin) || (thr_xy_margin < 0.f)
 	    || (thr_min < 0.f) || (thr_max > 1.f) || (thr_min > thr_max)) {
 		return;
@@ -338,8 +335,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	Vector3f f_bf;
 
 	// invalid -> valid edge: the native filter held (or was not fed during) the gap while the law ran on the modelled
-	// path;
-	// continue from the force used last cycle, then converge to the measured value at the filter bandwidth
+	// path; continue from the force used last cycle, then converge to the measured value at the filter bandwidth
 	if (in.f_b_valid && !_prev_f_b_valid && _native_fed) {
 		_force_lowpass_native.reset(_last_f_b);
 		_force_native_last = _last_f_b;

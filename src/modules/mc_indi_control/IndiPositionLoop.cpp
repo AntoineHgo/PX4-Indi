@@ -62,8 +62,7 @@ IndiPositionLoop::IndiPositionLoop()
 void IndiPositionLoop::setConfig(const Config &config)
 {
 	_position_control.setPositionGains(config.position_p_gain);
-	// The velocity integral of the stock controller is not used: the loop below adds its own horizontal integral, and
-	// the
+	// The velocity integral of the stock controller is not used: the loop below adds its own horizontal integral, and the
 	// collective blend of the acceleration loop removes vertical offsets
 	_position_control.setVelocityGains(config.velocity_p_gain, Vector3f(), Vector3f());
 	_position_control.setVelocityLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s,
@@ -73,8 +72,7 @@ void IndiPositionLoop::setConfig(const Config &config)
 	// Specific force per unit of normalised thrust, the thrust that holds the hover is 1 g
 	const float accel_per_thrust_m_s2 = IndiAccelControl::kGravity / math::max(config.hover_thrust, kMinHoverThrust);
 	_accel_control.setThrustModel(accel_per_thrust_m_s2, 1.f);
-	_accel_control.setLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s, config.velocity_down_max_m_s,
-				 config.tilt_max_rad, config.thrust_min, config.thrust_max, config.thrust_xy_margin);
+	_accel_control.setLimits(config.tilt_max_rad, config.thrust_min, config.thrust_max, config.thrust_xy_margin);
 	_accel_control.setFilter(config.sample_rate_hz, config.measurement_cutoff_hz);
 	_measurement_cutoff_hz = config.measurement_cutoff_hz;
 	_designed_sample_rate_hz = config.sample_rate_hz;

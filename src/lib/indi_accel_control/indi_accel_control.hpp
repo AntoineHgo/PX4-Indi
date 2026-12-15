@@ -100,8 +100,8 @@ public:
 		bool alloc_saturated{false}; ///< allocator reports saturation (motors or unallocated thrust): b is frozen
 		matrix::Vector3f a_ref{NAN, NAN, NAN};  ///< NaN component: 0
 		matrix::Vector3f j_ref{NAN, NAN, NAN};  ///< NaN component: backward difference of a_ff
-		/// feed-forward acceleration only (no feedback), source of the jerk difference. NaN component: no jerk, history
-		/// forgotten
+		/// feed-forward acceleration only (no feedback), source of the jerk difference.
+		/// NaN component: no jerk, history forgotten
 		matrix::Vector3f a_ff{NAN, NAN, NAN};
 		float yaw_ref{NAN};        ///< NaN: keep the yaw of q
 		float yawspeed_ref{NAN};   ///< NaN: 0
@@ -125,19 +125,17 @@ public:
 	};
 
 	/**
-	 * Limits. vel_*_max > 0 (only checked, not applied), tilt_max_rad clamped to [0, kMaxTiltLimit],
-	 * 0 <= thr_min <= thr_max <= 1 and thr_xy_margin >= 0 are required. If any argument is invalid the whole call is
-	 * ignored.
+	 * Limits. tilt_max_rad is clamped to [0, kMaxTiltLimit]. 0 <= thr_min <= thr_max <= 1 and thr_xy_margin >= 0 are
+	 * required. If any argument is invalid the whole call is ignored.
 	 *
 	 * Above thr_max the vertical thrust has priority, but the horizontal thrust keeps min(its size, thr_xy_margin).
 	 */
-	void setLimits(float vel_xy_max, float vel_z_up_max, float vel_z_down_max, float tilt_max_rad,
-		       float thr_min, float thr_max, float thr_xy_margin = 0.f);
+	void setLimits(float tilt_max_rad, float thr_min, float thr_max, float thr_xy_margin = 0.f);
 
 	/**
 	 * One filter for f_b (3D) and one for the mean thrust, same sample rate and cut-off (filter matching).
-	 * cutoff_hz <= 0, non finite or >= sample_freq_hz / 2 disables both. Re-seeds the filter states from their last
-	 * outputs.
+	 * cutoff_hz <= 0, non finite or >= sample_freq_hz / 2 disables both.
+	 * Re-seeds the filter states from their last outputs.
 	 */
 	void setFilter(float sample_freq_hz, float cutoff_hz);
 
@@ -145,8 +143,7 @@ public:
 	 * Feed every specific-force sample (native rate, above the control rate) through a low-pass of the same
 	 * cut-off as setFilter() but configured at the sample rate of the force itself (a vibration line above the
 	 * control rate must be removed before decimation, else it folds into the control band).
-	 * update() then uses this output instead of filtering the decimated in.f_b. Non finite samples and dt <= 0 are
-	 * ignored.
+	 * update() then uses this output instead of filtering the decimated in.f_b. Non finite samples and dt <= 0 are ignored.
 	 * Until a sample was fed, update() filters in.f_b with _force_lowpass at the control rate.
 	 */
 	void sampleSpecificForce(const matrix::Vector3f &f_b, float dt_s);
