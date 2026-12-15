@@ -1630,3 +1630,146 @@ TEST(IndiPositionLoopTest, SpecificForceSamplesIgnoreNonFiniteValuesAndRestartAf
 	loop.reset(hoverState());
 	EXPECT_NEAR(loop.update(hoverInput()).acceleration_setpoint_m_s2(0), 2.f, kSeedTolerance_m_s2);
 }
+
+namespace
+{
+
+constexpr float kPositionRate_hz = 50.f;
+constexpr float kAccelerationSampleRate_hz = 1000.f;
+
+IndiPositionLoop::Config positionRateConfig(float sample_rate_hz)
+{
+	IndiPositionLoop::Config config = plainConfig();
+	config.sample_rate_hz = sample_rate_hz;
+	config.measurement_cutoff_hz = 10.f;
+	return config;
+}
+
+IndiPositionLoop::Input specificForceInput(const Vector3f &specific_force_m_s2, float dt_s)
+{
+	IndiPositionLoop::Input input = hoverInput();
+	input.specific_force_body_m_s2 = specific_force_m_s2;
+	input.dt_s = dt_s;
+	return input;
+}
+
+} // namespace
+
+TEST(IndiPositionLoopTest, ToneAbovePositionNyquistIsRemovedFromTheMeasurementAtTheSampleRate)
+{
+	// 140 Hz sampled at the position rate folds to 10 Hz, the cut-off of the measurement filter
+	constexpr float kToneFrequency_hz = 140.f;
+	constexpr float kToneAmplitude_m_s2 = 5.f;
+	constexpr int kSamplesPerPositionCycle = (int)(kAccelerationSampleRate_hz / kPositionRate_hz);
+	constexpr float kPositionDt_s = 1.f / kPositionRate_hz;
+	constexpr float kSampleDt_s = 1.f / kAccelerationSampleRate_hz;
+
+	IndiPositionLoop fed;
+	IndiPositionLoop unfed;
+	fed.setConfig(positionRateConfig(kPositionRate_hz));
+	unfed.setConfig(positionRateConfig(kPositionRate_hz));
+	fed.reset(hoverState());
+	unfed.reset(hoverState());
+
+	float peak_fed_m_s2 = 0.f;
+	float peak_unfed_m_s2 = 0.f;
+
+	for (int i = 1; i <= 2000; i++) {
+		const float tone_m_s2 = kToneAmplitude_m_s2 * sinf(2.f * (float)M_PI * kToneFrequency_hz * i * kSampleDt_s);
+		const Vector3f specific_force_m_s2(tone_m_s2, 0.f, -kG);
+		fed.sampleSpecificForce(specific_force_m_s2, kSampleDt_s);
+
+		if (i % kSamplesPerPositionCycle == 0) {
+			const IndiPositionLoop::Input input = specificForceInput(specific_force_m_s2, kPositionDt_s);
+			const IndiPositionLoop::Output output_fed = fed.update(input);
+			const IndiPositionLoop::Output output_unfed = unfed.update(input);
+			ASSERT_FALSE(output_fed.held);
+			ASSERT_FALSE(output_unfed.held);
+
+			if (i > 1000) {
+				peak_fed_m_s2 = fmaxf(peak_fed_m_s2, fabsf(output_fed.acceleration_measured_m_s2(0)));
+				peak_unfed_m_s2 = fmaxf(peak_unfed_m_s2, fabsf(output_unfed.acceleration_measured_m_s2(0)));
+			}
+		}
+	}
+
+	EXPECT_GT(peak_unfed_m_s2, 0.5f * kToneAmplitude_m_s2);
+	EXPECT_LT(peak_fed_m_s2, 0.05f * kToneAmplitude_m_s2);
+}
+
+TEST(IndiPositionLoopTest, ASampleRateChangeOfMoreThanTenPercentRedesignsTheFilters)
+{
+	// no sample fed: the measurement is filtered at the update rate, so the design shows in the step response
+	constexpr float kStep_m_s2 = 3.f;
+	constexpr int kCycles = 5;
+
+	auto stepResponse = [&](IndiPositionLoop & loop) {
+		loop.reset(hoverState());
+		IndiPositionLoop::Output output;
+
+		for (int i = 0; i < kCycles; i++) {
+			output = loop.update(specificForceInput(Vector3f(kStep_m_s2, 0.f, -kG), 0.01f));
+		}
+
+		return output.acceleration_measured_m_s2(0);
+	};
+
+	IndiPositionLoop designed_at_50;
+	IndiPositionLoop designed_at_100;
+	IndiPositionLoop changed_to_100;
+	IndiPositionLoop changed_by_8_percent;
+	designed_at_50.setConfig(positionRateConfig(50.f));
+	designed_at_100.setConfig(positionRateConfig(100.f));
+	changed_to_100.setConfig(positionRateConfig(50.f));
+	changed_by_8_percent.setConfig(positionRateConfig(50.f));
+
+	EXPECT_TRUE(changed_to_100.setSampleRate(100.f));
+	EXPECT_FALSE(changed_by_8_percent.setSampleRate(54.f));
+	EXPECT_FALSE(changed_by_8_percent.setSampleRate(NAN));
+	EXPECT_FALSE(changed_by_8_percent.setSampleRate(0.f));
+
+	const float response_at_50 = stepResponse(designed_at_50);
+	const float response_at_100 = stepResponse(designed_at_100);
+	ASSERT_GT(fabsf(response_at_50 - response_at_100), 0.15f);
+
+	EXPECT_NEAR(stepResponse(changed_to_100), response_at_100, 1e-4f);
+	EXPECT_NEAR(stepResponse(changed_by_8_percent), response_at_50, 1e-4f);
+
+	// the redesigned rate is the reference of the next change
+	EXPECT_FALSE(changed_to_100.setSampleRate(104.f));
+	EXPECT_TRUE(changed_to_100.setSampleRate(50.f));
+}
+
+TEST(IndiPositionLoopTest, RedesigningTheFiltersDoesNotStepTheMeasurement)
+{
+	constexpr float kAcceleration_m_s2 = 2.f;
+	const Vector3f specific_force_m_s2(kAcceleration_m_s2, 0.f, -kG);
+
+	for (const bool fed : {false, true}) {
+		IndiPositionLoop loop;
+		loop.setConfig(positionRateConfig(50.f));
+		IndiPositionLoop::MeasuredState state = hoverState();
+		state.specific_force_body_m_s2 = specific_force_m_s2;
+		loop.reset(state);
+
+		// settled on a steady measurement
+		IndiPositionLoop::Output before;
+
+		for (int i = 0; i < 100; i++) {
+			for (int j = 0; fed && j < 20; j++) {
+				loop.sampleSpecificForce(specific_force_m_s2, 0.001f);
+			}
+
+			before = loop.update(specificForceInput(specific_force_m_s2, 0.02f));
+		}
+
+		ASSERT_NEAR(before.acceleration_measured_m_s2(0), kAcceleration_m_s2, 1e-3f) << "fed " << fed;
+
+		ASSERT_TRUE(loop.setSampleRate(80.f));
+		const IndiPositionLoop::Output after = loop.update(specificForceInput(specific_force_m_s2, 0.0125f));
+
+		EXPECT_NEAR(after.acceleration_measured_m_s2(0), before.acceleration_measured_m_s2(0), 1e-3f) << "fed " << fed;
+		EXPECT_NEAR(after.thrust, before.thrust, 1e-3f) << "fed " << fed;
+		EXPECT_NEAR(after.acceleration_setpoint_m_s2(0), before.acceleration_setpoint_m_s2(0), 1e-3f) << "fed " << fed;
+	}
+}

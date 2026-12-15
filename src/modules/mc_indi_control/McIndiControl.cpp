@@ -654,6 +654,10 @@ void McIndiControl::Run()
 
 			if (period_s > 0.002f && period_s < 0.05f) {
 				_position_period_s += 0.05f * (period_s - _position_period_s);
+
+				if (_cycle_running) {
+					_cycle.setPositionSampleRate(1.f / _position_period_s);
+				}
 			}
 		}
 

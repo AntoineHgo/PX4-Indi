@@ -169,6 +169,9 @@ public:
 	/** @return false if the configuration is not usable, the previous one is kept */
 	bool setPositionConfig(const IndiPositionLoop::Config &config);
 
+	/** Re-design the position loop filters for another position rate, see IndiPositionLoop::setSampleRate(). */
+	bool setPositionSampleRate(float sample_rate_hz) { return _position_loop.setSampleRate(sample_rate_hz); }
+
 	/**
 	 * Start every state from the measured state, so that the first command equals the measured motor state.
 	 * If retainLearned() was called less than kReentryKeepWindow_us before state.now_us, the motor gains and

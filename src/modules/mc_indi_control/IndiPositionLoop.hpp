@@ -141,6 +141,13 @@ public:
 	void setConfig(const Config &config);
 
 	/**
+	 * Re-design the measurement filters for another update() rate. Ignored while the rate is within 10 % of the
+	 * one the filters were designed for. The filter outputs are kept.
+	 * @return true if the filters were re-designed
+	 */
+	bool setSampleRate(float sample_rate_hz);
+
+	/**
 	 * Start every state from the measured state: the attitude setpoint of the returned output is q and its
 	 * thrust is collective_thrust, the measurement filters and the delay line start at the measured force and
 	 * mean_u, the blend and the jerk history are cleared. The acceleration demand of the following updates starts
@@ -158,9 +165,10 @@ public:
 	void setVelocityIntegral(const matrix::Vector2f &integral_m_s2);
 
 	/**
-	 * Feed every specific force sample, also while the loop is not running. The next reset() starts the measurement
-	 * filters and the acceleration demand from the average of the recent samples instead of the sample of the state.
-	 * Non finite samples are ignored.
+	 * Feed every specific force sample, also while the loop is not running. The samples are low-passed at their own
+	 * rate and update() uses that output, so a vibration line above the position rate is removed before the
+	 * decimation. The next reset() starts the measurement filters and the acceleration demand from the average of
+	 * the recent samples instead of the sample of the state. Non finite samples are ignored.
 	 * @param dt_s time since the previous sample
 	 */
 	void sampleSpecificForce(const matrix::Vector3f &specific_force_body_m_s2, float dt_s);
@@ -180,6 +188,9 @@ private:
 	PositionControl _position_control;
 	IndiAccelControl _accel_control;
 	Output _output;
+
+	float _measurement_cutoff_hz{Config().measurement_cutoff_hz};
+	float _designed_sample_rate_hz{Config().sample_rate_hz};                ///< update() rate the measurement filters are designed for
 
 	float _entry_jerk_limit_m_s3{Config().entry_jerk_limit_m_s3};
 	bool _entry_limit_active{false};                                        ///< from a reset until the demand has caught up

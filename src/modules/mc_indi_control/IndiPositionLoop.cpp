@@ -75,6 +75,8 @@ void IndiPositionLoop::setConfig(const Config &config)
 	_accel_control.setLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s, config.velocity_down_max_m_s,
 				 config.tilt_max_rad, config.thrust_min, config.thrust_max, config.thrust_xy_margin);
 	_accel_control.setFilter(config.sample_rate_hz, config.measurement_cutoff_hz);
+	_measurement_cutoff_hz = config.measurement_cutoff_hz;
+	_designed_sample_rate_hz = config.sample_rate_hz;
 	_accel_control.setMeasurementDelay(config.measurement_delay_samples);
 	_accel_control.setBlendTimeConstant(config.blend_time_constant_s);
 	_accel_control.setFeedforward(config.jerk_feedforward);
@@ -83,6 +85,21 @@ void IndiPositionLoop::setConfig(const Config &config)
 	_tilt_max_rad = config.tilt_max_rad;
 	_thrust_min = config.thrust_min;
 	_thrust_max = config.thrust_max;
+}
+
+bool IndiPositionLoop::setSampleRate(float sample_rate_hz)
+{
+	constexpr float kRedesignRelativeChange = 0.1f;
+
+	if (!PX4_ISFINITE(sample_rate_hz) || (sample_rate_hz <= 0.f)
+	    || (fabsf(sample_rate_hz - _designed_sample_rate_hz) <= kRedesignRelativeChange * _designed_sample_rate_hz)) {
+		return false;
+	}
+
+	// setFilter() keeps the filter outputs, so the acceleration loop sees no step
+	_accel_control.setFilter(sample_rate_hz, _measurement_cutoff_hz);
+	_designed_sample_rate_hz = sample_rate_hz;
+	return true;
 }
 
 void IndiPositionLoop::setVelocityIntegral(const Vector2f &integral_m_s2)
@@ -104,6 +121,9 @@ void IndiPositionLoop::sampleSpecificForce(const Vector3f &specific_force_body_m
 	if (!specific_force_body_m_s2.isAllFinite()) {
 		return;
 	}
+
+	// the low pass runs at the sample rate, before the decimation to the position rate
+	_accel_control.sampleSpecificForce(specific_force_body_m_s2, dt_s);
 
 	if (!_seed_force_valid || !(dt_s > 0.f && dt_s <= kSeedMaxSampleGap_s)) {
 		_seed_force_body_m_s2 = specific_force_body_m_s2;
