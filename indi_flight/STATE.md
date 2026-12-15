@@ -25,14 +25,10 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 - P12.C2 DONE 559856b9ab (321 gtest, 10 break-checks; MC_INDI_THR_MIN removed -> MPC_THR_MIN).
   C2 key 2 AGREE WITH MINORS (C2_KEY2.md); MAJOR F1 -> D-PR3-C2F (feedback from clamped base), fix NOT yet coded.
   P12.M pre-test on 559856b9ab FLIES 3/3 (results/p12_pr3/M_PRETEST.md; roll 800 Hz PM 51.6, GM 8.7, DM 37.8 ms).
-  C2F DONE bac581dccc (322 gtest, break-checked; results/p12_pr3/C2F_IMPL.md). Deviation to judge: torque base
-  clamped, but the position loop thrust target still uses the UNCLAMPED measured thrust (over-gain motor ->
-  thrust_unachieved); status fields stay unclamped. Pre-test binary (sha 1bf59b0e...) is pre-C2F: rebuild.
-  S484 launched: C2FK agent -> results/p12_pr3/C2F_KEY2.md; P12.M margins agent -> results/p12_pr3/M_G2RATE.md.
-  Next: (1) key of the C2F diff (sonnet medium, code vs D-PR3-C2F, plus the thrust-channel deviation: fix in C2F or
-  record as kept). (2) rebuild SITL, G2 rate margins 15 cells
-  (axes x rates as S473) with the cell command in M_PRETEST.md / scorer bench/g2_rate_cell.py; re-tune once if PM < 45
-  (D-OWNER-Q66 q2). Then C3.
+  C2F DONE bac581dccc; key AGREE WITH MINORS (C2F_KEY2.md), thrust target kept (D-PR3-C2F-THR).
+  P12.M DONE: G2 rate 15/15 on bac581dccc (sha b85ca583...), worst PM 49.1, min GM 7.3 dB; no re-tune (M_G2RATE.md).
+  S484 in flight: agent C2FT test commit + C3 (spec D-PR3-C3) -> results/p12_pr3/C3_IMPL.md. If cut off: check
+  `git -C /tmp/indi_pr_control log --oneline -3` and that file. Then C4, C5 specs, C35K key.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.

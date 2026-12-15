@@ -204,7 +204,7 @@ P12.C2K	C2 second key	DONE	file:results/p12_pr3/C2_KEY2.md	S483 AGREE WITH MINOR
 P12.C2F	C2F increments from clamped base (D-PR3-C2F, C2 key MAJOR F1)	DONE	commit:bac581dccc@pr/indi-control;file:results/p12_pr3/C2F_IMPL.md	S483 322 gtest, break-checked
 P12.C2FK	C2F key (code vs D-PR3-C2F, thrust-channel deviation)	DONE	file:results/p12_pr3/C2F_KEY2.md	S484 AGREE WITH MINORS; test MAJOR -> P12.C2FT; thrust target kept (D-PR3-C2F-THR)
 P12.C2FT	C2F test: feedback-clamp break-check (two runs, gain+0.15 vs gain, equal torque_cmd); enter-path clamp MINOR F1 -> C8	TODO		
-P12.M	pre-test 3 flights + G2 rate margins after C1+C2 (re-tune once per D-OWNER-Q66 q2 if PM < 45)	TODO	
+P12.M	pre-test 3 flights + G2 rate margins after C1+C2 (re-tune once per D-OWNER-Q66 q2 if PM < 45)	DONE	file:results/p12_pr3/M_G2RATE.md;file:results/p12_pr3/M_PRETEST.md	S484 on bac581dccc 15/15, worst PM 49.1 pitch 267 Hz, min GM 7.3 dB; no re-tune
 P12.C3	C3 landed: zero increments on ground, publish vehicle_thrust_setpoint while active	TODO	
 P12.C4	C4 stale-rpm bridge from allocator actuator model	TODO	
 P12.C5	C5 position-rate accel: native sampleSpecificForce path, filter redesign on rate change	TODO	

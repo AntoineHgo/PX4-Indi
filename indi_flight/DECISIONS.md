@@ -602,3 +602,16 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   motor at entry (enter path :174 seeds from unclamped u_meas, MINOR F1, folded into C8).
 - C2F key MAJOR (feedback clamp not break-checked by the new test) -> P12.C2FT, test-only commit after the margins
   build finishes (shared worktree).
+
+## D-PR3-C3 (S484): landed handling (PR #3 review items 4, 14)
+- While vehicle_land_detected.landed or .ground_contact: the rate loop's roll/pitch/yaw torque increments are zero
+  (allocator base only, plus the existing integrator/lead resets); the collective still follows the thrust command so
+  a take-off can lift the vehicle and clear the detector. Not landed: unchanged law.
+- While the mode is active, publish vehicle_thrust_setpoint every cycle: xyz = (0, 0, -collective) with collective the
+  allocated thrust normalised to full thrust (stock -z body convention, [0,1]); timestamp_sample from the gyro sample.
+  Feeds the stock land detector (has_low_throttle, ground_contact, maybe_landed) and the hover-thrust estimator.
+- Tests (break-checked): landed with a rate error gives zero torque increment, not landed gives non-zero; replace the
+  lib test that asserts the increment is kept while landed; shell or cycle test that the thrust setpoint is produced
+  while active with z = -collective.
+- Alternatives: zero the thrust increment too (take-off could never clear the detector); land with a stock mode only
+  (owner chose in-mode handling). Overturn: a G5 take-off/landing log with a thrust step at the landed edge.
