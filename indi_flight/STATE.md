@@ -51,8 +51,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   SITL), NITs -> C8. MINOR-4 (inactive 10 ms rate seeds entry accel at 100 Hz, noise) -> check in the P12 pre-test.
   NEXT: C7 coder, one commit per agent per design/C7_SPEC_DRAFT.md (item 22 last) -> C7 key -> C8 -> SITL pre-test
   (must exercise C6 shell: entry, kill/re-arm, stop armed, pos loss) -> C9 -> freeze.
-  S488: C7 commit order 1=24+26 (yaml text) 2=25 (units) 3=23 (dedup) 4=22 (defaults). C7A coder in flight ->
-  results/p12_pr3/C7A_IMPL.md.
+  S488: C7 commit order 1=24+26 (yaml text) 2=25 (units) 3=23 (dedup) 4=22 (defaults). C7A DONE 71e4d09b4a (text
+  only; it regenerated the docs parameter table: C9 removes tables per owner). C7B coder (D-PR3-C7-U) in flight ->
+  results/p12_pr3/C7B_IMPL.md. Then C7C, C7D, C7K (PLAN leaves).
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
