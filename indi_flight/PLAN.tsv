@@ -208,7 +208,7 @@ P12.M	pre-test 3 flights + G2 rate margins after C1+C2 (re-tune once per D-OWNER
 P12.C3	C3 landed: zero increments on ground, publish vehicle_thrust_setpoint while active	DONE	commit:ae07ae5f55@pr/indi-control;file:results/p12_pr3/C3_IMPL.md	S485 341 gtest, 4 break-checks; shell publish/ground_contact compile-only -> C35K
 P12.C4	C4 stale-rpm bridge from allocator actuator model	DONE	commit:f90b26eabe@pr/indi-control;file:results/p12_pr3/C4_IMPL.md	S485 343 gtest, 3 break-checks; updateGain moved before u_state loop -> C35K checks
 P12.C5	C5 position-rate accel: native sampleSpecificForce path, filter redesign on rate change	DONE	commit:90afa574f0@pr/indi-control;file:results/p12_pr3/C5_IMPL.md	S485 PosLoop 62->65 gtest, 4 break-checks; McIndiControl call site compile-only
-P12.C35K	C3-C5 second key	TODO	
+P12.C35K	C3-C5 second key	DONE	file:results/p12_pr3/C35_KEY2.md	S485 AGREE WITH MINORS, 0 BLOCKER/MAJOR; C2FT + C4 break-checks re-run; minors M1-M4 -> C8
 P12.C6	C6 mode shell (entry/config/stop/events/timers)	TODO	
 P12.C7	C7 parameters: x500 G1/G2 defaults, 5-inch into 4040, stock limits	TODO	
 P12.C8	C8 build/cleanup neutral (same .text/tests)	TODO	
