@@ -58,7 +58,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   f9875a4e85 (W_MAX/ACT_TC defaults not 5-inch, left). C7K DONE AGREE WITH MINORS (C7_KEY2.md). C7F DONE 40086e7b9d (MeanPeriod gain 0.05,
   updated on full-rate runs only; diff read). NEXT C7G (sonnet medium, one commit): the mean is seeded by the first
   full-rate sample and first entry after boot comes one run after rate restore, so it still converts from ~1 sample
-  on hardware (SITL lockstep exact, unaffected): seed from the nominal gyro rate, unit test + break-check. Routing: MINOR-2 (refusal event text "previous values stay") -> C8; MINOR-3 (no test
+  on hardware (SITL lockstep exact, unaffected): seed from the nominal gyro rate. C7G coder launched S488 ->
+  results/p12_pr3/C7G_IMPL.md; if missing/uncommitted on pr/indi-control, relaunch. Routing: MINOR-2 (refusal event text "previous values stay") -> C8; MINOR-3 (no test
   of wiring/yaml/4040 values) -> SITL pre-test runs 4040 param diff old vs new head; MINOR-4 (x500 claim needs
   THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text, x500 250 Hz ERPM 0 samples) -> C9. Then C8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
