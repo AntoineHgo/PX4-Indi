@@ -688,3 +688,8 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   Allocator delay clamp aligned to the rate-library maximum (was 15).
 - Alternatives: convert per cycle with hysteresis (more code); keep cycles and document (owner asked for units).
 - Overturn: a G2 rate margin at 400 Hz that differs from the C1-C6 head beyond seed spread, traced to the conversion.
+
+## D-PR3-C7-ACT (S488): x500 MC_INDI_ACT_TC default
+- 0.019 s = mean of the x500 SDF up/down time constants (0.0125/0.025), applied only if the yaml default was a 5-inch
+  value (4040 pins 0.033 itself). Alt: the slower 0.025 (conservative for the blend), or leave the old default.
+  Overturn: x500 ACT_TC identified at the G6 outlook outside x[0.7, 1.4] of 0.019, or an x500 SITL hover oscillation.
