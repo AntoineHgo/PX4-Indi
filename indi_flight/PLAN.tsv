@@ -228,7 +228,8 @@ P12.C8N	C8N neutral: items 21,33,34,S1 + text-only minors, disassembly identical
 P12.C8D	C8D remaining dead API (accel_only false branch, z_only, accel setGains, setBlendHold) + 5 long non-test lines; production-neutral, separate commit, keyed in C8K	DONE	commit:f2a8c2d12f@pr/indi-control;file:results/p12_pr3/C8D_IMPL.md	S489 4 functions changed (equivalence argued, C8K checks), 16 tests of removed paths dropped, check_format clean
 P12.C8S	C8B spec: fix or accept per behaviour minor (design/C8B_SPEC.md)	DONE	file:design/C8B_SPEC.md	S489 no firmware FIX; tests-only C8B; ruling in D-PR3-C8
 P12.C8B	C8B tests-only commit (C1 6d, C2 F2, F5, C35 M3) per C8B_SPEC, break-checked	DONE	commit:98c8dd0cef@pr/indi-control;commit:a967fe5a05@pr/indi-control;file:results/p12_pr3/C8B_IMPL.md	S489 420 gtest; F5(2) dropped unreachable; reset/cutoff base mismatch -> A-83
-P12.C8K	C8 key: C8B tests vs spec, C8D production equivalence (update, setLimits, PosLoop update/ctor), A-83 trace, ALL unit suites, check_format	TODO	
+P12.C8K	C8 key: C8B tests vs spec, C8D production equivalence (update, setLimits, PosLoop update/ctor), A-83 trace, ALL unit suites, check_format	DONE	file:results/p12_pr3/C8_KEY2.md	S490 AGREE WITH MINORS, 0 BLOCKER/MAJOR, 404 INDI gtest + neighbours, A-83 closed ACCEPT
+P12.C8E	C8E neutral: orphan comment lines from C8N rewrap, remove setLimits velocity args (C8_KEY2 MINORs)	TODO		
 P12.C9	C9 docs	TODO	
 P12.FZ	new freeze after C1-C8	TODO	
 P12.RF	re-fly G2, G4, G5, G3 B150 INDI on the new freeze, scored	TODO	

@@ -714,3 +714,7 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   The C8B commit is tests only (C1 6d, C2 F2, F5, C35 M3), with a break-check per test. C8K keys the tests against the
   spec. If M3 cannot be bounded, it becomes a limitation. Overturn this ruling if a C8K finding shows an accepted item
   can occur in a G3/G5 scenario.
+- C8K outcome S490 (results/p12_pr3/C8_KEY2.md): AGREE WITH MINORS, 0 BLOCKER/MAJOR, 404 INDI + neighbour gtests pass,
+  4 break-checks. A-83 closed ACCEPT (fault path only). F5(2) drop accepted (zero collective: no reduction to test).
+  Two F-10 minors go to a neutral commit C8E: orphan one-word comment lines from the C8N rewrap, and the velocity
+  arguments of IndiAccelControl::setLimits that are only validated (dead API, owner "remove the dead API").
