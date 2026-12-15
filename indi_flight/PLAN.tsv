@@ -215,7 +215,7 @@ P12.C6C	C6 commit 3 arming events, prevent-arming, inactive rate, timers (13,15,
 P12.C6K	C6 second key over the three commits	DONE	file:results/p12_pr3/C6_KEY2.md	S487 AGREE WITH MINORS, 0 BLOCKER/MAJOR, 5 break-checks; MINOR-3 -> C7, MINOR-1/2/4/5 -> C8
 P12.C7S	C7 spec D-PR3-C7 (items 22-26)	DONE	file:design/C7_SPEC_DRAFT.md	S486
 P12.C7X	x500 G1/G2 derived from SDF (D-PR3-C7 D1)	DONE	file:results/p12_pr3/C7_X500_G1.md;commit:936f586c88	S486 G1 176.5/175.7/12.43, G2_Y 0.1565; 5-inch cross-check 0.15 %; ACT_TC x500 open
-P12.C7	C7 parameters: x500 G1/G2 defaults, 5-inch into 4040, stock limits	ACTIVE	
+P12.C7	C7 parameters: x500 G1/G2 defaults, 5-inch into 4040, stock limits	DONE	file:results/p12_pr3/C7_KEY2.md;file:results/p12_pr3/C7G_IMPL.md	S488 C7A-C7G done, keyed AGREE WITH MINORS
 P12.C7A	C7 commit 1: items 24+26 yaml text, MC_INDI_EN reboot_required	DONE	commit:71e4d09b4a@pr/indi-control;file:results/p12_pr3/C7A_IMPL.md	S488 text only; docs table regenerated (C9 removes tables)
 P12.C7B	C7 commit 2: item 25 delays/INC_MAX in seconds (D-PR3-C7-U)	DONE	commit:79eeb5f535@pr/indi-control;file:results/p12_pr3/C7B_IMPL.md	S488 gtest cycle 66, alloc 40, break-checked; entry dt = one gyro sample (not filtered) -> C7K judges
 P12.C7C	C7 commit 3: item 23 dedup to MPC_*/stock rate limits, hover estimate latched	DONE	commit:cb0e139be4@pr/indi-control;file:results/p12_pr3/C7C_IMPL.md	S488 cycle 76 gtest, 7 break-checks; entry now refused on rejected position config (C7K judges); hover/subscription compile-only

@@ -21,46 +21,18 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- P12.C1 DONE dca7f77a40, key 2 AGREE (results/p12_pr3/C1_KEY2.md; minors -> C8).
-- P12.C2 DONE 559856b9ab (321 gtest, 10 break-checks; MC_INDI_THR_MIN removed -> MPC_THR_MIN).
-  C2 key 2 AGREE WITH MINORS (C2_KEY2.md); MAJOR F1 -> D-PR3-C2F (feedback from clamped base), fix NOT yet coded.
-  P12.M pre-test on 559856b9ab FLIES 3/3 (results/p12_pr3/M_PRETEST.md; roll 800 Hz PM 51.6, GM 8.7, DM 37.8 ms).
-  C2F DONE bac581dccc; key AGREE WITH MINORS (C2F_KEY2.md), thrust target kept (D-PR3-C2F-THR).
-  P12.M DONE: G2 rate 15/15 on bac581dccc (sha b85ca583...), worst PM 49.1, min GM 7.3 dB; no re-tune (M_G2RATE.md).
-  C2FT committed 5c4aae6472 (break-check unrecorded -> check in C35K). C4, C5 specs written (D-PR3-C4, D-PR3-C5).
-  C3 DONE ae07ae5f55 (341 gtest; shell publish gated like publishMotors, compile-only -> C35K checks it).
-  C4 DONE f90b26eabe (343 gtest; updateGain now runs before the u_state loop, blend starts from model -> C35K checks).
-  C5 DONE 90afa574f0 (PosLoop 65 gtest; McIndiControl call site compile-only).
-  C35K DONE: AGREE WITH MINORS (C35_KEY2.md), 0 BLOCKER/MAJOR; minors M1-M4 -> C8. Law fixes C1-C5 complete.
-  C6 spec written: D-PR3-C6 + design/C6_SPEC_DRAFT.md (3 commits). NEXT: C6 coder, one commit per agent (commit 1
-  items 9,10,17,16,8 first) -> C6 key over the three -> C7 spec/coder (parameters) -> C8 (+ key minors) -> C9 -> freeze.
-  C6 commit 1 DONE e98c5dc171 (items 9,10,17,16,8; C5 set 353 gtest, break-checked; Run() wiring compile-only;
-  item 8 reset = exact fixed point, old loop 0.7 % short) -> C6A_IMPL.md. C6 key must check: kill release with a
-  refused re-entry in the air leaves type TRAJECTORY in the INDI mode with no INDI output (who flies? failsafe?).
-  C7 spec + D-PR3-C7 (+addendum) done; x500 G1 176.5/175.7/12.43, G2_Y 0.1565 (C7_X500_G1.md, 936f586c88).
-  C6 commit 2 DONE 287b5c81cf (items 11,12,18,20; 360 gtest, ~15 break-checks) -> C6B_IMPL.md. Deviations the C6 key
-  must judge: hold gated on new `command_usable` (not allocation.valid, which is false on rpm loss by design); stop
-  refused in mc_indi_control_main before ModuleBase::main (atomic flag); config applied whenever the cycle is not
-  running. Compile-only: Run() wiring, stop interception, reason 7 while active. C7 must switch the pos-loss level
-  hover thrust from MC_INDI_THR_HOV to hover_thrust_estimate (owner ruling); level->position recovery has no ramp.
-  C6 commit 3 DONE 1131d8eae5 (13,15,19,S3; 9 break-checks; reason enum added to src/lib/events/enums.json; request
-  id = hash of start time: may repeat per boot in SITL lockstep -> key judges). Shell wiring compile-only.
-  C6K DONE: AGREE WITH MINORS (C6_KEY2.md), 0 BLOCKER/MAJOR, Run() wiring traced by reading only. Routing:
-  MINOR-3 (pos-loss hover thrust = MC_INDI_THR_HOV, not hover_thrust_estimate) -> C7; MINOR-1 (unusable-allocation
-  hold unbounded, silent), MINOR-2 (refused entry reports reason 8 not 6/7), MINOR-5 (request id repeats in lockstep
-  SITL), NITs -> C8. MINOR-4 (inactive 10 ms rate seeds entry accel at 100 Hz, noise) -> check in the P12 pre-test.
-  SITL pre-test after C8 must exercise the C6 shell (entry, kill/re-arm, stop armed, pos loss) and the 4040 param diff.
-  S488: C7 commit order 1=24+26 (yaml text) 2=25 (units) 3=23 (dedup) 4=22 (defaults). C7A DONE 71e4d09b4a (text
-  only; it regenerated the docs parameter table: C9 removes tables per owner). C7B DONE 79eeb5f535 (C7B_IMPL.md;
-  C7K must judge: entry dt is one gyro sample, not filtered as D-PR3-C7-U says; tie risk at 1 kHz only). C7C DONE
-  cb0e139be4 (C7K judges: entry refused on rejected position config; hover estimate path compile-only). C7D DONE
-  f9875a4e85 (W_MAX/ACT_TC defaults not 5-inch, left). C7K DONE AGREE WITH MINORS (C7_KEY2.md). PR head now 24ca6854a8. C7F DONE 40086e7b9d (MeanPeriod gain 0.05,
-  updated on full-rate runs only). C7G DONE 24ca6854a8 (seed 1/IMU_GYRO_RATEMAX; C8 key notes: RATEMAX is an upper
-  bound, real rate may be lower; only IndiControlCycle suite re-run -> C8 runs all suites). Routing: MINOR-2 (refusal event text "previous values stay") -> C8; MINOR-3 (no test
-  of wiring/yaml/4040 values) -> SITL pre-test runs 4040 param diff old vs new head; MINOR-4 (x500 claim needs
-  THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text, x500 250 Hz ERPM 0 samples) -> C9. NEXT: C8 spec/coder
-  (neutral cleanup + key minors from C2/C35/C6/C7 keys; never mixed with behaviour change), then C9, pre-test, freeze.
+- P12 C1-C7 all DONE and keyed (PLAN.tsv P12.*; evidence results/p12_pr3/*_IMPL.md, *_KEY2.md). PR head 24ca6854a8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
+- C8 = two separate commits (never mixed): C8N neutral (items 21, 33, 34, S1 + text-only key minors), C8B behaviour
+  minors. Minors routed to C8 (file:line in the key files): C1_KEY2 1g, 5b, 6d, 7 (long lines); C2_KEY2 F2, F5, F7;
+  C2F_KEY2 F1 (enter-path clamp), F3; C35_KEY2 M1-M4; C6_KEY2 MINOR-1 (hold unbounded, silent), -2 (reason 8 vs 6/7),
+  -5 (request id repeats in lockstep), NITs; C7_KEY2 MINOR-2 (event text "previous values stay"); C7G: RATEMAX is an
+  upper bound, C8 runs ALL unit suites.
+- C9 docs: remove parameter tables; C7_KEY2 MINOR-4 (x500 claim needs THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text,
+  x500 250 Hz ERPM 0 samples).
+- SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
+  head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
+  in the air (who flies?). Then freeze, re-fly (PR3_FIX_PLAN.md "Re-verification").
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
