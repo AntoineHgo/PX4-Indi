@@ -30,9 +30,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   C2FT committed 5c4aae6472 (break-check unrecorded -> check in C35K). C4, C5 specs written (D-PR3-C4, D-PR3-C5).
   C3 DONE ae07ae5f55 (341 gtest; shell publish gated like publishMotors, compile-only -> C35K checks it).
   C4 DONE f90b26eabe (343 gtest; updateGain now runs before the u_state loop, blend starts from model -> C35K checks).
-  S485 in flight: agent C5 (spec D-PR3-C5) -> results/p12_pr3/C5_IMPL.md. If cut off: check
-  `git -C /tmp/indi_pr_control log --oneline -3`, `git status`, and that file. Then C35K key (code vs D-PR3-C3/C4/C5,
-  plus C2FT break-check and C3 shell publish), then C6 spec.
+  C5 DONE 90afa574f0 (PosLoop 65 gtest; McIndiControl call site compile-only).
+  S485 in flight: C35K second key (C3/C4/C5 + C2FT break-check) -> results/p12_pr3/C35_KEY2.md (read-only on the
+  worktree). If cut off: relaunch it. Then fix any MAJOR, then C6 spec (D-PR3-C6) and C6 coder.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
