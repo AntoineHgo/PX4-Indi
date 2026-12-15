@@ -24,10 +24,12 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 - P12.C1 DONE dca7f77a40, key 2 AGREE (results/p12_pr3/C1_KEY2.md; minors -> C8).
 - P12.C2 DONE 559856b9ab (321 gtest, 10 break-checks; MC_INDI_THR_MIN removed -> MPC_THR_MIN).
   C2 key 2 AGREE WITH MINORS (C2_KEY2.md); MAJOR F1 -> D-PR3-C2F (feedback from clamped base), fix NOT yet coded.
-  S483 in flight: P12.M build + 3-flight pre-test on 559856b9ab -> results/p12_pr3/M_PRETEST.md (raw build/p12m/).
-  Next: (1) C2F fix on /tmp/indi_pr_control after the pre-test agent ends (shares worktree/build): sonnet high, spec
-  D-PR3-C2F, break-checked cycle test, own commit; short key of that diff. (2) rebuild, G2 rate margins (15 cells,
-  as S473) on the C2F binary; re-tune once if PM < 45 (D-OWNER-Q66 q2).
+  P12.M pre-test on 559856b9ab FLIES 3/3 (results/p12_pr3/M_PRETEST.md; roll 800 Hz PM 51.6, GM 8.7, DM 37.8 ms).
+  S483 in flight: C2F fix agent (sonnet high, spec D-PR3-C2F) -> results/p12_pr3/C2F_IMPL.md. If cut: check
+  `git -C /tmp/indi_pr_control log -2` / status and relaunch.
+  Next: (1) short key of the C2F diff (sonnet medium, code vs D-PR3-C2F). (2) rebuild SITL, G2 rate margins 15 cells
+  (axes x rates as S473) with the cell command in M_PRETEST.md / scorer bench/g2_rate_cell.py; re-tune once if PM < 45
+  (D-OWNER-Q66 q2). Then C3.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
