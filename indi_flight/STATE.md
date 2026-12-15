@@ -30,8 +30,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   upper bound, C8 runs ALL unit suites.
 - C8 DONE S490: C8N 15e226b631, C8B 98c8dd0cef + a967fe5a05, C8D f2a8c2d12f, C8E 6ff1fd6d0c (keyed C8_KEY2.md; C8E
   read by orchestrator). C9 docs 95a591312a = PR head (results/p12_pr3/C8E_C9_IMPL.md). A-83 closed ACCEPT.
-  In flight S490: P12.PT SITL pre-test (sonnet) -> results/p12_pr3/PT_S490.md (4040 a/b/c flights, 4040 param diff
-  vs ba446c3a, kill/re-arm/pos-loss shell, x500 docs example). Then freeze (P12.FZ), re-fly (P12.RF).
+  P12.PT steps 1-4 done (PT_S490.md, ac133c4f98: flies, params as expected, kill/re-arm OK). In flight S491: steps
+  5-8 (sonnet) appended to the same file: in-air kill release, position loss, x500 docs example, entry accel
+  transient; driver copy results/p12_pr3/pt_drive.py, logs build/p12pt/. Then freeze (P12.FZ), re-fly (P12.RF).
   Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
