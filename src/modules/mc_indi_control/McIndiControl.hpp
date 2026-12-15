@@ -219,7 +219,7 @@ private:
 	bool _position_config_valid{false};
 	bool _geometry_valid{false};
 	float _position_period_s{kPositionPeriod_s};
-	float _gyro_dt_s{kNominalGyroPeriod_s};  ///< last gyro sample period
+	MeanPeriod _gyro_mean_period{kNominalGyroPeriod_s};  ///< gyro sample period at the full rate
 	HoverThrustLatch _hover_thrust;
 	uint64_t _last_position_sample_us{0};
 	SamplePeriod _gyro_period;

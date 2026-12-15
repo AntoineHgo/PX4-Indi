@@ -114,6 +114,27 @@ private:
 	uint64_t _last_sample_time_us{0};
 };
 
+/// First-order mean of a sample period, so that one late or early sample does not change a conversion made from it
+class MeanPeriod
+{
+public:
+	explicit MeanPeriod(float initial_s) : _mean_s(initial_s) {}
+
+	/// The first period replaces the initial value
+	void update(float period_s)
+	{
+		_mean_s = _seeded ? _mean_s + kGain * (period_s - _mean_s) : period_s;
+		_seeded = true;
+	}
+
+	float value() const { return _mean_s; }
+
+private:
+	static constexpr float kGain = 0.05f;
+	float _mean_s;
+	bool _seeded{false};
+};
+
 /// Samples that best match a delay at a sample period, limited to [0, max_samples]
 inline int delaySamples(float delay_s, float period_s, int max_samples)
 {

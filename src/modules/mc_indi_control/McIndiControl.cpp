@@ -139,7 +139,7 @@ void McIndiControl::updateConfiguration()
 	latchHoverThrust();
 
 	// a configuration that is not usable is not applied, the previous one keeps running
-	const bool rate_config_valid = _cycle.setRateConfig(rateConfig(_gyro_dt_s));
+	const bool rate_config_valid = _cycle.setRateConfig(rateConfig(_gyro_mean_period.value()));
 
 	if (!rate_config_valid && _rate_config_valid) {
 		/* EVENT
@@ -153,7 +153,7 @@ void McIndiControl::updateConfiguration()
 	_rate_config_valid = rate_config_valid || _rate_config_valid;
 	_parameters_valid = (_param_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f && _param_thr_mdl_fac.get() <= 1.f);
 	_cycle.allocator().setGainTimeConstant(_param_gain_tc.get());
-	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(_gyro_dt_s));
+	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
 
 	const bool position_config_valid = _cycle.setPositionConfig(positionConfig());
 
@@ -372,9 +372,9 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 		return false;
 	}
 
-	// delays and the increment limit are converted with the gyro period of this entry and kept while active
-	_cycle.setRateConfig(rateConfig(dt_s));
-	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(dt_s));
+	// delays and the increment limit are converted with the mean gyro period and kept while active
+	_cycle.setRateConfig(rateConfig(_gyro_mean_period.value()));
+	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
 
 	IndiControlCycle::EntryState state;
 	state.now_us = now;
@@ -737,7 +737,11 @@ void McIndiControl::Run()
 
 	if (gyro_updated) {
 		dt_s = _gyro_period.update(_angular_velocity.timestamp_sample, IndiRateLoop::kMinDt_s, IndiRateLoop::kMaxDt_s);
-		_gyro_dt_s = dt_s;
+
+		// the periods of the limited callback rate are not the gyro period
+		if (callback_rate.interval_us == 0 && !callback_rate.changed) {
+			_gyro_mean_period.update(dt_s);
+		}
 	}
 
 	if (!_mode_active || !gyro_updated || !callback_rate.entry_allowed) {
