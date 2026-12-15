@@ -2,6 +2,46 @@
 
 Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the parts still in force are kept below): QUESTIONS_ARCHIVE.md (grep, do not read).
 
+## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
+Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
+summary (2 BLOCKER, 15 MAJOR, 14 MINOR, 6 NIT): https://github.com/AntoineHgo/PX4-Indi/pull/3#pullrequestreview-6340432546
+Full text (path, line, body of each comment, plus the summary): design/PR3_REVIEW_2026-12-14.json. Read that file;
+`gh api repos/AntoineHgo/PX4-Indi/pulls/3/comments` gives the same comments.
+1. **Order.** Finish the figures directive below through P10.7 (Q65) as planned. Then do NOT create DONE: start
+   this directive. This directive lifts "do not rework PR branches" from STATE for the review work only.
+2. **Owner decisions already made** (they are in the comments; do not ask again):
+   - Base state: filter each motor's measured state through the same delay and H filter as a_f, and use that as the
+     base. This is the BLOCKER.
+   - Allocator: use the stock priority roll/pitch > thrust > yaw, and let the collective drop below the measured
+     value. Clamp the base into [0, gain] (the latch BLOCKER). Add a thrust ceiling (reuse MPC_THR_MAX) and an xy
+     margin.
+   - Takeover: send setpoint_config only after enterMode() succeeds, and check the entry bounds in enterMode().
+   - Configuration: latch the geometry and gains at entry. Never publish an invalid allocation.
+   - Refuse `stop` while armed and active.
+   - Landed: publish vehicle_thrust_setpoint while active, and zero the increments while landed or in ground
+     contact.
+   - Not-ready reporting: through the arming_check_reply events, with an events enum.
+   - Parameters: G1/G2 defaults for x500, with the 5-inch values moved into the 4040 airframe. Reuse the stock
+     vehicle limits, MPC_THR_MIN/MAX and hover_thrust_estimate. Keep the MC_INDI_* gains, including separate
+     attitude P.
+   - Docs: remove the parameter tables. Keep the px4_sitl_indi board and document the exact x500 parameters.
+   - Stale-rpm bridge: use the allocator's actuator model.
+   - Remove the dead API.
+   - indi_control_status stays in the debug log profile.
+   - Re-entry gains: no change.
+3. **Check first.** Verify every comment and every summary item against the code on the current `pr/indi-control`
+   head, by tracing the code (no rubber-stamping). Classify each as CONFIRMED, PARTLY or WRONG, with evidence
+   (file:line, and a unit test or a SITL probe where cheap). Record the result in design/PR3_REVIEW_CHECK.tsv.
+4. **Plan.** Group the confirmed fixes into commits on `pr/indi-control`, and say for each group which ones change
+   the control law or the defaults: the base-state sync, the allocator priority and collective, the landed
+   handling, and the defaults all invalidate freeze ba446c3a and the flight results. For each group give the
+   re-verification it needs: unit tests, the SITL pre-test, and which gates to re-fly. Estimate the cost against
+   USAGE_TARGETS.
+5. **Checkpoint.** Ask Q66 (blocking): the classification summary, every WRONG or PARTLY comment with its
+   evidence, the fix plan, the re-test plan and the cost. Then create WAIT_OWNER and stop. Write no code on the PR
+   branches before the owner answers.
+6. Do not reply on GitHub, resolve threads or push. Review economy as in the PDF directive item 8.
+
 ## Owner directive (2026-12-14): more figures in report v3 (act on it at the next launch)
 Why: the report has too few figures to show the results. The owner is waiting for PR reviews; use that time for this.
 1. **Goal.** Add about 15 new figures that present the results clearly. Each figure must answer a question a reader

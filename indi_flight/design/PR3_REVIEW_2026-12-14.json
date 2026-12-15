@@ -1,0 +1,217 @@
+{
+ "commit_id": "c797ef03d442eeb6cccb89fee73e6715101f55f8",
+ "event": "COMMENT",
+ "body": "Review of the INDI flight mode at c797ef03d4, judged against upstream merge. It covers the control law, the mode's safety and integration, and the docs, parameters and build. All findings come from reading the code; nothing was built or flown.\n\n**What holds up:** stale setpoints are held correctly and pre-entry setpoints are ignored; kill/disarm handling and estimator resets are sound; with `MC_INDI_EN=0` stock behaviour is unchanged; the jerk feedforward signs, gravity handling (`a = R·f + g`), `bodyzToAttitude`, the B normalisation, motor mapping through `actuator_function`, the exact discretisation of the actuator model and the G2 backward-Euler form are correct.\n\n**Blockers before merge:**\n1. The increment is added to the raw rpm state, which is not synchronised with the filtered `a_f` (inline in `IndiControlCycle.cpp`). The `t_f` path and several parameters are therefore inert.\n2. Roll/pitch authority can latch at zero in the allocator when a measured state exceeds the estimated motor gain.\n\n**Main MAJORs:** stock saturation priority plus a collective reduction and a thrust ceiling; publish `setpoint_config` only after `enterMode()` succeeds and check the entry bounds there; latch geometry and gains at entry; refuse `stop` while armed; report not-ready through arming-check events; land detection and landed handling; `Kconfig` dependencies; G1/G2 defaults for `x500`; reuse the stock vehicle limits and hover thrust; docs SITL example and parameter tables.\n\n**Not inline:**\n- Remove unused API to shrink the review surface: in `IndiAccelControl`, the p/v path (`accel_only = false`), `z_only`, `setGains`, `setBlendHold`, `setAppliedThrust` and `resetJerkHistory`; in `indi_rate_control`, `indiEffectiveGainK` and `setLandedSlew`.\n- Inconsistencies: the allocator model uses the Euler form `dt/(τ+dt)` and the rate model uses the exact exp form. `G2_Y` is in du/dt with `u = (ω/ω_max)²`, so G2 varies as 1/ω across the throttle range: please document this.\n- The 50 ms fallback timer equals commander's `REQUEST_TIMEOUT`, so use a shorter period or a callback on `arming_check_request`. The fixed `request_id` 232 contradicts the message's \"random value\" note.\n- `docs/en/flight_modes_mc/index.md` (not in the diff) does not link the new mode: add an entry next to Offboard, with the experimental note.",
+ "comments": [
+  {
+   "path": "src/modules/mc_indi_control/IndiControlCycle.cpp",
+   "line": 292,
+   "side": "RIGHT",
+   "body": "**BLOCKER: the base of the increment is the raw motor state, which is not synchronised with `a_f`.**\n\nThe allocator commands `u_cmd = u_state + B⁻¹·[Δτ; ΔT]`, where `u_state` is the raw rpm-derived state (only the entry blend applies). Meanwhile `Δ = (ν − (1+c)·a_f)/G1` uses the *filtered* angular acceleration. `IndiRateLoop::Output::torque_cmd` and `torque_filtered` are computed but never read, so the `t_f` path (H filter, `MC_INDI_ERPM_DLY`, `MC_INDI_ACT_BLD`, the rate-path `MC_INDI_DELAY`, the landed slew) has no effect on the motors.\n\nWithout synchronisation the loop is effectively `u = ν/G1 + (u_raw − H·u)`, a positive feedback of `(1−H)·u`. The effective actuator lag becomes about `τ_motor + L_esc − τ_H`. With the default gyro/dgyro cutoffs, `τ_H` is already ≈ 11 ms before notches, so a small quad with fast motors (τ ≈ 10–15 ms) is marginal or unstable. The SITL runs worked because ACT_TC was 33–50 ms.\n\nSuggested fix: pass each motor's measured state through the same delay and H filter as `a_f` (Smeur et al.; Tal & Karaman filter the rpm the same way) and use that as the base. H should then also include the gyro notch filters, which add low-frequency phase lag to `a_f` (`indi_rate_control.cpp:295`)."
+  },
+  {
+   "path": "src/modules/mc_indi_control/IndiAllocator.cpp",
+   "line": 422,
+   "side": "RIGHT",
+   "body": "**BLOCKER: roll/pitch authority can latch at zero.**\n\n`u_meas` is clamped to [0, 1] but `inLimits` caps each motor at `_gain(i)` ∈ [0.5, 1.2]. If a motor's measured state is above its gain, `command(0,0,0)` fails `inLimits`, so `scale_roll_pitch = 0` and the motor is clipped to its gain (`u_cmd = 1`).\n- Transient: a motor at command 1 whose measured state is noisy around its gain loses attitude authority on about half the cycles.\n- Latching: the gain was estimated at mid-throttle (e.g. 0.95 with `THR_MDL_FAC` slightly off) and the motor reaches 1.0 at full command. The allocation saturates every cycle, `updateGain` holds while saturated, and the motor stays at 1 whatever increment is requested. The vehicle flips.\n\nSuggested fix: clamp the base into [0, gain_i] before the feasibility search, and accept increments that move a violating motor back inside the limits."
+  },
+  {
+   "path": "src/modules/mc_indi_control/IndiAllocator.cpp",
+   "line": 412,
+   "side": "RIGHT",
+   "body": "**MAJOR: saturation priority differs from stock, and the collective can never drop below the measured value.**\n\n- The thrust increment is dropped first, then yaw. Quad yaw saturates easily (G1_Y ≈ 205 vs 1757 for roll), so a yaw step suspends altitude control while it lasts (e.g. yawing while arresting a descent loses height).\n- `scale_thrust` only goes from 0 to 1 of the requested increment, so the collective can never be reduced below the measured collective to keep roll/pitch authority. In a full-collective climb (low T/W, payload, weak motor) the motors sit at their gain, any roll/pitch correction is infeasible, and `scale_roll_pitch` drops to 0.\n\nSuggested fix: use the stock order roll/pitch > thrust > yaw (as `ControlAllocationSequentialDesaturation` does), and allow negative thrust scaling below the measured collective to protect roll/pitch."
+  },
+  {
+   "path": "src/modules/mc_indi_control/IndiPositionLoop.hpp",
+   "line": 77,
+   "side": "RIGHT",
+   "body": "**MAJOR: no thrust ceiling and no horizontal margin.**\n\n`thrust_max` is hard-coded to 1.0, and `indi_accel_control.cpp:479-481` leaves no horizontal authority once the vertical demand reaches `c_max`. Stock has `MPC_THR_MAX` and `MPC_THR_XY_MARG` for exactly this.\n\nSuggested fix: reuse `MPC_THR_MAX` and add an xy margin, consistent with reusing the stock vehicle limits (see the parameter comment)."
+  },
+  {
+   "path": "src/lib/indi_rate_control/indi_rate_control.cpp",
+   "line": 420,
+   "side": "RIGHT",
+   "body": "**MAJOR: the landed protection is inert.**\n\n`landed` only acts on `t_fb`, which never reaches the motors (see the base-state comment in `IndiControlCycle.cpp`). Δ keeps being added to `u_state` every cycle. On ground contact while the mode is active, attitude error from uneven ground integrates into differential motor commands: the integrator-on-ground tip-over that stock prevents by resetting its integrator.\n\nSuggested fix: while landed or in ground contact, zero the roll/pitch/yaw increments and hold the base. This depends on the land detector working in this mode (see `McIndiControl.cpp:455`)."
+  },
+  {
+   "path": "src/modules/mc_indi_control/IndiControlCycle.cpp",
+   "line": 250,
+   "side": "RIGHT",
+   "body": "**MINOR: the stale-rpm bridge uses the previous command, not an actuator model.**\n\nOn a stale motor `u = u_prev_cmd + Δ`, which is commanded-state INDI: it integrates increments over the whole motor and filter lag and overshoots. The docs say the state \"is taken from the actuator model\", and `IndiAllocator` already runs `_model_state` (a lagged model of the sent command).\n\nSuggested fix: bridge with that model state."
+  },
+  {
+   "path": "src/modules/mc_indi_control/IndiRateLoop.cpp",
+   "line": 145,
+   "side": "RIGHT",
+   "body": "**MINOR: the fault \"hold\" re-applies the last increment.**\n\nOn a rejected cycle `getTorqueIncrement()` still returns the last Δ, and the allocator adds it to the new base, so over a 3-cycle hold Δ is applied three times. With the default `MC_INDI_INC_MAX` of 1.0 there is no real bound.\n\nSuggested fix: output a zero increment on a faulted cycle, and give `INC_MAX` a meaningful default."
+  },
+  {
+   "path": "src/modules/mc_indi_control/IndiControlCycle.hpp",
+   "line": 180,
+   "side": "RIGHT",
+   "body": "**MINOR: the accelerometer used at position rate is not anti-aliased, and the filters are designed at an assumed rate.**\n\n`IndiAccelControl::sampleSpecificForce` (the native-rate filter, whose comment says it is needed against folding) is never called, so `f_b` is decimated to the position rate. The `POS_LPF` filters are designed with the initial `_position_period_s` of 0.01 s and are not redesigned when the learned period changes (only on a parameter update).\n\nSuggested fix: wire the native-rate filter, and redesign the filters when the learned period moves."
+  },
+  {
+   "path": "src/modules/mc_indi_control/IndiRateLoop.cpp",
+   "line": 100,
+   "side": "RIGHT",
+   "body": "**MINOR: entry runs up to 526 `update()` calls in one rate cycle.**\n\nThis settles filters inside a single cycle on the `rate_ctrl` work queue, which causes a CPU spike shared with mc_rate_control and control_allocator.\n\nSuggested fix: reset the filters to their steady-state value instead."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 603,
+   "side": "RIGHT",
+   "body": "**MAJOR: the module takes over the motors before entry has succeeded.**\n\n`configureMode()` sends `TYPE_DIRECT_ACTUATORS` on the activation edge, before `enterMode()` has checked `entryEstimatesUsable()`. Once commander applies it, `flag_control_allocation_enabled` is false and control_allocator stops publishing. If `enterMode()` keeps failing (stale attitude/acceleration, rotor invalid, a position flag dropped since the last reply), **nobody publishes `actuator_motors`**. FunctionMotors has no timeout, so the ESCs hold the last sample for 100 ms (`_start_overdue`), plus up to 300 ms until the next arming-check request, plus the failsafe reaction. After a kill-switch release, the last sample is the NaN from `stopAndReset()`: the motors sit at the disarmed value while armed.\n\nRelated:\n- Between seeding and the first published command, `_u_prev`, `_u_state_prev`, the delay line and the gain estimator evolve on commands that were never sent, so the first published command is not the seeded one.\n- `setpoint_config` is sent once and its reply is ignored. If it is lost, INDI runs unpublished indefinitely.\n\nSuggested fix: publish `setpoint_config` only after `enterMode()` succeeds (until then commander's default `Trajectory` setpoint type keeps the stock chain flying). Seed on the first cycle where the allocation flag is false."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 335,
+   "side": "RIGHT",
+   "body": "**MAJOR: the entry bounds (20°, 1 rad/s, landed) are not checked at entry.**\n\n`UserModeIntention::change()` uses `canRun()` from the last arming-check reply, which can be up to 300 ms old. `enterMode()` checks only the estimates, not `entryAllowedAtAttitudeAndRate()` or landed.\n\nScenario: in Acro, the pilot switches to INDI mid-flip, less than 300 ms after a reply taken while level, and INDI enters at 90° tilt and 5 rad/s. Re-entry after a kill-switch release also skips these checks.\n\nSuggested fix: evaluate the bounds inside `enterMode()`. With the takeover moved after a successful entry (see line 603), a refusal then leaves the stock chain in control."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 142,
+   "side": "RIGHT",
+   "body": "**MAJOR: an invalid geometry in flight commands zero thrust.**\n\nEvery `parameter_update` (for any parameter) re-runs `allocator().configure()`, and `setEffectiveness()` marks the status invalid before validating. With an invalid geometry `allocate()` returns `Output{}` (`u_cmd = 0`), and `publishMotors()` (line 463) publishes it without checking `allocation.valid`. A `CA_*` edit in flight (QGC actuator page, `CA_R_REV`, the rotor count) cuts all four motors until commander exits the mode.\n\nSuggested fix: latch the geometry and gains at entry and apply changes on the next entry. Never publish an invalid allocation."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 542,
+   "side": "RIGHT",
+   "body": "**MAJOR: `stop` (or a crash) while active freezes the outputs for about 1 s.**\n\nWhile armed, `ModeManagement::update()` does not process unregistrations, and commander only flags the mode unresponsive after 3 missed requests (~0.9–1.2 s). During that time the mixer holds the last command.\n\nSuggested fix: refuse `stop` while armed and active, and document the crash window as a known limit."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 258,
+   "side": "RIGHT",
+   "body": "**MAJOR: \"mode not available\" warning every ~10 s on every vehicle with the module running.**\n\n`reportNotReady()` runs on every arming-check request, whatever mode is selected (line 272). On the ground reason 4 (Landed) is always set, so the GCS gets a Warning every 10 s. In flight in other modes it fires on any tilt above 20°.\n\nSuggested fix: report the reason through `arming_check_reply` events (`num_events`/`events`), which commander shows for this mode only when it matters. Use an events enum so ground stations show text; the numeric reason table in `indi.md` can then go."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 455,
+   "side": "RIGHT",
+   "body": "**MINOR (safety): land detection cannot work in this mode.**\n\nNothing publishes `vehicle_thrust_setpoint` while the mode is active. After 1 s the land detector's `has_low_throttle` is false, so it never reports landed or ground contact. So the `landed`/`maybe_landed` inputs here are dead while active, a touchdown in INDI is never detected (no auto-disarm), and the hover thrust estimator stalls.\n\nSuggested fix: publish the collective as `vehicle_thrust_setpoint` while active. With that, the landed handling in the rate loop (zero increments, hold the base) can act."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 64,
+   "side": "RIGHT",
+   "body": "**MINOR: `Run()` executes at full gyro rate on `rate_ctrl` while inactive.**\n\nThe copies, `MeasuredRotor::update()` and the readiness checks run at up to 8 kHz on the same work queue as mc_rate_control and control_allocator. This adds latency and jitter to the stock rate loop on every vehicle with `MC_INDI_EN=1`, so \"stock unaffected\" holds only with the module off.\n\nSuggested fix: `set_interval_us()` on the callback while inactive, and restore the full rate on selection."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 569,
+   "side": "RIGHT",
+   "body": "**MINOR: `now` is sampled before the topic copies.**\n\nA sample newer than `now` makes the unsigned `now - timestamp` wrap. Acceleration and `esc_status` are on other queues, so on multi-core POSIX targets `specific_force_valid` goes false (line 381), and in `MeasuredRotor` `has_fresh_time` goes false (motor unusable: a 50 ms hold plus a 100 ms blend on the model).\n\nSuggested fix: sample `now` after the copies, or use a signed age."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 663,
+   "side": "RIGHT",
+   "body": "**MINOR: dt at entry is always 20 ms.**\n\n`_last_gyro_sample_us` is only updated while active, so on first entry and on re-entry dt is clamped to `kMaxDt_s`, and `IndiRateLoop::reset()` settles the filters at 20 ms.\n\nSuggested fix: update `_last_gyro_sample_us` on every gyro sample."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 372,
+   "side": "RIGHT",
+   "body": "**MINOR: position or velocity loss while active has no time bound.**\n\nInvalid flags become NaN, `PositionControl::update()` fails, and `holdOutput()` keeps the last `q_d` and thrust with no bound. The readiness check skips the estimates while active. Commander catches xy/z invalid quickly, but a stale topic only after 1 s.\n\nSuggested fix: bound the hold (level attitude, measured or hover thrust), and report reason 7 after N ms."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 281,
+   "side": "RIGHT",
+   "body": "**MINOR: set `mode_req_prevent_arming = true`.**\n\nCommander always allows mode selection while disarmed, so the docs claim (\"cannot be selected while landed\") is not what happens: arming is refused only through the Landed reason. Setting the flag makes this explicit and keeps INDI out of `_nav_state_after_disarming`."
+  },
+  {
+   "path": "src/modules/mc_indi_control/McIndiControl.cpp",
+   "line": 120,
+   "side": "RIGHT",
+   "body": "**MINOR: `_rate_config_valid` is always true.**\n\n`indi.md:72` says reason 1 covers \"an invalid INDI gain configuration\", but rate gains are never validated. An invalid position configuration after boot only logs an event and keeps the previous values (lines 127-137). Either validate the rate configuration or fix the doc text."
+  },
+  {
+   "path": "src/modules/mc_indi_control/Kconfig",
+   "line": 4,
+   "side": "RIGHT",
+   "body": "**MAJOR: missing dependencies.**\n\n`IndiPositionLoop.hpp` and `IndiRateLoop.hpp` include `PositionControl` and `AttitudeControl`, which are only built by `mc_pos_control` and `mc_att_control`. A board that enables this module without them fails to configure or link (the docs already list them as required).\n\n```\ndepends on MODULES_CONTROL_ALLOCATOR && MODULES_MC_POS_CONTROL && MODULES_MC_ATT_CONTROL\n```"
+  },
+  {
+   "path": "src/modules/mc_indi_control/mc_indi_control_params.yaml",
+   "line": 52,
+   "side": "RIGHT",
+   "body": "**MAJOR: the G1/G2 defaults are the values of one simulated 5-inch quad whose model is not upstream.**\n\nWith `W_MAX` set, any quad can enter the mode with these values. An underestimated G1 (smaller or more agile quad) can be unstable.\n\nSuggested fix: default to the stock `x500` SITL vehicle, which upstream users can fly, and move the 5-inch values into the `4040_gz_quad5in` airframe. Update the \"conservative default\" wording here (and for `K_R/K_P/K_Y`) and in `indi.md:159` / `:251` to match: `ROLL_P/PITCH_P/YAW_P` are the stock PID defaults, and only G1/G2 are vehicle-specific."
+  },
+  {
+   "path": "src/modules/mc_indi_control/mc_indi_control_params.yaml",
+   "line": 378,
+   "side": "RIGHT",
+   "body": "**MAJOR: vehicle limits and hover thrust duplicate stock parameters.**\n\n`parameters.instructions.md`: \"No two parameters with the same meaning in different modules\". `THR_HOV`/`THR_MIN` duplicate `MPC_THR_HOVER`/`MPC_THR_MIN` (4040 sets identical values), and `XY_VMAX`, `VMAX_UP`, `VMAX_DN`, `TILT_MAX` duplicate `MPC_XY_VEL_MAX`, `MPC_Z_VEL_MAX_UP`, `MPC_Z_VEL_MAX_DN`, `MPC_TILTMAX_AIR`. The hover thrust is also available live on `hover_thrust_estimate`.\n\nSuggested fix: read the stock vehicle limits, `MPC_THR_MIN`/`MPC_THR_MAX` and `hover_thrust_estimate`, and keep `MC_INDI_*` only for the INDI-specific gains (separate attitude P gains are fine). The same applies to the hard-coded 220/200 deg/s rate limits vs `MC_*RATE_MAX`. This also removes the `TILT_MAX` mismatch (max 89° in the yaml vs a silent clamp to 1.5 rad ≈ 85.9° in `indi_accel_control.cpp:71`)."
+  },
+  {
+   "path": "src/modules/mc_indi_control/mc_indi_control_params.yaml",
+   "line": 5,
+   "side": "RIGHT",
+   "body": "**MINOR:** `MC_INDI_EN` is only read by `rc.mc_apps` at boot, so it needs `reboot_required: true`. Also, `long` repeats `short`."
+  },
+  {
+   "path": "src/modules/mc_indi_control/mc_indi_control_params.yaml",
+   "line": 175,
+   "side": "RIGHT",
+   "body": "**MINOR: delays and the increment limit are in controller cycles.**\n\n`MC_INDI_DELAY`, `MC_INDI_ERPM_DLY` and `MC_INDI_POS_DLY` count cycles, and `MC_INDI_INC_MAX` is \"per cycle\", so changing `IMU_GYRO_RATEMAX` or the EKF rate silently changes their meaning. The allocator also clamps `DELAY` to 15 while the rate control clamps it to 4.\n\nSuggested fix: express them in seconds (or per second), or at least state the rate dependency in `long`. Naming nit: `DELAY` vs `DLY`, and `ACT_BLD` vs `POS_TB` for the same kind of blend time constant."
+  },
+  {
+   "path": "src/modules/mc_indi_control/mc_indi_control_params.yaml",
+   "line": 286,
+   "side": "RIGHT",
+   "body": "**MINOR: some descriptions don't follow the parameter guidelines.**\n\n- `XY_VI_Z` carries rationale and a worked example, and should use the stock phrase \"Set to 0 to disable.\"\n- `ENT_JERK.long` is a sentence fragment.\n- The G1/K descriptions carry rationale (\"conservative default suits…\").\n\nPlease trim these to the facts that affect configuration."
+  },
+  {
+   "path": "docs/en/flight_modes_mc/indi.md",
+   "line": 53,
+   "side": "RIGHT",
+   "body": "**MAJOR: the documented SITL example can't enter the mode.**\n\n`make px4_sitl_indi gz_x500` leaves `MC_INDI_W_MAX=0` (reason 1), and x500 uses `SIM_GZ_ESC_FB=0` (the command is echoed, no motor dynamics). The `4040_gz_quad5in` airframe needs a model that isn't in PX4-gazebo-models.\n\nSuggested fix: document the exact x500 parameter set: `MC_INDI_EN=1`, `MC_INDI_W_MAX` equal to `SIM_GZ_EC_MAX`, and `SIM_GZ_ESC_FB`."
+  },
+  {
+   "path": "docs/en/flight_modes_mc/indi.md",
+   "line": 167,
+   "side": "RIGHT",
+   "body": "**MAJOR: the parameter tables copy the yaml and have already drifted.**\n\n`MC_INDI_XY_VI_Z`, `MC_INDI_THR_MIN` and `MC_INDI_ENT_JERK` differ from the yaml, and `MC_INDI_GAIN_TC` is missing. Please drop the tables and link the generated Parameter Reference (already linked at line 164), keeping only the tuning guidance."
+  },
+  {
+   "path": "docs/en/flight_modes_mc/indi.md",
+   "line": 148,
+   "side": "RIGHT",
+   "body": "**MINOR:** the default log profile logs `esc_status` and `actuator_motors` at 10 Hz and `vehicle_angular_velocity` at 50 Hz, which is too slow to fit G1 from angular acceleration. Point to the high-rate or system-identification `SDLOG_PROFILE` bits."
+  },
+  {
+   "path": "docs/en/flight_modes_mc/indi.md",
+   "line": 113,
+   "side": "RIGHT",
+   "body": "**MINOR:** please say what happens after a rpm loss longer than 100 ms in flight. The arming check returns `can_arm_and_run=false` and commander's failsafe takes over: name the fallback mode and the `COM_*` parameters that control it."
+  },
+  {
+   "path": "docs/en/flight_modes_mc/indi.md",
+   "line": 41,
+   "side": "RIGHT",
+   "body": "**NIT:** the mode holds position without `trajectory_setpoint` (lines 106, 250), so it is only needed to move. Suggest \"needed to move the vehicle\"."
+  },
+  {
+   "path": "docs/en/flight_modes_mc/indi.md",
+   "line": 123,
+   "side": "RIGHT",
+   "body": "**NIT:** Title Case for headings (docs.en rules): \"Leaving the Mode\"."
+  },
+  {
+   "path": "msg/IndiControlStatus.msg",
+   "line": 1,
+   "side": "RIGHT",
+   "body": "**NIT:** add a header comment (description, plus \"Publisher: mc_indi_control / Subscriber: logger\"), as in newer messages. Also consider a `uint8 NUM_MOTORS = 4` constant instead of the bare `[4]` in four places."
+  },
+  {
+   "path": "src/lib/indi_rate_control/CMakeLists.txt",
+   "line": 42,
+   "side": "RIGHT",
+   "body": "**NIT:** test file naming is inconsistent (`indi_rate_control_test.cpp` here vs `IndiAccelControlTest.cpp`). Since only `mc_indi_control` uses these libraries, consider moving them under `src/modules/mc_indi_control/`, as `PositionControl` sits under `mc_pos_control`."
+  }
+ ]
+}
