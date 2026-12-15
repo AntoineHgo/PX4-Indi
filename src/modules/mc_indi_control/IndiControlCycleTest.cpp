@@ -1307,6 +1307,48 @@ TEST_F(IndiControlCycleBaseTest, MeasuredStateAboveTheMotorGainDoesNotMissTheTar
 	}
 }
 
+TEST_F(IndiControlCycleBaseTest, MeasuredStateAboveTheMotorGainGivesTheCommandOfTheStateAtTheGain)
+{
+	// torque command after the re-entry with motor 1 measured at the learned gain plus an offset
+	const auto commandWithOffset = [this](float offset) {
+		cycle = IndiControlCycle();
+		SetUp();
+
+		IndiAllocator::Vector4f weak = hover_u;
+		weak(1) *= 0.7f;
+
+		for (int k = 0; k < 1500; k++) {
+			cycleAt(k, weak, Vector3f());
+		}
+
+		const float gain = cycle.gain()(1);
+		EXPECT_LT(gain, 0.9f);
+
+		cycle.retainLearned(kStart_us);
+		IndiAllocator::Vector4f measured = hover_u;
+		measured(1) = gain + offset;
+		IndiControlCycle::EntryState state = entryState(q);
+		state.now_us = kStart_us + 1000;
+		state.u_meas = measured;
+		cycle.enter(state);
+
+		Vector3f command;
+
+		for (int k = 0; k < 30; k++) {
+			command = cycleAt(k, measured, Vector3f(0.05f, -0.04f, 0.02f)).rate.torque_cmd;
+		}
+
+		return command;
+	};
+
+	const Vector3f at_gain = commandWithOffset(0.f);
+	const Vector3f above_gain = commandWithOffset(0.15f);
+
+	for (int i = 0; i < 3; i++) {
+		EXPECT_NEAR(above_gain(i), at_gain(i), 1e-3f) << "axis " << i;
+	}
+}
+
 TEST_F(IndiControlCycleBaseTest, HeldRateOutputHasNoIncrementAndIsDeliveredAsHeld)
 {
 	IndiControlCycle::RateOutput output;
