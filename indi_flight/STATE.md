@@ -24,6 +24,9 @@ W. P10 DONE S480 (12 figures, Q65 filed non-blocking, PDF 87 pp). DONE NOT creat
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
+- P11.1 (S481): PR head c797ef03d4 = ba446c3a + docs only. Parts: A idx 0-8 (sonnet high), B 9-20 (sonnet medium)
+  -> design/PR3_REVIEW_CHECK_part{A,B}.tsv; C idx 21-34 + review summary body -> partC; then merge to
+  PR3_REVIEW_CHECK.tsv. If a part file is missing/partial at relaunch, re-brief only the missing idx.
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
 - Freeze binary /tmp/indi_pr_control_f5/build/px4_sitl_indi/bin/px4 sha 3d97667b...435a (worktree branch
   pr/indi-control-f5 = pr/indi-control = ba446c3aa1); the /tmp/indi_pr_control binary is stale (pre-F5).
