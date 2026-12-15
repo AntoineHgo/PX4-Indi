@@ -43,8 +43,10 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   refused in mc_indi_control_main before ModuleBase::main (atomic flag); config applied whenever the cycle is not
   running. Compile-only: Run() wiring, stop interception, reason 7 while active. C7 must switch the pos-loss level
   hover thrust from MC_INDI_THR_HOV to hover_thrust_estimate (owner ruling); level->position recovery has no ramp.
-  S487: C6C coder in flight (sonnet high, items 13,15,19,S3) -> results/p12_pr3/C6C_IMPL.md; if missing at launch,
-  check `git -C /tmp/indi_pr_control log -3` and re-brief. Then C6 key over e98c5dc171, 287b5c81cf, C6C -> C7 coder.
+  C6 commit 3 DONE 1131d8eae5 (13,15,19,S3; 9 break-checks; reason enum added to src/lib/events/enums.json; request
+  id = hash of start time: may repeat per boot in SITL lockstep -> key judges). Shell wiring compile-only.
+  S487: C6 key in flight (sonnet high) over e98c5dc171..1131d8eae5 -> results/p12_pr3/C6_KEY2.md; if missing at
+  launch, re-brief. Then C7 coder (C7 commit 1 per design/C7_SPEC_DRAFT.md), then C6/C7 SITL pre-test.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
