@@ -28,6 +28,7 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   C2F DONE bac581dccc (322 gtest, break-checked; results/p12_pr3/C2F_IMPL.md). Deviation to judge: torque base
   clamped, but the position loop thrust target still uses the UNCLAMPED measured thrust (over-gain motor ->
   thrust_unachieved); status fields stay unclamped. Pre-test binary (sha 1bf59b0e...) is pre-C2F: rebuild.
+  S484 launched: C2FK agent -> results/p12_pr3/C2F_KEY2.md; P12.M margins agent -> results/p12_pr3/M_G2RATE.md.
   Next: (1) key of the C2F diff (sonnet medium, code vs D-PR3-C2F, plus the thrust-channel deviation: fix in C2F or
   record as kept). (2) rebuild SITL, G2 rate margins 15 cells
   (axes x rates as S473) with the cell command in M_PRETEST.md / scorer bench/g2_rate_cell.py; re-tune once if PM < 45

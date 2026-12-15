@@ -592,3 +592,13 @@ command below target, silent); clamp only the allocation base and add the excess
 Test: cycle test with u_f 0.95 > gain 0.8 asserting the delivered torque equals the target (break-checked).
 Overturn: a log where clamped feedback hides a real over-gain motor that the gain learning then never corrects.
 C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL flights).
+
+## D-PR3-C2F-THR (S484): position-loop thrust target keeps the unclamped measured state
+- Choice: keep. The thrust increment is target minus B x clamped base, so delivered thrust equals the target whatever
+  the base; no feedback/allocation mismatch in the thrust channel. thrust_unachieved on an over-gain motor shows a
+  learned gain below the measured state, a real condition the unclamped status should expose.
+- Alternatives: clamp the thrust-target state too (hides the low-gain condition from status).
+- Evidence: results/p12_pr3/C2F_KEY2.md item 3 (key 2). Overturn if a SITL log shows a thrust step from an over-gain
+  motor at entry (enter path :174 seeds from unclamped u_meas, MINOR F1, folded into C8).
+- C2F key MAJOR (feedback clamp not break-checked by the new test) -> P12.C2FT, test-only commit after the margins
+  build finishes (shared worktree).
