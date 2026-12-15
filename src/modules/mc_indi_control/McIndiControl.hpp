@@ -101,6 +101,9 @@ public:
 
 	bool init();
 
+	/** @return true if a stop command has to be refused: armed with the mode active */
+	static bool stopRefused();
+
 private:
 	/// Why the mode cannot be entered, reported in the arming check event
 	enum class NotReady : uint8_t {
@@ -202,7 +205,10 @@ private:
 	bool _position_updated{false};
 	EstimatorResets _resets;
 
-	// configuration
+	// configuration, applied at the entry of the cycle
+	ConfigLatch _config_latch;
+	px4::atomic_bool _stop_refused{false};  ///< read by the shell command, which runs in another thread
+	bool _parameters_valid{false};
 	bool _rate_config_valid{false};
 	bool _position_config_valid{false};
 	bool _geometry_valid{false};

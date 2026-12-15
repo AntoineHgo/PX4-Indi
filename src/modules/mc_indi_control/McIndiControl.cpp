@@ -118,12 +118,23 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 
 void McIndiControl::updateConfiguration()
 {
-	_cycle.setRateConfig(rateConfig());
-	_rate_config_valid = true;
+	// a configuration that is not usable is not applied, the previous one keeps running
+	const bool rate_config_valid = _cycle.setRateConfig(rateConfig());
+
+	if (!rate_config_valid && _rate_config_valid) {
+		/* EVENT
+		 * @description
+		 * The rate loop gains have to be finite and above zero. The previous values stay in use.
+		 */
+		events::send(events::ID("mc_indi_control_rate_config_invalid"), events::Log::Error,
+			     "INDI control: invalid rate loop parameters, keeping the previous ones");
+	}
+
+	_rate_config_valid = rate_config_valid || _rate_config_valid;
+	_parameters_valid = (_param_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f && _param_thr_mdl_fac.get() <= 1.f);
 	_cycle.allocator().setGainTimeConstant(_param_gain_tc.get());
 	_cycle.allocator().setActuatorModel(_param_act_tc.get(), _param_delay.get());
 
-	// a configuration that is not usable is not applied, the previous one keeps running
 	const bool position_config_valid = _cycle.setPositionConfig(positionConfig());
 
 	if (!position_config_valid && _position_config_valid) {
@@ -194,8 +205,7 @@ void McIndiControl::configureSetpoint(uint16_t type)
 
 McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 {
-	if (!_position_config_valid || !_rate_config_valid || !(_param_w_max.get() > 0.f)
-	    || !(_param_thr_mdl_fac.get() > 0.f && _param_thr_mdl_fac.get() <= 1.f)) {
+	if (!_position_config_valid || !_rate_config_valid || !_parameters_valid) {
 		return NotReady::ParametersInvalid;
 	}
 
@@ -224,6 +234,11 @@ McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 	}
 
 	if (!_mode_active && !entryEstimatesUsable(entryEstimates(now))) {
+		return NotReady::EstimatesUnusable;
+	}
+
+	// the cycle levels the vehicle meanwhile, the commander takes over when the mode is reported unavailable
+	if (_mode_active && _cycle_running && _cycle.positionLost(now)) {
 		return NotReady::EstimatesUnusable;
 	}
 
@@ -461,6 +476,7 @@ void McIndiControl::runRate(hrt_abstime now, float dt_s)
 	input.dt_s = dt_s;
 	input.landed = _land_detected.landed || _land_detected.ground_contact;
 	input.maybe_landed = _land_detected.maybe_landed;
+	input.now_us = now;
 
 	const IndiControlCycle::RateOutput output = _cycle.updateRate(input);
 	publishMotors(output);
@@ -594,7 +610,7 @@ void McIndiControl::Run()
 		parameter_update_s param_update;
 		_parameter_update_sub.copy(&param_update);
 		updateParams();
-		updateConfiguration();
+		_config_latch.changed();
 	}
 
 	vehicle_status_s vehicle_status;
@@ -636,6 +652,12 @@ void McIndiControl::Run()
 		if (activation.left_by_kill_or_disarm) {
 			stopAndReset();
 		}
+	}
+
+	_stop_refused.store(!stopAllowed(_armed, _mode_active));
+
+	if (_config_latch.apply(_cycle_running)) {
+		updateConfiguration();
 	}
 
 	_vehicle_control_mode_sub.update(&_control_mode);
@@ -740,6 +762,12 @@ int McIndiControl::task_spawn(int argc, char *argv[])
 	return PX4_ERROR;
 }
 
+bool McIndiControl::stopRefused()
+{
+	const McIndiControl *instance = get_instance<McIndiControl>(desc);
+	return (instance != nullptr) && instance->_stop_refused.load();
+}
+
 int McIndiControl::custom_command(int argc, char *argv[])
 {
 	return print_usage("unknown command");
@@ -786,5 +814,12 @@ yaw where the setpoint went stale. Needs rpm telemetry from every motor of a qua
 
 extern "C" __EXPORT int mc_indi_control_main(int argc, char *argv[])
 {
+	// ModuleBase::main handles stop itself, custom_command is not reached. Stopping while armed with the mode active
+	// would freeze the outputs until the commander notices the missing arming check replies
+	if (argc > 1 && strcmp(argv[1], "stop") == 0 && McIndiControl::stopRefused()) {
+		PX4_ERR("stop refused: armed with the INDI mode active, the module keeps running");
+		return PX4_ERROR;
+	}
+
 	return ModuleBase::main(McIndiControl::desc, argc, argv);
 }

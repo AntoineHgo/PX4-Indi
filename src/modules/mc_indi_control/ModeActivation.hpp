@@ -103,3 +103,31 @@ public:
 private:
 	bool _direct{false};
 };
+
+/**
+ * Parameter changes reach the cycle only at its entry: an update that arrives while the cycle runs is kept and
+ * applied once it has stopped, so that geometry and gains do not change in flight.
+ */
+class ConfigLatch
+{
+public:
+	/// A parameter update arrived
+	void changed() { _pending = true; }
+
+	/// True once per update: when the configuration is to be applied now, the cycle is not running
+	bool apply(bool cycle_running)
+	{
+		const bool now = _pending && !cycle_running;
+		_pending = _pending && cycle_running;
+		return now;
+	}
+
+private:
+	bool _pending{false};
+};
+
+/// Whether the module may be stopped: not while armed with the mode active, the commander would lose its outputs
+inline bool stopAllowed(bool armed, bool mode_active)
+{
+	return !(armed && mode_active);
+}

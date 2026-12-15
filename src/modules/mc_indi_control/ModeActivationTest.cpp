@@ -247,3 +247,42 @@ TEST(SetpointOwnershipTest, AskingAgainWithoutAChangeOfOwnerRequestsNothing)
 	EXPECT_FALSE(ownership.left());
 	EXPECT_TRUE(ownership.entered());
 }
+
+TEST(ConfigLatchTest, AnUpdateWhileTheCycleRunsIsAppliedOnceAfterItStopped)
+{
+	ConfigLatch latch;
+	EXPECT_FALSE(latch.apply(false)) << "nothing changed";
+
+	latch.changed();
+	EXPECT_FALSE(latch.apply(true));
+	EXPECT_FALSE(latch.apply(true));
+	EXPECT_TRUE(latch.apply(false));
+	EXPECT_FALSE(latch.apply(false)) << "once per update";
+}
+
+TEST(ConfigLatchTest, AnUpdateWhileTheCycleIsNotRunningIsAppliedAtOnce)
+{
+	ConfigLatch latch;
+	latch.changed();
+	EXPECT_TRUE(latch.apply(false));
+	EXPECT_FALSE(latch.apply(true));
+}
+
+TEST(ConfigLatchTest, SeveralUpdatesWhileRunningAreAppliedTogether)
+{
+	ConfigLatch latch;
+	latch.changed();
+	EXPECT_FALSE(latch.apply(true));
+	latch.changed();
+	EXPECT_FALSE(latch.apply(true));
+	EXPECT_TRUE(latch.apply(false));
+	EXPECT_FALSE(latch.apply(false));
+}
+
+TEST(StopAllowedTest, OnlyRefusedWhileArmedWithTheModeActive)
+{
+	EXPECT_FALSE(stopAllowed(true, true));
+	EXPECT_TRUE(stopAllowed(false, false));
+	EXPECT_TRUE(stopAllowed(true, false)) << "armed in another mode: the commander has the mode unregistered";
+	EXPECT_TRUE(stopAllowed(false, true)) << "active is never true when disarmed, the module can leave";
+}

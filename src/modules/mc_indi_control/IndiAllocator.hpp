@@ -107,6 +107,7 @@ public:
 		bool saturated{false};          ///< collective reduced, any scale below 1, or a motor clipped
 		bool thrust_unachieved{false};  ///< the collective was reduced to fit
 		bool valid{false};              ///< measured state valid and all inputs finite
+		bool command_usable{false};     ///< geometry valid and all inputs finite: u_cmd can be sent, also from a modelled state
 	};
 
 	IndiAllocator() { _gain.setAll(1.f); }

@@ -1612,3 +1612,235 @@ TEST_F(IndiControlCycleBaseTest, LandedHasNoTorqueIncrementAndTheCollectiveStill
 		EXPECT_NEAR(-output.thrust_setpoint(2), position.thrust, 1e-4f) << "cycle " << k;
 	}
 }
+
+namespace
+{
+
+class NoEffectiveness : public ActuatorEffectiveness
+{
+public:
+	bool getEffectivenessMatrix(Configuration &, EffectivenessUpdateReason) override { return false; }
+	const char *name() const override { return "None"; }
+};
+
+} // namespace
+
+TEST(RateConfigTest, DefaultsAreValidAndNonFiniteOrNonPositiveGainsAreNot)
+{
+	EXPECT_TRUE(isValidRateConfig(IndiRateLoop::Config()));
+
+	IndiRateLoop::Config config;
+	config.g1(1) = NAN;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.g1(2) = 0.f;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.g1(0) = -1.f;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.rate_bandwidth_rad_s(0) = INFINITY;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.rate_bandwidth_rad_s(1) = 0.f;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.g2_yaw_rad_s = NAN;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.attitude_p_gain(2) = NAN;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.actuator_time_constant_s = 0.f;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	config = IndiRateLoop::Config();
+	config.max_increment = NAN;
+	EXPECT_FALSE(isValidRateConfig(config));
+
+	// a yaw spin-up term of zero is a vehicle without one
+	config = IndiRateLoop::Config();
+	config.g2_yaw_rad_s = 0.f;
+	EXPECT_TRUE(isValidRateConfig(config));
+}
+
+TEST_F(IndiControlCycleTest, InvalidRateConfigIsRefusedAndThePreviousOneKept)
+{
+	IndiRateLoop::Config config;
+	config.rate_bandwidth_rad_s = Vector3f(30.f, 30.f, 30.f);
+	ASSERT_TRUE(cycle.setRateConfig(config));
+
+	IndiControlCycle reference;
+	QuadEffectiveness effectiveness;
+	ASSERT_TRUE(reference.allocator().configure(effectiveness, 0));
+	ASSERT_TRUE(reference.setPositionConfig(IndiPositionLoop::Config()));
+	ASSERT_TRUE(reference.setRateConfig(config));
+
+	const Quatf q;
+	cycle.enter(entryState(q));
+	reference.enter(entryState(q));
+
+	IndiRateLoop::Config bad = config;
+	bad.g1(0) = NAN;
+	bad.rate_bandwidth_rad_s(1) = -5.f;
+	EXPECT_FALSE(cycle.setRateConfig(bad));
+
+	for (int k = 0; k < 50; k++) {
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.omega_rad_s = Vector3f(1.f, -0.5f, 0.3f);
+		const IndiControlCycle::RateOutput output = cycle.updateRate(input);
+		const IndiControlCycle::RateOutput expected = reference.updateRate(input);
+		ASSERT_TRUE(output.allocation.u_cmd.isAllFinite()) << "cycle " << k;
+		EXPECT_EQ(output.allocation.u_cmd, expected.allocation.u_cmd) << "cycle " << k;
+	}
+}
+
+TEST_F(IndiControlCycleTest, AnAllocationThatCannotBeUsedRepeatsTheLastCommand)
+{
+	const Quatf q;
+	cycle.enter(entryState(q));
+	IndiControlCycle::RateOutput last;
+
+	for (int k = 0; k < 100; k++) {
+		if (k % 5 == 0) {
+			cycle.updatePosition(positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q));
+		}
+
+		last = cycle.updateRate(rateInput(q));
+	}
+
+	ASSERT_TRUE(last.allocation.command_usable);
+	ASSERT_GT(last.allocation.u_cmd.min(), 0.1f);
+
+	// the geometry became invalid, as a changed rotor count would do
+	NoEffectiveness none;
+	ASSERT_FALSE(cycle.allocator().configure(none, 0));
+
+	for (int k = 0; k < 50; k++) {
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.omega_rad_s = Vector3f(0.5f, 0.f, 0.f);
+		const IndiControlCycle::RateOutput output = cycle.updateRate(input);
+		EXPECT_FALSE(output.allocation.command_usable) << "cycle " << k;
+		EXPECT_EQ(output.allocation.u_cmd, last.allocation.u_cmd) << "cycle " << k;
+		EXPECT_EQ(output.allocation.u_state, last.allocation.u_state) << "cycle " << k;
+		EXPECT_NEAR(output.thrust_setpoint(2), last.thrust_setpoint(2), 1e-6f) << "cycle " << k;
+	}
+
+	// a valid geometry again: the allocation follows the loops
+	QuadEffectiveness effectiveness;
+	ASSERT_TRUE(cycle.allocator().configure(effectiveness, 0));
+	EXPECT_TRUE(cycle.updateRate(rateInput(q)).allocation.command_usable);
+}
+
+class PositionLossTest : public IndiControlCycleTest
+{
+public:
+	// gyro cycles from the end of the previous call, a position cycle every fifth one at the given estimate
+	IndiControlCycle::RateOutput fly(float seconds, const Vector3f &position_m, bool accept_position)
+	{
+		IndiControlCycle::RateOutput output;
+		const int cycles = (int)(seconds / kRateDt_s + 0.5f);
+
+		for (int k = 0; k < cycles; k++) {
+			time_us += (uint64_t)(kRateDt_s * 1e6f);
+
+			if (k % 5 == 0) {
+				const Vector3f used = accept_position ? position_m : Vector3f(NAN, NAN, NAN);
+				cycle.updatePosition(positionInput(time_us, q, used));
+			}
+
+			IndiControlCycle::RateInput input = rateInput(q);
+			input.now_us = time_us;
+			output = cycle.updateRate(input);
+		}
+
+		return output;
+	}
+
+	const Quatf q;
+	// the vehicle is 6 m from the held position and 2 m below it: a tilted attitude setpoint and more than hover thrust
+	const Vector3f offset_position_m{7.f, 2.f, -1.f};
+	uint64_t time_us{kStart_us};
+};
+
+TEST_F(PositionLossTest, TheLastSetpointIsHeldForAtMostTheBoundThenLevelAtHoverThrust)
+{
+	cycle.enter(entryState(q));
+
+	const IndiControlCycle::RateOutput following = fly(0.5, offset_position_m, true);
+	ASSERT_GT(following.rate.rate_setpoint_rad_s.norm(), 0.05f);
+	const float hover_thrust = IndiPositionLoop::Config().hover_thrust;
+	ASSERT_GT(-following.thrust_setpoint(2), hover_thrust + 0.01f);
+	EXPECT_FALSE(cycle.positionLost(time_us));
+
+	// invalid position: the last output is held
+	const IndiControlCycle::RateOutput held = fly(0.9, offset_position_m, false);
+	EXPECT_FALSE(cycle.positionLost(time_us));
+	EXPECT_GT(held.rate.rate_setpoint_rad_s.norm(), 0.05f);
+	EXPECT_NEAR(-held.thrust_setpoint(2), -following.thrust_setpoint(2), 0.02f);
+
+	// past the bound
+	const IndiControlCycle::RateOutput level = fly(0.6, offset_position_m, false);
+	EXPECT_TRUE(cycle.positionLost(time_us));
+	EXPECT_LT(level.rate.rate_setpoint_rad_s.norm(), 1e-3f);
+	EXPECT_NEAR(-level.thrust_setpoint(2), hover_thrust, 1e-3f);
+	EXPECT_TRUE(level.allocation.command_usable);
+}
+
+TEST_F(PositionLossTest, AcceptedPositionCycleEndsTheLossAndTheLoopFollowsAgain)
+{
+	cycle.enter(entryState(q));
+	fly(0.5, offset_position_m, true);
+	fly(1.5, offset_position_m, false);
+	ASSERT_TRUE(cycle.positionLost(time_us));
+
+	const IndiControlCycle::RateOutput back = fly(0.1, offset_position_m, true);
+	EXPECT_FALSE(cycle.positionLost(time_us));
+	EXPECT_GT(back.rate.rate_setpoint_rad_s.norm(), 0.05f);
+}
+
+TEST_F(PositionLossTest, NoPositionCycleAtAllIsLostOneBoundAfterTheEntry)
+{
+	cycle.enter(entryState(q));
+	EXPECT_FALSE(cycle.positionLost(kStart_us));
+	EXPECT_FALSE(cycle.positionLost(kStart_us + IndiControlCycle::kPositionLossMax_us));
+	EXPECT_TRUE(cycle.positionLost(kStart_us + IndiControlCycle::kPositionLossMax_us + 1));
+
+	// a new entry starts the bound again
+	IndiControlCycle::EntryState later = entryState(q);
+	later.now_us = kStart_us + 5000000;
+	cycle.enter(later);
+	EXPECT_FALSE(cycle.positionLost(kStart_us + 5000000 + IndiControlCycle::kPositionLossMax_us));
+}
+
+TEST_F(PositionLossTest, LevelKeepsTheHeadingOfTheVehicle)
+{
+	const Quatf yawed(Eulerf(0.f, 0.f, 1.f));
+	IndiControlCycle::EntryState state = entryState(yawed);
+	cycle.enter(state);
+
+	IndiControlCycle::RateOutput output;
+
+	for (int k = 0; k < 700; k++) {
+		time_us += (uint64_t)(kRateDt_s * 1e6f);
+
+		if (k % 5 == 0) {
+			cycle.updatePosition(positionInput(time_us, yawed, Vector3f(NAN, NAN, NAN)));
+		}
+
+		IndiControlCycle::RateInput input = rateInput(yawed);
+		input.now_us = time_us;
+		output = cycle.updateRate(input);
+	}
+
+	ASSERT_TRUE(cycle.positionLost(time_us));
+	// no heading error and no tilt error: the attitude loop asks for no rate
+	EXPECT_LT(output.rate.rate_setpoint_rad_s.norm(), 1e-3f);
+}

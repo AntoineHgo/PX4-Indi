@@ -64,6 +64,38 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 	       && (config.blend_time_constant_s >= 0.f) && (config.entry_jerk_limit_m_s3 > 0.f);
 }
 
+bool isValidRateConfig(const IndiRateLoop::Config &config)
+{
+	const Vector3f positive_gains[] = {config.rate_bandwidth_rad_s, config.g1};
+
+	for (const Vector3f &gains : positive_gains) {
+		if (!gains.isAllFinite() || !(gains.min() > 0.f)) {
+			return false;
+		}
+	}
+
+	const Vector3f non_negative_gains[] = {config.attitude_p_gain, config.rate_limit_rad_s};
+
+	for (const Vector3f &gains : non_negative_gains) {
+		if (!gains.isAllFinite() || !(gains.min() >= 0.f)) {
+			return false;
+		}
+	}
+
+	return PX4_ISFINITE(config.yaw_weight) && config.yaw_weight >= 0.f && config.yaw_weight <= 1.f
+	       && PX4_ISFINITE(config.g2_yaw_rad_s) && config.g2_yaw_rad_s >= 0.f
+	       && PX4_ISFINITE(config.actuator_time_constant_s) && config.actuator_time_constant_s > 0.f
+	       && PX4_ISFINITE(config.actuator_blend_time_constant_s) && config.actuator_blend_time_constant_s >= 0.f
+	       && PX4_ISFINITE(config.lead_scale) && config.lead_scale >= 0.f && config.lead_scale <= 1.f
+	       && config.delay_samples >= 0 && config.measurement_delay_samples >= 0
+	       && PX4_ISFINITE(config.max_increment) && config.max_increment > 0.f
+	       && PX4_ISFINITE(config.yaw_cutoff_hz) && config.yaw_cutoff_hz >= 0.f
+	       && PX4_ISFINITE(config.gyro_cutoff_hz) && config.gyro_cutoff_hz >= 0.f
+	       && PX4_ISFINITE(config.gyro_derivative_cutoff_hz) && config.gyro_derivative_cutoff_hz >= 0.f
+	       && PX4_ISFINITE(config.ref_model_frequency_rad_s) && config.ref_model_frequency_rad_s > 0.f
+	       && PX4_ISFINITE(config.ref_feedforward_gain) && PX4_ISFINITE(config.ref_feedforward_limit_rad_s);
+}
+
 bool entryEstimatesUsable(const EntryEstimates &estimates)
 {
 	constexpr uint64_t kMaxAge_us = 100000;
@@ -109,7 +141,23 @@ bool IndiControlCycle::setPositionConfig(const IndiPositionLoop::Config &config)
 	}
 
 	_position_loop.setConfig(config);
+	_hover_thrust = config.hover_thrust;
 	return true;
+}
+
+bool IndiControlCycle::setRateConfig(const IndiRateLoop::Config &config)
+{
+	if (!isValidRateConfig(config)) {
+		return false;
+	}
+
+	_rate_loop.setConfig(config);
+	return true;
+}
+
+bool IndiControlCycle::positionLost(uint64_t now_us) const
+{
+	return (now_us > _position_accepted_us) && ((now_us - _position_accepted_us) > kPositionLossMax_us);
 }
 
 Vector3f IndiControlCycle::torqueOf(const IndiAllocator::Vector4f &u) const
@@ -190,6 +238,7 @@ void IndiControlCycle::enter(const EntryState &state)
 
 	_position_output_time_us = state.now_us;
 	_position_accepted = false;
+	_position_accepted_us = state.now_us;
 
 	_setpoint_hold.reset(state.position_m, Eulerf(state.q).psi(), state.now_us);
 }
@@ -212,6 +261,11 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 	_position_output = _position_loop.update(loop_input);
 	_position_output_time_us = input.now_us;
 	_position_accepted = _position_accepted || !_position_output.held;
+
+	if (!_position_output.held) {
+		_position_accepted_us = input.now_us;
+	}
+
 	return _position_output;
 }
 
@@ -296,11 +350,21 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	_mean_u = (u_state(0) + u_state(1) + u_state(2) + u_state(3)) * 0.25f;
 	_mean_u_valid = measured_any;
 
+	// a lost position estimate is not held for ever: level at the current heading, hover thrust
+	const bool position_lost = positionLost(input.now_us);
+
 	IndiRateLoop::Input rate_input;
 	rate_input.q = input.q;
-	rate_input.q_d = _position_output.q_d;
-	rate_input.yawspeed_setpoint_rad_s = _position_output.yawspeed_rad_s;
-	rate_input.rate_feedforward_rad_s = _position_output.rate_feedforward_rad_s;
+
+	if (position_lost) {
+		rate_input.q_d = Quatf(Eulerf(0.f, 0.f, Eulerf(input.q).psi()));
+
+	} else {
+		rate_input.q_d = _position_output.q_d;
+		rate_input.yawspeed_setpoint_rad_s = _position_output.yawspeed_rad_s;
+		rate_input.rate_feedforward_rad_s = _position_output.rate_feedforward_rad_s;
+	}
+
 	rate_input.omega_rad_s = input.omega_rad_s;
 	rate_input.omega_dot_rad_s2 = input.omega_dot_rad_s2;
 	rate_input.torque_meas = torque_meas;
@@ -333,9 +397,15 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	}
 
 	// the thrust of the position loop is a magnitude, thrust z is negative up
-	output.thrust_z_increment = -_position_output.thrust - thrust_z_base;
+	output.thrust_z_increment = -(position_lost ? _hover_thrust : _position_output.thrust) - thrust_z_base;
 	allocator_input.thrust_z_increment = output.thrust_z_increment;
 	output.allocation = _allocator.allocate(allocator_input);
+
+	// an allocation that cannot be used must not reach the motors: repeat the last command
+	if (!output.allocation.command_usable) {
+		output.allocation.u_cmd = _u_prev;
+		output.allocation.u_state = _u_state_prev;
+	}
 
 	// report the measured state, not the filtered base
 	for (int i = 0; i < 3; i++) {

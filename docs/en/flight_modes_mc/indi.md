@@ -69,13 +69,13 @@ If the mode is not available, the module sends a warning (repeated at most every
 
 | Code | Reason |
 | --- | --- |
-| 1 | Parameters invalid (`MC_INDI_W_MAX` is 0, `THR_MDL_FAC` outside (0, 1], or an invalid INDI gain configuration) |
+| 1 | Parameters invalid (`MC_INDI_W_MAX` is 0, `THR_MDL_FAC` outside (0, 1], or a rate or position gain configuration that is not finite or not positive, before the first valid one) |
 | 2 | Geometry not supported (not a quadrotor in X configuration) |
 | 3 | Rotor speed missing, stale or frozen on at least one motor |
 | 4 | Vehicle is landed or in ground contact |
 | 5 | Angular velocity data stale |
 | 6 | Tilt above 20 degrees or body rate above 1 rad/s (checked only when entering) |
-| 7 | Attitude, acceleration, position or velocity estimate missing or not valid (checked only when entering) |
+| 7 | Attitude, acceleration, position or velocity estimate missing or not valid (checked when entering, and while the mode is active for the position and velocity estimate, see [Position Loss](#position-loss)) |
 | 8 | Mode selected but could not start within 100 ms |
 
 ## Behaviour
@@ -112,6 +112,25 @@ A motor whose rpm becomes stale, frozen or implausible stops using the measured 
 When the rpm of that motor is usable again for 50 ms, the measured value is blended in over 100 ms, so there is no step in torque or thrust.
 A loss of rotor-speed measurement shorter than 100 ms is bridged this way while the mode is active.
 A longer loss makes the mode unavailable (reason code 3).
+
+### Position Loss
+
+If the position or velocity estimate is not valid while the mode is active, the mode keeps the last attitude and thrust setpoint for at most 1 second.
+After that it commands level attitude at the current heading with the thrust of [MC_INDI_THR_HOV](../advanced_config/parameter_reference.md#MC_INDI_THR_HOV), and reports reason code 7 so that the commander applies its failsafe.
+The mode does not leave itself: the commander selects the failsafe mode.
+If valid estimates return before the commander has switched, the mode follows the setpoint again.
+
+### Parameter Changes
+
+The actuator geometry (`CA_*` parameters) and the INDI gains are read when the mode is entered.
+A change made while the mode is active takes effect at the next entry.
+A rate or position gain set that is not finite or not positive is refused, and the previous gains stay in use (the first set after boot must be valid, reason code 1).
+The motor commands are never replaced by an invalid allocation: if the allocation cannot be computed, the commands of the previous cycle are repeated.
+
+### Stopping the Module
+
+`mc_indi_control stop` is refused while the vehicle is armed and the mode is active, and the module keeps running.
+Stopping it then would leave the motor outputs frozen until the commander declares the mode unresponsive.
 
 ### Position Loop Behaviour
 

@@ -56,6 +56,9 @@
 /// Whether the limits and gains of a position loop configuration can be used
 bool isValidPositionConfig(const IndiPositionLoop::Config &config);
 
+/// Whether the gains and limits of a rate loop configuration can be used: finite, loop gains above zero
+bool isValidRateConfig(const IndiRateLoop::Config &config);
+
 /// Largest tilt and body rate at which the mode is offered to the commander
 static constexpr float kMaxEntryTilt_rad = 0.34906585f;     ///< 20 deg
 static constexpr float kMaxEntryRate_rad_s = 1.f;
@@ -141,6 +144,8 @@ public:
 	static constexpr float kRecoveryHold_s = 0.05f;  ///< usable rpm is observed this long before it is blended in
 	static constexpr float kRecoveryBlend_s = 0.1f;  ///< linear ramp from the modelled to the measured motor state
 	static constexpr uint64_t kReentryKeepWindow_us = 10000000; ///< a re-entry within this time of the exit keeps the motor gains
+	/// longest time the last attitude setpoint is held without an accepted position cycle
+	static constexpr uint64_t kPositionLossMax_us = 1000000;
 
 	struct EntryState {
 		uint64_t now_us{0};
@@ -161,6 +166,7 @@ public:
 		float dt_s{0.002f};
 		bool landed{false};
 		bool maybe_landed{false};
+		uint64_t now_us{0};                     ///< time of the cycle, for the bound on a lost position estimate
 	};
 
 	struct RateOutput {
@@ -186,7 +192,8 @@ public:
 	IndiAllocator &allocator() { return _allocator; }
 	const IndiAllocator &allocator() const { return _allocator; }
 
-	void setRateConfig(const IndiRateLoop::Config &config) { _rate_loop.setConfig(config); }
+	/** @return false if the configuration is not usable, the previous one is kept */
+	bool setRateConfig(const IndiRateLoop::Config &config);
 
 	/** @return false if the configuration is not usable, the previous one is kept */
 	bool setPositionConfig(const IndiPositionLoop::Config &config);
@@ -223,7 +230,16 @@ public:
 	IndiPositionLoop::Output updatePosition(const PositionInput &input);
 
 	/**
+	 * The position loop has not accepted its inputs for kPositionLossMax_us, since entry or the last accepted cycle.
+	 * From then on updateRate() commands the level attitude at the hover thrust instead of holding the last setpoint.
+	 */
+	bool positionLost(uint64_t now_us) const;
+
+	/**
 	 * Rate loop and allocation cycle, returns the motor command.
+	 *
+	 * An allocation that cannot be used (geometry not valid, a non finite input) is not returned: the command and
+	 * motor state sent last cycle are returned instead, with allocation.command_usable false.
 	 *
 	 * A motor takes its state from the measurement only while its rpm is usable. Without usable rpm it takes the
 	 * state of the allocator's actuator model (lagged, delayed sent command) and the other motors stay measured.
@@ -273,6 +289,8 @@ private:
 	IndiPositionLoop::Output _position_output;
 	uint64_t _position_output_time_us{0};
 	bool _position_accepted{false};
+	uint64_t _position_accepted_us{0};      ///< entry or the last position cycle that was not held
+	float _hover_thrust{IndiPositionLoop::Config().hover_thrust};
 	float _mean_u{NAN};
 	bool _mean_u_valid{false};
 	bool _allocator_saturated{false};

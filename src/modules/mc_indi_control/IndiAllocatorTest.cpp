@@ -568,6 +568,7 @@ TEST_F(IndiAllocatorTest, NonFiniteInputGivesNoNonFiniteOutput)
 
 			const IndiAllocator::Output out = _allocator.allocate(input);
 			EXPECT_FALSE(out.valid) << where;
+			EXPECT_FALSE(out.command_usable) << where;
 
 			for (int i = 0; i < kNumMotors; i++) {
 				EXPECT_TRUE(isfinite(out.u_cmd(i))) << where;
@@ -584,7 +585,10 @@ TEST_F(IndiAllocatorTest, InvalidMeasuredStateIsReported)
 {
 	IndiAllocator::Input input = request(uniform(0.5f), 0.f, 0.f, 0.f, 0.f);
 	input.u_meas_valid = false;
-	EXPECT_FALSE(_allocator.allocate(input).valid);
+	const IndiAllocator::Output out = _allocator.allocate(input);
+	EXPECT_FALSE(out.valid);
+	// the command is built from a modelled state and can still be sent
+	EXPECT_TRUE(out.command_usable);
 }
 
 TEST_F(IndiAllocatorTest, OutputIsAlwaysInsideTheLimits)
@@ -760,7 +764,9 @@ TEST(IndiAllocatorGeometryTest, NotConfiguredGivesNoCommand)
 
 	IndiAllocator::Input input{};
 	input.u_meas_valid = true;
-	EXPECT_FALSE(allocator.allocate(input).valid);
+	const IndiAllocator::Output out = allocator.allocate(input);
+	EXPECT_FALSE(out.valid);
+	EXPECT_FALSE(out.command_usable);
 }
 
 // Plant whose command map differs from the allocator's assumption u_act = u_cmd: idle offset 0.05, a thrust

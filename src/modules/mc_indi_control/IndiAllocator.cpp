@@ -419,6 +419,7 @@ IndiAllocator::Output IndiAllocator::allocate(const Input &request) const
 	}
 
 	output.valid = finite && input.u_meas_valid;
+	output.command_usable = finite;
 
 	const Vector4f control_meas = _B * input.u_meas;
 
