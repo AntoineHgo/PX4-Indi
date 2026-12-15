@@ -693,3 +693,18 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
 - 0.019 s = mean of the x500 SDF up/down time constants (0.0125/0.025), applied only if the yaml default was a 5-inch
   value (4040 pins 0.033 itself). Alt: the slower 0.025 (conservative for the blend), or leave the old default.
   Overturn: x500 ACT_TC identified at the G6 outlook outside x[0.7, 1.4] of 0.019, or an x500 SITL hover oscillation.
+
+## D-PR3-C8 (S489): build/cleanup and key minors, split into a neutral commit and a behaviour commit
+- C8N, behaviour-neutral (F-10 rule: never mixed with a behaviour change): review items 21 (Kconfig `depends on` the
+  modules whose libraries mc_indi_control links), 33 (msg header comment; motor-count constant only if other PX4
+  msgs do it), 34 (lib test file to CamelCase `*Test.cpp`), S1 (remove the unused API and its tests: setBlendHold,
+  setAppliedThrust, resetJerkHistory, accel setGains, z_only, indiEffectiveGainK, setLandedSlew; the accel_only
+  false branch only if every production caller passes true), and text-only key minors (lines > 120 cols, msg field
+  comments, event text C7 MINOR-2, comment NITs). Proof: all unit suites pass (minus removed tests), `make format`
+  clean, SITL build; per object file of the INDI libraries/module the disassembly of every kept function is
+  identical before/after (differences only in removed symbols and string literals). Results: results/p12_pr3/C8N_IMPL.md.
+- C8B, behaviour minors (separate commits, second key): C1_KEY2 1g, 5b; C2F_KEY2 F1, F3; C6_KEY2 MINOR-1, -2, -5;
+  test-only additions C1_KEY2 6d, C2_KEY2 F2, F5; C35_KEY2 M1-M4 not text-only. Each gets fix or "accept" with a
+  reason in design/C8B_SPEC.md before code.
+- Alternative: one C8 commit with everything (rejected, F-10 forbids mixing). Overturn: a C8N disassembly diff in a
+  kept function -> that change moves to C8B.

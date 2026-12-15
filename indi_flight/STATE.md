@@ -28,6 +28,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   C2F_KEY2 F1 (enter-path clamp), F3; C35_KEY2 M1-M4; C6_KEY2 MINOR-1 (hold unbounded, silent), -2 (reason 8 vs 6/7),
   -5 (request id repeats in lockstep), NITs; C7_KEY2 MINOR-2 (event text "previous values stay"); C7G: RATEMAX is an
   upper bound, C8 runs ALL unit suites.
+- S489 in flight: C8N coder -> results/p12_pr3/C8N_IMPL.md (commit on pr/indi-control); C8B spec drafter ->
+  design/C8B_SPEC.md (I rule FIX/ACCEPT, then C8B coder, C8K key).
 - C9 docs: remove parameter tables; C7_KEY2 MINOR-4 (x500 claim needs THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text,
   x500 250 Hz ERPM 0 samples).
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new

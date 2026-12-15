@@ -223,7 +223,11 @@ P12.C7D	C7 commit 4: item 22 x500 G1/G2 defaults, 4040 explicit 5-inch values	DO
 P12.C7K	C7 second key over the four commits	DONE	file:results/p12_pr3/C7_KEY2.md	S488 AGREE WITH MINORS, 0 BLOCKER/MAJOR; MINOR-1 -> C7F; MINOR-2 event text -> C8; MINOR-3 4040 param diff -> pre-test; MINOR-4 + NITs -> C9
 P12.C7F	C7 key MINOR-1: mean gyro period for delay conversion (D-PR3-C7-U conformance)	DONE	commit:40086e7b9d@pr/indi-control;file:results/p12_pr3/C7F_IMPL.md	S488 77 gtest, break-checked; mean updated on full-rate runs only
 P12.C7G	C7F gap: mean seeded by first full-rate sample, so first entry after boot still uses ~1 sample; seed from nominal gyro rate (e.g. IMU_GYRO_RATEMAX) or equivalent, test + break-check	DONE	commit:24ca6854a8@pr/indi-control;file:results/p12_pr3/C7G_IMPL.md	S488 seed 1/IMU_GYRO_RATEMAX, 77 gtest, break-checked; other suites not re-run (C8 runs all)
-P12.C8	C8 build/cleanup neutral (same .text/tests)	TODO	
+P12.C8	C8 build/cleanup neutral + key minors (D-PR3-C8)	ACTIVE	
+P12.C8N	C8N neutral: items 21,33,34,S1 + text-only minors, disassembly identical for kept functions	TODO	
+P12.C8S	C8B spec: fix or accept per behaviour minor (design/C8B_SPEC.md)	TODO	
+P12.C8B	C8B behaviour minors coded per C8B_SPEC	TODO	
+P12.C8K	C8B second key, all unit suites	TODO	
 P12.C9	C9 docs	TODO	
 P12.FZ	new freeze after C1-C8	TODO	
 P12.RF	re-fly G2, G4, G5, G3 B150 INDI on the new freeze, scored	TODO	
