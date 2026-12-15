@@ -39,7 +39,7 @@
  * Frames: NED world, FRD body, R = R(q) body -> world. Specific thrust t = -c z_b (c > 0), g_vec = (0, 0, +g).
  * The accelerometer measures f_b = R^T (a - g_vec), so a_f = R f_b_filtered + g_vec.
  *
- *   a_c = K_vel (v_sp - v) + a_ref,   v_sp = K_pos (p_ref - p) + v_ref   (no integrator, INDI supplies it)
+ *   a_c = a_ref                       commanded acceleration (no integrator, INDI supplies it)
  *   t_f = -g_t u_f z_b                u_f = LPF(delay(mean_u)), same filter as f_b
  *   t_c = t_f + (a_c - a_f)           thrust vector with vertical priority saturation
  *   z_b,d = -t_c / |t_c|              q_d from z_b,d and the yaw reference
@@ -90,8 +90,6 @@ public:
 	static constexpr float kMeanUSatLimit = 0.98f;
 
 	struct Input {
-		matrix::Vector3f p{};      ///< position NED (m)
-		matrix::Vector3f v{};      ///< velocity NED (m/s)
 		matrix::Quatf q{};         ///< attitude body -> world
 		matrix::Vector3f f_b{};    ///< accelerometer specific force, body frame (m/s^2)
 		float mean_u{NAN};         ///< mean normalised rotor thrust (only used if mean_u_valid)
@@ -100,8 +98,6 @@ public:
 		/// invalid, blend held
 		bool f_b_valid{true};
 		bool alloc_saturated{false}; ///< allocator reports saturation (motors or unallocated thrust): b is frozen
-		matrix::Vector3f p_ref{NAN, NAN, NAN};  ///< NaN component: no position term on that axis
-		matrix::Vector3f v_ref{NAN, NAN, NAN};  ///< NaN component: 0 feedforward on that axis
 		matrix::Vector3f a_ref{NAN, NAN, NAN};  ///< NaN component: 0
 		matrix::Vector3f j_ref{NAN, NAN, NAN};  ///< NaN component: backward difference of a_ff
 		/// feed-forward acceleration only (no feedback), source of the jerk difference. NaN component: no jerk, history
@@ -110,11 +106,6 @@ public:
 		float yaw_ref{NAN};        ///< NaN: keep the yaw of q
 		float yawspeed_ref{NAN};   ///< NaN: 0
 		float dt{0.f};             ///< time since the previous call (s), [kMinDt, kMaxDt]
-		bool accel_only{false};    ///< a_c = a_ref: no p/v terms, p and v are not required
-		/// Only the collective is INDI, the direction is thrust_dir (NED, any norm, z < -0.1 norm).
-		/// Output thrust vector = thrust_dir/|.| * (t_c,z / n_z), no tilt limit, omega_ff = 0
-		bool z_only{false};
-		matrix::Vector3f thrust_dir{};
 	};
 
 	struct Output {
@@ -129,19 +120,14 @@ public:
 		matrix::Vector3f j_used{};            ///< jerk reference used for the feedforward
 		bool jerk_from_difference{false};     ///< true if any axis of j_used came from the a_ff difference
 		float blend{0.f};                     ///< collective blend state b (u units)
-		bool blend_frozen{false};             ///< b was held this cycle (hold flag, invalid telemetry, clamp)
+		bool blend_frozen{false};             ///< b was held this cycle (invalid telemetry, clamp)
 		bool thrust_limited{false};           ///< the thrust vector was cut to the thrust limits this cycle
 	};
 
 	/**
-	 * Per axis (x, y, z) position and velocity loop gains. Non finite or negative components are ignored
-	 * (the previous value of that component is kept).
-	 */
-	void setGains(const matrix::Vector3f &k_pos, const matrix::Vector3f &k_vel);
-
-	/**
-	 * Limits. vel_*_max > 0, tilt_max_rad clamped to [0, kMaxTiltLimit], 0 <= thr_min <= thr_max <= 1 and
-	 * thr_xy_margin >= 0 are required. If any argument is invalid the whole call is ignored.
+	 * Limits. vel_*_max > 0 (only checked, not applied), tilt_max_rad clamped to [0, kMaxTiltLimit],
+	 * 0 <= thr_min <= thr_max <= 1 and thr_xy_margin >= 0 are required. If any argument is invalid the whole call is
+	 * ignored.
 	 *
 	 * Above thr_max the vertical thrust has priority, but the horizontal thrust keeps min(its size, thr_xy_margin).
 	 */
@@ -184,9 +170,6 @@ public:
 	float blendTimeConstant() const { return _blend_time_constant_s; }
 	float blend() const { return _blend_offset; }
 
-	/// Hold b (landed, bypass, edges). Takes effect on the next update(); b is held, never reset.
-	void setBlendHold(bool hold) { _blend_hold = hold; }
-
 	/// Clear b (arm/disarm edge: a blend learned in the previous flight must not seed the next one).
 	void resetBlend() { _blend_offset = 0.f; }
 
@@ -205,7 +188,7 @@ public:
 
 	/**
 	 * Run one cycle.
-	 * @return false (out untouched) if a required input is non finite or invalid (p, v, q, f_b, dt,
+	 * @return false (out untouched) if a required input is non finite or invalid (q, f_b, dt,
 	 *         mean_u if mean_u_valid), so the caller can hold.
 	 */
 	bool update(const Input &in, Output &out);
@@ -231,11 +214,6 @@ private:
 	void updateJerkDifference(const matrix::Vector3f &a_ff, const bool a_valid[3], float dt);
 
 	// configuration
-	matrix::Vector3f _k_pos{0.95f, 0.95f, 1.f};
-	matrix::Vector3f _k_vel{1.8f, 1.8f, 4.f};
-	float _vel_xy_max{12.f};
-	float _vel_z_up_max{3.f};
-	float _vel_z_down_max{1.5f};
 	float _tilt_max{0.7854f};
 	float _thr_min{0.12f};
 	float _thr_max{1.f};
@@ -263,7 +241,6 @@ private:
 	float _model_u_delay_buf[kMaxDelaySamples + 1] {};
 	float _blend_time_constant_s{0.f};
 	float _blend_offset{0.f};
-	bool _blend_hold{false};
 	bool _coll_clamped{false};	///< collective was clamped in the previous update
 	float _thrust_prev{0.f};
 	// last filter outputs, to re-seed the filters after setFilter()

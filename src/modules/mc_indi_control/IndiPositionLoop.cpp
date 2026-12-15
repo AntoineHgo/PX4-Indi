@@ -233,7 +233,6 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	}
 
 	IndiAccelControl::Input accel_input;
-	accel_input.accel_only = true;
 	accel_input.q = q;
 	accel_input.f_b = input.specific_force_body_m_s2;
 	accel_input.f_b_valid = input.specific_force_valid;
@@ -259,7 +258,8 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 
 	// Hold the integral while the tilt or the collective thrust is at its limit, or the allocator is saturated
 	const Vector2f tilt_horizontal_m_s2(accel_output.t_c(0), accel_output.t_c(1));
-	const bool tilt_limited = tilt_horizontal_m_s2.norm() >= -accel_output.t_c(2) * tanf(_tilt_max_rad) * (1.f - kLimitMargin);
+	const bool tilt_limited = tilt_horizontal_m_s2.norm()
+				  >= -accel_output.t_c(2) * tanf(_tilt_max_rad) * (1.f - kLimitMargin);
 	const bool thrust_limited = accel_output.thrust_limited
 				    || (accel_output.thrust <= _thrust_min * (1.f + kLimitMargin))
 				    || (accel_output.thrust >= _thrust_max * (1.f - kLimitMargin));

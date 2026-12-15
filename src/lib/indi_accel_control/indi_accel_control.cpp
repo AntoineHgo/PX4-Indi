@@ -42,19 +42,6 @@
 
 using namespace matrix;
 
-void IndiAccelControl::setGains(const Vector3f &k_pos, const Vector3f &k_vel)
-{
-	for (int i = 0; i < 3; i++) {
-		if (PX4_ISFINITE(k_pos(i)) && (k_pos(i) >= 0.f)) {
-			_k_pos(i) = k_pos(i);
-		}
-
-		if (PX4_ISFINITE(k_vel(i)) && (k_vel(i) >= 0.f)) {
-			_k_vel(i) = k_vel(i);
-		}
-	}
-}
-
 void IndiAccelControl::setLimits(float vel_xy_max, float vel_z_up_max, float vel_z_down_max, float tilt_max_rad,
 				 float thr_min, float thr_max, float thr_xy_margin)
 {
@@ -66,9 +53,6 @@ void IndiAccelControl::setLimits(float vel_xy_max, float vel_z_up_max, float vel
 		return;
 	}
 
-	_vel_xy_max = vel_xy_max;
-	_vel_z_up_max = vel_z_up_max;
-	_vel_z_down_max = vel_z_down_max;
 	_tilt_max = math::constrain(tilt_max_rad, 0.f, kMaxTiltLimit);
 	_thr_min = thr_min;
 	_thr_max = thr_max;
@@ -285,25 +269,12 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 {
 	// Required inputs: this early check rejects before any state is touched; the late finiteness checks (jerk
 	// history, delay buffer, filters and blend are already advanced then) do not
-	if ((!in.accel_only && (!allFinite(in.p) || !allFinite(in.v))) || (in.f_b_valid && !allFinite(in.f_b))
+	if ((in.f_b_valid && !allFinite(in.f_b))
 	    || !PX4_ISFINITE(in.q(0))
 	    || !PX4_ISFINITE(in.q(1))
 	    || !PX4_ISFINITE(in.q(2)) || !PX4_ISFINITE(in.q(3)) || !PX4_ISFINITE(in.dt)
 	    || (in.mean_u_valid && !PX4_ISFINITE(in.mean_u))) {
 		return false;
-	}
-
-	// z_only: the given thrust direction must be finite and clearly upward
-	Vector3f n_dir{};
-
-	if (in.z_only) {
-		const float n_norm = allFinite(in.thrust_dir) ? in.thrust_dir.norm() : NAN;
-
-		if (!PX4_ISFINITE(n_norm) || (n_norm < FLT_EPSILON) || (in.thrust_dir(2) >= -0.1f * n_norm)) {
-			return false;
-		}
-
-		n_dir = in.thrust_dir / n_norm;
 	}
 
 	if ((in.dt < kMinDt) || (in.dt > kMaxDt) || (in.q.norm() < 0.5f)) {
@@ -315,15 +286,11 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	const Vector3f z_b = R.col(2);
 
 	// Reference handling
-	Vector3f p_term{};
-	Vector3f v_ff{};
 	Vector3f a_ref{};
 	Vector3f a_ff{};
 	bool a_valid[3] {};
 
 	for (int i = 0; i < 3; i++) {
-		p_term(i) = (!in.accel_only && PX4_ISFINITE(in.p_ref(i))) ? _k_pos(i) * (in.p_ref(i) - in.p(i)) : 0.f;
-		v_ff(i) = (!in.accel_only && PX4_ISFINITE(in.v_ref(i))) ? in.v_ref(i) : 0.f;
 		a_ref(i) = PX4_ISFINITE(in.a_ref(i)) ? in.a_ref(i) : 0.f;
 		a_valid[i] = PX4_ISFINITE(in.a_ff(i));
 		a_ff(i) = a_valid[i] ? in.a_ff(i) : 0.f;
@@ -345,22 +312,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	}
 
 	// Commanded acceleration
-	Vector3f v_sp = p_term + v_ff;
-	const float vxy = Vector2f(v_sp(0), v_sp(1)).norm();
-
-	if (vxy > _vel_xy_max) {
-		const float s = _vel_xy_max / vxy;
-		v_sp(0) *= s;
-		v_sp(1) *= s;
-	}
-
-	v_sp(2) = math::constrain(v_sp(2), -_vel_z_up_max, _vel_z_down_max);
-
-	Vector3f a_c{};
-
-	for (int i = 0; i < 3; i++) {
-		a_c(i) = in.accel_only ? a_ref(i) : (_k_vel(i) * (v_sp(i) - in.v(i)) + a_ref(i));
-	}
+	const Vector3f a_c = a_ref;
 
 	// Measured thrust (the delay line runs first: a substituted f_b needs the delayed signal)
 	// f_b_valid == false also makes mean_u unusable: the loop runs on the model alone
@@ -408,11 +360,11 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	_last_f_b = f_bf;
 	const Vector3f a_f = R * f_bf + Vector3f(0.f, 0.f, kGravity);
 
-	// Blend: b = LP_tb(u_model - u_meas), held (never reset) on the ground, at bypass edges (hold flag),
+	// Blend: b = LP_tb(u_model - u_meas), held (never reset) on the ground, at bypass edges,
 	// while the telemetry is invalid and while the collective is clamped (anti-windup)
 	// anti-windup also on the measured mean_u at its physical limit and on the allocator saturation report
 	const bool u_at_limit = u_valid && (in.mean_u >= kMeanUSatLimit);
-	const bool blend_frozen = _blend_hold || !u_valid || _coll_clamped || u_at_limit || in.alloc_saturated;
+	const bool blend_frozen = !u_valid || _coll_clamped || u_at_limit || in.alloc_saturated;
 
 	if ((_blend_time_constant_s > 0.f) && !blend_frozen) {
 		_blend_offset += (in.dt / (_blend_time_constant_s + in.dt)) * ((u_model_f - u_meas_f) - _blend_offset);
@@ -438,33 +390,21 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 		t_c(2) = -math::max(c_min, kMinUpThrust);
 	}
 
-	if (in.z_only) {
-		// keep the INDI vertical command, replace the direction by the given one (already tilt limited)
-		t_c = n_dir * (t_c(2) / n_dir(2));
+	// tilt: angle between t_c and -e3 (up in NED), scale the horizontal part keeping t_c,z
+	const float h_max = -t_c(2) * tanf(_tilt_max);
+	const float h = Vector2f(t_c(0), t_c(1)).norm();
 
-	} else {
-		// tilt: angle between t_c and -e3 (up in NED), scale the horizontal part keeping t_c,z
-		const float h_max = -t_c(2) * tanf(_tilt_max);
-		const float h = Vector2f(t_c(0), t_c(1)).norm();
-
-		if (h > h_max) {
-			const float s = (h > FLT_EPSILON) ? h_max / h : 0.f;
-			t_c(0) *= s;
-			t_c(1) *= s;
-		}
+	if (h > h_max) {
+		const float s = (h > FLT_EPSILON) ? h_max / h : 0.f;
+		t_c(0) *= s;
+		t_c(1) *= s;
 	}
 
 	float c = t_c.norm();
 
 	bool clamped = false;
 
-	if (c > c_max && in.z_only) {
-		// direction is fixed: scale the whole vector
-		clamped = true;
-		t_c *= c_max / c;
-		c = t_c.norm();
-
-	} else if (c > c_max) {
+	if (c > c_max) {
 		clamped = true;
 		// the vertical component has priority but leaves the horizontal margin, as in the stock position control
 		const float h_now = Vector2f(t_c(0), t_c(1)).norm();
@@ -509,7 +449,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	// Rate feedforward
 	Vector3f omega_ff{};
 
-	if (_jerk_ff && !in.z_only && (c >= kMinThrustForFf)) {
+	if (_jerk_ff && (c >= kMinThrustForFf)) {
 		const Dcmf R_d(q_d);
 		const Vector3f x_b = R_d.col(0);
 		const Vector3f y_b = R_d.col(1);

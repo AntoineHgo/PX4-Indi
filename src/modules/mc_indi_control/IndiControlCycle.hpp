@@ -324,7 +324,7 @@ public:
 	 */
 	void onAttitudeReset(const matrix::Quatf &delta_q, uint64_t attitude_timestamp_us);
 
-	/** The position estimate was reset: the held position and yaw move with it, so that the hold stays at the same place. */
+	/** The position estimate was reset: the held position and yaw move with it, so the hold stays at the same place. */
 	void onLocalPositionReset(const SetpointHold::Reset &reset) { _setpoint_hold.rebase(reset); }
 
 	const IndiAllocator::Vector4f &lastCommand() const { return _u_prev; }

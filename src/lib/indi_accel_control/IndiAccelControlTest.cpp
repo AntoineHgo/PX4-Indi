@@ -52,7 +52,6 @@ class IndiAccelControlTest : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		_ctrl.setGains(Vector3f(1.f, 1.f, 1.f), Vector3f(2.f, 2.f, 4.f));
 		_ctrl.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.1f, 1.f);
 		_ctrl.setThrustModel(kGt, 1.f);
 		_ctrl.setFilter(0.f, 0.f);
@@ -65,14 +64,10 @@ protected:
 	static IndiAccelControl::Input hoverInput()
 	{
 		IndiAccelControl::Input in;
-		in.p = Vector3f(1.f, 2.f, -3.f);
-		in.v = Vector3f(0.f, 0.f, 0.f);
 		in.q = Quatf();
 		in.f_b = Vector3f(0.f, 0.f, -kG);
 		in.mean_u = kG / kGt;
 		in.mean_u_valid = true;
-		in.p_ref = in.p;
-		in.v_ref = Vector3f(0.f, 0.f, 0.f);
 		in.a_ref = Vector3f(0.f, 0.f, 0.f);
 		in.j_ref = Vector3f(0.f, 0.f, 0.f);
 		in.yaw_ref = 0.f;
@@ -113,17 +108,13 @@ TEST_F(IndiAccelControlTest, HoverEquilibrium)
 	EXPECT_NEAR(out.omega_ff.norm(), 0.f, 1e-6f);
 }
 
-TEST_F(IndiAccelControlTest, AccelOnlyEntryStartsAtARef)
+TEST_F(IndiAccelControlTest, ThrustFollowsARefStep)
 {
 	const float G = 14.f;			// effectiveness, specific force per unit normalised thrust
 	const float T_meas = kG / G;		// hover collective
 	_ctrl.setThrustModel(G, 1.f);
 	_ctrl.reset(Vector3f(0.f, 0.f, -kG), T_meas, T_meas);
 	IndiAccelControl::Input in = hoverInput();
-	in.accel_only = true;
-	in.p = Vector3f(NAN, NAN, NAN);	// p and v are not required in this mode
-	in.v = Vector3f(NAN, NAN, NAN);
-	in.p_ref = Vector3f(5.f, 5.f, 5.f);	// and are ignored
 	in.mean_u = T_meas;
 	in.mean_u_valid = true;
 	in.a_ref = Vector3f(0.f, 0.f, 0.f);
@@ -347,23 +338,19 @@ TEST_F(IndiAccelControlTest, NonFiniteInputReturnsFalseAndLeavesOutputUntouched)
 	IndiAccelControl::Output ref;
 	ASSERT_TRUE(_ctrl.update(hoverInput(), ref));
 
-	for (int k = 0; k < 7; k++) {
+	for (int k = 0; k < 5; k++) {
 		IndiAccelControl::Input in = hoverInput();
 
 		switch (k) {
-		case 0: in.p(1) = kNaN; break;
+		case 0: in.q(0) = kNaN; break;
 
-		case 1: in.v(2) = INFINITY; break;
+		case 1: in.f_b(0) = kNaN; break;
 
-		case 2: in.q(0) = kNaN; break;
+		case 2: in.mean_u = kNaN; break; // valid flag set
 
-		case 3: in.f_b(0) = kNaN; break;
+		case 3: in.dt = kNaN; break;
 
-		case 4: in.mean_u = kNaN; break; // valid flag set
-
-		case 5: in.dt = kNaN; break;
-
-		case 6: in.dt = 0.f; break;
+		case 4: in.dt = 0.f; break;
 		}
 
 		IndiAccelControl::Output out;
@@ -376,8 +363,6 @@ TEST_F(IndiAccelControlTest, NonFiniteInputReturnsFalseAndLeavesOutputUntouched)
 
 	// non finite reference components are not errors
 	IndiAccelControl::Input in = hoverInput();
-	in.p_ref = Vector3f(kNaN, kNaN, kNaN);
-	in.v_ref = Vector3f(kNaN, kNaN, kNaN);
 	in.a_ref = Vector3f(kNaN, kNaN, kNaN);
 	in.j_ref = Vector3f(kNaN, kNaN, kNaN);
 	in.yaw_ref = kNaN;
@@ -546,40 +531,6 @@ TEST_F(IndiAccelControlTest, InvalidFbStepInARefIsBounded)
 	EXPECT_NEAR(out.t_c(2), -3.f - kG, 1e-3f);
 }
 
-TEST_F(IndiAccelControlTest, ReferenceHandlingAndVelocityLimits)
-{
-	IndiAccelControl::Input in = hoverInput();
-	IndiAccelControl::Output out;
-
-	// position error 1 m on x: v_sp = 1, a_c = 2
-	in.p_ref = in.p + Vector3f(1.f, 0.f, 0.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.a_c(0), 2.f, 1e-5f);
-
-	// NaN p_ref on x: no position term; v_ref still feeds forward (1 m/s -> a_c = 2)
-	in.p_ref(0) = kNaN;
-	in.v_ref = Vector3f(1.f, 0.f, 0.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.a_c(0), 2.f, 1e-5f);
-
-	// NaN v_ref with position term active
-	in.p_ref = in.p + Vector3f(1.f, 0.f, 0.f);
-	in.v_ref = Vector3f(kNaN, kNaN, kNaN);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.a_c(0), 2.f, 1e-5f);
-
-	// xy norm limit 10 m/s, z limits -3 (up) / +1.5 (down), a_ref added
-	in.p_ref = in.p + Vector3f(30.f, 40.f, 20.f);
-	in.a_ref = Vector3f(0.f, 0.f, 0.5f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.a_c(0), 2.f * 6.f, 1e-4f);
-	EXPECT_NEAR(out.a_c(1), 2.f * 8.f, 1e-4f);
-	EXPECT_NEAR(out.a_c(2), 4.f * 1.5f + 0.5f, 1e-4f);
-	in.p_ref = in.p + Vector3f(0.f, 0.f, -20.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.a_c(2), -4.f * 3.f + 0.5f, 1e-4f);
-}
-
 TEST_F(IndiAccelControlTest, BodyzToAttitudeMatchesExpected)
 {
 	const float yaws[] = {0.f, 0.7f, -2.f};
@@ -688,9 +639,6 @@ TEST_F(IndiAccelControlTest, JerkFeedforwardCoordinatedTurn)
 		in.q = q;
 		in.f_b = Rb.transpose() * (a - Vector3f(0.f, 0.f, kG));
 		in.mean_u = c / kGt;
-		in.p_ref = Vector3f(kNaN, kNaN, kNaN);
-		in.v_ref = Vector3f(kNaN, kNaN, kNaN);
-		in.v = Vector3f(0.f, 0.f, 0.f);
 		in.a_ref = a;
 		in.j_ref = j;
 		in.yaw_ref = 0.f;
@@ -996,18 +944,6 @@ TEST_F(IndiAccelBlendTest, NegativeControlDisabledKeepsGap)
 	EXPECT_EQ(_ctrl.blend(), 0.f);
 }
 
-TEST_F(IndiAccelBlendTest, FrozenOnLandedHold)
-{
-	warmUp();
-	const float b0 = _ctrl.blend();
-	_ctrl.setBlendHold(true);
-	run(50);
-	EXPECT_LT(fabsf(_ctrl.blend() - b0), 1e-6f);
-	EXPECT_TRUE(_out.blend_frozen);
-	_ctrl.setBlendHold(false);
-	expectNoStepAfter(b0);
-}
-
 TEST_F(IndiAccelBlendTest, FrozenOnTelemetryLossAndRecovery)
 {
 	warmUp();
@@ -1077,50 +1013,21 @@ TEST_F(IndiAccelBlendTest, FrozenWhileProjectedCollectiveAtMinimum)
 	EXPECT_GT(fabsf(_ctrl.blend() - b0), 1e-5f);
 }
 
-TEST_F(IndiAccelBlendTest, FrozenAtBypass)
+TEST_F(IndiAccelBlendTest, NoDriftAfterReset)
 {
-	// bypass: the module sets the hold flag and calls reset() with the stock thrust, update() is not called
-	warmUp();
-	const float b0 = _ctrl.blend();
-	_ctrl.setBlendHold(true);
-
-	for (int i = 0; i < 50; i++) {
-		_ctrl.reset(Vector3f(0.f, 0.f, -kG), 0.6f / kScale, 0.6f);
-	}
-
-	EXPECT_LT(fabsf(_ctrl.blend() - b0), 1e-6f);
-	_u_cmd = 0.6f / kScale;
-	_ctrl.setBlendHold(false);
-	expectNoStepAfter(b0);
-}
-
-TEST_F(IndiAccelBlendTest, NoDriftAfterResetWithoutHold)
-{
-	// reset() at the gap (measured u = scale x command), then active cycles without the hold flag: the model path
+	// reset() at the gap (measured u = scale x command), then active cycles: the model path
 	// restarts at u + b, so b sees no innovation across the edge (converged first: 20 tb)
 	startBlend(1.f);
 	run(2000);
 	const float b0 = _ctrl.blend();
 	ASSERT_GT(fabsf(b0), 0.01f);
 	_ctrl.reset(Vector3f(0.f, 0.f, -kG), _u_cmd, kScale * _u_cmd);
-	_ctrl.setBlendHold(false);
 
 	for (int i = 0; i < 40; i++) {
 		ASSERT_TRUE(step());
 	}
 
 	EXPECT_LT(fabsf(_ctrl.blend() - b0), 2e-4f);
-}
-
-TEST_F(IndiAccelBlendTest, FrozenAtHoldReleaseSingleCycle)
-{
-	warmUp();
-	_ctrl.setBlendHold(true);
-	const float b0 = _ctrl.blend();
-	ASSERT_TRUE(step());
-	EXPECT_LT(fabsf(_ctrl.blend() - b0), 1e-6f);
-	_ctrl.setBlendHold(false);
-	expectNoStepAfter(b0);
 }
 
 TEST_F(IndiAccelBlendTest, NoCollectiveStepAtBypassEdgeModuleConvention)
@@ -1134,13 +1041,10 @@ TEST_F(IndiAccelBlendTest, NoCollectiveStepAtBypassEdgeModuleConvention)
 	const float c = _u_cmd;
 
 	for (int telemetry = 0; telemetry < 2; telemetry++) {
-		_ctrl.setBlendHold(true);
-
 		for (int i = 0; i < 20; i++) {
 			moduleReset(c, telemetry ? kScale *c : kNaN);
 		}
 
-		_ctrl.setBlendHold(false);
 		_u_cmd = c;
 		ASSERT_TRUE(step());
 		EXPECT_LT(fabsf(_out.thrust - c), 0.01f) << "telemetry " << telemetry;
@@ -1215,321 +1119,6 @@ TEST_F(IndiAccelBlendTest, SetFilterReconfigDoesNotStepThrust)
 	EXPECT_LT(maxThrustStep(100), 0.01f);
 	EXPECT_LT(fabsf(_u_cmd - c), 0.01f);
 }
-
-// ---- z_only (collective INDI, stock direction) ----
-
-namespace
-{
-
-class IndiAccelZOnlyTest : public IndiAccelControlTest
-{
-protected:
-	static IndiAccelControl::Input zInput()
-	{
-		IndiAccelControl::Input in = hoverInput();
-		in.a_ref = Vector3f(0.5f, -0.3f, -1.f);
-		in.z_only = true;
-		in.thrust_dir = Vector3f(2.f, -1.f, -8.f); // arbitrary norm, tilted
-		return in;
-	}
-};
-
-} // namespace
-
-TEST_F(IndiAccelZOnlyTest, OutputParallelToThrustDir)
-{
-	IndiAccelControl::Input in = zInput();
-	IndiAccelControl::Output out;
-	ASSERT_TRUE(_ctrl.update(in, out));
-	const Vector3f n = in.thrust_dir.normalized();
-	EXPECT_NEAR(out.t_c.normalized().dot(n), 1.f, 1e-5f);
-	EXPECT_NEAR(out.t_c.cross(n).norm(), 0.f, 1e-4f);
-	// attitude z axis equals -n
-	const Vector3f zb = Dcmf(out.q_d).col(2);
-	EXPECT_NEAR(zb.dot(-n), 1.f, 1e-5f);
-}
-
-TEST_F(IndiAccelZOnlyTest, VerticalComponentMatchesThreeAxis)
-{
-	IndiAccelControl::Input in = zInput();
-	IndiAccelControl::Output out_z;
-	ASSERT_TRUE(_ctrl.update(in, out_z));
-
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	in.z_only = false;
-	IndiAccelControl::Output out_3;
-	ASSERT_TRUE(_ctrl.update(in, out_3));
-	EXPECT_NEAR(out_z.t_c(2), out_3.t_c(2), 1e-4f);
-	// not the same direction as the 3-axis output (xy a_ref differs from the stock direction)
-	EXPECT_GT((out_z.t_c - out_3.t_c).norm(), 0.1f);
-}
-
-TEST_F(IndiAccelZOnlyTest, InvalidThrustDirReturnsFalse)
-{
-	IndiAccelControl::Output out;
-	out.thrust = 0.77f;
-	const Vector3f bad[] = {
-		Vector3f(kNaN, 0.f, -1.f), Vector3f(0.f, 0.f, kNaN), Vector3f(1.f, 0.f, 0.f),
-		Vector3f(0.f, 0.f, 1.f), Vector3f(1.f, 0.f, -0.05f), Vector3f(0.f, 0.f, 0.f)
-	};
-
-	for (const Vector3f &d : bad) {
-		IndiAccelControl::Input in = zInput();
-		in.thrust_dir = d;
-		EXPECT_FALSE(_ctrl.update(in, out));
-	}
-
-	EXPECT_EQ(out.thrust, 0.77f);
-	// the same input with a valid direction is accepted
-	EXPECT_TRUE(_ctrl.update(zInput(), out));
-}
-
-TEST_F(IndiAccelZOnlyTest, OmegaFfZero)
-{
-	IndiAccelControl::Input in = zInput();
-	in.j_ref = Vector3f(5.f, 5.f, 5.f);
-	IndiAccelControl::Output out;
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_EQ(out.omega_ff.norm(), 0.f);
-
-	// negative control: the 3-axis path does produce a feedforward for the same jerk
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	in.z_only = false;
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_GT(out.omega_ff.norm(), 1e-3f);
-}
-
-TEST_F(IndiAccelZOnlyTest, CollectiveLimitsApplyNoTiltLimit)
-{
-	IndiAccelControl::Input in = zInput();
-	in.thrust_dir = Vector3f(10.f, 0.f, -1.f); // ~84 deg, beyond the 0.7 rad library limit but z < -0.1 norm fails
-	IndiAccelControl::Output out;
-	EXPECT_FALSE(_ctrl.update(in, out));
-
-	in.thrust_dir = Vector3f(2.f, 0.f, -1.f); // 63 deg > 0.7 rad (40 deg) limit: kept
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(tilt(out.t_c), atan2f(2.f, 1.f), 1e-4f);
-
-	// thrust max: |t_c| limited to g_t * thr_max, direction kept; the level body z axis sees its vertical part
-	in.a_ref = Vector3f(0.f, 0.f, -30.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.thrust, -out.t_c(2) / kGt, 1e-6f);
-	EXPECT_NEAR(out.t_c.norm(), kGt, 1e-3f);
-	EXPECT_NEAR(tilt(out.t_c), atan2f(2.f, 1.f), 1e-4f);
-}
-
-TEST_F(IndiAccelZOnlyTest, CollectiveProjectsOnMeasuredThrustAxis)
-{
-	// measured roll 20 deg and pitch -15 deg, accelerometer consistent with zero acceleration
-	const Quatf q(Eulerf(0.35f, -M_PI_F / 12.f, 0.f));
-	const Vector3f z_b = Dcmf(q).col(2);
-	IndiAccelControl::Input in = zInput();
-	in.q = q;
-	in.f_b = Dcmf(q).transpose() * Vector3f(0.f, 0.f, -kG);
-	_ctrl.reset(in.f_b, kG / kGt, kG / kGt);
-	IndiAccelControl::Output out;
-	ASSERT_TRUE(_ctrl.update(in, out));
-
-	// vertical demand t_f,z + a_ref,z with t_f = -g z_b, carried along the given direction
-	const float demand_z = -kG * z_b(2) + in.a_ref(2);
-	const Vector3f expected_t_c = in.thrust_dir * (demand_z / in.thrust_dir(2));
-	EXPECT_NEAR(out.t_c(2), demand_z, 1e-4f);
-	EXPECT_NEAR(out.thrust * kGt, -expected_t_c.dot(z_b), 1e-3f);
-
-	// neither the vertical part nor the norm
-	EXPECT_GT(fabsf(out.thrust * kGt + out.t_c(2)), 0.1f);
-	EXPECT_GT(fabsf(out.thrust * kGt - out.t_c.norm()), 0.1f);
-}
-
-TEST_F(IndiAccelZOnlyTest, ClosedLoopCollectiveRemovesVerticalError)
-{
-	// plant: thrust scale 0.85, vertical axis, level vehicle; collective blend active
-	const float scale = 0.85f;
-	_ctrl.setBlendTimeConstant(0.2f);
-	float u_cmd = kG / kGt;
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), u_cmd, scale * u_cmd);
-	const float a_ref_z = -1.f;
-	IndiAccelControl::Output out;
-	float az = 0.f;
-
-	for (int i = 0; i < 600; i++) {
-		IndiAccelControl::Input in = hoverInput();
-		in.z_only = true;
-		in.thrust_dir = Vector3f(0.f, 0.f, -1.f);
-		in.a_ref = Vector3f(0.f, 0.f, a_ref_z);
-		in.v_ref = Vector3f(NAN, NAN, NAN);
-		in.p_ref = Vector3f(NAN, NAN, NAN);
-		in.v = Vector3f(0.f, 0.f, 0.f);
-		in.accel_only = true;
-		const float u_meas = scale * u_cmd;
-		in.f_b = Vector3f(0.f, 0.f, -kGt * u_meas);
-		in.mean_u = u_meas;
-		ASSERT_TRUE(_ctrl.update(in, out));
-		u_cmd = out.thrust;
-		az = out.a_f(2);
-	}
-
-	// measured vertical acceleration converges to a_ref z (it was +kG*(1-0.85)... ~ 1.5 m/s^2 off at start)
-	EXPECT_NEAR(az, a_ref_z, 0.05f);
-	EXPECT_NEAR(Vector2f(out.t_c(0), out.t_c(1)).norm(), 0.f, 1e-6f);
-}
-
-TEST_F(IndiAccelZOnlyTest, TiltedClosedLoopStateConsistentWithNorm)
-{
-	// stock direction and body z tilted 30 deg; plant vertical a = -g_t u cos(tilt) + g, thrust scale 0.85
-	const float tilt_rad = M_PI_F / 6.f;
-	const Vector3f n(sinf(tilt_rad), 0.f, -cosf(tilt_rad));
-	const Quatf q(Eulerf(0.f, -tilt_rad, 0.f));
-	const Vector3f zb = Dcmf(q).col(2);
-	ASSERT_NEAR(zb.dot(-n), 1.f, 1e-5f);
-
-	const float scale = 0.85f;
-	_ctrl.setBlendTimeConstant(0.2f);
-	float u_cmd = kG / (kGt * cosf(tilt_rad));
-	_ctrl.reset(Vector3f(0.f, 0.f, -kGt * scale * u_cmd), u_cmd, scale * u_cmd);
-	const float a_ref_z = -1.f;
-	IndiAccelControl::Output out;
-	float az = 0.f;
-
-	for (int i = 0; i < 800; i++) {
-		IndiAccelControl::Input in = hoverInput();
-		in.z_only = true;
-		in.accel_only = true;
-		in.thrust_dir = n * 7.f; // arbitrary norm
-		in.q = q;
-		in.a_ref = Vector3f(0.f, 0.f, a_ref_z);
-		in.v_ref = Vector3f(NAN, NAN, NAN);
-		in.p_ref = Vector3f(NAN, NAN, NAN);
-		const float u_meas = scale * u_cmd;
-		in.f_b = Vector3f(0.f, 0.f, -kGt * u_meas);
-		in.mean_u = u_meas;
-		ASSERT_TRUE(_ctrl.update(in, out));
-		// stored state / output thrust is the norm of t_c, not its vertical component
-		EXPECT_NEAR(out.thrust, out.t_c.norm() / kGt, 1e-5f);
-		EXPECT_NEAR(out.t_c.norm() * cosf(tilt_rad), -out.t_c(2), 1e-4f);
-		u_cmd = out.thrust;
-		az = out.a_f(2);
-	}
-
-	EXPECT_NEAR(az, a_ref_z, 0.05f);
-	// steady state: the plant delivers scale * thrust along body z, vertical demand g - a_ref_z
-	EXPECT_NEAR(out.thrust, (kG - a_ref_z) / (kGt * cosf(tilt_rad) * scale), 0.01f);
-}
-
-TEST_F(IndiAccelZOnlyTest, InvalidThrustDirLeavesNoState)
-{
-	// guard before any state update: invalid call (different f_b, mean_u, a_ref) then valid == fresh controller + valid
-	IndiAccelControl fresh;
-	fresh.setGains(Vector3f(1.f, 1.f, 1.f), Vector3f(2.f, 2.f, 4.f));
-	fresh.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.1f, 1.f);
-	fresh.setThrustModel(kGt, 1.f);
-	fresh.setFilter(50.f, 5.f); // real low pass: any state update would show
-	fresh.setMeasurementDelay(0);
-	fresh.setFeedforward(true);
-	fresh.setBlendTimeConstant(0.2f);
-	fresh.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	_ctrl.setFilter(50.f, 5.f);
-	_ctrl.setBlendTimeConstant(0.2f);
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-
-	IndiAccelControl::Input bad = zInput();
-	bad.thrust_dir = Vector3f(1.f, 0.f, -0.05f);
-	bad.f_b = Vector3f(3.f, -2.f, -25.f);
-	bad.mean_u = 0.9f;
-	bad.a_ref = Vector3f(4.f, 4.f, -7.f);
-	IndiAccelControl::Output out_bad;
-
-	for (int i = 0; i < 3; i++) {
-		EXPECT_FALSE(_ctrl.update(bad, out_bad));
-	}
-
-	for (int i = 0; i < 3; i++) {
-		IndiAccelControl::Output a, b;
-		ASSERT_TRUE(_ctrl.update(zInput(), a));
-		ASSERT_TRUE(fresh.update(zInput(), b));
-		EXPECT_EQ(a.thrust, b.thrust);
-		EXPECT_EQ(a.blend, b.blend);
-		EXPECT_EQ((a.t_c - b.t_c).norm(), 0.f);
-		EXPECT_EQ((a.a_f - b.a_f).norm(), 0.f);
-		EXPECT_EQ((a.j_used - b.j_used).norm(), 0.f);
-	}
-}
-
-TEST_F(IndiAccelZOnlyTest, ThrustDirGuardThresholds)
-{
-	// up-ratio -n_z/|n| must exceed 0.1: 0.08 rejected, 0.12 accepted
-	auto dir = [](float r) { return Vector3f(sqrtf(1.f - r * r), 0.f, -r); };
-	IndiAccelControl::Output out;
-	IndiAccelControl::Input in = zInput();
-
-	in.thrust_dir = dir(0.08f) * 5.f;
-	EXPECT_FALSE(_ctrl.update(in, out));
-	in.thrust_dir = dir(0.12f) * 5.f;
-	EXPECT_TRUE(_ctrl.update(in, out));
-
-	// scale invariance of the ratio test, and a tiny but valid direction is rejected by the norm test
-	in.thrust_dir = dir(0.08f) * 1e-3f;
-	EXPECT_FALSE(_ctrl.update(in, out));
-	in.thrust_dir = Vector3f(0.f, 0.f, -1e-8f);
-	EXPECT_FALSE(_ctrl.update(in, out));
-}
-
-TEST_F(IndiAccelZOnlyTest, VerticalFloorAndMinCollective)
-{
-	IndiAccelControl::Output out;
-	const float tilt_rad = M_PI_F / 6.f;
-	const Vector3f n(sinf(tilt_rad), 0.f, -cosf(tilt_rad));
-	IndiAccelControl::Input in = zInput();
-	in.thrust_dir = n;
-	in.a_ref = Vector3f(0.f, 0.f, 30.f); // commands downward acceleration: t_c,z would be > 0
-
-	// c_min (2.0) > kMinUpThrust: floor value is c_min on the vertical axis, direction kept
-	ASSERT_TRUE(_ctrl.update(in, out));
-	const float c_min = kGt * 0.1f;
-	EXPECT_NEAR(out.t_c(2), -c_min, 1e-4f);
-	EXPECT_NEAR(out.thrust, c_min / kGt, 1e-5f); // level body z axis: the vertical part
-	EXPECT_NEAR(out.t_c.normalized().dot(n), 1.f, 1e-5f);
-
-	// thr_min = 0: c_min = 0, the up-thrust floor 0.1 applies on the vertical component (not a sign flip)
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.f, 1.f);
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.t_c(2), -0.1f, 1e-5f);
-	EXPECT_NEAR(out.t_c.norm(), 0.1f / cosf(tilt_rad), 1e-5f);
-	EXPECT_NEAR(out.t_c.normalized().dot(n), 1.f, 1e-5f);
-
-	// level direction, default limits: the same floor via the c_min branch gives thrust == thr_min
-	_ctrl.setLimits(10.f, 3.f, 1.5f, 0.7f, 0.1f, 1.f);
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	in.thrust_dir = Vector3f(0.f, 0.f, -1.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
-	EXPECT_NEAR(out.thrust, 0.1f, 1e-6f);
-	EXPECT_NEAR(out.t_c(2), -c_min, 1e-4f);
-}
-
-TEST_F(IndiAccelZOnlyTest, VerticalDemandNotLimitedByThreeAxisTiltLimit)
-{
-	// a_ref has a large horizontal part: the 3-axis path is tilt limited (and shrinks its horizontal part). The
-	// z-only vertical output must equal the unlimited demand t_f,z + a_c,z - a_f,z = -(g + 1)
-	const float tilt_rad = 0.8726646f;
-	IndiAccelControl::Input in = zInput();
-	in.thrust_dir = Vector3f(sinf(tilt_rad), 0.f, -cosf(tilt_rad));
-	in.a_ref = Vector3f(30.f, 0.f, -1.f);
-
-	IndiAccelControl::Output out_z;
-	ASSERT_TRUE(_ctrl.update(in, out_z));
-	EXPECT_NEAR(out_z.t_c(2), -(kG + 1.f), 1e-4f);
-	EXPECT_NEAR(tilt(out_z.t_c), tilt_rad, 1e-4f); // stock direction, not the 3-axis one
-
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	in.z_only = false;
-	IndiAccelControl::Output out_3;
-	ASSERT_TRUE(_ctrl.update(in, out_3));
-	EXPECT_NEAR(tilt(out_3.t_c), 0.7f, 1e-4f); // the 3-axis path is tilt limited here
-	EXPECT_NEAR(out_z.t_c(2), out_3.t_c(2), 1e-4f);
-}
-
-// ---- jerk feed-forward from the feed-forward acceleration only ----
 
 TEST_F(IndiAccelControlTest, JerkCircleAnalyticBodyRates)
 {
