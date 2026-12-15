@@ -38,9 +38,13 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   item 8 reset = exact fixed point, old loop 0.7 % short) -> C6A_IMPL.md. C6 key must check: kill release with a
   refused re-entry in the air leaves type TRAJECTORY in the INDI mode with no INDI output (who flies? failsafe?).
   C7 spec + D-PR3-C7 (+addendum) done; x500 G1 176.5/175.7/12.43, G2_Y 0.1565 (C7_X500_G1.md, 936f586c88).
-  NEXT: C6 commit 2 coder (items 11,12,18,20) -> C6B_IMPL.md; then commit 3 (13,15,19,S3) -> C6 key -> C7 coder.
-  S487: C6B coder in flight (sonnet high) -> results/p12_pr3/C6B_IMPL.md; if missing at launch, check
-  `git -C /tmp/indi_pr_control log -3` and re-brief from the file's last line.
+  C6 commit 2 DONE 287b5c81cf (items 11,12,18,20; 360 gtest, ~15 break-checks) -> C6B_IMPL.md. Deviations the C6 key
+  must judge: hold gated on new `command_usable` (not allocation.valid, which is false on rpm loss by design); stop
+  refused in mc_indi_control_main before ModuleBase::main (atomic flag); config applied whenever the cycle is not
+  running. Compile-only: Run() wiring, stop interception, reason 7 while active. C7 must switch the pos-loss level
+  hover thrust from MC_INDI_THR_HOV to hover_thrust_estimate (owner ruling); level->position recovery has no ramp.
+  S487: C6C coder in flight (sonnet high, items 13,15,19,S3) -> results/p12_pr3/C6C_IMPL.md; if missing at launch,
+  check `git -C /tmp/indi_pr_control log -3` and re-brief. Then C6 key over e98c5dc171, 287b5c81cf, C6C -> C7 coder.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
