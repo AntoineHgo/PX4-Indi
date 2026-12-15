@@ -678,3 +678,13 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   values within 0.15 %. Tilt limit is MPC_TILTMAX_AIR (no MPC_TILT_MAX). Stock rate/velocity/tilt defaults equal the
   old INDI values: item 23 changes no 4040 value except hover (yaml 0.5 -> MPC_THR_HOVER 0.137 / estimate). x500
   MC_INDI_ACT_TC: derive from the SDF up/down time constants by the rule 4040 used; the C7 coder records it.
+
+## D-PR3-C7-U (S488): item 25 unit conversion details (C7 commit 2)
+- Samples = clamp(lround(s / dt), 0, lib max 4), computed when the config is latched at entry, from the filtered gyro
+  period at that moment (rate loop) and the fixed 0.01 s (position loop); held for the whole activation (no jitter).
+- Defaults: MC_INDI_DELAY 0 s; MC_INDI_ERPM_DLY 0.0015 s (gives 1 sample at both 800 and 400 Hz, as the old default
+  1 cycle; 0 samples at 250 Hz, which is reported only); MC_INDI_POS_DLY 0.01 s (1 sample at 100 Hz); MC_INDI_INC_MAX
+  800 /s (1 per cycle at 800 Hz, never binding since u is in [0, 1]; same at 400 Hz). Max delay 0.005 s (4 at 800 Hz).
+  Allocator delay clamp aligned to the rate-library maximum (was 15).
+- Alternatives: convert per cycle with hysteresis (more code); keep cycles and document (owner asked for units).
+- Overturn: a G2 rate margin at 400 Hz that differs from the C1-C6 head beyond seed spread, traced to the conversion.
