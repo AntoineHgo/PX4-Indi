@@ -562,3 +562,16 @@ actuator model uses 1 - exp(-dt/tc) like the rate model. Alternatives: (a) keep 
 owner decision, base and a_f must be synchronised); (b) filter per-axis torque only and keep the raw per-motor base
 (rejected: same as today under saturation). Overturn: G2 rate margins after C1+C2 below the gate with no K meeting
 PM 45 (then D-OWNER-Q66 q2), or the second key finds the per-motor chain is not the a_f chain.
+
+## D-PR3-C2 (S482): allocator saturation, specification for the C2 commit
+Base: u_f (D-PR3-C1) clamped per motor into [0, gain_i] before allocation, so a measured state above the learnt
+gain can never latch the increments at zero. Priority (stock ControlAllocationSequentialDesaturation, airmode off):
+mirror mixAirmodeDisabled() + mixYaw() of that file: roll/pitch and the thrust request mixed together, the
+collective only reduced (below the base collective if needed) to fit, then roll/pitch scaled, yaw mixed last with
+its own desaturation. Position loop: thrust ceiling from MPC_THR_MAX (minimum MPC_THR_MIN), and a
+horizontal margin MPC_THR_XY_MARG applied as stock PositionControl.cpp:168-180 does (vertical keeps priority but
+leaves min(|t_xy|, margin) horizontal). Parameters read by the module, not copied into MC_INDI_*. Tests: latch case
+(gain 0.8, u_meas 0.95, roll request is honoured), yaw step at full collective (roll/pitch kept, collective drops),
+priority order, ceiling, xy margin; old order tests replaced. Alternatives: keep thrust-first (rejected, owner);
+airmode-style collective increase only (rejected: stock default is airmode off). Overturn: G2/G5 saturation rows
+fail on C2 while passing on ba446c3a, shown on a log.
