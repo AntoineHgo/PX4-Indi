@@ -39,7 +39,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   refused re-entry in the air leaves type TRAJECTORY in the INDI mode with no INDI output (who flies? failsafe?).
   C7 spec + D-PR3-C7 (+addendum) done; x500 G1 176.5/175.7/12.43, G2_Y 0.1565 (C7_X500_G1.md, 936f586c88).
   NEXT: C6 commit 2 coder (items 11,12,18,20) -> C6B_IMPL.md; then commit 3 (13,15,19,S3) -> C6 key -> C7 coder.
-  No agent in flight.
+  S487: C6B coder in flight (sonnet high) -> results/p12_pr3/C6B_IMPL.md; if missing at launch, check
+  `git -C /tmp/indi_pr_control log -3` and re-brief from the file's last line.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
