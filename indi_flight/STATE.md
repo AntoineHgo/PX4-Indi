@@ -49,19 +49,17 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   MINOR-3 (pos-loss hover thrust = MC_INDI_THR_HOV, not hover_thrust_estimate) -> C7; MINOR-1 (unusable-allocation
   hold unbounded, silent), MINOR-2 (refused entry reports reason 8 not 6/7), MINOR-5 (request id repeats in lockstep
   SITL), NITs -> C8. MINOR-4 (inactive 10 ms rate seeds entry accel at 100 Hz, noise) -> check in the P12 pre-test.
-  NEXT: C7 coder, one commit per agent per design/C7_SPEC_DRAFT.md (item 22 last) -> C7 key -> C8 -> SITL pre-test
-  (must exercise C6 shell: entry, kill/re-arm, stop armed, pos loss) -> C9 -> freeze.
+  SITL pre-test after C8 must exercise the C6 shell (entry, kill/re-arm, stop armed, pos loss) and the 4040 param diff.
   S488: C7 commit order 1=24+26 (yaml text) 2=25 (units) 3=23 (dedup) 4=22 (defaults). C7A DONE 71e4d09b4a (text
   only; it regenerated the docs parameter table: C9 removes tables per owner). C7B DONE 79eeb5f535 (C7B_IMPL.md;
   C7K must judge: entry dt is one gyro sample, not filtered as D-PR3-C7-U says; tie risk at 1 kHz only). C7C DONE
   cb0e139be4 (C7K judges: entry refused on rejected position config; hover estimate path compile-only). C7D DONE
-  f9875a4e85 (W_MAX/ACT_TC defaults not 5-inch, left). C7K DONE AGREE WITH MINORS (C7_KEY2.md). C7F DONE 40086e7b9d (MeanPeriod gain 0.05,
-  updated on full-rate runs only; diff read). NEXT C7G (sonnet medium, one commit): the mean is seeded by the first
-  full-rate sample and first entry after boot comes one run after rate restore, so it still converts from ~1 sample
-  on hardware (SITL lockstep exact, unaffected): seed from the nominal gyro rate. C7G coder launched S488 ->
-  results/p12_pr3/C7G_IMPL.md; if missing/uncommitted on pr/indi-control, relaunch. Routing: MINOR-2 (refusal event text "previous values stay") -> C8; MINOR-3 (no test
+  f9875a4e85 (W_MAX/ACT_TC defaults not 5-inch, left). C7K DONE AGREE WITH MINORS (C7_KEY2.md). PR head now 24ca6854a8. C7F DONE 40086e7b9d (MeanPeriod gain 0.05,
+  updated on full-rate runs only). C7G DONE 24ca6854a8 (seed 1/IMU_GYRO_RATEMAX; C8 key notes: RATEMAX is an upper
+  bound, real rate may be lower; only IndiControlCycle suite re-run -> C8 runs all suites). Routing: MINOR-2 (refusal event text "previous values stay") -> C8; MINOR-3 (no test
   of wiring/yaml/4040 values) -> SITL pre-test runs 4040 param diff old vs new head; MINOR-4 (x500 claim needs
-  THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text, x500 250 Hz ERPM 0 samples) -> C9. Then C8.
+  THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text, x500 250 Hz ERPM 0 samples) -> C9. NEXT: C8 spec/coder
+  (neutral cleanup + key minors from C2/C35/C6/C7 keys; never mixed with behaviour change), then C9, pre-test, freeze.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
