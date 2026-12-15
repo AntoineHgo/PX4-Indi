@@ -1847,24 +1847,16 @@ TEST_F(PositionLossTest, LevelKeepsTheHeadingOfTheVehicle)
 
 // delays and the increment limit are given in s and converted with the period of the loop
 
-TEST(MeanPeriodTest, OneOutlierBeforeEntryDoesNotChangeTheDelaySamples)
+TEST(MeanPeriodTest, OneOutlierFirstSampleDoesNotChangeTheDelaySamples)
 {
 	constexpr float kPeriod_s = 1.f / 800.f;
 	constexpr float kDelay_s = 0.0015f; // one sample from 1.0 to 3.0 ms
-	MeanPeriod mean(0.01f);
-	EXPECT_FLOAT_EQ(mean.value(), 0.01f) << "initial value until the first sample";
-
-	for (int i = 0; i < 200; i++) {
-		mean.update(kPeriod_s);
-	}
-
-	EXPECT_NEAR(mean.value(), kPeriod_s, 1e-7f);
-	EXPECT_EQ(delaySamples(kDelay_s, mean.value(), 4), 1);
 
 	for (const float outlier_s : {0.005f, 0.0003f}) {
-		MeanPeriod before_entry = mean;
-		before_entry.update(outlier_s);
-		EXPECT_EQ(delaySamples(kDelay_s, before_entry.value(), 4), 1) << outlier_s;
+		MeanPeriod mean(kPeriod_s);
+		EXPECT_EQ(delaySamples(kDelay_s, mean.value(), 4), 1);
+		mean.update(outlier_s);
+		EXPECT_EQ(delaySamples(kDelay_s, mean.value(), 4), 1) << outlier_s;
 		EXPECT_NE(delaySamples(kDelay_s, outlier_s, 4), 1) << "the single period would change it";
 	}
 }

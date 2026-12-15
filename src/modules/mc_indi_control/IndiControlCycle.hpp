@@ -120,19 +120,13 @@ class MeanPeriod
 public:
 	explicit MeanPeriod(float initial_s) : _mean_s(initial_s) {}
 
-	/// The first period replaces the initial value
-	void update(float period_s)
-	{
-		_mean_s = _seeded ? _mean_s + kGain * (period_s - _mean_s) : period_s;
-		_seeded = true;
-	}
+	void update(float period_s) { _mean_s += kGain * (period_s - _mean_s); }
 
 	float value() const { return _mean_s; }
 
 private:
 	static constexpr float kGain = 0.05f;
 	float _mean_s;
-	bool _seeded{false};
 };
 
 /// Samples that best match a delay at a sample period, limited to [0, max_samples]

@@ -127,7 +127,7 @@ private:
 	static constexpr uint64_t kAccelerationMaxAge_us = 100000;
 	static constexpr uint64_t kStatusInterval_us = 10000;
 	static constexpr float kPositionPeriod_s = 0.01f;       ///< nominal period of the position estimate
-	static constexpr float kNominalGyroPeriod_s = 0.00125f; ///< before the first gyro sample
+	static constexpr float kNominalGyroPeriod_s = 0.00125f; ///< if IMU_GYRO_RATEMAX is not set
 
 	void Run() override;
 
@@ -281,6 +281,7 @@ private:
 		(ParamFloat<px4::params::MC_INDI_W_MAX>) _param_w_max,
 		(ParamFloat<px4::params::MC_INDI_FRZ_T>) _param_rpm_frz_t,
 		(ParamFloat<px4::params::MC_INDI_GAIN_TC>) _param_gain_tc,
+		(ParamInt<px4::params::IMU_GYRO_RATEMAX>) _param_imu_gyro_ratemax,
 		(ParamFloat<px4::params::IMU_GYRO_CUTOFF>) _param_imu_gyro_cutoff,
 		(ParamFloat<px4::params::IMU_DGYRO_CUTOFF>) _param_imu_dgyro_cutoff,
 		(ParamFloat<px4::params::THR_MDL_FAC>) _param_thr_mdl_fac,

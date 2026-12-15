@@ -52,6 +52,12 @@ McIndiControl::McIndiControl() :
 	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::rate_ctrl)
 {
 	_trajectory_setpoint.timestamp = 0;
+
+	updateParams();
+
+	if (_param_imu_gyro_ratemax.get() > 0) {
+		_gyro_mean_period = MeanPeriod(1.f / _param_imu_gyro_ratemax.get());
+	}
 }
 
 McIndiControl::~McIndiControl()
