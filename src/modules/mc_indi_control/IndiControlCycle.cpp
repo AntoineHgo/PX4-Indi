@@ -157,6 +157,7 @@ void IndiControlCycle::enter(const EntryState &state)
 	rate_input.omega_rad_s = state.omega_rad_s;
 	rate_input.torque_meas = torque;
 	rate_input.torque_meas_valid = true;
+	rate_input.motor_state = state.u_meas;
 	rate_input.torque_allocated_prev = torque;
 	rate_input.dt_s = state.dt_s;
 	_rate_loop.reset(rate_input);
@@ -268,7 +269,6 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 	const Vector3f torque_meas = torqueOf(u_state);
 	const IndiAllocator::Vector4f control_meas = _allocator.effectiveness() * u_state;
-	const float thrust_z_meas = control_meas(3);
 
 	_mean_u = (u_state(0) + u_state(1) + u_state(2) + u_state(3)) * 0.25f;
 	_mean_u_valid = measured_any;
@@ -282,24 +282,39 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	rate_input.omega_dot_rad_s2 = input.omega_dot_rad_s2;
 	rate_input.torque_meas = torque_meas;
 	rate_input.torque_meas_valid = measured_any;
+	rate_input.motor_state = u_state;
 	rate_input.torque_allocated_prev = torqueOf(_u_state_prev);
 	rate_input.dt_s = input.dt_s;
 	rate_input.landed = input.landed;
 	rate_input.maybe_landed = input.maybe_landed;
 	output.rate = _rate_loop.update(rate_input);
 
+	// the allocator starts from the motor state in step with the filtered torque and is asked for the difference
+	// to the torque of the rate law, so that an unsaturated command delivers that torque whatever the base
+	const IndiAllocator::Vector4f &u_base = output.rate.motor_state_filtered;
+	const Vector3f torque_base = torqueOf(u_base);
+	const IndiAllocator::Vector4f control_base = _allocator.effectiveness() * u_base;
+	const float thrust_z_base = control_base(3);
+
 	IndiAllocator::Input allocator_input;
-	allocator_input.u_meas = u_state;
+	allocator_input.u_meas = u_base;
 	allocator_input.u_meas_valid = measured_any;
 
 	for (int i = 0; i < 3; i++) {
-		allocator_input.torque_increment[i] = output.rate.torque_increment(i);
+		allocator_input.torque_increment[i] = output.rate.torque_cmd(i) - torque_base(i);
 	}
 
 	// the thrust of the position loop is a magnitude, thrust z is negative up
-	output.thrust_z_increment = -_position_output.thrust - thrust_z_meas;
+	output.thrust_z_increment = -_position_output.thrust - thrust_z_base;
 	allocator_input.thrust_z_increment = output.thrust_z_increment;
 	output.allocation = _allocator.allocate(allocator_input);
+
+	// report the measured state, not the filtered base
+	for (int i = 0; i < 3; i++) {
+		output.allocation.torque_meas[i] = control_meas(i);
+	}
+
+	output.allocation.thrust_z_meas = control_meas(3);
 	output.u_state_feedback = u_state;
 
 	_allocator_saturated = output.allocation.saturated;

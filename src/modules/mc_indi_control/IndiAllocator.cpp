@@ -304,7 +304,7 @@ void IndiAllocator::updateGain(const GainInput &input)
 	const int delayed = (_delay_index + kMaxDelaySamples - _delay_samples) % kMaxDelaySamples;
 	_delay_index = (_delay_index + 1) % kMaxDelaySamples;
 
-	const float a_model = input.dt_s / (_actuator_time_constant_s + input.dt_s);
+	const float a_model = 1.f - expf(-input.dt_s / _actuator_time_constant_s);
 	_model_state += (_delay_line[delayed] - _model_state) * a_model;
 
 	_saturation_hold_s = input.saturated ? kGainSaturationHold_s : math::max(_saturation_hold_s - input.dt_s, 0.f);

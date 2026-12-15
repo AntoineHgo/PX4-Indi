@@ -2448,3 +2448,105 @@ TEST(IndiRateControlTest, EffectiveGainKIdentStatus)
 		EXPECT_FLOAT_EQ(full(i), k(i));
 	}
 }
+
+namespace
+{
+
+// the filters are linear: any linear map of the motor state gives a torque with the same lag
+Vector3f torqueOfMotors(const IndiRateControl::MotorVector &u)
+{
+	return Vector3f(0.5f * (u(0) - u(1) - u(2) + u(3)), 0.5f * (u(0) + u(1) - u(2) - u(3)),
+			0.2f * (u(0) - u(1) + u(2) - u(3)));
+}
+
+} // namespace
+
+TEST(IndiRateControlMotorStateTest, FilteredMotorStateLagsLikeTheFilteredMeasuredTorque)
+{
+	IndiRateControl ctrl = makeController();
+	ctrl.setActuatorBlendTimeConstant(0.f); // the law uses the measured torque alone
+	ctrl.setMeasurementDelaySamples(1);
+	ctrl.reset();
+
+	IndiRateControl::MotorVector u;
+	u(0) = 0.4f;
+	u(1) = 0.5f;
+	u(2) = 0.45f;
+	u(3) = 0.55f;
+	float worst = 0.f;
+	float max_lag = 0.f;
+
+	for (int i = 0; i < 160; i++) {
+		if (i == 60) {
+			// step of the motor state, and a change of the delay that is slewed one sample per cycle
+			u(0) = 0.8f;
+			u(2) = 0.2f;
+			ctrl.setMeasurementDelaySamples(3);
+		}
+
+		ctrl.setMeasuredTorque(torqueOfMotors(u), true);
+		ctrl.setMotorState(u);
+		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+
+		if (i >= 40) {
+			ASSERT_TRUE(ctrl.measurementInUse());
+			const Vector3f from_motors = torqueOfMotors(ctrl.getFilteredMotorState());
+			worst = fmaxf(worst, (from_motors - ctrl.getFilteredTorque()).abs().max());
+			max_lag = fmaxf(max_lag, fabsf(ctrl.getFilteredMotorState()(0) - u(0)));
+		}
+	}
+
+	EXPECT_LT(worst, 1e-5f);
+	// the base is delayed and filtered, not the raw state
+	EXPECT_GT(max_lag, 0.2f);
+	EXPECT_NEAR(ctrl.getFilteredMotorState()(0), 0.8f, 1e-3f);
+}
+
+TEST(IndiRateControlMotorStateTest, ResetStartsTheFilteredMotorStateAtTheMotorState)
+{
+	IndiRateControl ctrl = makeController();
+	IndiRateControl::MotorVector u;
+	u.setAll(0.2f);
+
+	for (int i = 0; i < 50; i++) {
+		ctrl.setMotorState(u);
+		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+	}
+
+	u.setAll(0.6f);
+	ctrl.reset();
+	ctrl.setMotorState(u);
+	ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+
+	for (int i = 0; i < 4; i++) {
+		EXPECT_FLOAT_EQ(ctrl.getFilteredMotorState()(i), 0.6f);
+	}
+
+	// a non finite motor state is ignored
+	IndiRateControl::MotorVector bad = u;
+	bad(2) = std::numeric_limits<float>::quiet_NaN();
+	ctrl.setMotorState(bad);
+	ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+	EXPECT_TRUE(ctrl.getFilteredMotorState().isAllFinite());
+	EXPECT_FLOAT_EQ(ctrl.getFilteredMotorState()(2), 0.6f);
+}
+
+TEST(IndiRateControlTest, TorqueIncrementIsZeroWhileTheLastOutputIsHeld)
+{
+	const Vector3f rate_sp(1.f, 1.f, 1.f);
+	IndiRateControl ctrl = makeController();
+	Vector3f valid;
+
+	for (int i = 0; i < 20; i++) {
+		valid = ctrl.update(Vector3f(), rate_sp, Vector3f(), Vector3f(), kDt, false);
+	}
+
+	ASSERT_GT(ctrl.getTorqueIncrement().abs().max(), 0.01f);
+
+	for (int i = 0; i < IndiRateControl::kFaultHoldCycles; i++) {
+		const Vector3f held = ctrl.update(Vector3f(NAN, 0.f, 0.f), rate_sp, Vector3f(), Vector3f(), kDt, false);
+		EXPECT_TRUE(ctrl.getFault());
+		EXPECT_EQ(held, valid);
+		EXPECT_EQ(ctrl.getTorqueIncrement(), Vector3f());
+	}
+}

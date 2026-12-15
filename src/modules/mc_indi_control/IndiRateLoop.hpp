@@ -90,6 +90,7 @@ public:
 		matrix::Vector3f omega_dot_rad_s2;                    ///< filtered angular acceleration, same filters as the sensors module
 		matrix::Vector3f torque_meas;                         ///< measured torque, normalised
 		bool torque_meas_valid{false};
+		IndiRateControl::MotorVector motor_state;             ///< motor state the torque is built from, normalised thrust
 		matrix::Vector3f torque_allocated_prev;               ///< torque of the previous motor command, normalised
 		float dt_s{0.001f};
 		bool landed{false};
@@ -101,6 +102,7 @@ public:
 		matrix::Vector3f torque_increment;                    ///< normalised, for the allocator
 		matrix::Vector3f torque_cmd;                          ///< feedback torque plus increment, [-1, 1]
 		matrix::Vector3f torque_filtered;                     ///< feedback torque used by the law
+		IndiRateControl::MotorVector motor_state_filtered;    ///< motor state delayed and filtered like the measured torque
 		matrix::Vector3f omega_dot_filtered_rad_s2;
 		bool measurement_in_use{false};                       ///< the law uses the measured torque, not the model
 		bool fault{false};                                    ///< the cycle was rejected, the previous command is held
@@ -115,7 +117,7 @@ public:
 	/**
 	 * Start every state from the measured state: the attitude reference at q, the torque filters and the
 	 * actuator model at the measured torque, no rate setpoint derivative. Uses q, omega_rad_s, torque_meas,
-	 * torque_meas_valid, torque_allocated_prev and dt_s of the input. While the measured torque is not valid
+	 * torque_meas_valid, motor_state, torque_allocated_prev and dt_s of the input. While the measured torque is not valid
 	 * the state starts from torque_allocated_prev.
 	 */
 	void reset(const Input &input);

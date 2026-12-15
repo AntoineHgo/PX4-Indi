@@ -110,6 +110,23 @@ void IndiRateControl::designSyncFilters(float sample_freq, bool reset_states)
 		}
 	}
 
+	// motor state path, same design and reset rule as the measurement path
+	for (int i = 0; i < kNumMotors; i++) {
+		_motor_lpf[i].set_cutoff_frequency(sample_freq, _gyro_cutoff_hz);
+
+		if (!_motor_alpha[i].setCutoffFreq(sample_freq, _dgyro_cutoff_hz)) {
+			_motor_alpha[i].setAlpha(1.f);
+		}
+
+		if (reset_states) {
+			_motor_lpf[i].reset(_motor_state(i));
+			_motor_alpha[i].reset(_motor_state(i));
+
+		} else {
+			_motor_lpf[i].reset(_motor_lowpass_state(i));
+		}
+	}
+
 	_design_sample_freq = sample_freq;
 	_design_gyro_cutoff_hz = _gyro_cutoff_hz;
 	_design_dgyro_cutoff_hz = _dgyro_cutoff_hz;
@@ -162,6 +179,14 @@ void IndiRateControl::resetStates()
 	_meas_delay_head = 0;
 	_meas_delay_samples = _meas_delay_samples_target;
 
+	for (int i = 0; i < kDelayBufferSize; i++) {
+		_motor_delay_buffer[i].zero();
+	}
+
+	_motor_state_filtered.zero();
+	_motor_lowpass_state.zero();
+	_motor_reset_pending = true;
+
 	for (int i = 0; i < 3; i++) {
 		_meas_lpf[i].reset(0.f);
 		_meas_alpha[i].reset(0.f);
@@ -209,6 +234,8 @@ void IndiRateControl::setActuatorBlend(const Vector3f &blend)
 Vector3f IndiRateControl::faultOutput(const bool states_corrupted)
 {
 	_fault = true;
+	// the held output is absolute, there is no increment on top of it
+	_torque_increment.zero();
 	// no derivative across a rejected cycle
 	_sp_lead_reset = true;
 	_rate_sp_dot.zero();
@@ -327,6 +354,28 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	for (int i = 0; i < 3; i++) {
 		_meas_t_lpf(i) = _meas_lpf[i].apply(t_meas_del(i));
 		t_f_meas(i) = _meas_alpha[i].update(_meas_t_lpf(i));
+	}
+
+	// motor state path: the same delay and filters as the measured torque. After a reset it starts at the motor state
+	if (_motor_reset_pending) {
+		for (int i = 0; i < kDelayBufferSize; i++) {
+			_motor_delay_buffer[i] = _motor_state;
+		}
+
+		for (int i = 0; i < kNumMotors; i++) {
+			_motor_lpf[i].reset(_motor_state(i));
+			_motor_alpha[i].reset(_motor_state(i));
+		}
+
+		_motor_reset_pending = false;
+	}
+
+	_motor_delay_buffer[_meas_delay_head] = _motor_state;
+	const MotorVector u_motor_del = _motor_delay_buffer[meas_delay_index];
+
+	for (int i = 0; i < kNumMotors; i++) {
+		_motor_lowpass_state(i) = _motor_lpf[i].apply(u_motor_del(i));
+		_motor_state_filtered(i) = _motor_alpha[i].update(_motor_lowpass_state(i));
 	}
 
 	// source selection: the measurement only after kMeasValidCycles consecutive valid cycles, any invalid cycle

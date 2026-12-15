@@ -1170,3 +1170,118 @@ TEST_F(IndiControlCycleRotorTest, MotorsWithUsableRpmKeepLearningWhileAnotherOne
 	EXPECT_LT(cycle.gain()(1), 0.95f);
 	EXPECT_FLOAT_EQ(cycle.gain()(3), 1.f);
 }
+
+// a motor state step at the hover state, the rate loop on the measured torque alone
+class IndiControlCycleBaseTest : public IndiControlCycleTest
+{
+protected:
+	void SetUp() override
+	{
+		IndiControlCycleTest::SetUp();
+		IndiRateLoop::Config config;
+		config.actuator_blend_time_constant_s = 0.f;
+		cycle.setRateConfig(config);
+		cycle.enter(entryState(q));
+
+		u_step = hover_u;
+		u_step(0) += 0.08f;
+		u_step(1) -= 0.08f;
+		u_step(2) += 0.05f;
+		u_step(3) -= 0.05f;
+	}
+
+	// one gyro cycle, with the position loop every fifth one
+	IndiControlCycle::RateOutput cycleAt(int k, const IndiAllocator::Vector4f &u_meas, const Vector3f &omega_rad_s)
+	{
+		if (k % 5 == 0) {
+			position = cycle.updatePosition(positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q));
+		}
+
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.u_meas = u_meas;
+		input.omega_rad_s = omega_rad_s;
+		return cycle.updateRate(input);
+	}
+
+	const Quatf q;
+	IndiAllocator::Vector4f u_step;
+	IndiPositionLoop::Output position;
+};
+
+TEST_F(IndiControlCycleBaseTest, AllocatorBaseLagsLikeTheFilteredTorque)
+{
+	float max_lag = 0.f;
+
+	for (int k = 0; k < 300; k++) {
+		const IndiControlCycle::RateOutput output = cycleAt(k, (k < 150) ? hover_u : u_step, Vector3f());
+
+		if (k < 40) {
+			continue;
+		}
+
+		ASSERT_TRUE(output.rate.measurement_in_use);
+		const IndiAllocator::Vector4f base = output.rate.motor_state_filtered;
+		const IndiAllocator::Vector4f control_base = controlOf(cycle, base);
+
+		for (int i = 0; i < 3; i++) {
+			EXPECT_NEAR(control_base(i), output.rate.torque_filtered(i), 1e-5f) << "cycle " << k << " axis " << i;
+		}
+
+		max_lag = fmaxf(max_lag, maxAbs(base - ((k < 150) ? hover_u : u_step)));
+	}
+
+	// the step has not reached the base in its first cycles
+	EXPECT_GT(max_lag, 0.04f);
+}
+
+TEST_F(IndiControlCycleBaseTest, UnsaturatedCommandDeliversTheTorqueOfTheRateLawWhateverTheBase)
+{
+	float max_base_offset = 0.f;
+
+	for (int k = 0; k < 300; k++) {
+		const IndiAllocator::Vector4f u_meas = (k < 150) ? hover_u : u_step;
+		const IndiControlCycle::RateOutput output = cycleAt(k, u_meas, Vector3f(0.05f, -0.04f, 0.02f));
+
+		if (k < 40) {
+			continue;
+		}
+
+		ASSERT_FALSE(output.allocation.saturated);
+		const IndiAllocator::Vector4f control = controlOf(cycle, output.allocation.u_state);
+
+		for (int i = 0; i < 3; i++) {
+			EXPECT_NEAR(control(i), output.rate.torque_cmd(i), 1e-4f) << "cycle " << k << " axis " << i;
+		}
+
+		EXPECT_NEAR(control(3), -position.thrust, 1e-4f) << "cycle " << k;
+		const IndiAllocator::Vector4f offset = controlOf(cycle, u_meas - output.rate.motor_state_filtered);
+		max_base_offset = fmaxf(max_base_offset, maxAbs(offset));
+	}
+
+	// the base differed from the raw motor state while it was settling
+	EXPECT_GT(max_base_offset, 0.05f);
+}
+
+TEST_F(IndiControlCycleBaseTest, HeldRateOutputHasNoIncrementAndIsDeliveredAsHeld)
+{
+	IndiControlCycle::RateOutput output;
+
+	for (int k = 0; k < 100; k++) {
+		output = cycleAt(k, u_step, Vector3f(3.f, -2.f, 1.f));
+	}
+
+	ASSERT_GT(output.rate.torque_increment.abs().max(), 0.005f);
+	const Vector3f held = output.rate.torque_cmd;
+
+	output = cycleAt(100, u_step, Vector3f(NAN, 0.f, 0.f));
+	ASSERT_TRUE(output.rate.fault);
+	EXPECT_EQ(output.rate.torque_increment, Vector3f());
+	EXPECT_EQ(output.rate.torque_cmd, held);
+
+	ASSERT_FALSE(output.allocation.saturated);
+	const IndiAllocator::Vector4f control = controlOf(cycle, output.allocation.u_state);
+
+	for (int i = 0; i < 3; i++) {
+		EXPECT_NEAR(control(i), held(i), 1e-4f) << "axis " << i;
+	}
+}

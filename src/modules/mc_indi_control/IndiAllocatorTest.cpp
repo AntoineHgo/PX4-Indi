@@ -787,6 +787,35 @@ TEST_F(IndiAllocatorGainTest, MotorLagAndDelayAreNotReadAsGainLoss)
 	EXPECT_LT(worst, 0.03f);
 }
 
+TEST_F(IndiAllocatorGainTest, ActuatorModelFollowsTheExactLagAtALongCycleTime)
+{
+	// a cycle time of the order of the time constant: only the exponential discretisation matches a plant that
+	// is a first order lag in continuous time
+	constexpr float kLongDt_s = 0.02f;
+	constexpr float kTimeConstant_s = 0.03f;
+	_allocator.setActuatorModel(kTimeConstant_s, 0);
+	_allocator.resetGain(_u_ref);
+	Vec4 u_act = _u_ref;
+
+	for (int k = 0; k < 600; k++) {
+		const Vec4 u_sent = uniform(((k / 5) % 2 == 0) ? 0.4f : 0.7f);
+		u_act += (u_sent - u_act) * (1.f - expf(-kLongDt_s / kTimeConstant_s));
+
+		IndiAllocator::GainInput gain_input;
+		gain_input.u_meas = u_act;
+		gain_input.u_sent = u_sent;
+		gain_input.dt_s = kLongDt_s;
+
+		for (int i = 0; i < kNumMotors; i++) {
+			gain_input.rpm_usable[i] = true;
+		}
+
+		_allocator.updateGain(gain_input);
+	}
+
+	EXPECT_LT(maxGainError(uniform(1.f)), 1e-3f);
+}
+
 TEST_F(IndiAllocatorGainTest, WeakMotorGainConvergesToItsDeliveredFraction)
 {
 	_plant_gain[1] = 0.7f;

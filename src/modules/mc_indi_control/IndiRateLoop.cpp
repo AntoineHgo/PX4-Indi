@@ -118,6 +118,7 @@ void IndiRateLoop::settleRateControl(const Input &input, float dt_s)
 	for (int i = 0; i < model_cycles + kMeasurementCycles; i++) {
 		const bool use_measurement = (i >= model_cycles) && measurement_usable;
 		_rate_control.setMeasuredTorque(torque, use_measurement);
+		_rate_control.setMotorState(input.motor_state);
 		_rate_control.update(omega_rad_s, omega_rad_s, Vector3f(), torque, dt_s, false);
 	}
 }
@@ -137,6 +138,7 @@ IndiRateLoop::Output IndiRateLoop::update(const Input &input)
 	}
 
 	_rate_control.setMeasuredTorque(input.torque_meas, input.torque_meas_valid);
+	_rate_control.setMotorState(input.motor_state);
 
 	Output output;
 	output.torque_cmd = _rate_control.update(input.omega_rad_s, rate_setpoint, input.omega_dot_rad_s2,
@@ -144,6 +146,7 @@ IndiRateLoop::Output IndiRateLoop::update(const Input &input)
 	output.rate_setpoint_rad_s = rate_setpoint;
 	output.torque_increment = _rate_control.getTorqueIncrement();
 	output.torque_filtered = _rate_control.getFilteredTorque();
+	output.motor_state_filtered = _rate_control.getFilteredMotorState();
 	output.omega_dot_filtered_rad_s2 = _rate_control.getFilteredAngularAccel();
 	output.measurement_in_use = _rate_control.measurementInUse();
 	output.fault = _rate_control.getFault();

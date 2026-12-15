@@ -70,6 +70,9 @@
  * the integral action of the model state against a steady command/output gap. b tracks the difference while the
  * measurement is not in use, the blend is disabled or on ground, so every switch is bumpless.
  *
+ * The motor state of the allocator base goes through the delay and the filters of the measurement path
+ * (setMotorState(), getFilteredMotorState()), so that the base is in step with the torque of the law.
+ *
  * There is no integrator. All memory is statically allocated.
  */
 
@@ -91,6 +94,10 @@ public:
 
 	/// Maximum supported synchronisation delay in controller cycles
 	static constexpr int kMaxDelaySamples = 4;
+
+	/// Number of motors of the motor state path
+	static constexpr int kNumMotors = 4;
+	using MotorVector = matrix::Vector<float, kNumMotors>;
 
 	/// Consecutive rejected cycles during which the last valid output is held before a reset to zero torque
 	static constexpr int kFaultHoldCycles = 3;
@@ -186,6 +193,22 @@ public:
 		_tau_meas = tau_meas;
 		_meas_valid_pending = valid;
 	}
+
+	/**
+	 * Supply the normalised motor state u (same quantity as the measured torque is built from) for the next
+	 * update(). It runs through the delay and the filters of the measured torque, so that
+	 * getFilteredMotorState() is in step with the torque used by the law. A non finite value is ignored and the
+	 * previous one is kept.
+	 */
+	void setMotorState(const MotorVector &u)
+	{
+		if (u.isAllFinite()) {
+			_motor_state = u;
+		}
+	}
+
+	/** Motor state of the last update() through the delay and the filters of the measured torque. */
+	const MotorVector &getFilteredMotorState() const { return _motor_state_filtered; }
 
 	/**
 	 * Normalised rotor thrust u = (speed / max_speed)^2 clamped to [0, 1], for building the measured torque.
@@ -361,6 +384,13 @@ private:
 	int _meas_delay_samples{0};          ///< slewed toward _meas_delay_samples_target by one sample per cycle
 	math::LowPassFilter2p<float> _meas_lpf[3];
 	AlphaFilter<float> _meas_alpha[3];
+	MotorVector _motor_state;            ///< motor state supplied for the next update()
+	MotorVector _motor_state_filtered;   ///< motor state after the delay and filters of the measurement path
+	MotorVector _motor_lowpass_state;    ///< last output of the motor state low pass
+	MotorVector _motor_delay_buffer[kDelayBufferSize]; ///< ring buffer, indexed like _meas_delay_buffer
+	math::LowPassFilter2p<float> _motor_lpf[kNumMotors];
+	AlphaFilter<float> _motor_alpha[kNumMotors];
+	bool _motor_reset_pending{true};     ///< settle the motor state path at the next motor state
 	int _meas_valid_cycles{0};           ///< consecutive valid cycles, saturates at kMeasValidCycles
 	bool _meas_in_use{false};
 	matrix::Vector3f _blend; ///< low passed t_f_model - t_f_meas, tracks it when the blend is not active
