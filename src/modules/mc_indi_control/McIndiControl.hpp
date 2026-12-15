@@ -70,6 +70,7 @@
 #include <uORB/topics/vehicle_land_detected.h>
 #include <uORB/topics/vehicle_local_position.h>
 #include <uORB/topics/vehicle_status.h>
+#include <uORB/topics/vehicle_thrust_setpoint.h>
 
 #include <ActuatorEffectivenessMultirotor.hpp>
 
@@ -145,6 +146,7 @@ private:
 	EstimatorResets::LocalPosition localPositionResetState() const;
 	void runRate(hrt_abstime now, float dt_s);
 	void publishMotors(const IndiControlCycle::RateOutput &output);
+	void publishThrustSetpoint(const IndiControlCycle::RateOutput &output);
 	void stopAndReset();
 	void publishStatus(const IndiControlCycle::RateOutput &output, bool force = false);
 
@@ -164,6 +166,7 @@ private:
 	uORB::Subscription _trajectory_setpoint_sub{ORB_ID(trajectory_setpoint)};
 
 	uORB::Publication<actuator_motors_s> _actuator_motors_pub{ORB_ID(actuator_motors)};
+	uORB::Publication<vehicle_thrust_setpoint_s> _vehicle_thrust_setpoint_pub{ORB_ID(vehicle_thrust_setpoint)};
 	uORB::Publication<indi_control_status_s> _indi_control_status_pub{ORB_ID(indi_control_status)};
 	uORB::Publication<register_ext_component_request_s> _register_ext_component_request_pub{ORB_ID(register_ext_component_request)};
 	uORB::Publication<unregister_ext_component_s> _unregister_ext_component_pub{ORB_ID(unregister_ext_component)};

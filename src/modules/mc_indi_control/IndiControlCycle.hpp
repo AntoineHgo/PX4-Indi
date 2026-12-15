@@ -146,6 +146,7 @@ public:
 		IndiRateLoop::Output rate;
 		IndiAllocator::Vector4f u_state_feedback;  ///< motor state the loops used: measured, modelled or blended
 		float thrust_z_increment{0.f};
+		matrix::Vector3f thrust_setpoint;          ///< allocated thrust, body frame, stock convention (z negative up)
 	};
 
 	struct PositionInput {

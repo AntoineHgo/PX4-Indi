@@ -467,8 +467,7 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	const Vector3f nu = _rate_bandwidth_gain.emult(rate_error);
 
 	// on ground the measured acceleration carries no information about the torque: hold the feedback torque
-	// out of the law so that no increment can accumulate. At takeoff the law steps by the modelled torque, the
-	// filtered landed output, which the maximum increment bounds like any in-flight increment
+	// out of the law
 	const Vector3f t_fb_target = landed ? Vector3f() : t_f;
 	Vector3f t_fb = t_fb_target;
 
@@ -501,7 +500,7 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	Vector3f torque_increment;
 
 	// rate prediction lead: c_i = lead_scale K_i tau_c cancels the actuator lag in the feedback path, bounded
-	// to kMaxLeadGain, off on ground so that the landed output is the law without lead
+	// to kMaxLeadGain, off on ground
 	Vector3f lead_gain;
 
 	for (int i = 0; i < 3; i++) {
@@ -524,12 +523,13 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	Vector3f t_cmd;
 
 	for (int i = 0; i < 3; i++) {
-		torque_increment(i) = math::constrain(torque_increment(i), -_max_increment, _max_increment);
+		// no increment on ground: the rate error and the measured acceleration say nothing about the torque
+		torque_increment(i) = landed ? 0.f : math::constrain(torque_increment(i), -_max_increment, _max_increment);
 		t_cmd(i) = math::constrain(t_fb(i) + torque_increment(i), -1.f, 1.f);
 	}
 
 	// the yaw increment state is the one that reached the output (back calculation), never a raw or non finite value,
-	// and zero on ground so that flight starts without a double count of the landed output
+	// and zero on ground
 	_yaw_inc_prev = landed ? 0.f : (t_cmd(2) - t_fb(2));
 
 	_fault = false;

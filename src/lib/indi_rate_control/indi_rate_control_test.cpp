@@ -187,20 +187,31 @@ TEST(IndiRateControlTest, SaturatedAllocatorDoesNotWindUp)
 	EXPECT_LT(fabsf(plant.rate()), 0.05f);
 }
 
-TEST(IndiRateControlTest, LandedOutputIsBoundedIncrementOnly)
+TEST(IndiRateControlTest, LandedHasNoTorqueIncrement)
 {
-	IndiRateControl ctrl = makeController();
-	Vector3f torque;
-	Vector3f torque_prev;
+	IndiRateControl landed = makeController();
+	IndiRateControl flying = makeController();
+	Vector3f torque_landed;
+	Vector3f torque_flying;
 
-	for (int i = 0; i < 400; i++) { // 1 s, constant rate error 0.5 rad/s, no measured acceleration
-		torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), torque_prev, kDt, true);
-		torque_prev = torque;
+	for (int i = 0; i < 400; i++) { // 1 s, constant error 0.5 rad/s on every axis, no measured acceleration
+		const Vector3f rate_sp(0.5f, 0.5f, 0.5f);
+		torque_landed = landed.update(Vector3f(), rate_sp, Vector3f(), Vector3f(), kDt, true);
+		torque_flying = flying.update(Vector3f(), rate_sp, Vector3f(), Vector3f(), kDt, false);
 
-		// nu = 20 * 0.5 = 10 rad/s^2, increment = 10 / 100
-		EXPECT_FLOAT_EQ(torque(0), 0.1f);
-		EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
+		EXPECT_EQ(torque_landed, Vector3f());
+		EXPECT_EQ(landed.getTorqueIncrement(), Vector3f());
+		EXPECT_EQ(landed.getFilteredTorque(), Vector3f());
+
+		// nu = 20 * 0.5 = 10 rad/s^2, increment = 10 / 100 on roll and pitch, the yaw increment is of the same sign
+		EXPECT_GT(flying.getTorqueIncrement()(0), 0.05f);
+		EXPECT_GT(flying.getTorqueIncrement()(1), 0.05f);
+		EXPECT_GT(flying.getTorqueIncrement()(2), 0.f);
 	}
+
+	EXPECT_NEAR(torque_flying(0), 0.1f, 1e-3f);
+	EXPECT_NEAR(torque_flying(1), 0.1f, 1e-3f);
+	EXPECT_GT(torque_flying(2), 0.f);
 }
 
 TEST(IndiRateControlTest, InvalidInputsHoldLastOutputAndFault)
@@ -686,7 +697,7 @@ TEST(IndiRateControlTest, YawCutoffSmoothsYawRateSetpointStep)
 	EXPECT_FALSE(on.getFault());
 }
 
-TEST(IndiRateControlTest, LandedYawOutputUnaffectedByYawCutoff)
+TEST(IndiRateControlTest, LandedYawIncrementIsZeroWithYawCutoff)
 {
 	IndiRateControl ctrl = makeController();
 	ctrl.setYawCutoff(2.f);
@@ -695,16 +706,12 @@ TEST(IndiRateControlTest, LandedYawOutputUnaffectedByYawCutoff)
 	for (int i = 0; i < 400; i++) { // 1 s on ground, constant yaw rate error 0.5 rad/s
 		torque = ctrl.update(Vector3f(), Vector3f(0.f, 0.f, 0.5f), Vector3f(), torque, kDt, true);
 
-		// the yaw filters restart from the current input each landed cycle: same P form as roll in
-		// LandedOutputIsBoundedIncrementOnly, nu = 20 * 0.5 = 10 rad/s^2, increment = 10 / 100
-		EXPECT_NEAR(torque(2), 0.1f, 1e-4f); // filter reset then apply rounds in float
+		EXPECT_EQ(torque(2), 0.f);
 	}
 
-	// takeoff: the first airborne cycle adds the modelled torque, settled at the landed output, to the same
-	// increment, the yaw filters continue from the landed values
+	// takeoff: the yaw filters continue from the landed values, nothing of the landed cycles is in the increment
 	const Vector3f airborne = ctrl.update(Vector3f(), Vector3f(0.f, 0.f, 0.5f), Vector3f(), torque, kDt, false);
-	// the feedback torque is ramped: one slew step of the modelled torque
-	EXPECT_NEAR(airborne(2), 0.1f + 5.f * kDt, 0.01f);
+	EXPECT_NEAR(airborne(2), 0.1f, 0.01f);
 }
 
 TEST(IndiRateControlTest, LandedKeepsActuatorModelRunning)
@@ -713,17 +720,20 @@ TEST(IndiRateControlTest, LandedKeepsActuatorModelRunning)
 	ctrl.setMaxIncrement(0.05f);
 	Vector3f torque;
 
-	for (int i = 0; i < 400; i++) { // 1 s on ground (maybe_landed), constant roll rate error 0.5 rad/s
-		torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), torque, kDt, true);
-		EXPECT_FLOAT_EQ(torque(0), 0.05f); // increment only, clamped
+	const Vector3f applied(0.1f, 0.f, 0.f);
+
+	for (int i = 0; i < 400; i++) { // 1 s on ground, constant roll rate error 0.5 rad/s, torque of 0.1 applied
+		torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), applied, kDt, true);
+		EXPECT_EQ(torque, Vector3f());
 		EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
 	}
 
-	// takeoff: the model already follows the applied torque, the step is one bounded increment
-	const Vector3f airborne = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), torque, kDt, false);
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 5.f * kDt, 1e-3f); // ramped from zero, one slew step
+	// takeoff: the model followed the applied torque on ground, the feedback torque ramps from zero by one slew step
+	// and the increment is bounded
+	const Vector3f airborne = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), applied, kDt, false);
+	EXPECT_NEAR(ctrl.getFilteredModelTorque()(0), 0.1f, 1e-3f);
+	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 5.f * kDt, 1e-3f);
 	EXPECT_NEAR(airborne(0), 0.05f + 5.f * kDt, 1e-3f);
-	EXPECT_LE(airborne(0) - torque(0), 0.05f + 1e-3f);
 }
 
 TEST(IndiRateControlTest, DelayChangeMidRunMovesOneSamplePerCycle)
@@ -1054,7 +1064,7 @@ TEST(IndiRateControlMeasurementTest, LandedUsesMeasurementLikeModel)
 	for (int i = 0; i < 100; i++) {
 		ctrl.setMeasuredTorque(Vector3f(0.3f, 0.f, 0.f), true);
 		torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), Vector3f(), kDt, true);
-		EXPECT_FLOAT_EQ(torque(0), 0.1f); // increment only, as with the model
+		EXPECT_EQ(torque, Vector3f()); // no increment, as with the model
 		EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
 	}
 
@@ -1996,17 +2006,16 @@ TEST(IndiRateControlYawInvTest, LandedStateIsZeroAndTakeoffHasNoDoubleCount)
 
 	for (int i = 0; i < 20; i++) {
 		const Vector3f out = ctrl.update(Vector3f(), Vector3f(0.f, 0.f, 0.1f), Vector3f(0.f, 0.f, 3.f), Vector3f(), kDt, true);
-		EXPECT_NEAR(out(2), expected, 1e-7f) << i;
+		EXPECT_EQ(out(2), 0.f) << i;
 	}
 
 	const Vector3f air = ctrl.update(Vector3f(), Vector3f(0.f, 0.f, 0.1f), Vector3f(0.f, 0.f, 3.f), Vector3f(), kDt, false);
 	EXPECT_NEAR(air(2), expected, 1e-7f);
 }
 
-TEST(IndiRateControlYawInvTest, FirstLandedCycleIgnoresTheFlightIncrement)
+TEST(IndiRateControlYawInvTest, FirstLandedCycleDropsTheFlightIncrement)
 {
 	IndiRateControl ctrl = makeYawSpinUpController(27.f);
-	const float expected = (2.f - 3.f) / (205.f + 27.f / kDt);
 	Vector3f prev;
 
 	for (int i = 0; i < 400; i++) { // in flight the increment converges to (2 - 3) / 205, far from expected
@@ -2015,10 +2024,11 @@ TEST(IndiRateControlYawInvTest, FirstLandedCycleIgnoresTheFlightIncrement)
 
 	const float t_fb_flight = ctrl.getFilteredTorque()(2);
 	const Vector3f landed = ctrl.update(Vector3f(), Vector3f(0.f, 0.f, 0.1f), Vector3f(0.f, 0.f, 3.f), prev, kDt, true);
-	// the yaw increment of the flight is ignored; the feedback torque ramps to zero by one slew step
+	// the yaw increment of the flight is dropped; the feedback torque ramps to zero by one slew step
 	const float ramp_step = 5.f * kDt;
 	const float t_fb = t_fb_flight + math::constrain(-t_fb_flight, -ramp_step, ramp_step);
-	EXPECT_NEAR(landed(2), expected + t_fb, 1e-6f);
+	EXPECT_NEAR(landed(2), t_fb, 1e-6f);
+	EXPECT_EQ(ctrl.getTorqueIncrement()(2), 0.f);
 }
 
 TEST(IndiRateControlYawInvTest, FaultHoldThenRecoveryHasNoStep)
@@ -2117,7 +2127,10 @@ TEST(IndiRateControlLandedTest, TakeoffRamp)
 		const Vector3f u = stepSteady(ctrl, false, false);
 		const float t_fb = ctrl.getFilteredTorque()(0);
 		EXPECT_LE(fabsf(t_fb - t_fb_prev), max_step + 1e-6f) << i;
-		EXPECT_LE(fabsf(u(0) - prev(0)), max_step + 1e-6f) << i;
+
+		// the torque increment, zero on ground, steps in with the first airborne cycle
+		const float increment_step = (i == 0) ? ctrl.getTorqueIncrement()(0) : 0.f;
+		EXPECT_LE(fabsf(u(0) - prev(0)), max_step + increment_step + 1e-6f) << i;
 		t_fb_prev = t_fb;
 		prev = u;
 
@@ -2148,7 +2161,10 @@ TEST(IndiRateControlLandedTest, TouchdownRamp)
 		const Vector3f u = stepSteady(ctrl, true, true);
 		const float t_fb = ctrl.getFilteredTorque()(0);
 		EXPECT_LE(fabsf(t_fb - t_fb_prev), max_step + 1e-6f) << i;
-		EXPECT_LE(fabsf(u(0) - prev(0)), max_step + 1e-6f) << i;
+
+		// the torque increment drops out with the first landed cycle
+		const float increment_step = (i == 0) ? prev(0) - t_fb_prev : 0.f;
+		EXPECT_LE(fabsf(u(0) - prev(0)), max_step + increment_step + 1e-6f) << i;
 		t_fb_prev = t_fb;
 		prev = u;
 

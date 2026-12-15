@@ -454,11 +454,12 @@ void McIndiControl::runRate(hrt_abstime now, float dt_s)
 	}
 
 	input.dt_s = dt_s;
-	input.landed = _land_detected.landed;
+	input.landed = _land_detected.landed || _land_detected.ground_contact;
 	input.maybe_landed = _land_detected.maybe_landed;
 
 	const IndiControlCycle::RateOutput output = _cycle.updateRate(input);
 	publishMotors(output);
+	publishThrustSetpoint(output);
 	publishStatus(output);
 }
 
@@ -478,6 +479,21 @@ void McIndiControl::publishMotors(const IndiControlCycle::RateOutput &output)
 	}
 
 	_actuator_motors_pub.publish(motors);
+}
+
+void McIndiControl::publishThrustSetpoint(const IndiControlCycle::RateOutput &output)
+{
+	// the land detector and the hover thrust estimator read the thrust setpoint, which the direct actuator mode
+	// does not otherwise produce. The stock rate controller publishes it until the direct actuator setpoint applies
+	if (_control_mode.flag_control_allocation_enabled) {
+		return;
+	}
+
+	vehicle_thrust_setpoint_s thrust_setpoint{};
+	thrust_setpoint.timestamp = hrt_absolute_time();
+	thrust_setpoint.timestamp_sample = _angular_velocity.timestamp_sample;
+	output.thrust_setpoint.copyTo(thrust_setpoint.xyz);
+	_vehicle_thrust_setpoint_pub.publish(thrust_setpoint);
 }
 
 void McIndiControl::stopAndReset()

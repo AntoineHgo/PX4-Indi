@@ -259,9 +259,9 @@ public:
 	 *        (the yaw component additionally goes through the yaw low pass if enabled)
 	 * @param torque_allocated_prev normalised torque the allocator actually produced from the previous command
 	 * @param dt time since the previous call in s, valid range [kMinDt, kMaxDt]
-	 * @param landed true if ground contact is assumed (the feedback torque is held out of the law, the actuator
-	 *        model and its filters keep running); the feedback torque is ramped with the landed slew on both
-	 *        edges of this flag instead of stepping
+	 * @param landed true if ground contact is assumed (the torque increment is zero and the feedback torque is held
+	 *        out of the law, the actuator model and its filters keep running); the feedback torque is ramped with
+	 *        the landed slew on both edges of this flag instead of stepping
 	 * @param maybe_landed true if ground contact is possible: the law runs in full, only the slow blend
 	 *        integrator is held (no output slew limit, like the stock PID holding only its integrator)
 	 * @return [-1,1] normalised torque vector to apply to the vehicle. On invalid inputs the last valid output is

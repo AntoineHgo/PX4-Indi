@@ -1372,3 +1372,74 @@ TEST_F(IndiControlCycleBaseTest, HeldRateOutputHasNoIncrementAndIsDeliveredAsHel
 		EXPECT_NEAR(control(i), held(i), 1e-4f) << "axis " << i;
 	}
 }
+
+
+TEST_F(IndiControlCycleBaseTest, ThrustSetpointIsTheAllocatedCollectiveAlongMinusZ)
+{
+	IndiAllocator::Vector4f full_throttle;
+	full_throttle.setAll(1.f);
+	EXPECT_NEAR(controlOf(cycle, full_throttle)(3), -1.f, 1e-5f);
+
+	for (int k = 0; k < 300; k++) {
+		const IndiControlCycle::RateOutput output = cycleAt(k, hover_u, Vector3f(0.05f, -0.04f, 0.02f));
+
+		if (k < 40) {
+			continue;
+		}
+
+		const float collective = -controlOf(cycle, output.allocation.u_state)(3);
+		EXPECT_EQ(output.thrust_setpoint(0), 0.f);
+		EXPECT_EQ(output.thrust_setpoint(1), 0.f);
+		EXPECT_NEAR(output.thrust_setpoint(2), -collective, 1e-6f) << "cycle " << k;
+		EXPECT_NEAR(collective, position.thrust, 1e-4f) << "cycle " << k;
+	}
+}
+
+TEST_F(IndiControlCycleBaseTest, ThrustSetpointFollowsTheAllocatedCollectiveWhenItIsReduced)
+{
+	bool reduced = false;
+
+	for (int k = 0; k < 300; k++) {
+		// a large yaw rate error saturates the allocation and the collective gives way
+		const IndiControlCycle::RateOutput output = cycleAt(k, hover_u, Vector3f(0.f, 0.f, 40.f));
+
+		if (output.allocation.thrust_unachieved) {
+			reduced = true;
+			EXPECT_NEAR(output.thrust_setpoint(2), controlOf(cycle, output.allocation.u_state)(3), 1e-6f) << "cycle " << k;
+			EXPECT_GT(output.thrust_setpoint(2), -position.thrust + 1e-3f) << "cycle " << k;
+		}
+
+		EXPECT_GE(output.thrust_setpoint(2), -1.f);
+		EXPECT_LE(output.thrust_setpoint(2), 0.f);
+	}
+
+	ASSERT_TRUE(reduced);
+}
+
+TEST_F(IndiControlCycleBaseTest, LandedHasNoTorqueIncrementAndTheCollectiveStillFollowsTheThrustCommand)
+{
+	for (int k = 0; k < 300; k++) {
+		if (k % 5 == 0) {
+			position = cycle.updatePosition(positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q));
+		}
+
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.u_meas = hover_u;
+		input.omega_rad_s = Vector3f(3.f, -2.f, 1.f);
+		input.landed = (k >= 150);
+		const IndiControlCycle::RateOutput output = cycle.updateRate(input);
+
+		if (k < 40) {
+			continue;
+		}
+
+		if (k >= 150) {
+			EXPECT_EQ(output.rate.torque_increment, Vector3f()) << "cycle " << k;
+
+		} else {
+			EXPECT_GT(output.rate.torque_increment.abs().max(), 0.005f) << "cycle " << k;
+		}
+
+		EXPECT_NEAR(-output.thrust_setpoint(2), position.thrust, 1e-4f) << "cycle " << k;
+	}
+}

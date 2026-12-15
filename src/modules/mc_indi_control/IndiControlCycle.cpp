@@ -330,6 +330,13 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	output.allocation.thrust_z_meas = control_meas(3);
 	output.u_state_feedback = u_state;
 
+	// collective of the allocated motor state, for the consumers of the stock thrust setpoint
+	// (land detector, hover thrust estimator)
+	const IndiAllocator::Vector4f control_allocated = _allocator.effectiveness() * output.allocation.u_state;
+	const float thrust_z_allocated = control_allocated(3);
+	const float collective = PX4_ISFINITE(thrust_z_allocated) ? math::constrain(-thrust_z_allocated, 0.f, 1.f) : 0.f;
+	output.thrust_setpoint = Vector3f(0.f, 0.f, -collective);
+
 	_allocator_saturated = output.allocation.saturated;
 	_u_prev = output.allocation.u_cmd;
 	_u_state_prev = output.allocation.u_state;
