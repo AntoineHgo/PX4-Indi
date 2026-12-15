@@ -38,7 +38,8 @@ It is not a replacement for the stock flight modes: take-off, landing and all ot
   The default `0` means "not set", and the mode cannot be entered.
 - [THR_MDL_FAC](../advanced_config/parameter_reference.md#THR_MDL_FAC) matching the propulsion (1 for an rpm linear motor command with thrust proportional to the square of the rotor speed).
   It has to be in the range (0, 1]; use `1` for an rpm-linear motor command with thrust proportional to the square of the rotor speed.
-- A source of `trajectory_setpoint` messages while the mode is active (see [Setpoints](#setpoints)).
+- A source of `trajectory_setpoint` messages to move the vehicle (see [Setpoints](#setpoints)).
+  Without it the mode holds the position.
 - A position estimate (local position and altitude), because the mode controls position.
 - Angular velocity data with a sample interval between 0.125 ms and 20 ms (50 Hz to 8 kHz).
   The mode runs on every angular velocity update, and reports reason code 5 if no sample arrives for 100 ms.
@@ -54,7 +55,9 @@ It is not a replacement for the stock flight modes: take-off, landing and all ot
    make px4_sitl_indi gz_x500
    ```
 
-   The simulated vehicle has to provide rotor-speed feedback for every motor.
+   The mode cannot be entered with the stock `gz_x500` airframe (`4001_gz_x500`) as it is:
+   `MC_INDI_W_MAX` and `THR_MDL_FAC` default to `0`, which is reported as reason code 1.
+   See [Simulation Example](#simulation-example) for the parameters.
 
    For other boards enable `CONFIG_MODULES_MC_INDI_CONTROL` in the board configuration (for example with `make <target> boardconfig`).
    It requires `CONFIG_MODULES_MC_POS_CONTROL`, `CONFIG_MODULES_MC_ATT_CONTROL` and `CONFIG_MODULES_CONTROL_ALLOCATOR`.
@@ -80,6 +83,34 @@ The reason is one of the following:
 | 6 | Tilt above 20 degrees or body rate above 1 rad/s (checked only when entering) |
 | 7 | Attitude, acceleration, position or velocity estimate missing or not valid (checked when entering, and while the mode is active for the position and velocity estimate, see [Position Loss](#position-loss)) |
 | 8 | Mode selected but could not start within 100 ms |
+
+## Simulation Example
+
+The stock Gazebo x500 reports rpm telemetry on every motor (`SIM_GZ_ESC_FB` `0`, the default: the motor speed command is echoed as rpm, without motor dynamics).
+The G1 and G2 defaults of the mode are derived for this model with a motor command that is linear in rotor speed.
+Set the following parameters, for example in the PX4 shell, and reboot:
+
+```sh
+param set MC_INDI_EN 1
+param set MC_INDI_W_MAX 1000
+param set THR_MDL_FAC 1
+param set SIM_GZ_EC_MIN1 0
+param set SIM_GZ_EC_MIN2 0
+param set SIM_GZ_EC_MIN3 0
+param set SIM_GZ_EC_MIN4 0
+param set MPC_THR_HOVER 0.592
+param save
+```
+
+- `MC_INDI_W_MAX` is the rotor speed at full command, the `SIM_GZ_EC_MAX` of the airframe (1000 rad/s, unchanged).
+- `THR_MDL_FAC` `1` makes the thrust proportional to the square of the rotor speed, and `SIM_GZ_EC_MIN` `0` makes the command proportional to the rotor speed.
+  The G1 and G2 defaults assume both.
+  They also change the thrust curve of the stock modes, so `MPC_THR_HOVER` is set to the matching hover thrust ((rotor speed at hover / `MC_INDI_W_MAX`)^2).
+- Leave `SIM_GZ_ESC_FB` at `0`: the stock x500 model has no joint state publisher for the other settings.
+  The rotor speed is then exactly the command, so `MC_INDI_ACT_TC` does not describe the simulated motors.
+
+Take off in a stock mode, switch to INDI, and publish `trajectory_setpoint` (for example with the [ROS 2 Offboard Control Example](../ros2/offboard_control.md)) to move.
+The parameter set is derived from the vehicle model and the entry checks of the module, it has not been flown in a simulation for this page.
 
 ## Behaviour
 
@@ -115,6 +146,9 @@ A motor whose rpm becomes stale, frozen or implausible stops using the measured 
 When the rpm of that motor is usable again for 50 ms, the measured value is blended in over 100 ms, so there is no step in torque or thrust.
 A loss of rotor-speed measurement shorter than 100 ms is bridged this way while the mode is active.
 A longer loss makes the mode unavailable (reason code 3).
+The stale motors keep using the actuator model, which is driven by the commands sent and the [MC_INDI_ACT_TC](../advanced_config/parameter_reference.md#MC_INDI_ACT_TC) time constant, with the motor gain it had before the loss.
+The mode does not leave itself.
+The commander sees that the mode cannot run and engages its failsafe, which for an external mode is Return mode (see [Failsafe](../config/safety.md)); the fallback was read from the commander code and has not been tested with this mode.
 
 ### Position Loss
 
@@ -144,7 +178,7 @@ The default of `MC_INDI_XY_VI_Z` (0.2 rad/s) is a decade below the crossover of 
 With the defaults the integral gain is 0.48 1/s^2.
 Set `MC_INDI_XY_VI_Z` to `0` to disable it.
 
-### Leaving the mode
+### Leaving the Mode
 
 The mode ends when you select another flight mode, or when the commander changes the active mode.
 Control then returns to the stock mode that was selected, and the stock controllers and control allocator publish the motor commands again.
@@ -153,82 +187,38 @@ The stock flight modes are the fallback: if the mode misbehaves or becomes unava
 ## Identifying the Control Effectiveness
 
 The control effectiveness parameters tell the controller how strongly the vehicle accelerates for a unit change in normalised torque.
-The defaults of [MC_INDI_G1_R](../advanced_config/parameter_reference.md#MC_INDI_G1_R), [MC_INDI_G1_P](../advanced_config/parameter_reference.md#MC_INDI_G1_P), [MC_INDI_G1_Y](../advanced_config/parameter_reference.md#MC_INDI_G1_Y) and [MC_INDI_G2_Y](../advanced_config/parameter_reference.md#MC_INDI_G2_Y) are the values of the stock Gazebo x500 (take-off mass about 2.06 kg), and they are not a substitute for values that match your vehicle.
+[MC_INDI_G1_R](../advanced_config/parameter_reference.md#MC_INDI_G1_R), [MC_INDI_G1_P](../advanced_config/parameter_reference.md#MC_INDI_G1_P) and [MC_INDI_G1_Y](../advanced_config/parameter_reference.md#MC_INDI_G1_Y) are the angular acceleration per unit of normalised roll, pitch and yaw torque.
+[MC_INDI_G2_Y](../advanced_config/parameter_reference.md#MC_INDI_G2_Y) is the yaw rotor spin-up term.
+The defaults are the values of the stock Gazebo x500 (take-off mass about 2.06 kg) with the parameters of the [Simulation Example](#simulation-example), and they are not a substitute for values that match your vehicle.
 A vehicle with a different size, inertia, motors or propellers needs its own values.
-
-| Parameter | Meaning |
-| --- | --- |
-| `MC_INDI_G1_R`, `MC_INDI_G1_P`, `MC_INDI_G1_Y` | Angular acceleration (rad/s^2) per unit of normalised roll, pitch and yaw torque |
-| `MC_INDI_G2_Y` | Yaw rotor spin-up term (rad/s): yaw angular acceleration from the rotor inertia reaction per unit of normalised torque rate |
-| `MC_INDI_W_MAX` | Rotor speed (rad/s) at full motor command |
-| `MC_INDI_ACT_TC` | Actuator (motor) time constant (s) |
 
 There is no identification tool for these parameters.
 The following is a general approach based on logged flight data.
 
 Procedure:
 
-1. Fly the vehicle in a stock mode and log the angular velocity, the motor commands and the ESC rpm (`esc_status`).
+1. Fly the vehicle in a stock mode and log the angular velocity, the motor commands and the ESC rpm (`esc_status`), with the [logging profile](#logging) that records them at a high rate.
 1. Apply small roll, pitch and yaw rate steps (or use the logged response of a normal flight with enough excitation), and compute the angular acceleration from the angular velocity.
 1. Fit the angular acceleration against the normalised torque (computed from the motor commands with the allocation of your geometry).
    The slope is `MC_INDI_G1_R`, `MC_INDI_G1_P` and `MC_INDI_G1_Y` for the three axes.
-1. The yaw spin-up term `MC_INDI_G2_Y` is the extra yaw acceleration caused by the change of rotor speed, per unit of normalised torque rate.
+1. The yaw spin-up term `MC_INDI_G2_Y` (rad/s) is the extra yaw acceleration caused by the change of rotor speed, per unit of normalised torque rate.
+   The normalised torque is proportional to the square of the rotor speed, so `MC_INDI_G2_Y` varies as 1 over the rotor speed across the throttle range: identify it near the hover throttle.
    If you cannot identify it, set it to `0` (this disables it).
 1. Determine `MC_INDI_W_MAX` from the maximum rotor speed reported by the ESCs at full motor command, and the motor time constant `MC_INDI_ACT_TC` from the response of the rpm to a step in the motor command.
 
-If you are unsure of a value, round the actuator time constant up.
-An over-estimate of up to twice the true motor time constant keeps the stability margins, an under-estimate does not.
+The actuator model is a first order lag with the time constant `MC_INDI_ACT_TC`, discretised exactly (`1 - exp(-dt / tau)`) in both the rate loop and the control allocator.
 Under-estimating `MC_INDI_G2_Y` is benign, over-estimating it is the weak side of the margin.
 The rate bandwidth defaults (`MC_INDI_K_R`, `MC_INDI_K_P`, `MC_INDI_K_Y`, 10 rad/s) are conservative, and are intended for a vehicle whose G1 values are not yet identified.
 Raise them gradually after the G1 values are identified.
 
 ## Parameters
 
-The parameters are defined in the module and listed in the [Parameter Reference](../advanced_config/parameter_reference.md#multicopter-indi-control).
-The G1 and G2 defaults are those of the stock Gazebo x500.
+The parameters of the module are listed in the [Parameter Reference](../advanced_config/parameter_reference.md#multicopter-indi-control).
 
-### Mode and Rotor Speed
+The delays [MC_INDI_DELAY](../advanced_config/parameter_reference.md#MC_INDI_DELAY), [MC_INDI_ERPM_DLY](../advanced_config/parameter_reference.md#MC_INDI_ERPM_DLY) and [MC_INDI_POS_DLY](../advanced_config/parameter_reference.md#MC_INDI_POS_DLY) are converted to whole controller cycles when the mode is entered.
+The stock x500 simulation has a 250 Hz IMU (4 ms cycle), so the default `MC_INDI_ERPM_DLY` of 0.0015 s becomes 0 cycles there.
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| `MC_INDI_EN` | Start the INDI flight mode module. The module registers the flight mode "INDI" and publishes the motors only while that mode is active. Needs rpm telemetry from every motor, MC_INDI_W_MAX and a quadrotor in X configuration. | 0 |
-| `MC_INDI_W_MAX` | Rotor speed at full motor command. Rotor speed at an actuator_motors command of 1, used to turn the ESC rpm into the measured motor state. If 0, the mode cannot be entered. THR_MDL_FAC has to match the propulsion. | 0.0 rad/s |
-| `MC_INDI_FRZ_T` | Frozen rpm detection time. Time an rpm may stay unchanged while the motor command varies before the telemetry of that motor is marked as frozen. A frozen rpm is not used and the mode cannot be entered. Lowering it detects a frozen rpm sooner but may flag a slowly changing rpm. | 0.5 s |
-
-### Control Effectiveness
-
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| `MC_INDI_G1_R` | INDI roll control effectiveness. Roll angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 176.5 rad/s^2 |
-| `MC_INDI_G1_P` | INDI pitch control effectiveness. Pitch angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 175.7 rad/s^2 |
-| `MC_INDI_G1_Y` | INDI yaw control effectiveness. Yaw angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 12.43 rad/s^2 |
-| `MC_INDI_G2_Y` | INDI yaw rotor spin-up term. Yaw angular acceleration from the rotor inertia reaction per unit of normalised torque rate. Together with MC_INDI_G1_Y it sets a first order low-pass on the yaw torque increment with time constant MC_INDI_G2_Y / MC_INDI_G1_Y and unchanged steady state gain. Set to 0 to disable. | 0.1565 rad/s |
-
-### Rate Loop
-
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| `MC_INDI_K_R` | INDI roll rate bandwidth. Bandwidth of the closed loop roll rate tracking. Raising it gives a faster response and more noise in the motor commands. Raise it only after identifying MC_INDI_G1_R. | 10.0 rad/s |
-| `MC_INDI_K_P` | INDI pitch rate bandwidth. Bandwidth of the closed loop pitch rate tracking. Raising it gives a faster response and more noise in the motor commands. Raise it only after identifying MC_INDI_G1_P. | 10.0 rad/s |
-| `MC_INDI_K_Y` | INDI yaw rate bandwidth. Bandwidth of the closed loop yaw rate tracking. Raising it gives a faster response and more noise in the motor commands. Raise it only after identifying MC_INDI_G1_Y. | 10.0 rad/s |
-| `MC_INDI_ACT_TC` | INDI actuator time constant. Time constant of the first order actuator model. Used while the measured motor state is not valid and by the rate lead (MC_INDI_LEAD). If unsure, use a larger value. | 0.05 s |
-| `MC_INDI_ACT_BLD` | INDI actuator state blend time constant. Time constant of the blend between the measured actuator torque (high frequency) and the modelled one (low frequency). A shorter time removes a steady gap between command and output sooner. Set to 0 to use the measured torque only. | 1.0 s |
-| `MC_INDI_LEAD` | INDI rate lead scale. Scale of the rate prediction lead that cancels the actuator lag. Raising it increases the lead and the motor command noise. Set to 0 to disable. | 1.0 |
-| `MC_INDI_DELAY` | INDI actuator model delay. Pure delay of the actuator model. Raising it models a slower actuator. Converted to controller cycles when the mode is entered, at most 4 (0.005 s at 800 Hz). | 0 s |
-| `MC_INDI_ERPM_DLY` | INDI measured torque delay. Pure delay applied to the torque measured from the ESC rpm. Set it so that the latency matches that of the filtered angular acceleration. Converted to controller cycles when the mode is entered, at most 4. | 0.0015 s |
-| `MC_INDI_INC_MAX` | INDI maximum torque increment. Limit of the rate of change of the torque per axis, in normalised torque per second. Lowering it slows the torque change. The output stays limited to [-1, 1]. | 800 /s |
-| `MC_INDI_YAW_CUT` | INDI yaw feedback low-pass cutoff. Cutoff of an extra low-pass on the yaw angular acceleration and torque feedback, and on the yaw rate error. Lowering it reduces yaw noise and adds lag. Set to 0 to disable. | 0.0 Hz |
-
-### Attitude Loop
-
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| `MC_INDI_ROLL_P` | INDI roll attitude P gain. Roll rate setpoint per unit of roll angle error. Equivalent of MC_ROLL_P, which this mode does not use. | 6.5 1/s |
-| `MC_INDI_PITCH_P` | INDI pitch attitude P gain. Pitch rate setpoint per unit of pitch angle error. Equivalent of MC_PITCH_P, which this mode does not use. | 6.5 1/s |
-| `MC_INDI_YAW_P` | INDI yaw attitude P gain. Yaw rate setpoint per unit of yaw angle error. Equivalent of MC_YAW_P, which this mode does not use. | 2.8 1/s |
-| `MC_INDI_YAW_WT` | INDI yaw weight. Priority of the yaw error against roll and pitch in the attitude loop. Equivalent of MC_YAW_WEIGHT, which this mode does not use. Lowering it gives roll and pitch more priority. | 0.4 |
-
-### Position Loop
+### Limits and Hover Thrust
 
 The limits of the position loop are the multicopter parameters:
 
@@ -242,18 +232,6 @@ The hover thrust used to convert the measured acceleration to thrust is the `hov
 It is read when the mode is entered and kept while the mode is active, so a change of the estimate takes effect at the next entry.
 `MPC_THR_HOVER` has to be above `MPC_THR_MIN` and below `MPC_THR_MAX`.
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| `MC_INDI_XY_P` | INDI horizontal position gain. Velocity setpoint per unit of horizontal position error. Raising it makes the position hold stiffer. | 1.2 1/s |
-| `MC_INDI_XY_VP` | INDI horizontal velocity P gain. Acceleration setpoint per unit of horizontal velocity error. Raising it tracks the velocity setpoint more closely. | 2.4 1/s |
-| `MC_INDI_XY_VI_Z` | INDI horizontal velocity integral zero. Frequency of the zero of the horizontal velocity error integral; the integral gain is this times `MC_INDI_XY_VP`. The added acceleration is limited to 2 m/s^2. 0 disables the integral. | 0.2 rad/s |
-| `MC_INDI_Z_P` | INDI vertical position gain. Velocity setpoint per unit of vertical position error. Raising it makes the altitude hold stiffer. | 1.0 1/s |
-| `MC_INDI_Z_VP` | INDI vertical velocity P gain. Acceleration setpoint per unit of vertical velocity error. Raising it tracks the velocity setpoint more closely. | 4.0 1/s |
-| `MC_INDI_POS_LPF` | INDI acceleration and thrust filter cutoff. Cutoff of the second order low-pass filters on the accelerometer and on the measured mean rotor thrust. Lowering it reduces noise and adds lag. Set to 0 to disable. | 10.0 Hz |
-| `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm. Set it so that the latency matches that of the accelerometer. Converted to position loop cycles of 0.01 s when the mode is entered, at most 4. | 0.01 s |
-| `MC_INDI_POS_TB` | INDI collective blend time constant. Time constant of the blend that restores the thrust model at low frequency. A shorter time removes a thrust gap (e.g. weak motor, battery sag) sooner. Set to 0 to use the measured thrust only. | 0.3 s |
-| `MC_INDI_ENT_JERK` | INDI jerk limit after mode entry. Limit of the change rate of the acceleration demand after entering the mode, until it has caught up with the position controller. Applies once per mode entry. Lowering it makes the entry smoother. | 30.0 m/s^3 |
-
 ## Logging
 
 The module publishes the `indi_control_status` topic (message `IndiControlStatus`) at up to 100 Hz while the mode is active.
@@ -262,7 +240,8 @@ It contains whether the mode is active and publishing, whether the setpoint is b
 The topic is part of the debug logging profile, where it is logged at up to 20 Hz.
 To record it, enable the Debug bit of [SDLOG_PROFILE](../advanced_config/parameter_reference.md#SDLOG_PROFILE).
 
-The inputs `trajectory_setpoint`, `esc_status`, `actuator_motors`, `vehicle_angular_velocity` and `vehicle_acceleration` are logged by the default profiles.
+The default profile is too slow to fit G1 from the angular acceleration: it logs `esc_status` and `actuator_motors` at 10 Hz and `vehicle_angular_velocity` at 50 Hz.
+For identification also enable the System identification bit (full-rate angular velocity, acceleration and motor commands) and the High rate bit (`esc_status` at 200 Hz), that is `SDLOG_PROFILE` 57 together with the default and Debug bits.
 
 ## Limitations
 
@@ -277,7 +256,7 @@ The inputs `trajectory_setpoint`, `esc_status`, `actuator_motors`, `vehicle_angu
 - The mode has no touchdown detection: the land detector disables its thrust based ground contact detection for modes that command the actuators directly, and the vehicle is not disarmed on touchdown.
   Switch to a stock mode to land.
 - The mode needs an external source of `trajectory_setpoint`, otherwise it only holds position.
-- Default controller gains and the G1 and G2 defaults are for the stock Gazebo x500; identify them for other vehicles.
+- Default controller gains and the G1 and G2 defaults are for the stock Gazebo x500 with the [Simulation Example](#simulation-example) parameters; identify them for other vehicles.
 - The mode does not run the PID autotune, and its parameters are separate from the stock PID parameters.
 
 ## See Also
