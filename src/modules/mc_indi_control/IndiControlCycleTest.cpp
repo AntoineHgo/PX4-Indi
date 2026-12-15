@@ -268,6 +268,17 @@ TEST(EntryEstimatesTest, OnlyRecentFiniteEstimatesAreUsable)
 	}
 }
 
+TEST(EntryEstimatesTest, SampleNewerThanNowIsAsFreshAsOneTakenNow)
+{
+	EntryEstimates good;
+	good.now_us = 5000000;
+	good.acceleration_timestamp_us = 5000300;
+	good.attitude_timestamp_us = 5000100;
+	good.rotor_valid = good.geometry_valid = true;
+	good.xy_valid = good.z_valid = good.v_xy_valid = good.v_z_valid = true;
+	EXPECT_TRUE(entryEstimatesUsable(good));
+}
+
 TEST(EntryEstimatesTest, RotorSpeedGeometryAndRateMustBeValid)
 {
 	EntryEstimates good;
@@ -313,6 +324,67 @@ TEST(WaitTimeoutTest, ExpiresOnlyAfterTheWindowOfAnUnbrokenWait)
 	EXPECT_FALSE(wait.expired(true, 3020000, kWindow_us)) << "a new wait starts from zero";
 	EXPECT_FALSE(wait.expired(true, 3020000 + kWindow_us, kWindow_us));
 	EXPECT_TRUE(wait.expired(true, 3020000 + kWindow_us + 1, kWindow_us));
+}
+
+namespace
+{
+
+EntryEstimates flyingEstimates()
+{
+	EntryEstimates estimates;
+	estimates.now_us = 5000000;
+	estimates.acceleration_timestamp_us = 4990000;
+	estimates.specific_force_body_m_s2 = Vector3f(0.f, 0.f, -9.8f);
+	estimates.attitude_timestamp_us = 4995000;
+	estimates.rotor_valid = estimates.geometry_valid = true;
+	estimates.xy_valid = estimates.z_valid = estimates.v_xy_valid = estimates.v_z_valid = true;
+	return estimates;
+}
+
+} // namespace
+
+TEST(EntryPermittedTest, RefusesAVehicleOutsideTheTiltAndRateBoundOrOnTheGround)
+{
+	EntryEstimates estimates = flyingEstimates();
+	EXPECT_TRUE(entryPermitted(estimates, false));
+	EXPECT_FALSE(entryPermitted(estimates, true)) << "landed";
+
+	EntryEstimates tilted = estimates;
+	tilted.q = Quatf(AxisAnglef(Vector3f(1.f, 0.f, 0.f), math::radians(90.f)));
+	EXPECT_FALSE(entryPermitted(tilted, false)) << "90 deg of tilt";
+
+	EntryEstimates fast = estimates;
+	fast.omega_rad_s = Vector3f(0.f, 2.f, 0.f);
+	EXPECT_FALSE(entryPermitted(fast, false)) << "2 rad/s";
+
+	EntryEstimates stale = estimates;
+	stale.attitude_timestamp_us = 4700000;
+	EXPECT_FALSE(entryPermitted(stale, false)) << "300 ms old attitude";
+}
+
+TEST(EntryPermittedTest, AcceptsTheSameEntryAgainAfterTheActuatorsWereKilledInTheAir)
+{
+	// nothing in the decision depends on an earlier entry: a vehicle in the air within the bound is accepted again
+	EntryEstimates estimates = flyingEstimates();
+	estimates.q = Quatf(AxisAnglef(Vector3f(0.f, 1.f, 0.f), math::radians(15.f)));
+	estimates.omega_rad_s = Vector3f(0.3f, -0.2f, 0.4f);
+	EXPECT_TRUE(entryPermitted(estimates, false));
+	EXPECT_TRUE(entryPermitted(estimates, false));
+}
+
+TEST(SamplePeriodTest, IsTheTimeBetweenSamplesAlsoWhenNothingUsedTheEarlierOnes)
+{
+	SamplePeriod period;
+	EXPECT_FLOAT_EQ(period.update(1000000, 0.0001f, 0.02f), 0.02f) << "first sample";
+
+	// 1 kHz gyro samples taken while the mode was inactive
+	for (uint64_t t = 1001000; t < 1100000; t += 1000) {
+		period.update(t, 0.0001f, 0.02f);
+	}
+
+	EXPECT_NEAR(period.update(1100000, 0.0001f, 0.02f), 0.001f, 1e-6f) << "first sample the mode uses";
+	EXPECT_FLOAT_EQ(period.update(1100010, 0.0001f, 0.02f), 0.0001f) << "limited below";
+	EXPECT_FLOAT_EQ(period.update(1200000, 0.0001f, 0.02f), 0.02f) << "limited above";
 }
 
 TEST(EntryBoundTest, InactiveModeIsOfferedOnlyWithinTheTiltAndRateBound)

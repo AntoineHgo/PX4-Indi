@@ -68,13 +68,21 @@ bool entryEstimatesUsable(const EntryEstimates &estimates)
 {
 	constexpr uint64_t kMaxAge_us = 100000;
 	const auto recent = [&](uint64_t timestamp_us) {
-		return (timestamp_us != 0) && (estimates.now_us >= timestamp_us) && (estimates.now_us - timestamp_us < kMaxAge_us);
+		// a sample newer than now has age 0
+		const uint64_t age_us = (estimates.now_us > timestamp_us) ? (estimates.now_us - timestamp_us) : 0;
+		return (timestamp_us != 0) && (age_us < kMaxAge_us);
 	};
 
 	return estimates.rotor_valid && estimates.geometry_valid && estimates.omega_rad_s.isAllFinite()
 	       && recent(estimates.acceleration_timestamp_us) && estimates.specific_force_body_m_s2.isAllFinite()
 	       && recent(estimates.attitude_timestamp_us) && estimates.q.isAllFinite() && (estimates.q.norm() > 0.5f)
 	       && estimates.xy_valid && estimates.z_valid && estimates.v_xy_valid && estimates.v_z_valid;
+}
+
+bool entryPermitted(const EntryEstimates &estimates, bool landed)
+{
+	return !landed && entryEstimatesUsable(estimates)
+	       && entryAllowedAtAttitudeAndRate(false, estimates.q, estimates.omega_rad_s);
 }
 
 bool entryAllowedAtAttitudeAndRate(bool mode_active, const Quatf &q, const Vector3f &omega_rad_s)

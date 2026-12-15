@@ -84,9 +84,31 @@ bool entryEstimatesUsable(const EntryEstimates &estimates);
 
 /**
  * Whether the vehicle is steady enough to be handed to the mode: within kMaxEntryTilt_rad and kMaxEntryRate_rad_s.
- * Always true once the mode is active, the bound only decides whether it is offered.
+ * Always true when mode_active is set: that is how the bound is left out while the mode runs.
  */
 bool entryAllowedAtAttitudeAndRate(bool mode_active, const matrix::Quatf &q, const matrix::Vector3f &omega_rad_s);
+
+/**
+ * Whether the cycle may be entered now: the vehicle is in the air, the estimates are usable and the attitude and rate
+ * are within the entry bound. Applies to every entry, also the one after the actuators were killed.
+ */
+bool entryPermitted(const EntryEstimates &estimates, bool landed);
+
+/// Time between consecutive samples of a sensor, limited to a range
+class SamplePeriod
+{
+public:
+	/// Call for every sample, also while nothing uses the period. The first sample gives max_s.
+	float update(uint64_t sample_time_us, float min_s, float max_s)
+	{
+		const float period_s = (sample_time_us - _last_sample_time_us) * 1e-6f;
+		_last_sample_time_us = sample_time_us;
+		return math::constrain(period_s, min_s, max_s);
+	}
+
+private:
+	uint64_t _last_sample_time_us{0};
+};
 
 /// Tells when a wait has lasted longer than a window
 class WaitTimeout

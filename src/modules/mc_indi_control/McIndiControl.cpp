@@ -182,12 +182,12 @@ void McIndiControl::checkRegistration()
 	}
 }
 
-void McIndiControl::configureMode()
+void McIndiControl::configureSetpoint(uint16_t type)
 {
 	setpoint_config_s config{};
 	config.timestamp = hrt_absolute_time();
 	config.source_id = _mode_id;
-	config.type = setpoint_config_s::TYPE_DIRECT_ACTUATORS;
+	config.type = type;
 	config.should_apply = true;
 	_setpoint_config_pub.publish(config);
 }
@@ -336,7 +336,7 @@ EntryEstimates McIndiControl::entryEstimates(hrt_abstime now) const
 
 bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 {
-	if (!entryEstimatesUsable(entryEstimates(now))) {
+	if (!entryPermitted(entryEstimates(now), _land_detected.landed || _land_detected.ground_contact)) {
 		return false;
 	}
 
@@ -357,6 +357,11 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 
 	_cycle.enter(state);
 	_resets.sync(attitudeResetState(), localPositionResetState());
+
+	if (_setpoint_ownership.entered()) {
+		configureSetpoint(setpoint_config_s::TYPE_DIRECT_ACTUATORS);
+	}
+
 	return true;
 }
 
@@ -584,7 +589,6 @@ void McIndiControl::Run()
 	}
 
 	perf_begin(_loop_perf);
-	const hrt_abstime now = hrt_absolute_time();
 
 	if (_parameter_update_sub.updated()) {
 		parameter_update_s param_update;
@@ -617,15 +621,17 @@ void McIndiControl::Run()
 	const ModeActivation::Result activation = _activation.update(activation_input);
 	_mode_active = activation.active;
 
-	if (activation.entered) {
-		configureMode();
-
-	} else if (activation.left) {
+	if (activation.left) {
 		if (_cycle_running && !activation.left_by_kill_or_disarm) {
-			_cycle.retainLearned(now);
+			_cycle.retainLearned(hrt_absolute_time());
 		}
 
 		_cycle_running = false;
+
+		// the commander keeps the direct type of a mode that stays selected, as it does through a kill
+		if (_setpoint_ownership.left()) {
+			configureSetpoint(setpoint_config_s::TYPE_TRAJECTORY);
+		}
 
 		if (activation.left_by_kill_or_disarm) {
 			stopAndReset();
@@ -665,6 +671,9 @@ void McIndiControl::Run()
 	}
 
 	const bool gyro_updated = _angular_velocity_sub.update(&_angular_velocity);
+
+	// after the copies of the inputs, so that no sample is newer than now
+	const hrt_abstime now = hrt_absolute_time();
 	updateRotorState(now);
 
 	_start_overdue = _start_wait.expired(_mode_active && !_cycle_running, now, kRotorSpeedLoss_us);
@@ -676,15 +685,18 @@ void McIndiControl::Run()
 		replyToArmingCheck(request.request_id);
 	}
 
+	// every gyro sample, so that the first cycle of the mode gets the period of the gyro
+	float dt_s = IndiRateLoop::kMaxDt_s;
+
+	if (gyro_updated) {
+		dt_s = _gyro_period.update(_angular_velocity.timestamp_sample, IndiRateLoop::kMinDt_s, IndiRateLoop::kMaxDt_s);
+	}
+
 	if (!_mode_active || !gyro_updated) {
 		_position_updated = _position_updated && _mode_active;
 		perf_end(_loop_perf);
 		return;
 	}
-
-	const float dt_s = math::constrain((_angular_velocity.timestamp_sample - _last_gyro_sample_us) * 1e-6f,
-					   IndiRateLoop::kMinDt_s, IndiRateLoop::kMaxDt_s);
-	_last_gyro_sample_us = _angular_velocity.timestamp_sample;
 
 	if (!_cycle_running) {
 		_cycle_running = enterMode(now, dt_s);

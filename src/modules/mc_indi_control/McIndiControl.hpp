@@ -128,7 +128,7 @@ private:
 	void registerMode();
 	void unregisterMode();
 	void checkRegistration();
-	void configureMode();
+	void configureSetpoint(uint16_t type);
 	void replyToArmingCheck(uint8_t request_id);
 	void reportNotReady(NotReady reason);
 
@@ -195,6 +195,7 @@ private:
 	bool _actuators_killed{false};     ///< kill or lockdown of the actuators
 	bool _mode_active{false};          ///< selected, armed and not killed
 	ModeActivation _activation;
+	SetpointOwnership _setpoint_ownership;
 	bool _cycle_running{false};        ///< the cycle was entered from the measured state
 	WaitTimeout _start_wait;
 	bool _start_overdue{false};        ///< selected but not running for longer than the rotor speed loss window
@@ -207,7 +208,7 @@ private:
 	bool _geometry_valid{false};
 	float _position_period_s{0.01f};
 	uint64_t _last_position_sample_us{0};
-	uint64_t _last_gyro_sample_us{0};
+	SamplePeriod _gyro_period;
 	uint64_t _last_acceleration_sample_us{0};
 	uint64_t _last_position_run_sample_us{0};
 

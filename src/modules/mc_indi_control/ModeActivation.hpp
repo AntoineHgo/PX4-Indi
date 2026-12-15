@@ -74,3 +74,32 @@ public:
 private:
 	bool _active{false};
 };
+
+/**
+ * Tells when the direct actuator setpoint is requested from the commander and when the stock setpoint type is given
+ * back. The direct type is requested once for each time the cycle was entered, the stock type when the mode is
+ * left or the actuators are killed, so a mode that stays selected through a kill and release always has an
+ * allocator output: the stock one until the cycle has been entered again.
+ */
+class SetpointOwnership
+{
+public:
+	/// True when the direct actuator setpoint is to be requested: the first call after the cycle was entered
+	bool entered()
+	{
+		const bool request = !_direct;
+		_direct = true;
+		return request;
+	}
+
+	/// True when the stock setpoint type is to be requested: the direct one was requested and not given back yet
+	bool left()
+	{
+		const bool request = _direct;
+		_direct = false;
+		return request;
+	}
+
+private:
+	bool _direct{false};
+};

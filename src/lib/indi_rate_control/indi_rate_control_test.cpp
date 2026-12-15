@@ -2566,3 +2566,182 @@ TEST(IndiRateControlTest, TorqueIncrementIsZeroWhileTheLastOutputIsHeld)
 		EXPECT_EQ(ctrl.getTorqueIncrement(), Vector3f());
 	}
 }
+
+namespace
+{
+
+struct SettleCase {
+	bool measurement_usable;
+	float yaw_cutoff_hz;
+	int delay_samples;
+	int measurement_delay_samples;
+	float blend_tc_s;
+	float torque_scale;
+};
+
+IndiRateControl makeSettleController(const SettleCase &c)
+{
+	IndiRateControl ctrl = makeController();
+	ctrl.setLeadScale(1.f);
+	ctrl.setG2Yaw(5.f);
+	ctrl.setYawCutoff(c.yaw_cutoff_hz);
+	ctrl.setDelaySamples(c.delay_samples);
+	ctrl.setMeasurementDelaySamples(c.measurement_delay_samples);
+	ctrl.setActuatorBlendTimeConstant(c.blend_tc_s);
+	return ctrl;
+}
+
+/// Entry state as built by running the controller at rest on the torque, kept to compare the state setter with it
+void settleByRunning(IndiRateControl &ctrl, const Vector3f &torque, const Vector3f &rate,
+		     const IndiRateControl::MotorVector &motor_state, bool measurement_usable, float time_constants)
+{
+	constexpr int kMeasurementCycles = IndiRateControl::kMeasValidCycles + IndiRateControl::kMaxDelaySamples + 2;
+	ctrl.reset();
+	const int model_cycles = math::constrain(static_cast<int>(time_constants * kActuatorTc / kDt) + 1, 0, 2000);
+
+	for (int i = 0; i < model_cycles + kMeasurementCycles; i++) {
+		ctrl.setMeasuredTorque(torque, (i >= model_cycles) && measurement_usable);
+		ctrl.setMotorState(motor_state);
+		ctrl.update(rate, rate, Vector3f(), torque, kDt, false);
+	}
+
+	ctrl.resetSetpointLead();
+}
+
+/// Cycles after entry: the rate setpoint steps away from the rate, the torque stays measured
+void expectSameAfterEntry(IndiRateControl &expected, IndiRateControl &actual, const Vector3f &torque,
+			  const Vector3f &rate, const IndiRateControl::MotorVector &motor_state, bool measurement_usable,
+			  float tolerance)
+{
+	for (int i = 0; i < 80; i++) {
+		const Vector3f rate_sp = rate + ((i >= 5) ? Vector3f(0.4f, -0.3f, 0.2f) : Vector3f());
+		const Vector3f accel = (i >= 5) ? Vector3f(3.f, -2.f, 1.f) : Vector3f();
+		expected.setMeasuredTorque(torque, measurement_usable);
+		expected.setMotorState(motor_state);
+		actual.setMeasuredTorque(torque, measurement_usable);
+		actual.setMotorState(motor_state);
+		const Vector3f cmd_expected = expected.update(rate, rate_sp, accel, torque, kDt, false);
+		const Vector3f cmd_actual = actual.update(rate, rate_sp, accel, torque, kDt, false);
+
+		for (int axis = 0; axis < 3; axis++) {
+			EXPECT_NEAR(cmd_actual(axis), cmd_expected(axis), tolerance) << "cycle " << i << " axis " << axis;
+			EXPECT_NEAR(actual.getFilteredTorque()(axis), expected.getFilteredTorque()(axis), tolerance)
+					<< "feedback torque, cycle " << i << " axis " << axis;
+			EXPECT_NEAR(actual.getFilteredAngularAccel()(axis), expected.getFilteredAngularAccel()(axis), tolerance)
+					<< "angular acceleration, cycle " << i << " axis " << axis;
+			EXPECT_NEAR(actual.getActuatorBlend()(axis), expected.getActuatorBlend()(axis), tolerance)
+					<< "blend, cycle " << i << " axis " << axis;
+		}
+
+		EXPECT_EQ(actual.measurementInUse(), expected.measurementInUse()) << "cycle " << i;
+		EXPECT_FALSE(actual.getFault());
+
+		for (int motor = 0; motor < IndiRateControl::kNumMotors; motor++) {
+			EXPECT_NEAR(actual.getFilteredMotorState()(motor), expected.getFilteredMotorState()(motor), tolerance)
+					<< "motor " << motor;
+		}
+	}
+}
+
+const SettleCase kSettleCases[] = {
+	{true, 0.f, 0, 0, 0.f, 1.f},
+	{true, 15.f, 0, 0, 0.f, 1.f},
+	{true, 15.f, 3, 2, 0.f, 1.f},
+	{true, 15.f, 3, 2, 0.1f, 1.f},
+	{false, 15.f, 3, 2, 0.1f, 1.f},
+	{false, 0.f, 0, 0, 0.f, 1.f},
+	{true, 15.f, 2, 1, 0.1f, 0.f},
+	{true, 15.f, 2, 1, 0.1f, 3.f}, // torque beyond the bound is limited like the model input
+};
+
+} // namespace
+
+TEST(IndiRateControlTest, SteadyStateResetEqualsTheFullySettledRun)
+{
+	const Vector3f rate(0.5f, -0.3f, 0.4f);
+	IndiRateControl::MotorVector motor_state;
+	motor_state(0) = 0.5f;
+	motor_state(1) = 0.6f;
+	motor_state(2) = 0.55f;
+	motor_state(3) = 0.45f;
+
+	for (const SettleCase &c : kSettleCases) {
+		const Vector3f torque = c.torque_scale * Vector3f(0.3f, -0.2f, 0.1f);
+		const Vector3f bounded(math::constrain(torque(0), -1.f, 1.f), math::constrain(torque(1), -1.f, 1.f),
+				       math::constrain(torque(2), -1.f, 1.f));
+
+		for (const bool used_before : {false, true}) {
+			IndiRateControl expected = makeSettleController(c);
+			IndiRateControl actual = makeSettleController(c);
+
+			if (used_before) {
+				// a second entry: designed filters, states left from the previous flight
+				for (int i = 0; i < 300; i++) {
+					const Vector3f noise(sinf(0.1f * i), cosf(0.07f * i), sinf(0.05f * i));
+					expected.setMeasuredTorque(noise * 0.5f, true);
+					actual.setMeasuredTorque(noise * 0.5f, true);
+					expected.update(noise, Vector3f(), noise, noise * 0.3f, kDt, false);
+					actual.update(noise, Vector3f(), noise, noise * 0.3f, kDt, false);
+				}
+			}
+
+			// the reference runs until the model has settled to 1e-7 of the torque
+			settleByRunning(expected, bounded, rate, motor_state, c.measurement_usable, 16.f);
+			actual.resetToSteadyState(torque, rate, motor_state, c.measurement_usable, kDt);
+			actual.resetSetpointLead();
+
+			expectSameAfterEntry(expected, actual, bounded, rate, motor_state, c.measurement_usable, 2e-4f);
+		}
+	}
+}
+
+TEST(IndiRateControlTest, SteadyStateResetIsWithinTheResidualOfTheFiveTimeConstantRun)
+{
+	// the run that settles for five actuator time constants leaves 0.7 % of the torque in the model
+	const Vector3f torque(0.3f, -0.2f, 0.1f);
+	const Vector3f rate(0.5f, -0.3f, 0.4f);
+	IndiRateControl::MotorVector motor_state;
+	motor_state.setAll(0.5f);
+
+	for (const SettleCase &c : kSettleCases) {
+		if (!(c.torque_scale > 0.5f && c.torque_scale < 1.5f)) {
+			continue;
+		}
+
+		IndiRateControl expected = makeSettleController(c);
+		IndiRateControl actual = makeSettleController(c);
+		settleByRunning(expected, torque, rate, motor_state, c.measurement_usable, 5.f);
+		actual.resetToSteadyState(torque, rate, motor_state, c.measurement_usable, kDt);
+		actual.resetSetpointLead();
+
+		expectSameAfterEntry(expected, actual, torque, rate, motor_state, c.measurement_usable, 0.01f * 0.3f + 1e-4f);
+	}
+}
+
+TEST(IndiRateControlTest, SteadyStateResetGivesTheTorqueAtOnceAndNoFault)
+{
+	const Vector3f torque(0.3f, -0.2f, 0.1f);
+	const Vector3f rate(0.5f, -0.3f, 0.4f);
+	IndiRateControl::MotorVector motor_state;
+	motor_state.setAll(0.5f);
+
+	for (const bool measurement_usable : {true, false}) {
+		IndiRateControl ctrl = makeController();
+		ctrl.resetToSteadyState(torque, rate, motor_state, measurement_usable, kDt);
+		ctrl.setMeasuredTorque(torque, measurement_usable);
+		ctrl.setMotorState(motor_state);
+		const Vector3f cmd = ctrl.update(rate, rate, Vector3f(), torque, kDt, false);
+
+		EXPECT_FALSE(ctrl.getFault());
+		EXPECT_EQ(ctrl.measurementInUse(), measurement_usable);
+
+		for (int axis = 0; axis < 3; axis++) {
+			EXPECT_NEAR(cmd(axis), torque(axis), 1e-4f) << "axis " << axis;
+			EXPECT_NEAR(ctrl.getFilteredTorque()(axis), torque(axis), 1e-4f) << "axis " << axis;
+		}
+
+		for (int motor = 0; motor < IndiRateControl::kNumMotors; motor++) {
+			EXPECT_NEAR(ctrl.getFilteredMotorState()(motor), 0.5f, 1e-5f);
+		}
+	}
+}

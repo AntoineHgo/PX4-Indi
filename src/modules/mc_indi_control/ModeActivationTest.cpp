@@ -129,3 +129,121 @@ TEST(ModeActivationTest, OtherModeSelectedIsAnOrdinaryExit)
 	EXPECT_TRUE(exit.left);
 	EXPECT_FALSE(exit.left_by_kill_or_disarm);
 }
+
+namespace
+{
+
+/// The order in which the module applies the edges of the activation and the entry of the cycle
+struct SetpointRequests {
+	ModeActivation activation;
+	SetpointOwnership ownership;
+	bool cycle_running{false};
+	int direct_requests{0};
+	int stock_requests{0};
+
+	void cycle(bool armed, bool mode_selected, bool actuators_killed, bool entry_possible)
+	{
+		const ModeActivation::Result result = activation.update(input(armed, mode_selected, actuators_killed));
+
+		if (result.left) {
+			cycle_running = false;
+
+			if (ownership.left()) {
+				stock_requests++;
+			}
+		}
+
+		if (result.active && !cycle_running) {
+			cycle_running = entry_possible;
+
+			if (cycle_running && ownership.entered()) {
+				direct_requests++;
+			}
+		}
+	}
+};
+
+} // namespace
+
+TEST(SetpointOwnershipTest, DirectTypeIsRequestedOnlyAfterTheCycleWasEnteredAndOnlyOnce)
+{
+	SetpointRequests requests;
+
+	for (int i = 0; i < 20; i++) {
+		requests.cycle(true, true, false, false);
+	}
+
+	EXPECT_EQ(requests.direct_requests, 0) << "selected and armed, but the entry is refused";
+	EXPECT_EQ(requests.stock_requests, 0);
+
+	requests.cycle(true, true, false, true);
+	EXPECT_EQ(requests.direct_requests, 1);
+
+	for (int i = 0; i < 100; i++) {
+		requests.cycle(true, true, false, true);
+	}
+
+	EXPECT_EQ(requests.direct_requests, 1) << "once for the entry";
+	EXPECT_EQ(requests.stock_requests, 0);
+}
+
+TEST(SetpointOwnershipTest, KillGivesTheStockTypeBackAndTheReleaseRequestsTheDirectTypeAfterTheNextEntry)
+{
+	SetpointRequests requests;
+	requests.cycle(true, true, false, true);
+	ASSERT_EQ(requests.direct_requests, 1);
+
+	requests.cycle(true, true, true, true);
+	EXPECT_EQ(requests.stock_requests, 1) << "the stock type is requested at the kill";
+
+	for (int i = 0; i < 10; i++) {
+		requests.cycle(true, true, true, true);
+	}
+
+	EXPECT_EQ(requests.stock_requests, 1);
+	EXPECT_EQ(requests.direct_requests, 1) << "nothing while the actuators stay killed";
+
+	// released, the entry is refused (out of the bound): the stock type stays, no request of either kind
+	for (int i = 0; i < 10; i++) {
+		requests.cycle(true, true, false, false);
+	}
+
+	EXPECT_EQ(requests.stock_requests, 1);
+	EXPECT_EQ(requests.direct_requests, 1);
+
+	requests.cycle(true, true, false, true);
+	EXPECT_EQ(requests.direct_requests, 2) << "the entry after the release takes the setpoint again";
+	EXPECT_EQ(requests.stock_requests, 1);
+}
+
+TEST(SetpointOwnershipTest, LeavingGivesTheStockTypeBackOnlyIfTheDirectTypeWasRequested)
+{
+	SetpointRequests requests;
+
+	// selected and left again before the entry was ever possible
+	requests.cycle(true, true, false, false);
+	requests.cycle(true, false, false, false);
+	EXPECT_EQ(requests.stock_requests, 0);
+	EXPECT_EQ(requests.direct_requests, 0);
+
+	requests.cycle(true, true, false, true);
+	requests.cycle(true, false, false, true);
+	EXPECT_EQ(requests.direct_requests, 1);
+	EXPECT_EQ(requests.stock_requests, 1) << "another mode selected";
+
+	requests.cycle(true, true, false, true);
+	requests.cycle(false, true, false, true);
+	EXPECT_EQ(requests.direct_requests, 2);
+	EXPECT_EQ(requests.stock_requests, 2) << "disarmed";
+}
+
+TEST(SetpointOwnershipTest, AskingAgainWithoutAChangeOfOwnerRequestsNothing)
+{
+	SetpointOwnership ownership;
+	EXPECT_FALSE(ownership.left()) << "stock type is the starting point";
+	EXPECT_TRUE(ownership.entered());
+	EXPECT_FALSE(ownership.entered());
+	EXPECT_TRUE(ownership.left());
+	EXPECT_FALSE(ownership.left());
+	EXPECT_TRUE(ownership.entered());
+}

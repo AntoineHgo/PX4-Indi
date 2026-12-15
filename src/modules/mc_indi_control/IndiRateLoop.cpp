@@ -39,17 +39,6 @@
 
 using namespace matrix;
 
-namespace
-{
-
-// The actuator model reaches its steady state after this many time constants
-constexpr float kSettleTimeConstants = 5.f;
-constexpr int kMaxModelCycles = 500;
-// Valid measurement cycles until the law uses it, the delay buffer and the filters of its path are settled
-constexpr int kMeasurementCycles = IndiRateControl::kMeasValidCycles + IndiRateControl::kMaxDelaySamples + 2;
-
-}
-
 void IndiRateLoop::setConfig(const Config &config)
 {
 	_attitude_control.setProportionalGain(config.attitude_p_gain, config.yaw_weight);
@@ -69,10 +58,6 @@ void IndiRateLoop::setConfig(const Config &config)
 	_rate_control.setMaxIncrement(config.max_increment);
 	_rate_control.setYawCutoff(config.yaw_cutoff_hz);
 	_rate_control.setFilterCutoffs(config.gyro_cutoff_hz, config.gyro_derivative_cutoff_hz);
-
-	// a non-finite time constant is replaced by the default inside the rate control, keep the same value
-	_actuator_time_constant_s = PX4_ISFINITE(config.actuator_time_constant_s) ?
-				    math::constrain(config.actuator_time_constant_s, 0.001f, 0.2f) : 0.02f;
 }
 
 void IndiRateLoop::adaptAttitudeSetpoint(const Quatf &delta_q)
@@ -99,10 +84,6 @@ void IndiRateLoop::reset(const Input &input)
 
 void IndiRateLoop::settleRateControl(const Input &input, float dt_s)
 {
-	// The filter chains have no setter for their state: run them at rest on the measured torque. The model
-	// runs alone until it has reached the torque, so that no blend remains when the measurement takes over.
-	const int model_cycles = math::constrain(static_cast<int>(kSettleTimeConstants * _actuator_time_constant_s / dt_s) + 1,
-				 0, kMaxModelCycles);
 	const Vector3f omega_rad_s = input.omega_rad_s.isAllFinite() ? input.omega_rad_s : Vector3f();
 	// a measurement flagged invalid is stale: the state starts from the torque of the last motor command
 	const bool measurement_usable = input.torque_meas_valid && input.torque_meas.isAllFinite();
@@ -115,12 +96,7 @@ void IndiRateLoop::settleRateControl(const Input &input, float dt_s)
 		torque = input.torque_allocated_prev;
 	}
 
-	for (int i = 0; i < model_cycles + kMeasurementCycles; i++) {
-		const bool use_measurement = (i >= model_cycles) && measurement_usable;
-		_rate_control.setMeasuredTorque(torque, use_measurement);
-		_rate_control.setMotorState(input.motor_state);
-		_rate_control.update(omega_rad_s, omega_rad_s, Vector3f(), torque, dt_s, false);
-	}
+	_rate_control.resetToSteadyState(torque, omega_rad_s, input.motor_state, measurement_usable, dt_s);
 }
 
 IndiRateLoop::Output IndiRateLoop::update(const Input &input)

@@ -145,6 +145,19 @@ public:
 	 */
 	void resetSetpointLead() { _sp_lead_reset = true; }
 
+	/**
+	 * Reset, then put the delays and filters at the steady state of a constant input, as if update() had run for
+	 * a long time at rest with the rate setpoint equal to the rate, no angular acceleration and the actuator
+	 * model at the torque. The cost does not depend on the filter settings.
+	 * @param torque torque held by the model and, when measurement_usable, by the measurement path (normalised)
+	 * @param rate angular rate, rad/s
+	 * @param motor_state motor state of the measurement path
+	 * @param measurement_usable the measurement path takes over from the model, as after kMeasValidCycles valid cycles
+	 * @param dt expected cycle time, designs the filters when they have not been designed for this rate
+	 */
+	void resetToSteadyState(const matrix::Vector3f &torque, const matrix::Vector3f &rate, const MotorVector &motor_state,
+				bool measurement_usable, float dt);
+
 	/** Filtered and clamped derivative of the rate setpoint used in the last cycle (rad/s^2), for logging. */
 	const matrix::Vector3f &getRateSpDot() const { return _rate_sp_dot; }
 
@@ -333,6 +346,8 @@ private:
 	bool paramsValid() const;
 	void designSyncFilters(float sample_freq, bool reset_states);
 	void designYawFilters(float sample_freq);
+	/// Design the filters for the low-passed sample rate when a cutoff or the rate has changed
+	void designFilters();
 	void resetStates();
 
 	/// Output of a rejected cycle: the held last valid output, or zero with reset states once the hold expires

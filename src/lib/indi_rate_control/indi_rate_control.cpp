@@ -254,6 +254,100 @@ Vector3f IndiRateControl::faultOutput(const bool states_corrupted)
 	return Vector3f();
 }
 
+void IndiRateControl::designFilters()
+{
+	const bool cutoffs_changed = (_design_sample_freq <= 0.f)
+				     || (fabsf(_gyro_cutoff_hz - _design_gyro_cutoff_hz) > FLT_EPSILON)
+				     || (fabsf(_dgyro_cutoff_hz - _design_dgyro_cutoff_hz) > FLT_EPSILON);
+	const bool rate_changed = fabsf(_sample_freq_filtered - _design_sample_freq) > kRedesignRatio * _design_sample_freq;
+
+	if (cutoffs_changed || rate_changed) {
+		designSyncFilters(_sample_freq_filtered, cutoffs_changed);
+		designYawFilters(_sample_freq_filtered);
+
+	} else if (fabsf(_yaw_cutoff_hz - _design_yaw_cutoff_hz) > FLT_EPSILON) {
+		// a yaw cutoff change leaves the roll/pitch/yaw synchronisation filters H untouched
+		designYawFilters(_design_sample_freq);
+	}
+}
+
+void IndiRateControl::resetToSteadyState(const Vector3f &torque, const Vector3f &rate, const MotorVector &motor_state,
+		bool measurement_usable, const float dt)
+{
+	reset();
+
+	if (!math::isFinite(dt) || (dt < kMinDt) || (dt > kMaxDt)) {
+		return;
+	}
+
+	_sample_freq_filtered = 1.f / dt;
+	designFilters();
+
+	Vector3f t;
+
+	for (int i = 0; i < 3; i++) {
+		t(i) = PX4_ISFINITE(torque(i)) ? math::constrain(torque(i), -1.f, 1.f) : 0.f;
+	}
+
+	const Vector3f omega = rate.isAllFinite() ? rate : Vector3f();
+
+	_torque_actuator_model = t;
+	_torque_lowpass_state = t;
+	_meas_t_lpf = t;
+	// a non finite motor state keeps the previous one, as setMotorState() does
+	setMotorState(motor_state);
+	_motor_state_filtered = _motor_state;
+	_motor_lowpass_state = _motor_state;
+
+	for (int i = 0; i < kDelayBufferSize; i++) {
+		_t_delay_buffer[i] = t;
+		_meas_delay_buffer[i] = t;
+		_motor_delay_buffer[i] = _motor_state;
+	}
+
+	for (int i = 0; i < 3; i++) {
+		_lpf[i].reset(t(i));
+		_alpha[i].reset(t(i));
+		_meas_lpf[i].reset(t(i));
+		_meas_alpha[i].reset(t(i));
+	}
+
+	for (int i = 0; i < kNumMotors; i++) {
+		_motor_lpf[i].reset(_motor_state(i));
+		_motor_alpha[i].reset(_motor_state(i));
+	}
+
+	_motor_reset_pending = false;
+
+	// the yaw filters carry the filtered feedback pair and the rate error of an input at rest
+	_yaw_lpf_accel.reset(0.f);
+	_yaw_lpf_torque.reset(t(2));
+	_yaw_error_lpf.reset(0.f);
+	_yaw_sp_lpf.reset(omega(2));
+	_yaw_filter_reset_pending = false;
+
+	_meas_valid_cycles = measurement_usable ? kMeasValidCycles : 0;
+	_meas_in_use = measurement_usable;
+	_blend.zero();
+	_rate_sp_prev = omega;
+
+	// the output of an update() at the steady state: the feedback torque alone
+	_t_fb_prev = t;
+	_landed_prev = false;
+	_t_cmd_last = t;
+	_t_f = t;
+	_t_f_model = t;
+	_t_f_meas = t;
+	_yaw_inc_prev = 0.f;
+	_fault = false;
+	_fault_cycles = 0;
+	_sp_lead_reset = true;
+
+	for (int i = 0; i < 3; i++) {
+		_lead_gain(i) = math::min(_lead_scale * _rate_bandwidth_gain(i) * _actuator_tc, kMaxLeadGain);
+	}
+}
+
 Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, const Vector3f &angular_accel,
 				 const Vector3f &torque_allocated_prev, const float dt, const bool landed, const bool maybe_landed)
 {
@@ -279,19 +373,7 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	_sample_freq_filtered = (_sample_freq_filtered > 0.f)
 				? _sample_freq_filtered + kSampleFreqAlpha * (sample_freq - _sample_freq_filtered) : sample_freq;
 
-	const bool cutoffs_changed = (_design_sample_freq <= 0.f)
-				     || (fabsf(_gyro_cutoff_hz - _design_gyro_cutoff_hz) > FLT_EPSILON)
-				     || (fabsf(_dgyro_cutoff_hz - _design_dgyro_cutoff_hz) > FLT_EPSILON);
-	const bool rate_changed = fabsf(_sample_freq_filtered - _design_sample_freq) > kRedesignRatio * _design_sample_freq;
-
-	if (cutoffs_changed || rate_changed) {
-		designSyncFilters(_sample_freq_filtered, cutoffs_changed);
-		designYawFilters(_sample_freq_filtered);
-
-	} else if (fabsf(_yaw_cutoff_hz - _design_yaw_cutoff_hz) > FLT_EPSILON) {
-		// a yaw cutoff change leaves the roll/pitch/yaw synchronisation filters H untouched
-		designYawFilters(_design_sample_freq);
-	}
+	designFilters();
 
 	// actuator model, the allocated torque is normalised so bound it to guard the filter against overflow.
 	// This also runs while landed, so that the modelled torque follows the torque actually applied and its

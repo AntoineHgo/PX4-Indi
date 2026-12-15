@@ -144,5 +144,4 @@ private:
 
 	AttitudeControl _attitude_control;
 	IndiRateControl _rate_control;
-	float _actuator_time_constant_s{0.05f};
 };
