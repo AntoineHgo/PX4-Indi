@@ -673,3 +673,8 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   value on 4040 is listed and covered by the P12 re-fly.
 - Overturn: derived x500 G1 outside x[0.5, 2] of a G1 identified on x500 at the G6 outlook; a G5/G2 row on 4040 that
   fails where ba446c3a passed, traced to an item-23 value change.
+- S486 addendum (results/p12_pr3/C7_X500_G1.md): x500 defaults G1 176.5/175.7/12.43, G2_Y 0.1565 (yaw scaled by
+  CA_KM 0.05 vs SDF momentConstant 0.016, because the module builds torque from CA_*); pipeline reproduces the 5-inch
+  values within 0.15 %. Tilt limit is MPC_TILTMAX_AIR (no MPC_TILT_MAX). Stock rate/velocity/tilt defaults equal the
+  old INDI values: item 23 changes no 4040 value except hover (yaml 0.5 -> MPC_THR_HOVER 0.137 / estimate). x500
+  MC_INDI_ACT_TC: derive from the SDF up/down time constants by the rule 4040 used; the C7 coder records it.
