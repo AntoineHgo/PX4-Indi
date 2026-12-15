@@ -1270,6 +1270,43 @@ TEST_F(IndiControlCycleBaseTest, UnsaturatedCommandDeliversTheTorqueOfTheRateLaw
 	EXPECT_GT(max_base_offset, 0.05f);
 }
 
+TEST_F(IndiControlCycleBaseTest, MeasuredStateAboveTheMotorGainDoesNotMissTheTargetTorque)
+{
+	// motor 1 delivers 70 % of its command, so its gain is learned below one
+	IndiAllocator::Vector4f weak = hover_u;
+	weak(1) *= 0.7f;
+
+	for (int k = 0; k < 1500; k++) {
+		cycleAt(k, weak, Vector3f());
+	}
+
+	const float gain = cycle.gain()(1);
+	ASSERT_LT(gain, 0.9f);
+
+	// the gain is kept at the re-entry, where the measured state of motor 1 is above it
+	cycle.retainLearned(kStart_us);
+	IndiAllocator::Vector4f above = hover_u;
+	above(1) = gain + 0.15f;
+	IndiControlCycle::EntryState state = entryState(q);
+	state.now_us = kStart_us + 1000;
+	state.u_meas = above;
+	cycle.enter(state);
+	ASSERT_FLOAT_EQ(cycle.gain()(1), gain);
+
+	for (int k = 0; k < 30; k++) {
+		const IndiControlCycle::RateOutput output = cycleAt(k, above, Vector3f(0.05f, -0.04f, 0.02f));
+
+		// the torque is delivered in full, the collective may give way to the motor limit
+		ASSERT_FLOAT_EQ(output.allocation.scale_roll_pitch, 1.f);
+		ASSERT_FLOAT_EQ(output.allocation.scale_yaw, 1.f);
+		const IndiAllocator::Vector4f control = controlOf(cycle, output.allocation.u_state);
+
+		for (int i = 0; i < 3; i++) {
+			EXPECT_NEAR(control(i), output.rate.torque_cmd(i), 1e-4f) << "cycle " << k << " axis " << i;
+		}
+	}
+}
+
 TEST_F(IndiControlCycleBaseTest, HeldRateOutputHasNoIncrementAndIsDeliveredAsHeld)
 {
 	IndiControlCycle::RateOutput output;

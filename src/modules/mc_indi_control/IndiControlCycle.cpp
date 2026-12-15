@@ -268,7 +268,14 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 	_allocator.updateGain(gain_input);
 
-	const Vector3f torque_meas = torqueOf(u_state);
+	// the increments are formed against the same clamped state the allocator adds them to
+	IndiAllocator::Vector4f u_state_clamped;
+
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		u_state_clamped(i) = math::constrain(u_state(i), 0.f, _allocator.gain()(i));
+	}
+
+	const Vector3f torque_meas = torqueOf(u_state_clamped);
 	const IndiAllocator::Vector4f control_meas = _allocator.effectiveness() * u_state;
 
 	_mean_u = (u_state(0) + u_state(1) + u_state(2) + u_state(3)) * 0.25f;
@@ -283,7 +290,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	rate_input.omega_dot_rad_s2 = input.omega_dot_rad_s2;
 	rate_input.torque_meas = torque_meas;
 	rate_input.torque_meas_valid = measured_any;
-	rate_input.motor_state = u_state;
+	rate_input.motor_state = u_state_clamped;
 	rate_input.torque_allocated_prev = torqueOf(_u_state_prev);
 	rate_input.dt_s = input.dt_s;
 	rate_input.landed = input.landed;
@@ -292,7 +299,12 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 	// the allocator starts from the motor state in step with the filtered torque and is asked for the difference
 	// to the torque of the rate law, so that an unsaturated command delivers that torque whatever the base
-	const IndiAllocator::Vector4f &u_base = output.rate.motor_state_filtered;
+	IndiAllocator::Vector4f u_base = output.rate.motor_state_filtered;
+
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		u_base(i) = math::constrain(u_base(i), 0.f, _allocator.gain()(i));
+	}
+
 	const Vector3f torque_base = torqueOf(u_base);
 	const IndiAllocator::Vector4f control_base = _allocator.effectiveness() * u_base;
 	const float thrust_z_base = control_base(3);
