@@ -153,8 +153,7 @@ The stock flight modes are the fallback: if the mode misbehaves or becomes unava
 ## Identifying the Control Effectiveness
 
 The control effectiveness parameters tell the controller how strongly the vehicle accelerates for a unit change in normalised torque.
-The defaults of [MC_INDI_G1_R](../advanced_config/parameter_reference.md#MC_INDI_G1_R), [MC_INDI_G1_P](../advanced_config/parameter_reference.md#MC_INDI_G1_P), [MC_INDI_G1_Y](../advanced_config/parameter_reference.md#MC_INDI_G1_Y) and [MC_INDI_G2_Y](../advanced_config/parameter_reference.md#MC_INDI_G2_Y) are the values of the simulated 5-inch quadrotor.
-They describe a simulated quadrotor with a take-off mass of about 600 g, and they are not a substitute for values that match your vehicle.
+The defaults of [MC_INDI_G1_R](../advanced_config/parameter_reference.md#MC_INDI_G1_R), [MC_INDI_G1_P](../advanced_config/parameter_reference.md#MC_INDI_G1_P), [MC_INDI_G1_Y](../advanced_config/parameter_reference.md#MC_INDI_G1_Y) and [MC_INDI_G2_Y](../advanced_config/parameter_reference.md#MC_INDI_G2_Y) are the values of the stock Gazebo x500 (take-off mass about 2.06 kg), and they are not a substitute for values that match your vehicle.
 A vehicle with a different size, inertia, motors or propellers needs its own values.
 
 | Parameter | Meaning |
@@ -186,7 +185,7 @@ Raise them gradually after the G1 values are identified.
 ## Parameters
 
 The parameters are defined in the module and listed in the [Parameter Reference](../advanced_config/parameter_reference.md#multicopter-indi-control).
-The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
+The G1 and G2 defaults are those of the stock Gazebo x500.
 
 ### Mode and Rotor Speed
 
@@ -200,10 +199,10 @@ The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `MC_INDI_G1_R` | INDI roll control effectiveness. Roll angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 1757.0 rad/s^2 |
-| `MC_INDI_G1_P` | INDI pitch control effectiveness. Pitch angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 1640.0 rad/s^2 |
-| `MC_INDI_G1_Y` | INDI yaw control effectiveness. Yaw angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 205.0 rad/s^2 |
-| `MC_INDI_G2_Y` | INDI yaw rotor spin-up term. Yaw angular acceleration from the rotor inertia reaction per unit of normalised torque rate. Together with MC_INDI_G1_Y it sets a first order low-pass on the yaw torque increment with time constant MC_INDI_G2_Y / MC_INDI_G1_Y and unchanged steady state gain. Set to 0 to disable. | 27.0 rad/s |
+| `MC_INDI_G1_R` | INDI roll control effectiveness. Roll angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 176.5 rad/s^2 |
+| `MC_INDI_G1_P` | INDI pitch control effectiveness. Pitch angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 175.7 rad/s^2 |
+| `MC_INDI_G1_Y` | INDI yaw control effectiveness. Yaw angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 12.43 rad/s^2 |
+| `MC_INDI_G2_Y` | INDI yaw rotor spin-up term. Yaw angular acceleration from the rotor inertia reaction per unit of normalised torque rate. Together with MC_INDI_G1_Y it sets a first order low-pass on the yaw torque increment with time constant MC_INDI_G2_Y / MC_INDI_G1_Y and unchanged steady state gain. Set to 0 to disable. | 0.1565 rad/s |
 
 ### Rate Loop
 
@@ -278,7 +277,7 @@ The inputs `trajectory_setpoint`, `esc_status`, `actuator_motors`, `vehicle_angu
 - The mode has no touchdown detection: the land detector disables its thrust based ground contact detection for modes that command the actuators directly, and the vehicle is not disarmed on touchdown.
   Switch to a stock mode to land.
 - The mode needs an external source of `trajectory_setpoint`, otherwise it only holds position.
-- Default controller gains and the G1 and G2 defaults are for a 5-inch quadrotor; identify them for other vehicles.
+- Default controller gains and the G1 and G2 defaults are for the stock Gazebo x500; identify them for other vehicles.
 - The mode does not run the PID autotune, and its parameters are separate from the stock PID parameters.
 
 ## See Also

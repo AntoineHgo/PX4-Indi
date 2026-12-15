@@ -55,7 +55,7 @@ parameters:
         long: >-
           Roll angular acceleration per unit of normalised torque. Identify the value for the vehicle.
       type: float
-      default: 1757.0
+      default: 176.5
       unit: rad/s^2
       min: 0.001
       max: 5000
@@ -66,7 +66,7 @@ parameters:
         long: >-
           Pitch angular acceleration per unit of normalised torque. Identify the value for the vehicle.
       type: float
-      default: 1640.0
+      default: 175.7
       unit: rad/s^2
       min: 0.001
       max: 5000
@@ -77,11 +77,11 @@ parameters:
         long: >-
           Yaw angular acceleration per unit of normalised torque. Identify the value for the vehicle.
       type: float
-      default: 205.0
+      default: 12.43
       unit: rad/s^2
       min: 0.001
       max: 5000
-      decimal: 1
+      decimal: 2
     MC_INDI_G2_Y:
       description:
         short: INDI yaw rotor spin-up term
@@ -90,11 +90,11 @@ parameters:
           Together with MC_INDI_G1_Y it sets a first order low-pass on the yaw torque increment with time
           constant MC_INDI_G2_Y / MC_INDI_G1_Y and unchanged steady state gain. Set to 0 to disable.
       type: float
-      default: 27.0
+      default: 0.1565
       unit: rad/s
       min: 0
       max: 1000
-      decimal: 1
+      decimal: 4
     MC_INDI_K_R:
       description:
         short: INDI roll rate bandwidth
