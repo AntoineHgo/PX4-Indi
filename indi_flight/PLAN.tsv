@@ -220,7 +220,8 @@ P12.C7A	C7 commit 1: items 24+26 yaml text, MC_INDI_EN reboot_required	DONE	comm
 P12.C7B	C7 commit 2: item 25 delays/INC_MAX in seconds (D-PR3-C7-U)	DONE	commit:79eeb5f535@pr/indi-control;file:results/p12_pr3/C7B_IMPL.md	S488 gtest cycle 66, alloc 40, break-checked; entry dt = one gyro sample (not filtered) -> C7K judges
 P12.C7C	C7 commit 3: item 23 dedup to MPC_*/stock rate limits, hover estimate latched	DONE	commit:cb0e139be4@pr/indi-control;file:results/p12_pr3/C7C_IMPL.md	S488 cycle 76 gtest, 7 break-checks; entry now refused on rejected position config (C7K judges); hover/subscription compile-only
 P12.C7D	C7 commit 4: item 22 x500 G1/G2 defaults, 4040 explicit 5-inch values	DONE	commit:f9875a4e85@pr/indi-control;file:results/p12_pr3/C7D_IMPL.md	S488 15 unit binaries pass; W_MAX default 0 and ACT_TC 0.05 not 5-inch, left (D-PR3-C7-ACT not applied)
-P12.C7K	C7 second key over the four commits	TODO		
+P12.C7K	C7 second key over the four commits	DONE	file:results/p12_pr3/C7_KEY2.md	S488 AGREE WITH MINORS, 0 BLOCKER/MAJOR; MINOR-1 -> C7F; MINOR-2 event text -> C8; MINOR-3 4040 param diff -> pre-test; MINOR-4 + NITs -> C9
+P12.C7F	C7 key MINOR-1: mean gyro period for delay conversion (D-PR3-C7-U conformance)	TODO		
 P12.C8	C8 build/cleanup neutral (same .text/tests)	TODO	
 P12.C9	C9 docs	TODO	
 P12.FZ	new freeze after C1-C8	TODO	

@@ -55,7 +55,11 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   only; it regenerated the docs parameter table: C9 removes tables per owner). C7B DONE 79eeb5f535 (C7B_IMPL.md;
   C7K must judge: entry dt is one gyro sample, not filtered as D-PR3-C7-U says; tie risk at 1 kHz only). C7C DONE
   cb0e139be4 (C7K judges: entry refused on rejected position config; hover estimate path compile-only). C7D DONE
-  f9875a4e85 (W_MAX/ACT_TC defaults not 5-inch, left). C7K key in flight -> results/p12_pr3/C7_KEY2.md. Then C8.
+  f9875a4e85 (W_MAX/ACT_TC defaults not 5-inch, left). C7K DONE AGREE WITH MINORS (C7_KEY2.md). C7F coder (MINOR-1, mean gyro
+  period) in flight -> results/p12_pr3/C7F_IMPL.md; small, no key needed beyond its break-check (conformance to
+  D-PR3-C7-U), I read the diff. Routing: MINOR-2 (refusal event text "previous values stay") -> C8; MINOR-3 (no test
+  of wiring/yaml/4040 values) -> SITL pre-test runs 4040 param diff old vs new head; MINOR-4 (x500 claim needs
+  THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text, x500 250 Hz ERPM 0 samples) -> C9. Then C8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
