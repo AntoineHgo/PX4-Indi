@@ -28,9 +28,11 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   C2F_KEY2 F1 (enter-path clamp), F3; C35_KEY2 M1-M4; C6_KEY2 MINOR-1 (hold unbounded, silent), -2 (reason 8 vs 6/7),
   -5 (request id repeats in lockstep), NITs; C7_KEY2 MINOR-2 (event text "previous values stay"); C7G: RATEMAX is an
   upper bound, C8 runs ALL unit suites.
-- S489: C8N DONE 15e226b631, C8B DONE 98c8dd0cef + a967fe5a05 (tests only, 420 gtest; C8B_IMPL.md). In flight: C8D
-  coder (remaining dead API, production-neutral) -> results/p12_pr3/C8D_IMPL.md. Next: C8K key over C8B+C8D + A-83
-  closing trace (run ALL unit suites, `make check_format`), then C9, pre-test, freeze. Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
+- C8 coded: C8N 15e226b631, C8B 98c8dd0cef + a967fe5a05 (tests only), C8D f2a8c2d12f (PR head; dead accel paths
+  removed, 4 functions changed). NEXT: C8K key (sonnet high, one brief): C8D equivalence of IndiAccelControl::update,
+  setLimits, IndiPositionLoop::update/ctor on production inputs (C8D_IMPL.md); C8B tests vs C8B_SPEC; A-83 closing
+  trace; all unit suites incl. AttitudeControl/PositionControl neighbours. Write results/p12_pr3/C8_KEY2.md. Then C9,
+  pre-test, freeze. Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
 - C9 docs: remove parameter tables; C7_KEY2 MINOR-4 (x500 claim needs THR_MDL_FAC 1, W_MAX 1000), NITs (ACT_TC text,
   x500 250 Hz ERPM 0 samples).
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
