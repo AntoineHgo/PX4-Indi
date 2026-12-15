@@ -2508,6 +2508,92 @@ TEST(IndiRateControlMotorStateTest, FilteredMotorStateLagsLikeTheFilteredMeasure
 	EXPECT_NEAR(ctrl.getFilteredMotorState()(0), 0.8f, 1e-3f);
 }
 
+namespace
+{
+
+enum class MotorPathEvent { Landed, SampleRateStep, Reset, CutoffChange };
+
+// The motor state follows a slow sweep, one event is applied at cycle 80; returns the largest torque mismatch.
+// A reset or a cutoff change seeds the measured path from the model torque and the motor path from the motor
+// state, so these two are compared again once the filters and the delay have flushed (settle_cycles).
+float motorPathMismatch(MotorPathEvent event, int settle_cycles, int &cycles_compared)
+{
+	IndiRateControl ctrl = makeController();
+	ctrl.setActuatorBlendTimeConstant(0.f);
+	ctrl.setMeasurementDelaySamples(2);
+	ctrl.reset();
+
+	float dt = kDt;
+	float worst = 0.f;
+	cycles_compared = 0;
+
+	for (int i = 0; i < 400; i++) {
+		bool landed = false;
+
+		if (i == 80 && event == MotorPathEvent::CutoffChange) {
+			ctrl.setFilterCutoffs(25.f, 12.f);
+		}
+
+		if (i == 80 && event == MotorPathEvent::Reset) {
+			ctrl.reset();
+		}
+
+		if (i >= 80 && event == MotorPathEvent::SampleRateStep) {
+			dt = 1.5f * kDt;
+		}
+
+		if (i >= 80 && i < 120 && event == MotorPathEvent::Landed) {
+			landed = true;
+		}
+
+		IndiRateControl::MotorVector u;
+		const float phase = 0.05f * i;
+
+		for (int m = 0; m < 4; m++) {
+			u(m) = 0.5f + 0.2f * sinf(phase + 1.3f * m);
+		}
+
+		ctrl.setMeasuredTorque(torqueOfMotors(u), true);
+		ctrl.setMotorState(u);
+		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), dt, landed);
+
+		// cycles without a valid measurement diverge by design
+		const bool settling = (i >= 80) && (i < 80 + settle_cycles);
+
+		if (i >= 40 && !settling && ctrl.measurementInUse()) {
+			const Vector3f from_motors = torqueOfMotors(ctrl.getFilteredMotorState());
+			worst = fmaxf(worst, (from_motors - ctrl.getFilteredMeasuredTorque()).abs().max());
+			cycles_compared++;
+		}
+	}
+
+	return worst;
+}
+
+} // namespace
+
+TEST(IndiRateControlMotorStateTest, StaysInStepWithTheFilteredTorqueThroughLandedRedesignResetAndCutoffChange)
+{
+	const struct {
+		MotorPathEvent event;
+		int settle_cycles;
+		const char *name;
+	} cases[] = {
+		{MotorPathEvent::Landed, 0, "landed"},
+		{MotorPathEvent::SampleRateStep, 0, "sample rate step"},
+		{MotorPathEvent::Reset, 100, "reset"},
+		{MotorPathEvent::CutoffChange, 100, "cutoff change"},
+	};
+
+	for (const auto &c : cases) {
+		int compared = 0;
+		const float worst = motorPathMismatch(c.event, c.settle_cycles, compared);
+		// the sweep is not steady, so a skipped write or another redesign would show well above rounding
+		EXPECT_GT(compared, 200) << c.name;
+		EXPECT_LT(worst, 1e-5f) << c.name;
+	}
+}
+
 TEST(IndiRateControlMotorStateTest, ResetStartsTheFilteredMotorStateAtTheMotorState)
 {
 	IndiRateControl ctrl = makeController();
