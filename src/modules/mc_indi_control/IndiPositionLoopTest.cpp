@@ -1773,3 +1773,40 @@ TEST(IndiPositionLoopTest, RedesigningTheFiltersDoesNotStepTheMeasurement)
 		EXPECT_NEAR(after.acceleration_setpoint_m_s2(0), before.acceleration_setpoint_m_s2(0), 1e-3f) << "fed " << fed;
 	}
 }
+
+TEST(IndiPositionLoopTest, RedesigningTheFiltersOnAMovingMeasurementOnlyBendsTheOutput)
+{
+	// a 2 Hz acceleration of 2 m/s2 near its peak: a filter reset to zero would drop the output by about 2 m/s2
+	constexpr float kAmplitude_m_s2 = 2.f;
+	constexpr float kTone_rad_s = 2.f * (float)M_PI * 2.f;
+
+	auto specificForceAt = [&](float t_s) {
+		return Vector3f(kAmplitude_m_s2 * sinf(kTone_rad_s * t_s), 0.f, -kG);
+	};
+
+	IndiPositionLoop redesigned;
+	redesigned.setConfig(positionRateConfig(50.f));
+	IndiPositionLoop::MeasuredState state = hoverState();
+	state.specific_force_body_m_s2 = specificForceAt(0.f);
+	redesigned.reset(state);
+
+	float t_s = 0.f;
+	IndiPositionLoop::Output last;
+
+	// 1.1 periods of the tone, ending near the positive peak
+	for (int i = 0; i < 28; i++) {
+		t_s += 0.02f;
+		last = redesigned.update(specificForceInput(specificForceAt(t_s), 0.02f));
+	}
+
+	ASSERT_GT(fabsf(last.acceleration_measured_m_s2(0)), 0.4f * kAmplitude_m_s2);
+
+	ASSERT_TRUE(redesigned.setSampleRate(80.f));
+	t_s += 0.0125f;
+	const float with_redesign = redesigned.update(specificForceInput(specificForceAt(t_s), 0.0125f))
+				    .acceleration_measured_m_s2(0);
+
+	// a low pass cannot move faster than its input: at most the steepest slope of the tone for one period
+	const float largest_step_m_s2 = kAmplitude_m_s2 * kTone_rad_s * 0.0125f;
+	EXPECT_NEAR(with_redesign, last.acceleration_measured_m_s2(0), largest_step_m_s2);
+}

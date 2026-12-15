@@ -463,6 +463,39 @@ TEST_F(IndiAllocatorTest, MeasuredStateAboveTheGainDoesNotLatchTheIncrements)
 		EXPECT_LE(out.u_state(i), 0.8f + 1e-6f);
 		EXPECT_LE(out.u_cmd(i), 1.f + 1e-6f);
 	}
+
+	// the base is at the limit 0.8, so the highest motor increment is paid by the collective: it falls from 0.8
+	// by that much (a base of 0.95 would give 0.8 / 0.95 of the demand instead)
+	const Vec4 increment = _b_inv * makeVec(roll, 0.f, yaw, 0.f);
+	float largest_increment = 0.f;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		largest_increment = fmaxf(largest_increment, increment(i));
+	}
+
+	ASSERT_GT(largest_increment, 0.f);
+	EXPECT_TRUE(out.thrust_unachieved);
+	EXPECT_NEAR(out.scale_thrust, 1.f - largest_increment / 0.8f, 1e-4f);
+}
+
+TEST_F(IndiAllocatorTest, NegativeCollectiveIsClippedAtZeroAndTheTorquesGetNoRoom)
+{
+	// the base is near zero and the thrust increment asks for a negative collective
+	const Vec4 u_meas = uniform(0.05f);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, 0.f, 0.f, 0.f, 0.3f));
+
+	EXPECT_TRUE(out.saturated);
+	EXPECT_EQ(out.scale_roll_pitch, 0.f);
+	EXPECT_EQ(out.scale_yaw, 0.f);
+	EXPECT_TRUE(out.valid);
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_TRUE(std::isfinite(out.u_state(i)));
+		EXPECT_GE(out.u_state(i), 0.f);
+		EXPECT_LE(out.u_state(i), _allocator.gain()(i) + 1e-6f);
+		EXPECT_GE(out.u_cmd(i), 0.f);
+		EXPECT_LE(out.u_cmd(i), 1.f + 1e-6f);
+	}
 }
 
 TEST_F(IndiAllocatorTest, OneMotorMeasuredAboveItsGainKeepsTheCollectiveOfTheLimitedBase)
