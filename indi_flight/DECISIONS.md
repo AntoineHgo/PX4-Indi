@@ -580,3 +580,15 @@ fail on C2 while passing on ba446c3a, shown on a log.
   a_f delay and H, and the unsaturated command is base-independent. Re-open if P12.M shows saturation trouble on
   entry or measurement loss. Minors (indi_control_status .msg field meanings, missing invalid/landed/reset base
   tests, lines > 120 col) go to C8.
+
+## D-PR3-C2F (S483): C2 key 2 MAJOR F1, one base for feedback and allocation
+C2 key 2 (results/p12_pr3/C2_KEY2.md, AGREE WITH MINORS) MAJOR F1: the cycle forms the torque/thrust increments
+against B * u_f (unclamped) while the allocator adds them to clamp(u_f, 0, gain). On a motor with u_f > gain the
+unsaturated command misses the rate-law target by the excess, which breaks the invariant D-PR3-C1 and its kept MAJOR
+rely on ("the unsaturated command is base-independent"). Decision: the clamped state is the one base; the measured
+torque and thrust used to form the increments are B * clamp(u_f, 0, gain), so command = target when unsaturated.
+Amends D-PR3-C2 item "torque_meas still B * unclamped u_meas". Alternatives: keep unclamped feedback (rejected:
+command below target, silent); clamp only the allocation base and add the excess back (same result, more code).
+Test: cycle test with u_f 0.95 > gain 0.8 asserting the delivered torque equals the target (break-checked).
+Overturn: a log where clamped feedback hides a real over-gain motor that the gain learning then never corrects.
+C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL flights).
