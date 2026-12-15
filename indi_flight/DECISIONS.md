@@ -575,3 +575,8 @@ leaves min(|t_xy|, margin) horizontal). Parameters read by the module, not copie
 priority order, ceiling, xy margin; old order tests replaced. Alternatives: keep thrust-first (rejected, owner);
 airmode-style collective increase only (rejected: stock default is airmode off). Overturn: G2/G5 saturation rows
 fail on C2 while passing on ba446c3a, shown on a log.
+- S482 C1 key 2 AGREE (results/p12_pr3/C1_KEY2.md, 0 BLOCKER). Its MAJOR (base follows the measured chain, not the
+  blended/model t_f while the measurement is not in use) is kept: the owner asked for the measured state through the
+  a_f delay and H, and the unsaturated command is base-independent. Re-open if P12.M shows saturation trouble on
+  entry or measurement loss. Minors (indi_control_status .msg field meanings, missing invalid/landed/reset base
+  tests, lines > 120 col) go to C8.
