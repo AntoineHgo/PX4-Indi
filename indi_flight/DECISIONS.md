@@ -640,3 +640,19 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
 - Alternatives: leave as is and document (review PARTLY: input already low-passed at IMU_ACCEL_CUTOFF); averaging
   decimator (second filter path to key). Owner chose fix 1 (wire the native filter).
 - Overturn: G2.ACCEL margins or G4 rows on the new freeze worse than the limits.
+
+## D-PR3-C6 (S485): mode shell (review items 8-13, 15-20, S3); item list in design/C6_SPEC_DRAFT.md
+- Accept the draft's per-item requirements and tests, with these choices (owner rulings in the comments are final):
+  setpoint_config only after enterMode() succeeds, stock type sent on leave and kill (D1, D2); enterMode() checks the
+  tilt/rate bound and landed, also on re-entry after kill (item 10); geometry and gains latched at entry, updates
+  applied only while inactive; an invalid allocation is never published, the last valid one is held (D3, D4); stop
+  refused while armed and active (D5); not-ready reasons through arming_check_reply events with an enum, no
+  events::send (D6); Run() rate-limited while inactive, gyro rate restored before the first entry attempt (D7);
+  rate gains validated (finite, positive), previous set kept (D8); position/velocity invalid while active: hold the
+  last output for at most 1 s, then level attitude at the hover thrust estimate and report not-ready so the commander
+  failsafe takes over (D9); entry settle by filter/delay reset to the settled value (add reset-to-value where a filter
+  lacks one), not the 526-call loop (D10); fallback delay 30 ms < REQUEST_TIMEOUT, request_id random per boot (S3).
+- Item 11: confirm C2 did not already gate publishMotors on allocation.valid before coding.
+- Three commits as in the draft split, each with break-checked tests; one second key over the three.
+- Alternatives per item in the draft (D1-D10). Overturn: any G5 entry/exit, kill/re-arm or link-loss row on the new
+  freeze that fails where ba446c3a passed, traced to one of these choices.
