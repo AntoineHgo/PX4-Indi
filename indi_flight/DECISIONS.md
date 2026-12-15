@@ -615,3 +615,28 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   while active with z = -collective.
 - Alternatives: zero the thrust increment too (take-off could never clear the detector); land with a stock mode only
   (owner chose in-mode handling). Overturn: a G5 take-off/landing log with a thrust step at the landed edge.
+
+## D-PR3-C4 (S485): stale-rpm bridge from the allocator's actuator model (PR #3 review item 5)
+- While a motor's rpm is stale or unusable, its state u_state(i) is the allocator's modelled actuator state for that
+  motor (the lagged, delayed sent command it already integrates every cycle), converted to state units with the same
+  per-motor command-to-state convention the base clamp uses, instead of the previous allocated u_state (no lag).
+- Add a const accessor on the allocator for the model state; no second model in the cycle. Healthy motors unchanged.
+- Tests (break-checked): during a stale window a command step makes that motor's u_state rise with the model time
+  constant (not instantly); the two existing "Modelled" tests (IndiControlCycleTest ~l.941/962) are rewritten to
+  assert the model value; units check with a non-unit motor gain.
+- Comments/docs that say "actuator model" become true; no doc edit beyond the touched lines (C9 does docs).
+- Alternatives: keep the previous command (commanded-state INDI, contradicts the docs and the owner comment); a
+  separate model in the cycle (duplicate state, two time constants to keep in step).
+- Overturn: G3 telemetry-loss/frozen draws or the G5 stale-rpm row show a larger transient than on ba446c3a.
+
+## D-PR3-C5 (S485): outer-loop specific force at sample rate, filters follow the position rate (review item 7)
+- Feed every vehicle_acceleration sample to IndiAccelControl::sampleSpecificForce at its own rate (the native low
+  pass then runs before the position-rate decimation, `_native_fed` true); the position-rate update reads the
+  filtered value. Simplest wiring that feeds each sample once (agent states which); the entry-seed EMA may reuse it.
+- Re-apply the filter design when the learned position period moves by more than 10 % from the designed one, not
+  only at entry, with the filter state carried (no reset step). No other law change.
+- Tests (break-checked): wiring test that a sample-rate tone above the position Nyquist is attenuated in the value
+  the position update uses; a mid-mode period change re-designs the filter.
+- Alternatives: leave as is and document (review PARTLY: input already low-passed at IMU_ACCEL_CUTOFF); averaging
+  decimator (second filter path to key). Owner chose fix 1 (wire the native filter).
+- Overturn: G2.ACCEL margins or G4 rows on the new freeze worse than the limits.
