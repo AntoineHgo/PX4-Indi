@@ -207,7 +207,7 @@ McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 		return NotReady::AngularVelocityStale;
 	}
 
-	// a short loss in the mode is bridged by the actuator model of the rate loop
+	// a short loss in the mode is bridged by the actuator model of the allocator
 	const bool rotor_ok = _rotor.valid || (_mode_active && _last_rotor_valid_us != 0
 					       && (now - _last_rotor_valid_us) < kRotorSpeedLoss_us);
 

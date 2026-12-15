@@ -220,9 +220,11 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	IndiAllocator::Vector4f u_state;
 	bool measured_any = false;
 	bool blend_complete[IndiAllocator::kNumMotors] {};
+	float weight[IndiAllocator::kNumMotors] {};
+	float weight_prev[IndiAllocator::kNumMotors] {};
 
 	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
-		const float weight_prev = _measured_weight[i];
+		weight_prev[i] = _measured_weight[i];
 
 		if (input.rpm_usable[i] && PX4_ISFINITE(input.u_meas(i))) {
 			_usable_time_s[i] += dt_s;
@@ -236,24 +238,9 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 			_measured_weight[i] = 0.f;
 		}
 
-		const float weight = _measured_weight[i];
-
-		if (weight > 0.f && weight_prev <= 0.f) {
-			_blend_start_state[i] = _u_state_prev(i);
-		}
-
-		if (weight >= 1.f) {
-			u_state(i) = input.u_meas(i);
-
-		} else if (weight > 0.f) {
-			u_state(i) = _blend_start_state[i] + weight * (input.u_meas(i) - _blend_start_state[i]);
-
-		} else {
-			u_state(i) = _u_state_prev(i);
-		}
-
-		measured_any = measured_any || (weight > 0.f);
-		blend_complete[i] = (weight >= 1.f);
+		weight[i] = _measured_weight[i];
+		measured_any = measured_any || (weight[i] > 0.f);
+		blend_complete[i] = (weight[i] >= 1.f);
 	}
 
 	IndiAllocator::GainInput gain_input;
@@ -267,6 +254,26 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	}
 
 	_allocator.updateGain(gain_input);
+
+	// a motor without usable rpm takes the allocator's actuator model, which has just been advanced by the
+	// command sent last cycle; the model is in command units, the state is gain times the command
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		const float u_model_state = _allocator.gain()(i) * _allocator.actuatorModelState()(i);
+
+		if (weight[i] > 0.f && weight_prev[i] <= 0.f) {
+			_blend_start_state[i] = u_model_state;
+		}
+
+		if (weight[i] >= 1.f) {
+			u_state(i) = input.u_meas(i);
+
+		} else if (weight[i] > 0.f) {
+			u_state(i) = _blend_start_state[i] + weight[i] * (input.u_meas(i) - _blend_start_state[i]);
+
+		} else {
+			u_state(i) = u_model_state;
+		}
+	}
 
 	// the increments are formed against the same clamped state the allocator adds them to
 	IndiAllocator::Vector4f u_state_clamped;

@@ -141,6 +141,9 @@ public:
 	 */
 	void updateGain(const GainInput &input);
 
+	/** Actuator model state per motor, in command units (state = gain * model state). */
+	const Vector4f &actuatorModelState() const { return _model_state; }
+
 	/** Per-motor gain in [kGainMin, kGainMax]. */
 	const Vector4f &gain() const { return _gain; }
 

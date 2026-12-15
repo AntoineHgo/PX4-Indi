@@ -201,10 +201,10 @@ public:
 	 * Rate loop and allocation cycle, returns the motor command.
 	 *
 	 * A motor takes its state from the measurement only while its rpm is usable. Without usable rpm it takes the
-	 * state its previous command is expected to deliver and the other motors stay measured. When the rpm is usable
-	 * again it is observed for kRecoveryHold_s, then blended in over kRecoveryBlend_s, and the gain estimate of the
-	 * motor resumes once the blend is complete. Without any usable rpm all motors are modelled and the measurement
-	 * is flagged invalid.
+	 * state of the allocator's actuator model (lagged, delayed sent command) and the other motors stay measured.
+	 * When the rpm is usable again it is observed for kRecoveryHold_s, then blended in over kRecoveryBlend_s, and
+	 * the gain estimate of the motor resumes once the blend is complete. Without any usable rpm all motors are
+	 * modelled and the measurement is flagged invalid.
 	 */
 	RateOutput updateRate(const RateInput &input);
 
