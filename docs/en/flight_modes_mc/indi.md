@@ -36,7 +36,7 @@ It is not a replacement for the stock flight modes: take-off, landing and all ot
   The mode is not available if the rpm of any motor is missing, stale, or frozen (it does not change while the motor command changes, see [MC_INDI_FRZ_T](../advanced_config/parameter_reference.md#MC_INDI_FRZ_T)).
 - [MC_INDI_W_MAX](../advanced_config/parameter_reference.md#MC_INDI_W_MAX) set to the rotor speed at full motor command.
   The default `0` means "not set", and the mode cannot be entered.
-- [THR_MDL_FAC](../advanced_config/parameter_reference.md#THR_MDL_FAC) matching the propulsion.
+- [THR_MDL_FAC](../advanced_config/parameter_reference.md#THR_MDL_FAC) matching the propulsion (1 for an rpm linear motor command with thrust proportional to the square of the rotor speed).
   It has to be in the range (0, 1]; use `1` for an rpm-linear motor command with thrust proportional to the square of the rotor speed.
 - A source of `trajectory_setpoint` messages while the mode is active (see [Setpoints](#setpoints)).
 - A position estimate (local position and altitude), because the mode controls position.
@@ -140,6 +140,8 @@ Stopping it then would leave the motor outputs frozen until the commander declar
 The horizontal velocity error is also integrated and added to the horizontal acceleration setpoint, which removes a steady horizontal offset such as the one caused by wind or a weak motor.
 The integral gain is [MC_INDI_XY_VI_Z](../advanced_config/parameter_reference.md#MC_INDI_XY_VI_Z) times [MC_INDI_XY_VP](../advanced_config/parameter_reference.md#MC_INDI_XY_VP).
 The acceleration it adds is limited to 2 m/s^2, it is held while the tilt or the thrust is at a limit, and it is cleared when the vehicle is landed.
+The default of `MC_INDI_XY_VI_Z` (0.2 rad/s) is a decade below the crossover of the horizontal velocity loop, which is `MC_INDI_XY_VP`.
+With the defaults the integral gain is 0.48 1/s^2.
 Set `MC_INDI_XY_VI_Z` to `0` to disable it.
 
 ### Leaving the mode
@@ -190,42 +192,42 @@ The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `MC_INDI_EN` | Start the INDI flight mode module. Start mc_indi_control on boot. The module registers the flight mode "INDI" and publishes the motors only while that mode is active. Needs rpm telemetry from every motor, MC_INDI_W_MAX, and a quadrotor in X configuration. | 0 |
-| `MC_INDI_W_MAX` | Rotor speed at full motor command. Rotor speed at an actuator_motors command of 1, used to turn the ESC rpm into the measured motor state. 0 means not set: the mode cannot be entered. THR_MDL_FAC has to match the propulsion (1 for an rpm linear command with thrust proportional to the square of the speed). | 0.0 rad/s |
-| `MC_INDI_FRZ_T` | Frozen rpm detection time. Time during which an rpm that does not change at all, while the motor command varies, marks the telemetry of that motor as frozen. The measurement is then not used and the mode cannot be entered. | 0.5 s |
+| `MC_INDI_EN` | Start the INDI flight mode module. The module registers the flight mode "INDI" and publishes the motors only while that mode is active. Needs rpm telemetry from every motor, MC_INDI_W_MAX and a quadrotor in X configuration. | 0 |
+| `MC_INDI_W_MAX` | Rotor speed at full motor command. Rotor speed at an actuator_motors command of 1, used to turn the ESC rpm into the measured motor state. If 0, the mode cannot be entered. THR_MDL_FAC has to match the propulsion. | 0.0 rad/s |
+| `MC_INDI_FRZ_T` | Frozen rpm detection time. Time an rpm may stay unchanged while the motor command varies before the telemetry of that motor is marked as frozen. A frozen rpm is not used and the mode cannot be entered. Lowering it detects a frozen rpm sooner but may flag a slowly changing rpm. | 0.5 s |
 
 ### Control Effectiveness
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `MC_INDI_G1_R` | INDI roll control effectiveness. Roll angular acceleration per unit of normalised torque. The default is that of the simulated 5-inch quadrotor, identify the value for the vehicle. | 1757.0 rad/s^2 |
-| `MC_INDI_G1_P` | INDI pitch control effectiveness. Pitch angular acceleration per unit of normalised torque. The default is that of the simulated 5-inch quadrotor, identify the value for the vehicle. | 1640.0 rad/s^2 |
-| `MC_INDI_G1_Y` | INDI yaw control effectiveness. Yaw angular acceleration per unit of normalised torque. The default is that of the simulated 5-inch quadrotor, identify the value for the vehicle. | 205.0 rad/s^2 |
-| `MC_INDI_G2_Y` | INDI yaw rotor spin-up term. Yaw angular acceleration from the rotor inertia reaction per unit of normalised torque rate. Together with MC_INDI_G1_Y it sets a first order low pass on the yaw torque increment with time constant MC_INDI_G2_Y / MC_INDI_G1_Y and unchanged steady state gain. Set to 0 to disable. The default is that of the simulated 5-inch quadrotor. | 27.0 rad/s |
+| `MC_INDI_G1_R` | INDI roll control effectiveness. Roll angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 1757.0 rad/s^2 |
+| `MC_INDI_G1_P` | INDI pitch control effectiveness. Pitch angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 1640.0 rad/s^2 |
+| `MC_INDI_G1_Y` | INDI yaw control effectiveness. Yaw angular acceleration per unit of normalised torque. Identify the value for the vehicle. | 205.0 rad/s^2 |
+| `MC_INDI_G2_Y` | INDI yaw rotor spin-up term. Yaw angular acceleration from the rotor inertia reaction per unit of normalised torque rate. Together with MC_INDI_G1_Y it sets a first order low-pass on the yaw torque increment with time constant MC_INDI_G2_Y / MC_INDI_G1_Y and unchanged steady state gain. Set to 0 to disable. | 27.0 rad/s |
 
 ### Rate Loop
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `MC_INDI_K_R` | INDI roll rate bandwidth. Bandwidth of the closed loop roll rate tracking. The conservative default suits an unidentified vehicle; raise it after identifying MC_INDI_G1_R. | 10.0 rad/s |
-| `MC_INDI_K_P` | INDI pitch rate bandwidth. Bandwidth of the closed loop pitch rate tracking. The conservative default suits an unidentified vehicle; raise it after identifying MC_INDI_G1_P. | 10.0 rad/s |
-| `MC_INDI_K_Y` | INDI yaw rate bandwidth. Bandwidth of the closed loop yaw rate tracking. The conservative default suits an unidentified vehicle; raise it after identifying MC_INDI_G1_Y. | 10.0 rad/s |
-| `MC_INDI_ACT_TC` | INDI actuator time constant. Time constant of the first order actuator model, used while the measured motor state is not valid, and by the rate lead (MC_INDI_LEAD). When unsure, round up. | 0.05 s |
-| `MC_INDI_ACT_BLD` | INDI actuator state blend time constant. Time constant of the complementary blend between the measured (high frequency) and the modelled (low frequency) actuator torque. It restores the integral action of the model state against a steady gap between command and output. Set to 0 to use the measured torque only. | 1.0 s |
-| `MC_INDI_LEAD` | INDI rate lead scale. Scales the rate prediction lead that cancels the actuator lag. The lead adds up to a factor 2 of this scale times the rate gain times MC_INDI_ACT_TC to the angular acceleration feedback gain. Set to 0 to disable. Raises motor command noise. | 1.0 |
-| `MC_INDI_DELAY` | INDI actuator model delay. Pure delay of the actuator model in controller cycles. | 0 |
-| `MC_INDI_ERPM_DLY` | INDI measured torque delay. Pure delay applied to the torque measured from the ESC rpm, in controller cycles, to match its latency to that of the filtered angular acceleration. | 1 |
-| `MC_INDI_INC_MAX` | INDI maximum torque increment. Limit of the torque increment per cycle and axis, in normalised torque. The output stays limited to [-1, 1]. | 1.0 |
-| `MC_INDI_YAW_CUT` | INDI yaw feedback low-pass cutoff. Extra low-pass on the yaw angular acceleration and torque feedback, and on the yaw rate error used in the desired angular acceleration. Set to 0 to disable. | 0.0 Hz |
+| `MC_INDI_K_R` | INDI roll rate bandwidth. Bandwidth of the closed loop roll rate tracking. Raising it gives a faster response and more noise in the motor commands. Raise it only after identifying MC_INDI_G1_R. | 10.0 rad/s |
+| `MC_INDI_K_P` | INDI pitch rate bandwidth. Bandwidth of the closed loop pitch rate tracking. Raising it gives a faster response and more noise in the motor commands. Raise it only after identifying MC_INDI_G1_P. | 10.0 rad/s |
+| `MC_INDI_K_Y` | INDI yaw rate bandwidth. Bandwidth of the closed loop yaw rate tracking. Raising it gives a faster response and more noise in the motor commands. Raise it only after identifying MC_INDI_G1_Y. | 10.0 rad/s |
+| `MC_INDI_ACT_TC` | INDI actuator time constant. Time constant of the first order actuator model. Used while the measured motor state is not valid and by the rate lead (MC_INDI_LEAD). If unsure, use a larger value. | 0.05 s |
+| `MC_INDI_ACT_BLD` | INDI actuator state blend time constant. Time constant of the blend between the measured actuator torque (high frequency) and the modelled one (low frequency). A shorter time removes a steady gap between command and output sooner. Set to 0 to use the measured torque only. | 1.0 s |
+| `MC_INDI_LEAD` | INDI rate lead scale. Scale of the rate prediction lead that cancels the actuator lag. Raising it increases the lead and the motor command noise. Set to 0 to disable. | 1.0 |
+| `MC_INDI_DELAY` | INDI actuator model delay. Pure delay of the actuator model, in controller cycles. Raising it models a slower actuator. | 0 |
+| `MC_INDI_ERPM_DLY` | INDI measured torque delay. Pure delay applied to the torque measured from the ESC rpm, in controller cycles. Set it so that the latency matches that of the filtered angular acceleration. | 1 |
+| `MC_INDI_INC_MAX` | INDI maximum torque increment. Limit of the torque increment per cycle and axis, in normalised torque. Lowering it slows the torque change. The output stays limited to [-1, 1]. | 1.0 |
+| `MC_INDI_YAW_CUT` | INDI yaw feedback low-pass cutoff. Cutoff of an extra low-pass on the yaw angular acceleration and torque feedback, and on the yaw rate error. Lowering it reduces yaw noise and adds lag. Set to 0 to disable. | 0.0 Hz |
 
 ### Attitude Loop
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `MC_INDI_ROLL_P` | INDI roll attitude P gain. Roll rate setpoint per unit of roll angle error, as MC_ROLL_P of the PID attitude controller (which the mode does not use). | 6.5 1/s |
-| `MC_INDI_PITCH_P` | INDI pitch attitude P gain. Pitch rate setpoint per unit of pitch angle error, as MC_PITCH_P of the PID attitude controller (which the mode does not use). | 6.5 1/s |
-| `MC_INDI_YAW_P` | INDI yaw attitude P gain. Yaw rate setpoint per unit of yaw angle error, as MC_YAW_P of the PID attitude controller (which the mode does not use). | 2.8 1/s |
-| `MC_INDI_YAW_WT` | INDI yaw weight. Priority of the yaw error against roll and pitch in the attitude loop, as MC_YAW_WEIGHT of the PID attitude controller (which the mode does not use). | 0.4 |
+| `MC_INDI_ROLL_P` | INDI roll attitude P gain. Roll rate setpoint per unit of roll angle error. Equivalent of MC_ROLL_P, which this mode does not use. | 6.5 1/s |
+| `MC_INDI_PITCH_P` | INDI pitch attitude P gain. Pitch rate setpoint per unit of pitch angle error. Equivalent of MC_PITCH_P, which this mode does not use. | 6.5 1/s |
+| `MC_INDI_YAW_P` | INDI yaw attitude P gain. Yaw rate setpoint per unit of yaw angle error. Equivalent of MC_YAW_P, which this mode does not use. | 2.8 1/s |
+| `MC_INDI_YAW_WT` | INDI yaw weight. Priority of the yaw error against roll and pitch in the attitude loop. Equivalent of MC_YAW_WEIGHT, which this mode does not use. Lowering it gives roll and pitch more priority. | 0.4 |
 
 ### Position Loop
 
@@ -234,20 +236,20 @@ The minimum has to be below `MC_INDI_THR_HOV` and the maximum above it.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `MC_INDI_XY_P` | INDI horizontal position gain. Velocity setpoint per unit of horizontal position error. | 1.2 1/s |
-| `MC_INDI_XY_VP` | INDI horizontal velocity P gain. Acceleration setpoint per unit of horizontal velocity error. | 2.4 1/s |
+| `MC_INDI_XY_P` | INDI horizontal position gain. Velocity setpoint per unit of horizontal position error. Raising it makes the position hold stiffer. | 1.2 1/s |
+| `MC_INDI_XY_VP` | INDI horizontal velocity P gain. Acceleration setpoint per unit of horizontal velocity error. Raising it tracks the velocity setpoint more closely. | 2.4 1/s |
 | `MC_INDI_XY_VI_Z` | INDI horizontal velocity integral zero. Frequency of the zero of the horizontal velocity error integral; the integral gain is this times `MC_INDI_XY_VP`. The added acceleration is limited to 2 m/s^2. 0 disables the integral. | 0.2 rad/s |
-| `MC_INDI_Z_P` | INDI vertical position gain. Velocity setpoint per unit of vertical position error. | 1.0 1/s |
-| `MC_INDI_Z_VP` | INDI vertical velocity P gain. Acceleration setpoint per unit of vertical velocity error. | 4.0 1/s |
+| `MC_INDI_Z_P` | INDI vertical position gain. Velocity setpoint per unit of vertical position error. Raising it makes the altitude hold stiffer. | 1.0 1/s |
+| `MC_INDI_Z_VP` | INDI vertical velocity P gain. Acceleration setpoint per unit of vertical velocity error. Raising it tracks the velocity setpoint more closely. | 4.0 1/s |
 | `MC_INDI_XY_VMAX` | INDI maximum horizontal velocity. Limit of the horizontal velocity setpoint of the position loop. | 12.0 m/s |
 | `MC_INDI_VMAX_UP` | INDI maximum ascent velocity. Limit of the upward velocity setpoint of the position loop. | 3.0 m/s |
 | `MC_INDI_VMAX_DN` | INDI maximum descent velocity. Limit of the downward velocity setpoint of the position loop. | 1.5 m/s |
 | `MC_INDI_TILT_MAX` | INDI maximum tilt. Maximum angle between the thrust vector and the vertical. | 45.0 deg |
-| `MC_INDI_THR_HOV` | INDI hover thrust. Normalised collective thrust that balances gravity at level attitude. Converts the measured acceleration to thrust. | 0.5 |
-| `MC_INDI_POS_LPF` | INDI acceleration and thrust filter cutoff. Cutoff of the identical second order low-pass filters on the accelerometer and on the measured mean rotor thrust. Set to 0 to disable both. | 10.0 Hz |
-| `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm in position loop cycles, to match its latency to that of the accelerometer. | 1 |
-| `MC_INDI_POS_TB` | INDI collective blend time constant. Time constant of the blend that restores the thrust model at low frequency, so that a thrust gap (weak motor, battery sag) is removed. Set to 0 to disable. | 0.3 s |
-| `MC_INDI_ENT_JERK` | INDI jerk limit after mode entry. After entering the mode, the acceleration demand of the position loop starts at the measured acceleration and changes by at most this per second, until it has caught up. | 30.0 m/s^3 |
+| `MC_INDI_THR_HOV` | INDI hover thrust. Normalised collective thrust that balances gravity at level attitude. Used to convert the measured acceleration to thrust. | 0.5 |
+| `MC_INDI_POS_LPF` | INDI acceleration and thrust filter cutoff. Cutoff of the second order low-pass filters on the accelerometer and on the measured mean rotor thrust. Lowering it reduces noise and adds lag. Set to 0 to disable. | 10.0 Hz |
+| `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm, in position loop cycles. Set it so that the latency matches that of the accelerometer. | 1 |
+| `MC_INDI_POS_TB` | INDI collective blend time constant. Time constant of the blend that restores the thrust model at low frequency. A shorter time removes a thrust gap (e.g. weak motor, battery sag) sooner. Set to 0 to use the measured thrust only. | 0.3 s |
+| `MC_INDI_ENT_JERK` | INDI jerk limit after mode entry. Limit of the change rate of the acceleration demand after entering the mode, until it has caught up with the position controller. Applies once per mode entry. Lowering it makes the entry smoother. | 30.0 m/s^3 |
 
 ## Logging
 
