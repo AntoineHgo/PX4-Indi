@@ -11,23 +11,14 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-W. Owner directive 2026-12-14 (QUESTIONS.md): ~15 new v3 figures INDI vs PID (PLAN P10.1-P10.7), then Q65
-   checkpoint and DONE. Q64 closed (A/A): ch 10 G6-outlook sentence added S478 (PDF not yet rebuilt: P10.5).
-   Do not push to or rework PR branches while the owner waits for reviews.
-   P10.1 DONE: report/v3/FIG_PLAN_S478.md (17 candidates; D-P10-FIGDATA: freeze-binary data only).
-   P10.2 done S478: F01-F03, F05, F07, F15 (g3_figs.py, cache build/figcache_g3, FIGS_G3_S478.md), F13, F14
-   (FIGS_INDI_S478.md). F04 dropped (no wind dependence, F15 colour). F06 built, not inserted (INDI publishes no
-   attitude/rate setpoint; references differ). 9 figures so far -> need ~6 more: F08-F11 from the flights, plus
-   candidates: G5 hold (F12) / G5.5 (F16) need stock-PID flights M5 (optional, 18).
-   P10.5 part 1 done S478: 8 figures in ch 07 (sec:val_g3_pid, G4 chatter) and 08 (lim_step), PDF 82 pp.
-   P10.3 done (30/30 flights). P10.4 done S479 (dbb8f43cc8): F08-F11 p10_flight_figs.py, captions
-   report/v3/FIGS_P10_S479.md (gust applied, along y; unverified: p98_g5 seeds sha, F11 axis inferred, F09 z offset).
-   P10.5 done S479 (c298327bb9): F08-F10 ch 07 sec:val_g3_pid, F11 ch 08; PDF 87 pp. P10.6 review done S479 (report/v3/REVIEW_FIGS_S479.md,
-   0 BLOCKER/3 MAJOR/6 MINOR). Next: P10.6 fix pass (one sonnet medium: captions per MAJOR 1-3 + MINORs,
-   F10 title gust_y, F09 setpoint/label; say 3d97667b = binary sha256 of commit ba446c3a; rebuild PDF), then
-   targeted re-check of MAJOR 1-3 only (haiku low), P10.7 Q65 + DONE. PID vstep oddity: A-82 (bounded).
-   12 figures (F12/F16 via M5 only if cheap).
-   Report v3 S477: report/pdf_v3/indi_report_v3.pdf 75 pp (RECHECK_S477.md, FIGS_S477.md, DOCS_S477.md).
+W. P10 DONE S480 (12 figures, Q65 filed non-blocking, PDF 87 pp). DONE NOT created: owner directive 2026-12-14
+   later (QUESTIONS.md) = PR #3 review, PLAN P11. Next: P11.1 verify each comment of design/PR3_REVIEW_2026-12-14.json
+   against pr/indi-control head (worktree /tmp/indi_pr_control_f5 = ba446c3aa1; check head first), CONFIRMED/PARTLY/
+   WRONG with file:line -> design/PR3_REVIEW_CHECK.tsv; sonnet medium, ~10 comments per agent, 2 BLOCKERs first
+   (high only for control-law tracing). Then P11.2 fix plan (design/PR3_FIX_PLAN.md: commit groups, which change
+   law/defaults -> invalidate freeze ba446c3a, re-test per group, cost), P11.3 Q66 blocking + WAIT_OWNER.
+   No code on PR branches, no GitHub replies/push to PR branches before Q66 answer. PID vstep oddity: A-82 (bounded).
+   Report v3: report/pdf_v3/indi_report_v3.pdf (figures: report/v3/FIXES_FIGS_S480.md).
    Left in v3 as stated Unverified: MINOR 10 (08 chatter/logging-gap numbers), K=8.5 "highest gain" claim, 8 Hz peak.
    GATE_STATUS v3.* rows S477 (19 passed / 2 not passed / 1 not tested; GATES "G5 and N re-fly on freeze ba446c3a").
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.

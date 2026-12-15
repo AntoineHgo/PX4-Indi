@@ -11,3 +11,8 @@ Files: report/pdf_v3/chapters/07_validation.tex, 08_limits.tex, bench/report_fig
 - MINOR 6: note only, no change (figure uses ground-truth vx).
 - "Earlier v3 figures": review lists none beyond F08-F11; nothing changed there.
 Unverified: the claim that 3d97667b is the sha256 of the binary built from ba446c3a is taken from the task instruction, not checked.
+
+## Re-check S480 (MAJOR 1-3)
+- MAJOR 1 (F11 PID cause): FIXED. 08_limits.tex:72: "the PID acceleration command stays near 0.9 m/s$^2$ while the vehicle no longer accelerates; the cause is not investigated and MPC\_ACC_HOR is not the limit"; "measured 10 to 90% rise time of 1.9 s" (not a controller property). The 0.9 m/s^2 value was not re-read from logs in this check.
+- MAJOR 2 (F10 take-away): FIXED. 07_validation.tex:381: "back at the pre-gust level" removed; now "after the peak both stacks show a second bump, 0.07 to 0.10 m for INDI and 0.13 to 0.15 m for PID".
+- MAJOR 3 (F11 INDI settling): FIXED. 08_limits.tex:72: "still 4 to 5 % above 2 m/s at 5 s (2.08 to 2.10 m/s); the 5 % band is entered only near the end of the window and no settled value is claimed"; creep claim gone.

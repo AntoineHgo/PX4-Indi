@@ -2,6 +2,24 @@
 
 Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the parts still in force are kept below): QUESTIONS_ARCHIVE.md (grep, do not read).
 
+## Q65 (S480, 2026-12-15): figures checkpoint (directive 2026-12-14 item 7). NOT blocking (no gate verdict).
+12 new figures in report v3 (report/pdf_v3/indi_report_v3.pdf, 87 pp), all on freeze ba446c3a, INDI vs PID:
+- F01 lemniscate x/y/z error vs time, mean + seed band (G3 draws).
+- F02 per-axis RMS error, paired boxplot + per-draw dots.
+- F03 error distribution (ECDF) pooled: typical case vs tails.
+- F05 accuracy vs actuator effort scatter (motor command std vs RMS).
+- F07 RMS error with vs without motor fault.
+- F08 lemniscate nominal / wind / payload, horizontal RMS bars.
+- F09 mean xyz trajectory over seeds, nominal vs gusty, both stacks.
+- F10 hover 18 m/s gust (along y): excursion and recovery, mean + band.
+- F11 velocity step 0 -> 2 m/s: rise and overshoot (ch 08 limits).
+- F13 roll/pitch acceleration step overlay with the overshoot limit (INDI).
+- F14 motor-command chatter vs vibration level, hover and cruise (INDI).
+- F15 per-draw INDI RMS vs PID RMS with y = x: where the INDI advantage vanishes.
+Dropped: F04 (no wind dependence), F06 (references differ), F12/F16 (need extra PID flights). Review: 0 BLOCKER, 3 MAJOR
+fixed and re-checked (report/v3/FIXES_FIGS_S480.md). Seed counts on each caption. DONE not created: the PR #3 directive
+below runs next, as ordered.
+
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
 summary (2 BLOCKER, 15 MAJOR, 14 MINOR, 6 NIT): https://github.com/AntoineHgo/PX4-Indi/pull/3#pullrequestreview-6340432546

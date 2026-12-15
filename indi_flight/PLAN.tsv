@@ -184,11 +184,15 @@ P9.8.R3	re-fly G4 profiles/chatter (18) on SITL 3d97667b, both keys	DONE	file:re
 P9.8.R4	G2.RATE (15) + G2.STEP_YAW (3): re-fly (not skippable on path, S444)	DONE	file:results/p98_refly/g2g4_refly/SCORES_R4_G2RATE.md;file:results/p98_refly/g2g4_refly/REFLY_HOLES_S472.md	S473 G2.RATE PASSED 15/15 (owner Q63 q1 A: quiet flight counts, worst PM 45.2; loaded 44.87 = G1 limit), STEP_YAW 3/3; GATES "G2/G4 re-fly on freeze ba446c3a"
 P9.8.R5	G2.STEP_RP shaped 6 + jerk-8 3 for v3 numbers (reported, verdict stays)	DONE	file:results/p98_refly/step_rp_r5/SCORES.md;file:results/p98_refly/step_rp_r5/README.md	S473 8 cells (SCORES.md lists 8) on SITL 3d97667b: 0/8 both keys, OS j4 14.1-25.3 %, j8 41.6/55.4 %, gap -6.4..-7.5 %; reported only, STEP_RP stays NOT PASSED
 P9.8.R6	re-fly G5.7, G5.8 rc/link, G5.9K/R, N1-N5 on SITL 3d97667b (last flown S373, pre set F), keyed scorers as P6.REFLY2.G5B	DONE	file:results/p98_refly/g5b_r6/SCORES.md;file:results/p98_refly/g5b_r6/status.txt	D-P98-R6; S475 39/39 flown valid on SITL 3d97667b; every computed row passes (G5.9K key 2 not computed, v1 topic)
-P10	Owner directive 2026-12-14: ~15 new v3 result figures (INDI vs PID), then Q65 and DONE	ACTIVE		
+P10	Owner directive 2026-12-14: ~15 new v3 result figures (INDI vs PID), then Q65 and DONE	DONE		
 P10.1	figure plan: candidate figures mapped to existing logs, missing flights listed	DONE	file:report/v3/FIG_PLAN_S478.md	S478 sonnet inventory
 P10.2	figure scripts batch 1 from existing logs, bench/report_figs_v3 + self-test	DONE	file:report/v3/FIGS_G3_S478.md;file:report/v3/FIGS_INDI_S478.md	S478 F01-F03 F05 F07 F13-F15 (F04 dropped, F06 not used)
 P10.3	new flights for figures only on freeze ba446c3a (if P10.1 lists any)	DONE	file:results/p10_figflights/status.txt;commit:83ed78bdca	S478-S479 30/30 flights exit 0
 P10.4	figure scripts batch 2 on new flights + self-test	DONE	file:report/v3/FIGS_P10_S479.md;file:bench/report_figs_v3/p10_flight_figs.py;commit:dbb8f43cc8	S479 F08-F11
 P10.5	figures into v3 results chapters with captions, PDF rebuilt	DONE	file:report/v3/FIGS_INSERT_S478.md;file:report/v3/FIGS_INSERT_S479.md;commit:c298327bb9	S478 8 figs + S479 F08-F11, PDF 87 pp
-P10.6	one technical review of new figures + fix pass + BLOCKER/MAJOR re-check	TODO		
-P10.7	Q65 checkpoint (one line per figure), create DONE	TODO		
+P10.6	one technical review of new figures + fix pass + BLOCKER/MAJOR re-check	DONE	file:report/v3/REVIEW_FIGS_S479.md;file:report/v3/FIXES_FIGS_S480.md;commit:f60e239878	S479 review, S480 fix + re-check MAJOR 1-3 FIXED
+P10.7	Q65 checkpoint (one line per figure), create DONE	DONE	file:QUESTIONS.md	S480 Q65 written; DONE not created (owner directive 2026-12-14 later: PR3 review next)
+P11	Owner directive 2026-12-14 later: PR #3 review check, fix plan, Q66	ACTIVE		
+P11.1	verify each PR3 comment on pr/indi-control head: CONFIRMED/PARTLY/WRONG with evidence	TODO		out design/PR3_REVIEW_CHECK.tsv; batches of ~10 comments per sonnet agent
+P11.2	fix plan: commit groups, control-law/default impact, re-test per group, cost	TODO		out design/PR3_FIX_PLAN.md
+P11.3	Q66 blocking checkpoint, WAIT_OWNER	TODO		
