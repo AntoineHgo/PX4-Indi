@@ -656,3 +656,20 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
 - Three commits as in the draft split, each with break-checked tests; one second key over the three.
 - Alternatives per item in the draft (D1-D10). Overturn: any G5 entry/exit, kill/re-arm or link-loss row on the new
   freeze that fails where ba446c3a passed, traced to one of these choices.
+
+## D-PR3-C7 (S486): parameters and defaults (review items 22-26); item list in design/C7_SPEC_DRAFT.md
+- Accept the draft's per-item requirements, tests and 4-commit split (22 last), with these choices:
+  D1 x500 G1/G2 defaults derived with bench/derive_g1.py from the x500 SDF (all links summed for mass and inertia,
+  rotor inertia, motor constants) and the CA_* geometry; the derivation output file is committed in results/p12_pr3/.
+  No number is typed by hand. D2 stock airframe 4001 is NOT edited (upstream reviewers would reject a changed actuator
+  map for every x500 user): the x500 G1 is derived for the thrust-linear-in-omega^2 normalisation, and the docs page
+  (C9) lists the exact x500 parameters to set (THR_MDL_FAC, EC_MIN/MAX as in 4040) before enabling INDI.
+  D3 rate limits reuse MC_ROLLRATE_MAX/MC_PITCHRATE_MAX/MC_YAWRATE_MAX (owner ruling "reuse the stock vehicle
+  limits"); 4040 pins the old 220/220/200 if the stock defaults differ. D4 hover thrust from hover_thrust_estimate
+  when valid, else MPC_THR_HOVER, latched at entry. Hz cutoffs stay in Hz; delays and INC_MAX go to seconds.
+- Alternatives: D1 neutral conservative yaml default; D2 add THR_MDL_FAC 1 to 4001; D3 hard-coded limits documented;
+  D4 continuous tracking with slew limit.
+- Check: effective-value diff on 4040 SITL (MC_INDI_*, MPC_*, MC_*RATE_MAX) old vs new head; any changed effective
+  value on 4040 is listed and covered by the P12 re-fly.
+- Overturn: derived x500 G1 outside x[0.5, 2] of a G1 identified on x500 at the G6 outlook; a G5/G2 row on 4040 that
+  fails where ba446c3a passed, traced to an item-23 value change.
