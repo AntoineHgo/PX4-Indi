@@ -117,10 +117,10 @@ def f09(data, name="p10_traj_mean"):
                 axs[r, ci].plot(g, m, color=COL[s], lw=0.9, label=LAB[s].split(" (")[0] if (r == 0 and ci == 0) else None)
         sp = data[(cell, "indi")][0]
         for r, (comp, sgn) in enumerate(((0, 1), (1, 1), (2, -1))):
-            axs[r, ci].plot(sp[0], sgn * sp[2][:, comp], color=S.INDIORANGE, lw=0.6, ls="--", label="setpoint" if (r == 0 and ci == 0) else None)
+            axs[r, ci].plot(sp[0], sgn * sp[2][:, comp], color=S.INDIORANGE, lw=0.6, ls="--", label="setpoint (INDI seed 1)" if (r == 0 and ci == 0) else None)
         axs[0, ci].set_title("no wind (lem6)" if cell == "lem6" else "steady wind 6 m/s", fontsize=7)
         axs[2, ci].set_xlabel("time from start of trajectory [s]")
-    for r, nm in enumerate(("x north [m]", "y east [m]", "height above start [m]")):
+    for r, nm in enumerate(("x north [m]", "y east [m]", "height above ground rest [m]")):
         axs[r, 0].set_ylabel(nm)
     n = {k: len(v) for k, v in data.items()}
     fig.suptitle("Seeds INDI/PID: lem6 %d/%d, wind6 %d/%d. Line mean, band min-max over seeds." % (n[("lem6", "indi")], n[("lem6", "pid")], n[("wind6", "indi")], n[("wind6", "pid")]), fontsize=7, y=1.0)
@@ -144,7 +144,7 @@ def f10(data, name="p10_gust_hover"):
             a.set_ylabel(nm)
     axs[0].legend(loc="upper right", fontsize=6)
     axs[-1].set_xlabel("time from gust onset [s]")
-    fig.suptitle("Hover, gust_x 3 -> 18 m/s peak (1-cos). Seeds INDI %d, PID %d. Mean, min-max band." % (len(data["indi"]), len(data["pid"])), fontsize=7, y=1.0)
+    fig.suptitle("Hover, gust_y (gust_hover18) 3 -> 18 m/s peak (1-cos). Seeds INDI %d, PID %d. Mean, min-max band." % (len(data["indi"]), len(data["pid"])), fontsize=7, y=1.0)
     fig.tight_layout(rect=(0, 0, 1, 0.98)); S.save(fig, name)
 
 

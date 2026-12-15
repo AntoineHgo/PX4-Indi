@@ -1,7 +1,7 @@
 # Figures F08-F11 from the P10 figure flights (S479)
 
 Script: `indi_flight/bench/report_figs_v3/p10_flight_figs.py` (self-test: `--selftest`, `tests/test_p10_flight_figs.py`). Output: `indi_flight/report/pdf_v3/figures/p10_*.pdf/.png`.
-Signal: simulator ground truth vs interpolated trajectory_setpoint (as F01-F03). All figures: same final freeze binary (sha 3d97667b); PID = MC_INDI_EN=0, PID_PARAMS=none, MPC limits pinned to INDI's as in drive.py (no tuned PID params). This is stated for the report caption.
+Signal: simulator ground truth vs interpolated trajectory_setpoint (as F01-F03). All figures: same final freeze (3d97667b = sha256 of the SITL binary built from commit ba446c3a; ver_sw = ba446c3a in all INDI/PID flights checked, S480); PID = MC_INDI_EN=0, PID_PARAMS=none, MPC limits pinned to INDI's as in drive.py (no tuned PID params). This is stated for the report caption.
 
 - F08 `p10_rms_wind`: Per-axis and horizontal RMS position error on the lemniscate (truth vs setpoint), no wind and steady 6 m/s wind (peak 7.5), INDI vs PID, 5 seeds each (bar = mean, line = min-max, dots = seeds). Horizontal RMS INDI 0.224 m (0.220-0.228) no wind and 0.241 m (0.231-0.249) wind; PID 0.786 m (0.772-0.792) and 0.879 m (0.871-0.888): wind costs INDI +0.017 m (+8 %) and PID +0.093 m (+12 %), and INDI is about 3.5x better in both.
 - F09 `p10_traj_mean`: Mean x, y, height of the ground-truth position vs time along the lemniscate, band min-max over 5 seeds, INDI and PID, no wind (left) vs wind 6 m/s (right), setpoint dashed. At this scale (+-5 m) the curves overlap the setpoint; PID visibly lags and under-reaches the y peaks, INDI follows, and wind changes neither much. Height panel spans only 0.15 m.
