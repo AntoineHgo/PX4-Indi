@@ -214,7 +214,7 @@ void IndiAllocator::setGainTimeConstant(float tau_s)
 void IndiAllocator::setActuatorModel(float time_constant_s, int delay_samples)
 {
 	_actuator_time_constant_s = PX4_ISFINITE(time_constant_s) ? math::max(time_constant_s, 0.f) : 0.05f;
-	_delay_samples = math::constrain(delay_samples, 0, kMaxDelaySamples - 1);
+	_delay_samples = math::constrain(delay_samples, 0, kMaxDelaySamples);
 }
 
 void IndiAllocator::resetGain(const Vector4f &u_meas)
@@ -238,7 +238,7 @@ void IndiAllocator::resetGain(const Vector4f &u_meas, const Vector4f &gain)
 	_model_state = driven;
 	_saturation_hold_s = 0.f;
 
-	for (int i = 0; i < kMaxDelaySamples; i++) {
+	for (int i = 0; i <= kMaxDelaySamples; i++) {
 		_delay_line[i] = driven;
 	}
 
@@ -301,8 +301,8 @@ void IndiAllocator::updateGain(const GainInput &input)
 
 	// sent command through the delay, then the lag
 	_delay_line[_delay_index] = input.u_sent;
-	const int delayed = (_delay_index + kMaxDelaySamples - _delay_samples) % kMaxDelaySamples;
-	_delay_index = (_delay_index + 1) % kMaxDelaySamples;
+	const int delayed = (_delay_index + kMaxDelaySamples + 1 - _delay_samples) % (kMaxDelaySamples + 1);
+	_delay_index = (_delay_index + 1) % (kMaxDelaySamples + 1);
 
 	const float a_model = 1.f - expf(-input.dt_s / _actuator_time_constant_s);
 	_model_state += (_delay_line[delayed] - _model_state) * a_model;

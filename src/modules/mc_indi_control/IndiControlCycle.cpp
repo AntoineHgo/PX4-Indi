@@ -34,6 +34,9 @@
 
 #include "IndiControlCycle.hpp"
 
+static_assert(IndiAllocator::kMaxDelaySamples == IndiRateControl::kMaxDelaySamples,
+	      "the allocator model delays as many samples as the rate controller");
+
 using matrix::Eulerf;
 using matrix::Quatf;
 using matrix::Vector3f;

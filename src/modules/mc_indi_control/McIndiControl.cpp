@@ -76,7 +76,7 @@ bool McIndiControl::init()
 	return true;
 }
 
-IndiRateLoop::Config McIndiControl::rateConfig()
+IndiRateLoop::Config McIndiControl::rateConfig(float dt_s)
 {
 	IndiRateLoop::Config config;
 	config.attitude_p_gain = Vector3f(_param_roll_p.get(), _param_pitch_p.get(), _param_yaw_p.get());
@@ -87,13 +87,18 @@ IndiRateLoop::Config McIndiControl::rateConfig()
 	config.actuator_time_constant_s = _param_act_tc.get();
 	config.actuator_blend_time_constant_s = _param_act_bld.get();
 	config.lead_scale = _param_lead.get();
-	config.delay_samples = _param_delay.get();
-	config.measurement_delay_samples = _param_erpm_dly.get();
-	config.max_increment = _param_inc_max.get();
+	config.delay_samples = modelDelaySamples(dt_s);
+	config.measurement_delay_samples = delaySamples(_param_erpm_dly.get(), dt_s, IndiRateControl::kMaxDelaySamples);
+	config.max_increment = limitPerSample(_param_inc_max.get(), dt_s);
 	config.yaw_cutoff_hz = _param_yaw_cut.get();
 	config.gyro_cutoff_hz = _param_imu_gyro_cutoff.get();
 	config.gyro_derivative_cutoff_hz = _param_imu_dgyro_cutoff.get();
 	return config;
+}
+
+int McIndiControl::modelDelaySamples(float dt_s)
+{
+	return delaySamples(_param_delay.get(), dt_s, IndiRateControl::kMaxDelaySamples);
 }
 
 IndiPositionLoop::Config McIndiControl::positionConfig()
@@ -112,7 +117,8 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 	config.hover_thrust = _param_thr_hover.get();
 	config.sample_rate_hz = 1.f / _position_period_s;
 	config.measurement_cutoff_hz = _param_pos_lpf.get();
-	config.measurement_delay_samples = _param_pos_dly.get();
+	config.measurement_delay_samples = delaySamples(_param_pos_dly.get(), kPositionPeriod_s,
+					   IndiAccelControl::kMaxDelaySamples);
 	config.blend_time_constant_s = _param_pos_tb.get();
 	config.entry_jerk_limit_m_s3 = _param_ent_jerk.get();
 	return config;
@@ -121,7 +127,7 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 void McIndiControl::updateConfiguration()
 {
 	// a configuration that is not usable is not applied, the previous one keeps running
-	const bool rate_config_valid = _cycle.setRateConfig(rateConfig());
+	const bool rate_config_valid = _cycle.setRateConfig(rateConfig(_gyro_dt_s));
 
 	if (!rate_config_valid && _rate_config_valid) {
 		/* EVENT
@@ -135,7 +141,7 @@ void McIndiControl::updateConfiguration()
 	_rate_config_valid = rate_config_valid || _rate_config_valid;
 	_parameters_valid = (_param_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f && _param_thr_mdl_fac.get() <= 1.f);
 	_cycle.allocator().setGainTimeConstant(_param_gain_tc.get());
-	_cycle.allocator().setActuatorModel(_param_act_tc.get(), _param_delay.get());
+	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(_gyro_dt_s));
 
 	const bool position_config_valid = _cycle.setPositionConfig(positionConfig());
 
@@ -348,6 +354,10 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 
 	// the filters of the acceleration loop run at the rate the position estimate arrives
 	_cycle.setPositionConfig(positionConfig());
+
+	// delays and the increment limit are converted with the gyro period of this entry and kept while active
+	_cycle.setRateConfig(rateConfig(dt_s));
+	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(dt_s));
 
 	IndiControlCycle::EntryState state;
 	state.now_us = now;
@@ -710,6 +720,7 @@ void McIndiControl::Run()
 
 	if (gyro_updated) {
 		dt_s = _gyro_period.update(_angular_velocity.timestamp_sample, IndiRateLoop::kMinDt_s, IndiRateLoop::kMaxDt_s);
+		_gyro_dt_s = dt_s;
 	}
 
 	if (!_mode_active || !gyro_updated || !callback_rate.entry_allowed) {

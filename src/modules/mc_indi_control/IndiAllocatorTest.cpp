@@ -831,7 +831,7 @@ class IndiAllocatorGainTest : public IndiAllocatorTest
 public:
 	static constexpr float kDt_s = 0.004f;
 	static constexpr float kLag_s = 0.05f;
-	static constexpr int kDelay = 6;
+	static constexpr int kDelay = IndiAllocator::kMaxDelaySamples;
 
 	void SetUp() override
 	{
@@ -958,6 +958,45 @@ TEST_F(IndiAllocatorGainTest, ActuatorModelFollowsTheExactLagAtALongCycleTime)
 	}
 
 	EXPECT_LT(maxGainError(uniform(1.f)), 1e-3f);
+}
+
+// number of updates after a step of the sent command until the actuator model state moves
+static int modelDelayInUpdates(IndiAllocator &allocator, int requested_delay)
+{
+	allocator.setActuatorModel(1e-4f, requested_delay);
+	IndiAllocator::Vector4f low;
+	low.setAll(0.2f);
+	allocator.resetGain(low);
+
+	IndiAllocator::GainInput input;
+	input.u_meas = low;
+	input.u_sent.setAll(0.8f);
+	input.dt_s = 0.004f;
+
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		input.rpm_usable[i] = true;
+	}
+
+	for (int k = 0; k <= IndiAllocator::kMaxDelaySamples + 1; k++) {
+		allocator.updateGain(input);
+
+		if (allocator.actuatorModelState()(0) > 0.5f) {
+			return k;
+		}
+	}
+
+	return -1;
+}
+
+TEST_F(IndiAllocatorGainTest, ModelDelayIsTheRequestedSamplesUpToTheMaximum)
+{
+	for (int delay = 0; delay <= IndiAllocator::kMaxDelaySamples; delay++) {
+		EXPECT_EQ(modelDelayInUpdates(_allocator, delay), delay);
+	}
+
+	EXPECT_EQ(modelDelayInUpdates(_allocator, IndiAllocator::kMaxDelaySamples + 1), IndiAllocator::kMaxDelaySamples);
+	EXPECT_EQ(modelDelayInUpdates(_allocator, 100), IndiAllocator::kMaxDelaySamples);
+	EXPECT_EQ(modelDelayInUpdates(_allocator, -3), 0);
 }
 
 TEST_F(IndiAllocatorGainTest, WeakMotorGainConvergesToItsDeliveredFraction)

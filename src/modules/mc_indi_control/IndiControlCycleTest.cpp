@@ -1844,3 +1844,89 @@ TEST_F(PositionLossTest, LevelKeepsTheHeadingOfTheVehicle)
 	// no heading error and no tilt error: the attitude loop asks for no rate
 	EXPECT_LT(output.rate.rate_setpoint_rad_s.norm(), 1e-3f);
 }
+
+// delays and the increment limit are given in s and converted with the period of the loop
+
+TEST(DelayConversionTest, SamplesAreTheDelayOverThePeriodRounded)
+{
+	constexpr float kDt800_s = 1.f / 800.f;
+	constexpr float kDt400_s = 1.f / 400.f;
+
+	EXPECT_EQ(delaySamples(0.f, kDt800_s, 4), 0);
+	EXPECT_EQ(delaySamples(0.00125f, kDt800_s, 4), 1);
+	EXPECT_EQ(delaySamples(0.0025f, kDt800_s, 4), 2);
+	EXPECT_EQ(delaySamples(0.005f, kDt800_s, 4), 4);
+
+	// the same delay at half the rate takes half the samples
+	EXPECT_EQ(delaySamples(0.0025f, kDt400_s, 4), 1);
+	EXPECT_EQ(delaySamples(0.005f, kDt400_s, 4), 2);
+
+	// to the nearest sample, not truncated
+	EXPECT_EQ(delaySamples(0.0018f, kDt800_s, 4), 1); // 1.44
+	EXPECT_EQ(delaySamples(0.0020f, kDt800_s, 4), 2); // 1.6
+	EXPECT_EQ(delaySamples(0.0006f, kDt800_s, 4), 0); // 0.48
+	EXPECT_EQ(delaySamples(0.0007f, kDt800_s, 4), 1); // 0.56
+}
+
+TEST(DelayConversionTest, SamplesAreLimitedToTheMaximum)
+{
+	EXPECT_EQ(delaySamples(0.02f, 1.f / 800.f, 4), 4);
+	EXPECT_EQ(delaySamples(0.005f, 1.f / 2000.f, 4), 4);
+	EXPECT_EQ(delaySamples(1e30f, 1.f / 800.f, 4), 4);
+	EXPECT_EQ(delaySamples(-0.01f, 1.f / 800.f, 4), 0);
+	EXPECT_EQ(delaySamples(0.01f, 1.f / 800.f, 0), 0);
+}
+
+TEST(DelayConversionTest, NotUsableInputsGiveNoDelay)
+{
+	EXPECT_EQ(delaySamples(NAN, 1.f / 800.f, 4), 0);
+	EXPECT_EQ(delaySamples(0.005f, NAN, 4), 0);
+	EXPECT_EQ(delaySamples(0.005f, 0.f, 4), 0);
+	EXPECT_EQ(delaySamples(0.005f, -0.001f, 4), 0);
+}
+
+TEST(DelayConversionTest, DefaultsGiveTheCyclesOfTheirOldDefaults)
+{
+	constexpr float kDelay_s = 0.f;
+	constexpr float kMeasurementDelay_s = 0.0015f;
+	constexpr float kPositionDelay_s = 0.01f;
+
+	// actuator model 0, measured torque 1, at 800 Hz and at 400 Hz
+	for (const float dt_s : {1.f / 800.f, 1.f / 400.f}) {
+		EXPECT_EQ(delaySamples(kDelay_s, dt_s, IndiRateControl::kMaxDelaySamples), 0);
+		EXPECT_EQ(delaySamples(kMeasurementDelay_s, dt_s, IndiRateControl::kMaxDelaySamples), 1);
+	}
+
+	// no delay of the measured torque at 250 Hz, the delay is shorter than half a cycle
+	EXPECT_EQ(delaySamples(kMeasurementDelay_s, 1.f / 250.f, IndiRateControl::kMaxDelaySamples), 0);
+
+	// measured thrust of the position loop: 1 cycle at 100 Hz
+	EXPECT_EQ(delaySamples(kPositionDelay_s, 0.01f, IndiAccelControl::kMaxDelaySamples), 1);
+}
+
+TEST(DelayConversionTest, RangeOfTheParametersFitsTheLibraries)
+{
+	// delay up to 0.005 s is 4 samples at 800 Hz, the position delay up to 0.04 s 4 samples at 100 Hz
+	EXPECT_EQ(delaySamples(0.005f, 1.f / 800.f, IndiRateControl::kMaxDelaySamples), IndiRateControl::kMaxDelaySamples);
+	EXPECT_EQ(delaySamples(0.04f, 0.01f, IndiAccelControl::kMaxDelaySamples), IndiAccelControl::kMaxDelaySamples);
+	EXPECT_EQ(IndiAllocator::kMaxDelaySamples, IndiRateControl::kMaxDelaySamples);
+}
+
+TEST(DelayConversionTest, IncrementLimitIsTheRateOverTheLoopRate)
+{
+	// the default rate is the old limit of 1 per cycle at 800 Hz
+	EXPECT_NEAR(limitPerSample(800.f, 1.f / 800.f), 1.f, 1e-6f);
+	EXPECT_NEAR(limitPerSample(800.f, 1.f / 400.f), 2.f, 1e-6f);
+	// the lower end of the range is the old 0.01 per cycle at 800 Hz
+	EXPECT_NEAR(limitPerSample(8.f, 1.f / 800.f), 0.01f, 1e-7f);
+}
+
+TEST(DelayConversionTest, IncrementLimitThatTheCycleAccepts)
+{
+	IndiRateLoop::Config config;
+	config.max_increment = limitPerSample(800.f, 1.f / 800.f);
+	IndiControlCycle cycle;
+	EXPECT_TRUE(cycle.setRateConfig(config));
+	config.max_increment = limitPerSample(0.f, 1.f / 800.f);
+	EXPECT_FALSE(cycle.setRateConfig(config));
+}

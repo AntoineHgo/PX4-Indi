@@ -215,9 +215,9 @@ The G1 and G2 defaults are those of a simulated 5-inch quadrotor of about 600 g.
 | `MC_INDI_ACT_TC` | INDI actuator time constant. Time constant of the first order actuator model. Used while the measured motor state is not valid and by the rate lead (MC_INDI_LEAD). If unsure, use a larger value. | 0.05 s |
 | `MC_INDI_ACT_BLD` | INDI actuator state blend time constant. Time constant of the blend between the measured actuator torque (high frequency) and the modelled one (low frequency). A shorter time removes a steady gap between command and output sooner. Set to 0 to use the measured torque only. | 1.0 s |
 | `MC_INDI_LEAD` | INDI rate lead scale. Scale of the rate prediction lead that cancels the actuator lag. Raising it increases the lead and the motor command noise. Set to 0 to disable. | 1.0 |
-| `MC_INDI_DELAY` | INDI actuator model delay. Pure delay of the actuator model, in controller cycles. Raising it models a slower actuator. | 0 |
-| `MC_INDI_ERPM_DLY` | INDI measured torque delay. Pure delay applied to the torque measured from the ESC rpm, in controller cycles. Set it so that the latency matches that of the filtered angular acceleration. | 1 |
-| `MC_INDI_INC_MAX` | INDI maximum torque increment. Limit of the torque increment per cycle and axis, in normalised torque. Lowering it slows the torque change. The output stays limited to [-1, 1]. | 1.0 |
+| `MC_INDI_DELAY` | INDI actuator model delay. Pure delay of the actuator model. Raising it models a slower actuator. Converted to controller cycles when the mode is entered, at most 4 (0.005 s at 800 Hz). | 0 s |
+| `MC_INDI_ERPM_DLY` | INDI measured torque delay. Pure delay applied to the torque measured from the ESC rpm. Set it so that the latency matches that of the filtered angular acceleration. Converted to controller cycles when the mode is entered, at most 4. | 0.0015 s |
+| `MC_INDI_INC_MAX` | INDI maximum torque increment. Limit of the rate of change of the torque per axis, in normalised torque per second. Lowering it slows the torque change. The output stays limited to [-1, 1]. | 800 /s |
 | `MC_INDI_YAW_CUT` | INDI yaw feedback low-pass cutoff. Cutoff of an extra low-pass on the yaw angular acceleration and torque feedback, and on the yaw rate error. Lowering it reduces yaw noise and adds lag. Set to 0 to disable. | 0.0 Hz |
 
 ### Attitude Loop
@@ -247,7 +247,7 @@ The minimum has to be below `MC_INDI_THR_HOV` and the maximum above it.
 | `MC_INDI_TILT_MAX` | INDI maximum tilt. Maximum angle between the thrust vector and the vertical. | 45.0 deg |
 | `MC_INDI_THR_HOV` | INDI hover thrust. Normalised collective thrust that balances gravity at level attitude. Used to convert the measured acceleration to thrust. | 0.5 |
 | `MC_INDI_POS_LPF` | INDI acceleration and thrust filter cutoff. Cutoff of the second order low-pass filters on the accelerometer and on the measured mean rotor thrust. Lowering it reduces noise and adds lag. Set to 0 to disable. | 10.0 Hz |
-| `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm, in position loop cycles. Set it so that the latency matches that of the accelerometer. | 1 |
+| `MC_INDI_POS_DLY` | INDI measured thrust delay. Delay of the mean rotor thrust from the ESC rpm. Set it so that the latency matches that of the accelerometer. Converted to position loop cycles of 0.01 s when the mode is entered, at most 4. | 0.01 s |
 | `MC_INDI_POS_TB` | INDI collective blend time constant. Time constant of the blend that restores the thrust model at low frequency. A shorter time removes a thrust gap (e.g. weak motor, battery sag) sooner. Set to 0 to use the measured thrust only. | 0.3 s |
 | `MC_INDI_ENT_JERK` | INDI jerk limit after mode entry. Limit of the change rate of the acceleration demand after entering the mode, until it has caught up with the position controller. Applies once per mode entry. Lowering it makes the entry smoother. | 30.0 m/s^3 |
 

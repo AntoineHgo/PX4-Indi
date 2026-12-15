@@ -44,6 +44,7 @@
 
 #pragma once
 
+#include <math.h>
 #include <stdint.h>
 
 #include <matrix/matrix/math.hpp>
@@ -112,6 +113,22 @@ public:
 private:
 	uint64_t _last_sample_time_us{0};
 };
+
+/// Samples that best match a delay at a sample period, limited to [0, max_samples]
+inline int delaySamples(float delay_s, float period_s, int max_samples)
+{
+	if (!PX4_ISFINITE(delay_s) || !PX4_ISFINITE(period_s) || !(period_s > 0.f)) {
+		return 0;
+	}
+
+	return (int)lroundf(math::constrain(delay_s / period_s, 0.f, (float)max_samples));
+}
+
+/// Limit of a change per sample for a limit on the change per second
+inline float limitPerSample(float rate_per_s, float period_s)
+{
+	return rate_per_s * period_s;
+}
 
 /// Tells when a wait has lasted longer than a window
 class WaitTimeout

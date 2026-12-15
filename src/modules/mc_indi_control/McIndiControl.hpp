@@ -125,6 +125,8 @@ private:
 	static constexpr uint64_t kAngularVelocityMaxAge_us = 100000;
 	static constexpr uint64_t kAccelerationMaxAge_us = 100000;
 	static constexpr uint64_t kStatusInterval_us = 10000;
+	static constexpr float kPositionPeriod_s = 0.01f;       ///< nominal period of the position estimate
+	static constexpr float kNominalGyroPeriod_s = 0.00125f; ///< before the first gyro sample
 
 	void Run() override;
 
@@ -135,8 +137,9 @@ private:
 	void replyToArmingCheck(uint8_t request_id);
 
 	void updateConfiguration();
-	IndiRateLoop::Config rateConfig();
+	IndiRateLoop::Config rateConfig(float dt_s);
 	IndiPositionLoop::Config positionConfig();
+	int modelDelaySamples(float dt_s);  ///< MC_INDI_DELAY in gyro samples
 	NotReady evaluateReadiness(hrt_abstime now) const;
 	EntryEstimates entryEstimates(hrt_abstime now) const;
 
@@ -212,7 +215,8 @@ private:
 	bool _rate_config_valid{false};
 	bool _position_config_valid{false};
 	bool _geometry_valid{false};
-	float _position_period_s{0.01f};
+	float _position_period_s{kPositionPeriod_s};
+	float _gyro_dt_s{kNominalGyroPeriod_s};  ///< last gyro sample period
 	uint64_t _last_position_sample_us{0};
 	SamplePeriod _gyro_period;
 	uint64_t _last_acceleration_sample_us{0};
@@ -242,8 +246,8 @@ private:
 		(ParamFloat<px4::params::MC_INDI_ACT_TC>) _param_act_tc,
 		(ParamFloat<px4::params::MC_INDI_ACT_BLD>) _param_act_bld,
 		(ParamFloat<px4::params::MC_INDI_LEAD>) _param_lead,
-		(ParamInt<px4::params::MC_INDI_DELAY>) _param_delay,
-		(ParamInt<px4::params::MC_INDI_ERPM_DLY>) _param_erpm_dly,
+		(ParamFloat<px4::params::MC_INDI_DELAY>) _param_delay,
+		(ParamFloat<px4::params::MC_INDI_ERPM_DLY>) _param_erpm_dly,
 		(ParamFloat<px4::params::MC_INDI_INC_MAX>) _param_inc_max,
 		(ParamFloat<px4::params::MC_INDI_YAW_CUT>) _param_yaw_cut,
 		(ParamFloat<px4::params::MC_INDI_ROLL_P>) _param_roll_p,
@@ -264,7 +268,7 @@ private:
 		(ParamFloat<px4::params::MPC_THR_XY_MARG>) _param_mpc_thr_xy_marg,
 		(ParamFloat<px4::params::MC_INDI_THR_HOV>) _param_thr_hover,
 		(ParamFloat<px4::params::MC_INDI_POS_LPF>) _param_pos_lpf,
-		(ParamInt<px4::params::MC_INDI_POS_DLY>) _param_pos_dly,
+		(ParamFloat<px4::params::MC_INDI_POS_DLY>) _param_pos_dly,
 		(ParamFloat<px4::params::MC_INDI_POS_TB>) _param_pos_tb,
 		(ParamFloat<px4::params::MC_INDI_ENT_JERK>) _param_ent_jerk,
 		(ParamFloat<px4::params::MC_INDI_W_MAX>) _param_w_max,

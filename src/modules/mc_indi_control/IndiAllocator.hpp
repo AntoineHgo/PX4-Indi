@@ -67,7 +67,7 @@ public:
 	static constexpr float kCollectiveMinEffect =
 		0.2f;  ///< motors that the collective moves less than this share of the largest are not used to reduce it
 	static constexpr float kLimitTolerance = 1e-6f;
-	static constexpr int kMaxDelaySamples = 16;
+	static constexpr int kMaxDelaySamples = 4;  ///< same as IndiRateControl::kMaxDelaySamples
 	static constexpr float kGainMin = 0.5f;
 	static constexpr float kGainMax = 1.2f;
 	static constexpr float kGainMinModelState = 0.15f;   ///< below this model state a motor's gain is held
@@ -196,7 +196,7 @@ private:
 	Vector4f _measured_filtered;
 	Vector4f _model_filtered;
 	Vector4f _model_state;
-	Vector4f _delay_line[kMaxDelaySamples];
+	Vector4f _delay_line[kMaxDelaySamples + 1];
 	int _delay_index{0};
 	float _saturation_hold_s{0.f};
 

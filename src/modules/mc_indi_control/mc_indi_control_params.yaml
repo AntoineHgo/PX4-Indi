@@ -171,32 +171,42 @@ parameters:
       description:
         short: INDI actuator model delay
         long: >-
-          Pure delay of the actuator model, in controller cycles. Raising it models a slower actuator.
-      type: int32
+          Pure delay of the actuator model. Raising it models a slower actuator. Converted to controller
+          cycles when the mode is entered, at most 4.
+      type: float
       default: 0
+      unit: s
       min: 0
-      max: 4
+      max: 0.005
+      decimal: 4
+      increment: 0.0005
     MC_INDI_ERPM_DLY:
       description:
         short: INDI measured torque delay
         long: >-
-          Pure delay applied to the torque measured from the ESC rpm, in controller cycles. Set it so that the
-          latency matches that of the filtered angular acceleration.
-      type: int32
-      default: 1
+          Pure delay applied to the torque measured from the ESC rpm. Set it so that the latency matches that
+          of the filtered angular acceleration. Converted to controller cycles when the mode is entered, at
+          most 4.
+      type: float
+      default: 0.0015
+      unit: s
       min: 0
-      max: 4
+      max: 0.005
+      decimal: 4
+      increment: 0.0005
     MC_INDI_INC_MAX:
       description:
         short: INDI maximum torque increment
         long: >-
-          Limit of the torque increment per cycle and axis, in normalised torque. Lowering it slows the torque
-          change. The output stays limited to [-1, 1].
+          Limit of the rate of change of the torque per axis, in normalised torque per second. Lowering it
+          slows the torque change. The output stays limited to [-1, 1].
       type: float
-      default: 1.0
-      min: 0.01
-      max: 1
-      decimal: 2
+      default: 800
+      unit: 1/s
+      min: 8
+      max: 8000
+      decimal: 0
+      increment: 10
     MC_INDI_YAW_CUT:
       description:
         short: INDI yaw feedback low-pass cutoff
@@ -386,12 +396,15 @@ parameters:
       description:
         short: INDI measured thrust delay
         long: >-
-          Delay of the mean rotor thrust from the ESC rpm, in position loop cycles. Set it so that the latency
-          matches that of the accelerometer.
-      type: int32
-      default: 1
+          Delay of the mean rotor thrust from the ESC rpm. Set it so that the latency matches that of the
+          accelerometer. Converted to position loop cycles of 0.01 s when the mode is entered, at most 4.
+      type: float
+      default: 0.01
+      unit: s
       min: 0
-      max: 4
+      max: 0.04
+      decimal: 3
+      increment: 0.005
     MC_INDI_POS_TB:
       description:
         short: INDI collective blend time constant
