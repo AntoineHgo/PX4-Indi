@@ -708,3 +708,9 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   reason in design/C8B_SPEC.md before code.
 - Alternative: one C8 commit with everything (rejected, F-10 forbids mixing). Overturn: a C8N disassembly diff in a
   kept function -> that change moves to C8B.
+- Ruling S489 on design/C8B_SPEC.md: adopted as drafted. No firmware change in C8B. All logic minors (C1 1g, C2F F1,
+  F3, C6 MINOR-1, -2, -5, C35 M1, M4) are ACCEPTED with the reasons the spec gives, and each one is stated in report v4
+  limits/docs (C6 MINOR-2: reason 8 kept so the 100 ms start grace survives). Text items 5b and MINOR-5 go to C8N.
+  The C8B commit is tests only (C1 6d, C2 F2, F5, C35 M3), with a break-check per test. C8K keys the tests against the
+  spec. If M3 cannot be bounded, it becomes a limitation. Overturn this ruling if a C8K finding shows an accepted item
+  can occur in a G3/G5 scenario.

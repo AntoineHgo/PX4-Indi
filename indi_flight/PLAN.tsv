@@ -225,8 +225,8 @@ P12.C7F	C7 key MINOR-1: mean gyro period for delay conversion (D-PR3-C7-U confor
 P12.C7G	C7F gap: mean seeded by first full-rate sample, so first entry after boot still uses ~1 sample; seed from nominal gyro rate (e.g. IMU_GYRO_RATEMAX) or equivalent, test + break-check	DONE	commit:24ca6854a8@pr/indi-control;file:results/p12_pr3/C7G_IMPL.md	S488 seed 1/IMU_GYRO_RATEMAX, 77 gtest, break-checked; other suites not re-run (C8 runs all)
 P12.C8	C8 build/cleanup neutral + key minors (D-PR3-C8)	ACTIVE	
 P12.C8N	C8N neutral: items 21,33,34,S1 + text-only minors, disassembly identical for kept functions	TODO	
-P12.C8S	C8B spec: fix or accept per behaviour minor (design/C8B_SPEC.md)	TODO	
-P12.C8B	C8B behaviour minors coded per C8B_SPEC	TODO	
+P12.C8S	C8B spec: fix or accept per behaviour minor (design/C8B_SPEC.md)	DONE	file:design/C8B_SPEC.md	S489 no firmware FIX; tests-only C8B; ruling in D-PR3-C8
+P12.C8B	C8B tests-only commit (C1 6d, C2 F2, F5, C35 M3) per C8B_SPEC, break-checked	TODO	
 P12.C8K	C8B second key, all unit suites	TODO	
 P12.C9	C9 docs	TODO	
 P12.FZ	new freeze after C1-C8	TODO	
