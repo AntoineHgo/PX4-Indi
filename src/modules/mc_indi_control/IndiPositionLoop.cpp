@@ -73,7 +73,7 @@ void IndiPositionLoop::setConfig(const Config &config)
 	const float accel_per_thrust_m_s2 = IndiAccelControl::kGravity / math::max(config.hover_thrust, kMinHoverThrust);
 	_accel_control.setThrustModel(accel_per_thrust_m_s2, 1.f);
 	_accel_control.setLimits(config.velocity_xy_max_m_s, config.velocity_up_max_m_s, config.velocity_down_max_m_s,
-				 config.tilt_max_rad, config.thrust_min, config.thrust_max);
+				 config.tilt_max_rad, config.thrust_min, config.thrust_max, config.thrust_xy_margin);
 	_accel_control.setFilter(config.sample_rate_hz, config.measurement_cutoff_hz);
 	_accel_control.setMeasurementDelay(config.measurement_delay_samples);
 	_accel_control.setBlendTimeConstant(config.blend_time_constant_s);
@@ -237,7 +237,7 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	// Hold the integral while the tilt or the collective thrust is at its limit, or the allocator is saturated
 	const Vector2f tilt_horizontal_m_s2(accel_output.t_c(0), accel_output.t_c(1));
 	const bool tilt_limited = tilt_horizontal_m_s2.norm() >= -accel_output.t_c(2) * tanf(_tilt_max_rad) * (1.f - kLimitMargin);
-	const bool thrust_limited = (accel_output.thrust <= _thrust_min * (1.f + kLimitMargin))
+	const bool thrust_limited = accel_output.thrust_limited || (accel_output.thrust <= _thrust_min * (1.f + kLimitMargin))
 				    || (accel_output.thrust >= _thrust_max * (1.f - kLimitMargin));
 	const bool limited = still_limited || input.allocator_saturated || tilt_limited || thrust_limited;
 

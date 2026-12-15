@@ -75,6 +75,7 @@ public:
 		float tilt_max_rad{math::radians(45.f)};                            ///< angle between the thrust vector and up
 		float thrust_min{0.12f};                                            ///< normalised collective thrust
 		float thrust_max{1.f};
+		float thrust_xy_margin{0.3f};                                       ///< horizontal thrust kept at saturation
 		float hover_thrust{0.5f};                                           ///< normalised thrust that balances gravity at level attitude
 
 		// measured acceleration and thrust paths

@@ -56,11 +56,12 @@ void IndiAccelControl::setGains(const Vector3f &k_pos, const Vector3f &k_vel)
 }
 
 void IndiAccelControl::setLimits(float vel_xy_max, float vel_z_up_max, float vel_z_down_max, float tilt_max_rad,
-				 float thr_min, float thr_max)
+				 float thr_min, float thr_max, float thr_xy_margin)
 {
 	if (!PX4_ISFINITE(vel_xy_max) || !PX4_ISFINITE(vel_z_up_max) || !PX4_ISFINITE(vel_z_down_max)
 	    || !PX4_ISFINITE(tilt_max_rad) || !PX4_ISFINITE(thr_min) || !PX4_ISFINITE(thr_max)
 	    || (vel_xy_max <= 0.f) || (vel_z_up_max <= 0.f) || (vel_z_down_max <= 0.f)
+	    || !PX4_ISFINITE(thr_xy_margin) || (thr_xy_margin < 0.f)
 	    || (thr_min < 0.f) || (thr_max > 1.f) || (thr_min > thr_max)) {
 		return;
 	}
@@ -71,6 +72,7 @@ void IndiAccelControl::setLimits(float vel_xy_max, float vel_z_up_max, float vel
 	_tilt_max = math::constrain(tilt_max_rad, 0.f, kMaxTiltLimit);
 	_thr_min = thr_min;
 	_thr_max = thr_max;
+	_thr_xy_margin = thr_xy_margin;
 }
 
 void IndiAccelControl::setFilter(float sample_freq_hz, float cutoff_hz)
@@ -466,18 +468,21 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 
 	} else if (c > c_max) {
 		clamped = true;
-		// keep the vertical component, shrink the horizontal part first
-		const float z_abs = -t_c(2);
+		// the vertical component has priority but leaves the horizontal margin, as in the stock position control
+		const float h_now = Vector2f(t_c(0), t_c(1)).norm();
+		const float c_margin = _thrust_gain_mps2 * _mean_thrust_per_command * _thr_xy_margin;
+		const float h_reserved = math::min(h_now, math::min(c_margin, c_max));
+		const float z_max = sqrtf(math::max(c_max * c_max - h_reserved * h_reserved, 0.f));
+		t_c(2) = -math::min(-t_c(2), z_max);
 
-		if (z_abs < c_max) {
-			const float h_allowed = sqrtf(math::max(c_max * c_max - z_abs * z_abs, 0.f));
-			const float h_now = Vector2f(t_c(0), t_c(1)).norm();
+		// what is left of the thrust, within the tilt limit that the vertical part may have lowered
+		const float z_abs = -t_c(2);
+		const float h_allowed = math::min(sqrtf(math::max(c_max * c_max - z_abs * z_abs, 0.f)), z_abs * tanf(_tilt_max));
+
+		if (h_now > h_allowed) {
 			const float s = (h_now > FLT_EPSILON) ? h_allowed / h_now : 0.f;
 			t_c(0) *= s;
 			t_c(1) *= s;
-
-		} else {
-			t_c = Vector3f(0.f, 0.f, -c_max);
 		}
 
 		c = t_c.norm();
@@ -533,5 +538,6 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	out.jerk_from_difference = from_diff;
 	out.blend = _blend_offset;
 	out.blend_frozen = blend_frozen;
+	out.thrust_limited = coll_clamped;
 	return true;
 }

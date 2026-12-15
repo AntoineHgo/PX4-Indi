@@ -571,6 +571,49 @@ TEST(IndiPositionLoopTest, ThrustLimitsBoundTheCollectiveThrust)
 	EXPECT_NEAR(output.thrust, 0.3f, 1e-5f);
 }
 
+TEST(IndiPositionLoopTest, ThrustVectorStaysUnderTheCeilingAndKeepsTheHorizontalMargin)
+{
+	IndiPositionLoop::Config config = plainConfig();
+	config.thrust_max = 0.8f;
+	config.thrust_xy_margin = 0.3f;
+	IndiPositionLoop loop;
+	startAtHover(loop, config);
+
+	// climb at the velocity limit together with a large horizontal step: both demands are above the ceiling
+	IndiPositionLoop::Input input = hoverInput();
+	input.setpoint.position_m += Vector3f(20.f, 0.f, -100.f);
+	IndiPositionLoop::Output output = loop.update(input);
+
+	// the horizontal part of the thrust is the margin, the vertical part what is left of the ceiling
+	EXPECT_NEAR(sinf(tilt(output.q_d)), 0.3f / 0.8f, 1e-3f);
+	EXPECT_NEAR(output.thrust, 0.8f * cosf(tilt(output.q_d)), 1e-3f);
+
+	// without a margin the vertical demand takes the whole ceiling
+	config.thrust_xy_margin = 0.f;
+	startAtHover(loop, config);
+	output = loop.update(input);
+	EXPECT_NEAR(tilt(output.q_d), 0.f, 1e-3f);
+	EXPECT_NEAR(output.thrust, 0.8f, 1e-4f);
+}
+
+TEST(IndiPositionLoopTest, HorizontalDemandBelowTheMarginIsNotLimitedByIt)
+{
+	IndiPositionLoop::Config config = plainConfig();
+	config.thrust_max = 0.8f;
+	config.thrust_xy_margin = 0.3f;
+	IndiPositionLoop loop;
+	startAtHover(loop, config);
+
+	IndiPositionLoop::Input input = hoverInput();
+	input.setpoint.position_m += Vector3f(0.5f, 0.f, -100.f);
+	const IndiPositionLoop::Output output = loop.update(input);
+
+	// horizontal acceleration 0.5 * 1.2 * 2.4 m/s^2 at the thrust scale of the hover
+	const float horizontal_thrust = 0.5f * 1.2f * 2.4f / (kG / kHoverThrust);
+	ASSERT_LT(horizontal_thrust, 0.3f);
+	EXPECT_NEAR(tanf(tilt(output.q_d)), horizontal_thrust / sqrtf(0.64f - horizontal_thrust * horizontal_thrust), 2e-3f);
+}
+
 TEST(IndiPositionLoopTest, YawSetpointAndYawRateAreOutputs)
 {
 	IndiPositionLoop loop;

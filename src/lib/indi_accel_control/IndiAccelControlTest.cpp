@@ -210,6 +210,46 @@ TEST_F(IndiAccelControlTest, ThrustSaturationKeepsVertical)
 	EXPECT_NEAR(out.thrust, 0.6f, 1e-5f);
 }
 
+TEST_F(IndiAccelControlTest, HorizontalMarginIsKeptWhenTheVerticalThrustSaturates)
+{
+	// c_max = 12 m/s^2, margin 0.3 of the thrust range: 6 m/s^2
+	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.6f, 0.3f);
+	IndiAccelControl::Input in = hoverInput();
+	in.a_ref = Vector3f(8.f, 0.f, -5.f); // vertical demand 14.8 m/s^2 alone is above the maximum
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+
+	const float horizontal = kGt * 0.3f;
+	EXPECT_NEAR(out.t_c.norm(), 12.f, 1e-4f);
+	EXPECT_NEAR(out.t_c(0), horizontal, 1e-4f);
+	EXPECT_NEAR(out.t_c(2), -sqrtf(144.f - horizontal * horizontal), 1e-4f);
+
+	// a horizontal demand below the margin is kept whole
+	in.a_ref = Vector3f(2.f, 0.f, -5.f);
+	ASSERT_TRUE(_ctrl.update(in, out));
+	EXPECT_NEAR(out.t_c(0), 2.f, 1e-4f);
+	EXPECT_NEAR(out.t_c.norm(), 12.f, 1e-4f);
+
+	// no margin: the vertical thrust takes everything
+	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.6f, 0.f);
+	in.a_ref = Vector3f(8.f, 0.f, -5.f);
+	ASSERT_TRUE(_ctrl.update(in, out));
+	EXPECT_NEAR(out.t_c(0), 0.f, 1e-5f);
+}
+
+TEST_F(IndiAccelControlTest, NegativeOrNonFiniteMarginRefusesTheLimits)
+{
+	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.6f, 0.3f);
+	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.9f, -0.1f);
+	_ctrl.setLimits(10.f, 3.f, 1.5f, 1.2f, 0.1f, 0.9f, kNaN);
+
+	IndiAccelControl::Input in = hoverInput();
+	in.a_ref = Vector3f(0.f, 0.f, -5.f);
+	IndiAccelControl::Output out;
+	ASSERT_TRUE(_ctrl.update(in, out));
+	EXPECT_NEAR(out.thrust, 0.6f, 1e-5f);
+}
+
 TEST_F(IndiAccelControlTest, ThrustPointsUpAndMinimumThrust)
 {
 	IndiAccelControl::Input in = hoverInput();

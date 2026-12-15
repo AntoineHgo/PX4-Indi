@@ -635,6 +635,14 @@ TEST(IndiControlCycleConfigTest, DefaultsAreValidAndBadValuesAreNot)
 	EXPECT_FALSE(isValidPositionConfig(config));
 
 	config = IndiPositionLoop::Config();
+	config.thrust_xy_margin = -0.1f;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
+	config.thrust_xy_margin = NAN;
+	EXPECT_FALSE(isValidPositionConfig(config));
+
+	config = IndiPositionLoop::Config();
 	config.velocity_xy_max_m_s = 0.f;
 	EXPECT_FALSE(isValidPositionConfig(config));
 

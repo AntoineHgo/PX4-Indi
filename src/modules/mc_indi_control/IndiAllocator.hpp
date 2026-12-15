@@ -36,9 +36,12 @@
  *
  * Motor allocation of a quadrotor in X configuration on top of the measured motor state.
  *
- * The command is the measured state plus the increment that produces the requested change of torque
- * and collective thrust. Where the motors saturate, the thrust increment is given up first, then yaw,
- * then roll and pitch.
+ * The command is the base motor state plus the increment that produces the requested change of torque
+ * and collective thrust. The base is limited to [0, g_i] first. The priority is the one of the stock
+ * sequential desaturation with airmode off: roll, pitch and thrust are mixed together and only the
+ * collective is reduced to fit, which may take it below the collective of the base. If that does not suffice
+ * roll and pitch are scaled down. Yaw is mixed last, with a margin above the limit that the collective gives back,
+ * and is scaled down if it still does not fit.
  *
  * A per-motor command gain g (measured state over the state the actuator model predicts from the sent command)
  * is estimated for a motor that delivers less than commanded. The allocation is done in the space of the
@@ -60,6 +63,9 @@ class IndiAllocator
 public:
 	static constexpr int kNumMotors = 4;
 	static constexpr int kNumBisectionSteps = 8;
+	static constexpr float kYawMargin = 0.15f;           ///< yaw may exceed the upper limit by this fraction
+	static constexpr float kCollectiveMinEffect =
+		0.2f;  ///< motors that the collective moves less than this share of the largest are not used to reduce it
 	static constexpr float kLimitTolerance = 1e-6f;
 	static constexpr int kMaxDelaySamples = 16;
 	static constexpr float kGainMin = 0.5f;
@@ -95,11 +101,11 @@ public:
 		Vector4f u_state;               ///< motor state the command is expected to deliver, [0, gain]
 		float torque_meas[3] {};        ///< B * u_meas, roll, pitch, yaw
 		float thrust_z_meas{0.f};
-		float scale_thrust{1.f};        ///< applied fraction of the thrust increment
+		float scale_thrust{1.f};        ///< applied over requested collective thrust, 1 if the collective was not reduced
 		float scale_yaw{1.f};           ///< applied fraction of the yaw increment
 		float scale_roll_pitch{1.f};    ///< applied fraction of the roll and pitch increment
-		bool saturated{false};          ///< any scale below 1, or a motor clipped
-		bool thrust_unachieved{false};  ///< scale_thrust below 1
+		bool saturated{false};          ///< collective reduced, any scale below 1, or a motor clipped
+		bool thrust_unachieved{false};  ///< the collective was reduced to fit
 		bool valid{false};              ///< measured state valid and all inputs finite
 	};
 
@@ -163,11 +169,17 @@ private:
 	void restoreOnUnusable(const bool usable[kNumMotors]);
 	void recordHistory(float dt_s);
 	static bool isQuadXPattern(const Matrix4f &effectiveness);
-	/** Motor state that results from the request, before the limits. */
-	Vector4f command(const Input &input, float scale_thrust, float scale_yaw, float scale_roll_pitch) const;
+	/** Motor state that results from the request with the collective as requested. */
+	Vector4f mix(const Vector4f &base, const Input &input, float scale_yaw, float scale_roll_pitch) const;
 
-	/** Largest scale of one increment group, 0: thrust, 1: yaw (thrust dropped), 2: roll and pitch (thrust and yaw dropped) */
-	float largestFeasibleScale(const Input &input, int group) const;
+	/**
+	 * Smallest reduction of the collective that puts every motor at or below its limit.
+	 *
+	 * @param decrease motor change of a unit of reduction, positive
+	 * @param reduction the smallest reduction, also if it does not fit
+	 * @return false if that reduction takes a motor below zero
+	 */
+	bool fitCollective(const Vector4f &state, const Vector4f &decrease, float &reduction) const;
 
 	Matrix4f _B;
 	Matrix4f _B_inv;

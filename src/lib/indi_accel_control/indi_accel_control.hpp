@@ -127,6 +127,7 @@ public:
 		bool jerk_from_difference{false};     ///< true if any axis of j_used came from the a_ff difference
 		float blend{0.f};                     ///< collective blend state b (u units)
 		bool blend_frozen{false};             ///< b was held this cycle (hold flag, invalid telemetry, clamp)
+		bool thrust_limited{false};           ///< the thrust vector was cut to the thrust limits this cycle
 	};
 
 	/**
@@ -136,11 +137,13 @@ public:
 	void setGains(const matrix::Vector3f &k_pos, const matrix::Vector3f &k_vel);
 
 	/**
-	 * Limits. vel_*_max > 0, tilt_max_rad clamped to [0, kMaxTiltLimit], 0 <= thr_min <= thr_max <= 1 is
-	 * required. If any argument is invalid the whole call is ignored.
+	 * Limits. vel_*_max > 0, tilt_max_rad clamped to [0, kMaxTiltLimit], 0 <= thr_min <= thr_max <= 1 and
+	 * thr_xy_margin >= 0 are required. If any argument is invalid the whole call is ignored.
+	 *
+	 * Above thr_max the vertical thrust has priority, but the horizontal thrust keeps min(its size, thr_xy_margin).
 	 */
 	void setLimits(float vel_xy_max, float vel_z_up_max, float vel_z_down_max, float tilt_max_rad,
-		       float thr_min, float thr_max);
+		       float thr_min, float thr_max, float thr_xy_margin = 0.f);
 
 	/**
 	 * One filter for f_b (3D) and one for the mean thrust, same sample rate and cut-off (filter matching).
@@ -241,6 +244,7 @@ private:
 	float _tilt_max{0.7854f};
 	float _thr_min{0.12f};
 	float _thr_max{1.f};
+	float _thr_xy_margin{0.f};
 	float _thrust_gain_mps2{19.6f};
 	float _mean_thrust_per_command{1.f};
 	int _delay_samples{0};

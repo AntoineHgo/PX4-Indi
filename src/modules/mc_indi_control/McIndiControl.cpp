@@ -104,7 +104,9 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 	config.velocity_up_max_m_s = _param_z_vmax_up.get();
 	config.velocity_down_max_m_s = _param_z_vmax_dn.get();
 	config.tilt_max_rad = math::radians(_param_tilt_max.get());
-	config.thrust_min = _param_thr_min.get();
+	config.thrust_min = _param_mpc_thr_min.get();
+	config.thrust_max = _param_mpc_thr_max.get();
+	config.thrust_xy_margin = _param_mpc_thr_xy_marg.get();
 	config.hover_thrust = _param_thr_hover.get();
 	config.sample_rate_hz = 1.f / _position_period_s;
 	config.measurement_cutoff_hz = _param_pos_lpf.get();
@@ -127,8 +129,8 @@ void McIndiControl::updateConfiguration()
 	if (!position_config_valid && _position_config_valid) {
 		/* EVENT
 		 * @description
-		 * The position loop limits and gains have to be finite, MC_INDI_THR_MIN below MC_INDI_THR_HOV, and the
-		 * velocity and tilt limits above zero. The previous values stay in use.
+		 * The position loop limits and gains have to be finite, MPC_THR_MIN below MC_INDI_THR_HOV below
+		 * MPC_THR_MAX, and the velocity and tilt limits above zero. The previous values stay in use.
 		 */
 		events::send(events::ID("mc_indi_control_position_config_invalid"), events::Log::Error,
 			     "INDI control: invalid position loop parameters, keeping the previous ones");

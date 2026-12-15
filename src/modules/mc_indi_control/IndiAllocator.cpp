@@ -329,30 +329,54 @@ void IndiAllocator::updateGain(const GainInput &input)
 	}
 }
 
-IndiAllocator::Vector4f IndiAllocator::command(const Input &input, float scale_thrust, float scale_yaw,
+IndiAllocator::Vector4f IndiAllocator::mix(const Vector4f &base, const Input &input, float scale_yaw,
 		float scale_roll_pitch) const
 {
 	Vector4f request;
 	request(0) = scale_roll_pitch * input.torque_increment[0];
 	request(1) = scale_roll_pitch * input.torque_increment[1];
 	request(2) = scale_yaw * input.torque_increment[2];
-	request(3) = scale_thrust * input.thrust_z_increment;
-	return input.u_meas + _B_inv * request;
+	request(3) = input.thrust_z_increment;
+	return base + _B_inv * request;
 }
 
-float IndiAllocator::largestFeasibleScale(const Input &input, int group) const
+bool IndiAllocator::fitCollective(const Vector4f &state, const Vector4f &decrease, float &reduction) const
 {
-	// feasible set along each line is an interval that contains the lower end, which the caller has checked
+	// every motor moves down by reduction * decrease(i); motors that the collective hardly moves are not used
+	float max_decrease = 0.f;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		max_decrease = math::max(max_decrease, decrease(i));
+	}
+
+	float needed = 0.f;
+	float allowed = FLT_MAX;
+	bool fits = true;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		if (decrease(i) > kCollectiveMinEffect * max_decrease) {
+			needed = math::max(needed, (state(i) - _gain(i)) / decrease(i));
+			allowed = math::min(allowed, (state(i) + kLimitTolerance) / decrease(i));
+
+		} else if (!(state(i) >= -kLimitTolerance) || !(state(i) <= _gain(i) + kLimitTolerance)) {
+			fits = false;
+		}
+	}
+
+	reduction = needed;
+	return fits && needed <= allowed;
+}
+
+template<typename Fits>
+static float largestScaleThatFits(Fits fits)
+{
 	float low = 0.f;
 	float high = 1.f;
 
-	for (int step = 0; step < kNumBisectionSteps; step++) {
+	for (int step = 0; step < IndiAllocator::kNumBisectionSteps; step++) {
 		const float mid = 0.5f * (low + high);
-		const Vector4f u = (group == 0) ? command(input, mid, 1.f, 1.f)
-				   : (group == 1) ? command(input, 0.f, mid, 1.f)
-				   : command(input, 0.f, 0.f, mid);
 
-		if (inLimits(u)) {
+		if (fits(mid)) {
 			low = mid;
 
 		} else {
@@ -404,26 +428,73 @@ IndiAllocator::Output IndiAllocator::allocate(const Input &request) const
 
 	output.thrust_z_meas = control_meas(3);
 
-	float scale_thrust = 1.f;
-	float scale_yaw = 1.f;
-	float scale_roll_pitch = 1.f;
+	// a measured state above the delivered limit of its motor must not take the room of the increments
+	Vector4f base;
 
-	if (!inLimits(command(input, 1.f, 1.f, 1.f))) {
-		if (inLimits(command(input, 0.f, 1.f, 1.f))) {
-			scale_thrust = largestFeasibleScale(input, 0);
-
-		} else if (inLimits(command(input, 0.f, 0.f, 1.f))) {
-			scale_thrust = 0.f;
-			scale_yaw = largestFeasibleScale(input, 1);
-
-		} else {
-			scale_thrust = 0.f;
-			scale_yaw = 0.f;
-			scale_roll_pitch = inLimits(command(input, 0.f, 0.f, 0.f)) ? largestFeasibleScale(input, 2) : 0.f;
-		}
+	for (int i = 0; i < kNumMotors; i++) {
+		base(i) = math::constrain(input.u_meas(i), 0.f, _gain(i));
 	}
 
-	const Vector4f u_unclipped = command(input, scale_thrust, scale_yaw, scale_roll_pitch);
+	// the collective reduction lowers every motor by reduction * decrease(i)
+	Vector4f thrust_unit;
+	thrust_unit.zero();
+	thrust_unit(3) = 1.f;
+	const Vector4f thrust_column = _B_inv * thrust_unit;
+	const float column_sum = thrust_column(0) + thrust_column(1) + thrust_column(2) + thrust_column(3);
+	const float thrust_sign = (column_sum < 0.f) ? 1.f : -1.f;
+	const Vector4f decrease = -thrust_sign * thrust_column;
+
+	// roll, pitch and thrust: only the collective is reduced to fit, roll and pitch are scaled if that does not suffice
+	float scale_roll_pitch = 1.f;
+	float reduction_roll_pitch = 0.f;
+
+	if (!fitCollective(mix(base, input, 0.f, 1.f), decrease, reduction_roll_pitch)) {
+		float unused = 0.f;
+
+		if (fitCollective(mix(base, input, 0.f, 0.f), decrease, unused)) {
+			scale_roll_pitch = largestScaleThatFits([&](float scale) {
+				return fitCollective(mix(base, input, 0.f, scale), decrease, unused);
+			});
+
+		} else {
+			scale_roll_pitch = 0.f;
+		}
+
+		fitCollective(mix(base, input, 0.f, scale_roll_pitch), decrease, reduction_roll_pitch);
+	}
+
+	const Vector4f state_roll_pitch = mix(base, input, 0.f, scale_roll_pitch) - reduction_roll_pitch * decrease;
+
+	// yaw last, it may use a margin above the limit, which the collective then gives back
+	Vector4f yaw_unit;
+	yaw_unit.zero();
+	yaw_unit(2) = input.torque_increment[2];
+	const Vector4f yaw_change = _B_inv * yaw_unit;
+
+	auto stateWithYaw = [&](float scale) { return Vector4f(state_roll_pitch + scale * yaw_change); };
+	auto yawFits = [&](float scale, float & reduction) {
+		const Vector4f state = stateWithYaw(scale);
+
+		for (int i = 0; i < kNumMotors; i++) {
+			if (!(state(i) <= _gain(i) * (1.f + kYawMargin) + kLimitTolerance)) {
+				reduction = 0.f;
+				return false;
+			}
+		}
+
+		return fitCollective(state, decrease, reduction);
+	};
+
+	float scale_yaw = 1.f;
+	float reduction_yaw = 0.f;
+
+	if (!yawFits(1.f, reduction_yaw)) {
+		float unused = 0.f;
+		scale_yaw = yawFits(0.f, unused) ? largestScaleThatFits([&](float scale) { return yawFits(scale, unused); }) : 0.f;
+		fitCollective(stateWithYaw(scale_yaw), decrease, reduction_yaw);
+	}
+
+	const Vector4f u_unclipped = stateWithYaw(scale_yaw) - reduction_yaw * decrease;
 	bool clipped = false;
 
 	for (int i = 0; i < kNumMotors; i++) {
@@ -432,10 +503,20 @@ IndiAllocator::Output IndiAllocator::allocate(const Input &request) const
 		clipped = clipped || (fabsf(output.u_state(i) - u_unclipped(i)) > kLimitTolerance);
 	}
 
-	output.scale_thrust = scale_thrust;
+	// collective thrust demand, thrust z is negative up
+	const float reduction = reduction_roll_pitch + reduction_yaw;
+	const Vector4f control_base = _B * base;
+	const float thrust_z_requested = control_base(3) + input.thrust_z_increment;
+	const float thrust_z_applied = thrust_z_requested + thrust_sign * reduction;
+
+	if (reduction > kLimitTolerance) {
+		output.scale_thrust = (fabsf(thrust_z_requested) > kLimitTolerance) ?
+				      math::constrain(thrust_z_applied / thrust_z_requested, 0.f, 1.f) : 0.f;
+	}
+
 	output.scale_yaw = scale_yaw;
 	output.scale_roll_pitch = scale_roll_pitch;
-	output.thrust_unachieved = scale_thrust < 1.f;
-	output.saturated = clipped || (scale_thrust < 1.f) || (scale_yaw < 1.f) || (scale_roll_pitch < 1.f);
+	output.thrust_unachieved = reduction > kLimitTolerance;
+	output.saturated = clipped || output.thrust_unachieved || (scale_yaw < 1.f) || (scale_roll_pitch < 1.f);
 	return output;
 }

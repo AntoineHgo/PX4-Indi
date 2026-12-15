@@ -277,7 +277,7 @@ TEST_F(IndiAllocatorTest, ZeroIncrementKeepsTheMeasuredState)
 	EXPECT_FALSE(out.saturated);
 }
 
-TEST_F(IndiAllocatorTest, ThrustIsGivenUpFirst)
+TEST_F(IndiAllocatorTest, OnlyTheCollectiveIsReducedWhileRollPitchAndYawFit)
 {
 	const Vec4 u_meas = uniform(0.9f);
 	// more thrust than the motors have left, roll, pitch and yaw well inside
@@ -288,13 +288,42 @@ TEST_F(IndiAllocatorTest, ThrustIsGivenUpFirst)
 	EXPECT_TRUE(out.saturated);
 	EXPECT_TRUE(out.thrust_unachieved);
 	EXPECT_LT(out.scale_thrust, 1.f);
+	EXPECT_GT(out.scale_thrust, 0.f);
 	EXPECT_EQ(out.scale_yaw, 1.f);
 	EXPECT_EQ(out.scale_roll_pitch, 1.f);
 
 	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
 	EXPECT_NEAR(delta(0), roll, 1e-5f);
 	EXPECT_NEAR(delta(2), yaw, 1e-5f);
-	EXPECT_NEAR(delta(3), out.scale_thrust * -0.5f, 1e-5f);
+	EXPECT_GT(delta(3), -0.5f);
+	EXPECT_LT(delta(3), 0.f);
+
+	float highest = 0.f;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		highest = fmaxf(highest, out.u_cmd(i));
+		EXPECT_LE(out.u_cmd(i), 1.f + 1e-6f);
+		EXPECT_GE(out.u_cmd(i), 0.f);
+	}
+
+	EXPECT_NEAR(highest, 1.f, 1e-5f);
+}
+
+TEST_F(IndiAllocatorTest, CollectiveGivesWayBelowTheBaseForRollPitch)
+{
+	// every motor at the limit: any roll increment needs room that only a lower collective gives
+	const Vec4 u_meas = uniform(1.f);
+	const float roll = 0.3f / motorChange(0);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, 0.f, 0.f));
+
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
+	EXPECT_EQ(out.scale_yaw, 1.f);
+	EXPECT_TRUE(out.thrust_unachieved);
+	EXPECT_TRUE(out.saturated);
+
+	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
+	EXPECT_NEAR(delta(0), roll, 1e-5f);
+	EXPECT_GT(delta(3), 0.25f);  // thrust z is negative up: the collective is lower than the base
 
 	for (int i = 0; i < kNumMotors; i++) {
 		EXPECT_LE(out.u_cmd(i), 1.f + 1e-6f);
@@ -302,47 +331,156 @@ TEST_F(IndiAllocatorTest, ThrustIsGivenUpFirst)
 	}
 }
 
-TEST_F(IndiAllocatorTest, YawIsReducedAfterThrustAndRollPitchAreKept)
+TEST_F(IndiAllocatorTest, YawStepAtFullCollectiveKeepsRollPitchAndLowersTheCollective)
+{
+	const Vec4 u_meas = uniform(1.f);
+	const float roll = 0.2f / motorChange(0);
+	const float pitch = -0.1f / motorChange(1);
+	const float yaw = 0.1f / motorChange(2);  // inside the margin above the limit that yaw may use
+	const Vec4 without_yaw = _allocator.allocate(request(u_meas, roll, pitch, 0.f, 0.f)).u_cmd;
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, pitch, yaw, 0.f));
+
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
+	EXPECT_EQ(out.scale_yaw, 1.f);
+
+	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
+	EXPECT_NEAR(delta(0), roll, 1e-5f);
+	EXPECT_NEAR(delta(1), pitch, 1e-5f);
+	EXPECT_NEAR(delta(2), yaw, 1e-5f);
+
+	// the yaw step costs collective, 0.1 of the motor state of the highest motor, which is the mean of the four
+	const Vec4 mean_delta = controlOf(without_yaw) - controlOf(out.u_cmd);
+	EXPECT_LT(mean_delta(3), -0.05f);
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_LE(out.u_cmd(i), 1.f + 1e-6f);
+		EXPECT_GE(out.u_cmd(i), 0.f);
+	}
+}
+
+TEST_F(IndiAllocatorTest, YawMayExceedTheLimitByTheMarginWhichTheCollectiveGivesBack)
+{
+	const Vec4 u_meas = uniform(0.7f);
+
+	// the highest motor would be at 1.1, inside the margin: yaw is kept whole and the collective drops
+	const float yaw_inside = 0.4f / motorChange(2);
+	IndiAllocator::Output out = _allocator.allocate(request(u_meas, 0.f, 0.f, yaw_inside, 0.f));
+	EXPECT_EQ(out.scale_yaw, 1.f);
+	EXPECT_TRUE(out.thrust_unachieved);
+	EXPECT_NEAR(controlOf(out.u_cmd)(2) - controlOf(u_meas)(2), yaw_inside, 1e-5f);
+
+	float highest = 0.f;
+
+	for (int i = 0; i < kNumMotors; i++) {
+		highest = fmaxf(highest, out.u_cmd(i));
+	}
+
+	EXPECT_NEAR(highest, 1.f, 1e-5f);
+
+	// the highest motor would be at 1.2, beyond the margin: yaw is scaled to 1.15
+	const float yaw_beyond = 0.5f / motorChange(2);
+	out = _allocator.allocate(request(u_meas, 0.f, 0.f, yaw_beyond, 0.f));
+	EXPECT_NEAR(out.scale_yaw, 0.45f / 0.5f, 1.f / (1 << IndiAllocator::kNumBisectionSteps));
+	EXPECT_LE(out.scale_yaw, 0.45f / 0.5f * (1.f + 1e-4f));
+}
+
+TEST_F(IndiAllocatorTest, YawIsScaledLastAndRollPitchAreKept)
 {
 	const Vec4 u_meas = uniform(0.5f);
 	const float roll = 0.1f * 0.5f / motorChange(0); // uses a fifth of the margin
 	const float yaw = 4.f * 0.5f / motorChange(2);   // alone, four times the margin
-	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, yaw, -0.2f));
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, yaw, 0.f));
 
 	EXPECT_TRUE(out.saturated);
-	EXPECT_EQ(out.scale_thrust, 0.f);
-	EXPECT_TRUE(out.thrust_unachieved);
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
 	EXPECT_GT(out.scale_yaw, 0.f);
 	EXPECT_LT(out.scale_yaw, 1.f);
-	EXPECT_EQ(out.scale_roll_pitch, 1.f);
 
 	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
 	EXPECT_NEAR(delta(0), roll, 1e-5f);
 	EXPECT_NEAR(delta(2), out.scale_yaw * yaw, 1e-5f);
-	EXPECT_NEAR(delta(3), 0.f, 1e-5f);
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_GE(out.u_cmd(i), 0.f);
+	}
 }
 
-TEST_F(IndiAllocatorTest, RollPitchAreReducedLast)
+TEST_F(IndiAllocatorTest, RollPitchAreScaledBeforeYawWhenTheCollectiveCannotHelp)
 {
 	const Vec4 u_meas = uniform(0.5f);
 	const float roll = 6.f * 0.5f / motorChange(0); // alone, six times the margin
-	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, 0.02f, -0.2f));
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, 0.02f, 0.f));
 
 	EXPECT_TRUE(out.saturated);
-	EXPECT_EQ(out.scale_thrust, 0.f);
-	EXPECT_EQ(out.scale_yaw, 0.f);
 	EXPECT_GT(out.scale_roll_pitch, 0.f);
 	EXPECT_LT(out.scale_roll_pitch, 1.f);
+	EXPECT_LT(out.scale_yaw, 1.f);
 
 	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
 	EXPECT_NEAR(delta(0), out.scale_roll_pitch * roll, 1e-5f);
-	EXPECT_NEAR(delta(2), 0.f, 1e-5f);
-	EXPECT_NEAR(delta(3), 0.f, 1e-5f);
+	EXPECT_NEAR(delta(2), out.scale_yaw * 0.02f, 1e-5f);
 
 	// the scale is within the bisection resolution of the largest one
 	const float largest = 0.5f / (motorChange(0) * fabsf(roll));
 	EXPECT_LE(out.scale_roll_pitch, largest * (1.f + 1e-4f));
 	EXPECT_GT(out.scale_roll_pitch, largest - 1.f / (1 << IndiAllocator::kNumBisectionSteps));
+}
+
+TEST_F(IndiAllocatorTest, RollPitchKeepTheirIncrementWhileTheCollectiveCanGiveWay)
+{
+	// the highest motor would exceed the limit by 0.1, the lowest one has room for the collective to go down
+	const Vec4 u_meas = uniform(0.9f);
+	const float roll = 0.2f / motorChange(0);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, 0.f, 0.f));
+
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
+	EXPECT_TRUE(out.thrust_unachieved);
+	EXPECT_NEAR(out.scale_thrust, 1.f - 0.1f / 0.9f, 1e-3f);
+
+	const Vec4 delta = controlOf(out.u_cmd) - controlOf(u_meas);
+	EXPECT_NEAR(delta(0), roll, 1e-5f);
+}
+
+TEST_F(IndiAllocatorTest, MeasuredStateAboveTheGainDoesNotLatchTheIncrements)
+{
+	_allocator.resetGain(uniform(0.5f), uniform(0.8f));
+	ASSERT_NEAR(_allocator.gain()(0), 0.8f, 1e-6f);
+
+	const Vec4 u_meas = uniform(0.95f);
+	const float roll = 0.05f / motorChange(0);
+	const float yaw = 0.02f / motorChange(2);
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, yaw, 0.f));
+
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
+	EXPECT_EQ(out.scale_yaw, 1.f);
+
+	// the increments are taken from the base limited to the gain
+	const Vec4 delta = controlOf(out.u_state) - controlOf(uniform(0.8f));
+	EXPECT_NEAR(delta(0), roll, 1e-5f);
+	EXPECT_NEAR(delta(2), yaw, 1e-5f);
+
+	for (int i = 0; i < kNumMotors; i++) {
+		EXPECT_LE(out.u_state(i), 0.8f + 1e-6f);
+		EXPECT_LE(out.u_cmd(i), 1.f + 1e-6f);
+	}
+}
+
+TEST_F(IndiAllocatorTest, OneMotorMeasuredAboveItsGainKeepsTheCollectiveOfTheLimitedBase)
+{
+	_allocator.resetGain(uniform(0.5f), uniform(0.8f));
+
+	Vec4 u_meas = uniform(0.5f);
+	u_meas(0) = 1.f;
+
+	// the roll increment lowers the first motor by 0.1: from the limited base 0.8 it is at 0.7, no room is missing
+	const float sign = (_b_inv(0, 0) > 0.f) ? -1.f : 1.f;
+	const float roll = sign * 0.1f / fabsf(_b_inv(0, 0));
+	const IndiAllocator::Output out = _allocator.allocate(request(u_meas, roll, 0.f, 0.f, 0.f));
+
+	EXPECT_NEAR(out.u_state(0), 0.7f, 1e-5f);
+	EXPECT_FALSE(out.thrust_unachieved);
+	EXPECT_EQ(out.scale_thrust, 1.f);
+	EXPECT_EQ(out.scale_roll_pitch, 1.f);
 }
 
 TEST_F(IndiAllocatorTest, MeasuredStateOutsideTheLimitsIsClippedAndFlagged)

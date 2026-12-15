@@ -44,6 +44,7 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 			    && PX4_ISFINITE(config.velocity_xy_max_m_s) && PX4_ISFINITE(config.velocity_up_max_m_s)
 			    && PX4_ISFINITE(config.velocity_down_max_m_s) && PX4_ISFINITE(config.tilt_max_rad)
 			    && PX4_ISFINITE(config.thrust_min) && PX4_ISFINITE(config.thrust_max)
+			    && PX4_ISFINITE(config.thrust_xy_margin)
 			    && PX4_ISFINITE(config.hover_thrust) && PX4_ISFINITE(config.sample_rate_hz)
 			    && PX4_ISFINITE(config.measurement_cutoff_hz) && PX4_ISFINITE(config.blend_time_constant_s)
 			    && PX4_ISFINITE(config.entry_jerk_limit_m_s3) && PX4_ISFINITE(config.velocity_xy_integral_gain);
@@ -58,7 +59,7 @@ bool isValidPositionConfig(const IndiPositionLoop::Config &config)
 	       && (config.velocity_down_max_m_s > 0.f)
 	       && (config.tilt_max_rad > 0.f) && (config.tilt_max_rad < M_PI_2_F)
 	       && (config.thrust_min >= 0.f) && (config.thrust_min < config.hover_thrust)
-	       && (config.hover_thrust < config.thrust_max) && (config.thrust_max <= 1.f)
+	       && (config.hover_thrust < config.thrust_max) && (config.thrust_max <= 1.f) && (config.thrust_xy_margin >= 0.f)
 	       && (config.sample_rate_hz > 0.f) && (config.measurement_cutoff_hz >= 0.f)
 	       && (config.blend_time_constant_s >= 0.f) && (config.entry_jerk_limit_m_s3 > 0.f);
 }
