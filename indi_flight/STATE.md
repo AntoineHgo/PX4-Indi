@@ -27,8 +27,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   P12.M pre-test on 559856b9ab FLIES 3/3 (results/p12_pr3/M_PRETEST.md; roll 800 Hz PM 51.6, GM 8.7, DM 37.8 ms).
   C2F DONE bac581dccc; key AGREE WITH MINORS (C2F_KEY2.md), thrust target kept (D-PR3-C2F-THR).
   P12.M DONE: G2 rate 15/15 on bac581dccc (sha b85ca583...), worst PM 49.1, min GM 7.3 dB; no re-tune (M_G2RATE.md).
-  S484 in flight: agent C2FT test commit + C3 (spec D-PR3-C3) -> results/p12_pr3/C3_IMPL.md. If cut off: check
-  `git -C /tmp/indi_pr_control log --oneline -3` and that file. Then C4, C5 specs, C35K key.
+  C2FT committed 5c4aae6472 (break-check unrecorded -> check in C35K). C4, C5 specs written (D-PR3-C4, D-PR3-C5).
+  S485 in flight: agent C3 (finishing a cut-off partial diff) -> results/p12_pr3/C3_IMPL.md. If cut off: check
+  `git -C /tmp/indi_pr_control log --oneline -3`, `git status`, and that file. Then C4 -> C5 -> C35K key (serial, one worktree).
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - PR head before P12: c797ef03d4 = ba446c3a + docs only (src identical).
 - Scratch build/g3p6/rs_one* (guard blocks rm). INDI raw build/g3p6/p98_b150.
