@@ -36,12 +36,13 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   (rebuild only in the runner container). P12.FZ DONE S492 (D-FREEZE-95a59131, results/p12_pr3/FREEZE_95a59131.md).
   P12.RF (PLAN.tsv): G2RATE/ACCEL/G4 PASSED S493; STEP DONE S494 (STEP_RP NOT PASSED 0/6, as ba446c3a); G5 DONE S494
   (v4.G5 PASSED: R1 33/33, R6 39/39 re-flown after params-file unit fix, N2 9/9 via rule B D-AUTO-B-N2DUP, A-85).
-  S495 agents: key -> results/p12_pr3/Q67_KEY2.md; SITL rebuild + draw-3 probe -> results/p12_pr3/Q67_PROBE.md
-  (out build/q67_probe). Probe binary was built while key ran: check the key file says sources untouched.
-  G3 (D-OWNER-Q67): 150 flown on 95a59131 (build/p12_b150) not scored (48 refused). Leaves PLAN P12.RF.G3.*: FW
-  (S495 agent -> results/p12_pr3/Q67_IMPL.md; worktree /tmp/indi_pr_sim on pr/indi-sim) -> K -> PB probe draw 3
-  enters INDI (else stop and ask) -> FZ -> B150 in full (results/p12_refly/g3/loop.sh, new binary) -> R3P three-part
-  rule G2/G4/G5/STEP, R6 N2 L re-flown. Then report v4. Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
+  G3 (D-OWNER-Q67): FW, K, PB, FZ done S495 -> D-FREEZE-84a82071 (pr/indi-control 84a820713c, binary 688d81b6).
+  B150 FLYING: pid 2886007, status results/p12_refly/g3_q67/status.txt, raw build/q67_b150, resume = rerun
+  results/p12_refly/g3_q67/loop.sh (skips rc-0 draws). When done: score INDI as P12.RF.G3 on ba446c3a/95a59131
+  (scorers in results/p98_refly, PID60 + PID item-4 reused), second key on the counts, GATES verdict, v4.G3 row.
+  R3P: three-part rule G2/G4/G5/STEP (S495 agent parts 1-2 -> results/p12_refly/r3p/R3P_CHECK.md), then spot cells
+  + R6 N2 L re-fly after the B150. Then report v4. pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree
+  + branch q67-wraptest left (submodule worktree not removable without --force). PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
   in the air (who flies?). Then freeze, re-fly (PR3_FIX_PLAN.md "Re-verification").

@@ -776,3 +776,13 @@ cherry-pick gives the same tree on both branches, and the duplicate drops out wh
 The owner's own fallback ("commit on pr/indi-control instead and record why") covers it. Alternatives: rebase (rejected,
 breaks evidence), bridge fix on pr/indi-control only (rejected, PR #2 would keep the defect). Overturn: owner prefers
 the rebase; then rebase once at the PR #3 refresh and re-point the evidence.
+
+## D-FREEZE-84a82071 (S495, 2026-12-16): freeze after the Q67 fix
+pr/indi-control 84a820713c = freeze 95a591312a + 2504b1d44a (gz bridge esc_status.counter, cherry-pick of a3764f9dab
+on pr/indi-sim) + 7db450e039 (MeasuredRotor counter rule) + 84a820713c (wrap test, header comment). Binary
+/tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256 688d81b6...8e74 (runner-container build). Parameters and
+ROMFS unchanged from 95a59131. Evidence: results/p12_pr3/FREEZE_84a82071.md, Q67_IMPL.md, Q67_KEY2.md (AGREE WITH
+MINORS), Q67_PROBE.md (draw 3 enters INDI). Invalidates: G3 (B150 in full on this freeze, results/p12_refly/g3_q67/);
+G2/G4/G5/STEP v4 rows stand only through the three-part rule (D-OWNER-Q67 item 5), R6 N2 L re-flown. Key minors not
+fixed: counter reset on a driver restart may accept one held report; stale baselines after a long disabled run affect
+the first look only (both bounded to one sample). Overturn: a B150 or R3P failure shown on a log to come from the fix.
