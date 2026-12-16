@@ -43,3 +43,8 @@ McIndiControl.cpp compiled (object only, ninja target in the same build dir): OK
 - esc_status.counter is one value per esc_status, not per motor: counter_delta is the number of publishes since the motor's last new report.
   With the bridge every publish carries all 4 motors, so this equals the frame count; with a real driver that publishes less often than it polls,
   the counter step could be smaller than the frames, which errs to skipping (safe side).
+
+## Wrap-refused test (key minor)
+- Branch q67-wraptest (worktree /tmp/indi_q67_test, base 7db450e039), commit 84a820713c: new test WrappedCounterStepWithEveryFrameFailedKeepsPreviousSample (65532 -> 4, 8 frames, 8 failed) plus MINOR-5 header comment reword (comment-only, same commit). make format clean, not pushed.
+- unit-MeasuredRotor (fresh build /tmp/indi_q67_test_build): 20/20 pass.
+- Break check: counter_delta as int, compared as (uint32_t) against error_delta: 1 FAILED (the new test, lines 275-276), 19 pass. A plain int16_t/int delta still refuses (signed compare), int plain fails -Werror sign-compare. Restored: 20/20 pass.
