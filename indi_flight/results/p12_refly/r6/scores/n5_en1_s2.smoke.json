@@ -1,0 +1,114 @@
+{
+ "scenario": "n5_takeoff3_rtl20",
+ "exit_status": "ok",
+ "error": null,
+ "phases_s": {
+  "armed": 31.061999999999998,
+  "takeoff_cmd": 31.061999999999998,
+  "takeoff_done": 38.952,
+  "hold_end": 48.961,
+  "mission_uploaded": 48.961,
+  "mission_start": 50.971,
+  "mission_end": 57.559999999999995,
+  "rtl_cmd": 60.559999999999995,
+  "disarmed": 88.063
+ },
+ "tracking": {
+  "takeoff": {
+   "n": 394,
+   "xy_rms": 0.038320564639160934,
+   "xy_max": 0.05093592120996068,
+   "z_rms": 0.03346379734015849,
+   "z_max": 0.04982514027506113
+  },
+  "hold": {
+   "n": 501,
+   "xy_rms": 0.039073624392891824,
+   "xy_max": 0.07550854938747865,
+   "z_rms": 0.016074698632122044,
+   "z_max": 0.028060555458068848
+  },
+  "mission": {
+   "n": 330,
+   "xy_rms": 0.23803338032683302,
+   "xy_max": 0.3550561141818081,
+   "z_rms": 0.06495444577562814,
+   "z_max": 0.11721813678741455
+  },
+  "rtl": {
+   "n": 1375,
+   "xy_rms": 0.2253162402928986,
+   "xy_max": 0.352261347381132,
+   "z_rms": 0.07719742483713882,
+   "z_max": 0.5472753876820207
+  }
+ },
+ "handover": null,
+ "land": {
+  "t_ground_contact_s": 85.07,
+  "t_landed_s": 85.7675,
+  "t_disarm_s": 87.77624999999999,
+  "contact_to_disarm_s": 2.706249999999997,
+  "landed_to_disarm_s": 2.008749999999992,
+  "mean_vz_1_4m": 0.669018030166626,
+  "n": 397,
+  "MPC_LAND_SPEED": 0.699999988079071
+ },
+ "g54_other": {
+  "touchdown": {
+   "t_td_s": 84.6275,
+   "vz_contact": 0.6939674615859985,
+   "tilt_max_deg": 0.21670480072498322,
+   "relift_m": 0.04890359565615654,
+   "landed_dropped": false,
+   "vz_ok": true,
+   "tilt_ok": true,
+   "relift_ok": true,
+   "landed_ok": true,
+   "tilt_source": "vehicle_attitude_groundtruth"
+  },
+  "land": {
+   "vz_ok": true,
+   "disarm_ok": true,
+   "COM_DISARM_LAND": 2.0
+  },
+  "rtl": {
+   "max_err_m": 0.10691356658935547,
+   "ok": true,
+   "t_rtl_cmd_s": 60.559999999999995,
+   "t_descent_start_s": 73.0775
+  }
+ },
+ "nav_transitions": [
+  [
+   31.08,
+   "loiter",
+   "takeoff"
+  ],
+  [
+   36.83,
+   "takeoff",
+   "loiter"
+  ],
+  [
+   50.99,
+   "loiter",
+   "mission"
+  ],
+  [
+   57.55,
+   "mission",
+   "loiter"
+  ],
+  [
+   60.58,
+   "loiter",
+   "rtl"
+  ],
+  [
+   87.78,
+   "rtl",
+   "loiter"
+  ]
+ ]
+}

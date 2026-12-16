@@ -1,0 +1,13 @@
+# N3 stale-setpoint hold: 10_12_56.ulg
+
+Verdict: **PASS**  (marker: status)
+
+- Truth topics must be logged at full rate (>= 50 Hz, P6 harness requirement), else the event is INVALID.
+- Pass conditions: engaged, hold RMS (full window), tilt.  Max horizontal, yaw and RMS from t+5 s are reported only.
+
+| event | t_stale s | marker-expected ms | speed m/s | hold RMS m (<=0.3) | RMS from t+5s m | max horiz m (rep.) | yaw deg (rep.) | tilt deg (limit) | t speed<thr s | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 78.840 | 7.5 | 0.02 | 0.050 | 0.055 | 0.067 | 0.09 | 0.3 (50.0) | 0.00 | PASS |
+
+Event 0: window 11.76 s (end: nav_state 23->2), nav_state 23, last setpoint 78.632 s, engaged delay 0.008 s (<= 1), reference NED [1.9287136793136597, 0.001717494335025549, -2.895798921585083] m, yaw 90.0 deg, settled speed max 0.038 m/s, max 3-D dev 0.079 m at t+6.72 s, max vertical dev 0.054 m.
+
