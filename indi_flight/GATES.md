@@ -1046,3 +1046,18 @@ Summary of all rows on ba446c3a (report v3 tab:val_summary): 19 passed, 2 not pa
   settle (685 ms to never vs 450 ms); steady gap -6.5 to -7.6 %. Jerk-8 cells reported only (44.8 %, 56.2 %). Same
   picture as ba446c3a R5 (14.1-25.3 %): C1-C9 did not move this row. Per the 2026-12-12 directive (no second
   redefinition) the row stays NOT PASSED. Keys agree on overshoot to 0.01 pp; settle differs on 5 rows, no verdict change.
+- **G5 PASSED (every computed row)** on 95a59131 (S494). R1 33/33 flights (results/p12_refly/g5/SCORES.md): G5.2 3/3,
+  G5.3M 3/3, G5.3H 3/3, G5.5 24/24, both keys (thinnest: vel-step end |vx| 0.087 vs 0.1 m/s). R6 39/39 flights valid
+  after a harness fix (the params file set ERPM_DLY/POS_DLY in the old cycle units; the set's G7 check stopped it,
+  results/p12_refly/r6/README.md) (results/p12_refly/r6/SCORES.md): G5.7 3/3 (thrust step 2.77 % vs 20 %), G5.8 rc 3/3
+  and link 3/3 (Q48 reference) both keys; G5.9K key 1 3/3, key 2 not computed (v1 topic absent, as p98); G5.9R 3/3;
+  N1 9/9, N2 9/9 (8/9 before the scorer conformance below), N3 6/6, N4 9/9, N5 3/3. G5.10 not tested, G5.11 removed.
+- **Scorer conformance 2026-12-16 N2 (rule B (i), D-AUTO-B-N2DUP).** N2 check b inferred a second actuator_motors
+  publisher from any interval < 0.5 x median. On N2 F s2 the SITL IMU repeated gyro stamp 80.0425 s (A-85), so the
+  whole chain, allocator included, ran twice on one input (results/p12_refly/r6/N2_F_S2_DUP.md). The row text is "0
+  module actuator_motors samples"; the scorer now counts such an interval as upstream when vehicle_torque_setpoint
+  carries the same stamp twice. Limits unchanged; original result 8/9 kept above; self-test + second key
+  (results/p12_refly/r6/N2_RULEB.md, N2_RULEB_KEY2.md: accept, minor: a module record on the same stamp would rely on
+  the allocation-flag half of check b alone).
+- **G3: blocked by Q67** (48/150 draws: INDI entry refused, 45 of them under eRPM dropout; cause in
+  results/p12_refly/g3/RC1_CAUSE.md). Not scored.

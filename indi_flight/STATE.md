@@ -6,6 +6,7 @@
 - GATE_STATUS.tsv = v1 verdicts (history). History: JOURNAL.md (S429 summary, P8, P9.4-P9.7 in S455 line).
 
 ## Status
+- S494: BLOCKED on Q67 (G3 only; nothing else open before report v4). WAIT_OWNER.
 - Q63 answered (all A, S473): v3 writing unblocked; G2.RATE PASSED 15/15 on ba446c3a (GATES). Freeze D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1, unpushed); D-FREEZE-8bd32ce9 (set F) is history for re-fly.
 - F-10 for every coder brief. Commit trailer: AGENTS.md wins, `Assisted-by:` only. Directive 2026-12-05 rules A/B/C:
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
@@ -33,27 +34,15 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   P12.PT DONE S491: PASS 8 steps (PT_S490.md; kill release 0.5 s at 15 m: INDI resumes, -6.1 m, settles 1.1 m low;
   GPS loss: commander Descend pre-empts INDI hold path, unexercised; x500 docs example flies). Binary sha 733fdd59
   (rebuild only in the runner container). P12.FZ DONE S492 (D-FREEZE-95a59131, results/p12_pr3/FREEZE_95a59131.md).
-  NOW P12.RF (6 leaves in PLAN.tsv). S492 agent: results/p12_refly/g2g4/loop.sh (copy of p98 g2g4 loop, new binary
-  /tmp/indi_pr_control sha 733fdd59), 1-cell pre-test then full 47-flight batch, raw build/p12_g2g4, status
-  results/p12_refly/g2g4/status.txt, notes results/p12_refly/g2g4/README.md. Resume: rerun loop.sh (skips rc-0 cells).
-  g2g4 DONE and scored S493: v4.G2.RATE/ACCEL/STEP_YAW/G4 PASSED (GATES "G2/G4 re-fly on freeze 95a59131").
-  A-84 closing test: results/p12_refly/g2g4/A84_HOLE.md (S493 haiku agent).
-  CHAIN DONE (S494 commit 75db5c3f17): STEP_RP 8/8 rc0, G5 R1 33/33 rc0, G3 150 flown (102 rc0, 48 rc1; p98 had 3),
-  R6 STOPPED by its G7 check after g57_s1: its params file (copy of p6_g5_7_s327) sets ERPM_DLY 1, POS_DLY 1 (units
-  now s, shipped 0.0015/0.01) + removed params (build/p12_r6/g7_first.txt). S494 agents: results/p12_refly/PARAMS_AUDIT.md
-  (done: only R6 stale). S494: STEP_RP NOT PASSED 0/6 (GATES, as ba446c3a); G5 R1 33/33 both keys (g5/SCORES.md).
-  G3: 48 rc1 = INDI entry REFUSED (RC1_CLASS.md): 45 with eRPM dropout SIM_GZ_ERPM_DRP>0 (p98 entered fine), 3 rate
-  bound. INDI-specific, new with C-series. Cause search (S494 sonnet agent) -> results/p12_refly/g3/RC1_CAUSE.md.
-  Then: firmware or sim fix needs owner question (post-freeze change); score the 102 valid draws meanwhile.
-  R6 FIXED (3541cb1fba, delay params filtered) and RE-FLYING: pid 576276, status results/p12_refly/r6/status.txt
-  (dirty while running), log build/p12_r6/loop_s494.log, G7-GATE rc=0. Resume: rerun r6/loop.sh (skips rc-0 cells).
-  Was: chain_s493.sh = STEP_RP 8 -> G5 R1 33 -> R6 39 ->
-  G3 B150 150, one at a time; per-set status results/p12_refly/<set>/status.txt (dirty while running, commit at end);
-  mirror progress_mirror.sh -> flight_status.txt (WAIT_BATCH). Pre-tests G5 g52_s1 and G3 draw 0 PASS (both keys).
-  R6 stops itself if its G7 defaults check after g57_s1 fails. G3 loop uses PYTHONPATH=/tmp/p12_pydeps (pyulog).
-  Resume: rerun chain_s493.sh (sets skip rc-0 cells). Next: score STEP (R5 scorers), G5 R1/R6 (p98 scorers), G3
-  (b150 keys + PID60 reused, Q35 C on item-4 draws).
-  Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
+  P12.RF (PLAN.tsv): G2RATE/ACCEL/G4 PASSED S493; STEP DONE S494 (STEP_RP NOT PASSED 0/6, as ba446c3a); G5 DONE S494
+  (v4.G5 PASSED: R1 33/33, R6 39/39 re-flown after params-file unit fix, N2 9/9 via rule B D-AUTO-B-N2DUP, A-85).
+  G3 WAITING OWNER (Q67, BLOCKING G3): 150 flown on 95a59131 (raw build/p12_b150, status results/p12_refly/g3/status.txt);
+  48 INDI entry refused, 45 under eRPM dropout: C6 commit 1131d8eae5 inactive 100 Hz poll + MeasuredRotor.cpp:86-91
+  failed-frame discard (results/p12_refly/g3/RC1_CLASS.md, RC1_CAUSE.md). Do not score G3 before Q67 is answered.
+  On Q67 A: fix in MeasuredRotor (break-checked unit test, key), new freeze, G3 B150 re-fly (results/p12_refly/g3/
+  loop.sh with new binary), three-part re-fly rule for G2/G4/G5/STEP (their logs: esc_errorcount flat except R6 N2 L).
+  On Q67 B: score the 102 flown draws (b150 keys + PID60 reused, Q35 C on item-4 draws), 45 refused count as failures.
+  Then report v4. Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
   in the air (who flies?). Then freeze, re-fly (PR3_FIX_PLAN.md "Re-verification").

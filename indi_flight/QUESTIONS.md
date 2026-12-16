@@ -140,6 +140,8 @@ Item 6 (Q51-Q54) and the Q49/Q50 closures: QUESTIONS_ARCHIVE.md, "Moved (2026-12
   fixed the 4 v1 LOC); items 2 (33 draws), 3 (INDI 123) and 5 (14) INDI-only; item 4 9 draws shared with PID (PID
   150/150 fail), Q35 C guard still to apply. GATES "G3 verdict, re-fly on freeze ba446c3a (S464)"; results/p98_refly/.
 
+- Rule B (i), N2 on freeze 95a59131: scorer counts an upstream repeated IMU stamp as upstream, not a second publisher; N2
+  8/9 -> 9/9, G5 v4 PASSED (every computed row); D-AUTO-B-N2DUP.
 
 ## Standing rules from the owner directive 2026-12-08 (steps 0-5 done, P8 38/38; full text in QUESTIONS_ARCHIVE.md)
 A row may be amended only because: (i) the limit sits at the noise/measurement level; (ii) the stock PID fails it in

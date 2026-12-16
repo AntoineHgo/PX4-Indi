@@ -729,3 +729,12 @@ defaults). Re-fly: G2 rate x3, G2 accel, STEP_RP/YAW, G4 18, G5 R1 + R6, G3 B150
 reused (PID path unchanged). Open anomalies A-72, A-76, A-77, A-78, A-81 are checked in their rows' re-fly.
 Alternatives: freeze before C8/C9 (rejected: C8/C9 neutral but would leave the freeze head differing from the PR head).
 Overturned by: a re-fly failure caused by C1-C9 (fix shown on a log, key, new freeze).
+
+## D-AUTO-B-N2DUP (S494, 2026-12-16, owner directive 2026-12-05 rule B (i))
+N2 check b counted one actuator_motors interval < 0.5 x median on N2 F s2 (freeze 95a59131) as a second publisher; the
+log shows an upstream SITL IMU repeated stamp (A-85) re-running the whole chain, allocator included. The scorer was
+stricter than the row text ("0 module actuator_motors samples"). Change: an interval with a repeated stamp that
+vehicle_torque_setpoint also carries twice is counted as upstream. Limits unchanged; self-test cases (pass/fail);
+second key accept with minors (results/p12_refly/r6/N2_RULEB_KEY2.md). N2 8/9 -> 9/9, original kept in GATES.
+Alternatives: re-fly the cell (rejected: the cell is valid and the defect is in the scorer); leave 8/9 (rejected:
+scores a SITL timing artefact as a module output). Overturned by: evidence that the excused record came from the module.
