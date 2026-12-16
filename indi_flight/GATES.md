@@ -1024,3 +1024,20 @@ valid): G5.7 3/3, G5.8 rc 3/3 and link 3/3 (Q48 reference) both keys; G5.9K key 
 absent, as S373); G5.9R 3/3 one scorer; N1 9/9, N2 9/9, N3 6/6, N4 9/9 (edges and holes), N5 3/3. G5.11 removed (owner
 directive 2026-12-12); G5.10 not tested (Q21). **Rows flown on ba446c3a: every computed row PASSED.**
 Summary of all rows on ba446c3a (report v3 tab:val_summary): 19 passed, 2 not passed (G3, G2.STEP_RP), 1 not tested.
+
+## G2/G4 re-fly on freeze 95a59131 (S493, 2026-12-16), P12.RF after the PR #3 fixes C1-C9
+
+47 INDI flights, same cells/seeds/order as the ba446c3a re-fly, binary sha 733fdd59, all rc 0
+(results/p12_refly/g2g4/status.txt). Scorers unedited (p85/p98 recipe), outputs in results/p12_refly/g2g4/.
+- **G2.RATE PASSED 15/15** (SCORES_R4_G2RATE.md), both keys agree, worst roll/pitch PM 49.9 deg, GM 7.97 dB; yaw PM
+  58.5 deg, GM 13.2 dB; DM 40-44 ms. Versus ba446c3a every cell moved the same way (PM +4-9 deg, DM +12-14 ms,
+  roll/pitch GM -1.0-1.9 dB), consistent with C1 (base state through the same delay and H filter); not separately
+  investigated. Hole report: gate topics clean; 5 cells show one indi_control_status hole (280-704 ms), a status
+  topic no margin scorer reads (A-84).
+- **G2.ACCEL PASSED** z 4/4 (PM >= 60.2 deg, GM >= 16.1 dB), xy 7/7 (worst PM 45.01 deg on y_amp1.0_s2, GM >= 7.41 dB)
+  (SCORES_R2_G2ACCEL.md). The xy minimum is 0.01 deg above the limit: stated as the thinnest margin of the gate.
+  Cross-check breaches on 8/11 cells read as in EXPLAIN_R2_XCHECK.md (p98), not re-explained for this freeze.
+- **G2.STEP_YAW PASSED 3/3** (worst settle 1029 ms vs 1350 ms, estimator-based as p85/p98; truth settle s3 1512 ms).
+- **G4 PASSED 18/18** both keys, chatter 18/18 (cruise 33.3 Hz harness line flagged 9/9, stated limit as before);
+  every cell under 14 % of each limit (SCORES_R3_G4.md).
+- Linear-model cross-check: margins_models.py does not model the synchronised base (open problem in STATE).
