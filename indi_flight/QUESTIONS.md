@@ -5,6 +5,26 @@ Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the 
 Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Still in force from Q66: no GitHub
 replies, no thread resolving, no push.
 
+## Q67 (S494, 2026-12-16): G3 re-fly on freeze 95a59131, INDI refuses entry under eRPM dropout. BLOCKING G3.
+Context: the G3 B150 re-fly (150 draws, same samples as p98) flew 102 draws; on 48 INDI DO_SET_MODE was rejected
+(TEMPORARILY_REJECTED), so they never ran INDI (results/p12_refly/g3/RC1_CLASS.md). 3 are the entry rate bound (as on
+ba446c3a: draws 75, 76, 143). 45 are new: 47/60 draws with eRPM dropout (SIM_GZ_ERPM_DRP 0.05-0.25) refused vs 1/90
+without. Cause (results/p12_refly/g3/RC1_CAUSE.md, log replay + code): C6 commit 1131d8eae5 polls the inactive module at
+100 Hz; the unchanged rotor check discards the newest esc_status if esc_errorcount rose since the last look
+(MeasuredRotor.cpp:86-91). With ~8 ESC frames per poll at 10-25 % frame loss, all 4 motors are rarely valid, so
+readiness reports RotorSpeedMissing and commander refuses the mode. The simulator behaves as the DShot driver (held
+rpm, fresh timestamp, error count bumped); not a sim artefact. Active flight polls at gyro rate: unaffected.
+Options:
+- A (recommended): firmware fix in MeasuredRotor: accept the newest report when at least one good frame arrived in the
+  interval (status counter delta > error-count delta); identical to today when polled at the ESC rate. Break-checked
+  unit test, second key, new freeze; re-fly G3 B150 in full (~6 h unattended) and, for G2/G4/G5/STEP, the three-part
+  re-fly rule (diff argument + zero esc_errorcount increments in their logs + one spot cell each). ~2 sessions.
+- B: no fix; the 45 refused draws count as G3 failures ("INDI unavailable under >=5 % eRPM frame loss"), stated limit and
+  bring-up item. G3 stays NOT PASSED (it was NOT PASSED on ba446c3a too). Scoring of the 102 flown draws next session.
+- C: fix as A but keep 95a59131 as the reported freeze and fly only the 48 draws on the fixed binary (mixed binaries:
+  not recommended).
+Meanwhile: score R6 and write the G5 verdict on 95a59131; nothing on G3 rows. Blocked on G3 only.
+
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
 summary (2 BLOCKER, 15 MAJOR, 14 MINOR, 6 NIT): https://github.com/AntoineHgo/PX4-Indi/pull/3#pullrequestreview-6340432546

@@ -38,7 +38,16 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   results/p12_refly/g2g4/status.txt, notes results/p12_refly/g2g4/README.md. Resume: rerun loop.sh (skips rc-0 cells).
   g2g4 DONE and scored S493: v4.G2.RATE/ACCEL/STEP_YAW/G4 PASSED (GATES "G2/G4 re-fly on freeze 95a59131").
   A-84 closing test: results/p12_refly/g2g4/A84_HOLE.md (S493 haiku agent).
-  CHAIN RUNNING (S493, pid 3410215, ~8-10 h): results/p12_refly/chain_s493.sh = STEP_RP 8 -> G5 R1 33 -> R6 39 ->
+  CHAIN DONE (S494 commit 75db5c3f17): STEP_RP 8/8 rc0, G5 R1 33/33 rc0, G3 150 flown (102 rc0, 48 rc1; p98 had 3),
+  R6 STOPPED by its G7 check after g57_s1: its params file (copy of p6_g5_7_s327) sets ERPM_DLY 1, POS_DLY 1 (units
+  now s, shipped 0.0015/0.01) + removed params (build/p12_r6/g7_first.txt). S494 agents: results/p12_refly/PARAMS_AUDIT.md
+  (done: only R6 stale). S494: STEP_RP NOT PASSED 0/6 (GATES, as ba446c3a); G5 R1 33/33 both keys (g5/SCORES.md).
+  G3: 48 rc1 = INDI entry REFUSED (RC1_CLASS.md): 45 with eRPM dropout SIM_GZ_ERPM_DRP>0 (p98 entered fine), 3 rate
+  bound. INDI-specific, new with C-series. Cause search (S494 sonnet agent) -> results/p12_refly/g3/RC1_CAUSE.md.
+  Then: firmware or sim fix needs owner question (post-freeze change); score the 102 valid draws meanwhile.
+  R6 FIXED (3541cb1fba, delay params filtered) and RE-FLYING: pid 576276, status results/p12_refly/r6/status.txt
+  (dirty while running), log build/p12_r6/loop_s494.log, G7-GATE rc=0. Resume: rerun r6/loop.sh (skips rc-0 cells).
+  Was: chain_s493.sh = STEP_RP 8 -> G5 R1 33 -> R6 39 ->
   G3 B150 150, one at a time; per-set status results/p12_refly/<set>/status.txt (dirty while running, commit at end);
   mirror progress_mirror.sh -> flight_status.txt (WAIT_BATCH). Pre-tests G5 g52_s1 and G3 draw 0 PASS (both keys).
   R6 stops itself if its G7 defaults check after g57_s1 fails. G3 loop uses PYTHONPATH=/tmp/p12_pydeps (pyulog).
