@@ -68,7 +68,12 @@ def _case(**kw):
     mts = np.arange(0, 20, 0.00125)
     if kw.get("dup"):
         mts = np.sort(np.concatenate([mts, mts[mts > 11][::2] + 0.0001]))
-    return n.evaluate(10.0, nav, status, ev, msgs, None if kw.get("nothr") else (t, c), (t, q), alloc=None if kw.get("noalloc_topic") else alloc, motors_ts=mts, hover_param=kw.get("hp"))
+    tqs = np.arange(0, 20, 0.00125)
+    if kw.get("updup") or kw.get("motdup_only"):   # repeated stamp at 12.0 in actuator_motors; torque_setpoint repeats it too only for updup
+        mts = np.sort(np.append(mts, 12.0))
+    if kw.get("updup"):
+        tqs = np.sort(np.append(tqs, 12.0))
+    return n.evaluate(10.0, nav, status, ev, msgs, None if kw.get("nothr") else (t, c), (t, q), alloc=None if kw.get("noalloc_topic") else alloc, motors_ts=mts, hover_param=kw.get("hp"), torque_ts=tqs)
 
 
 def test_n2():
@@ -92,6 +97,12 @@ def test_n2():
     assert _case(status=False)["passed"] and _case(status=False)["n_status_after"] is None
     assert not _case(noalloc=True)["passed"]                      # stock allocator disabled after t_req
     assert not _case(dup=True)["passed"]                          # second actuator_motors publisher
+    r = _case(updup=True)                                         # rule B: upstream duplicated sample, not a second publisher
+    assert r["passed"] and r["n_motor_dup"] == 0 and r["n_motor_dup_upstream"] == 1 and any("upstream" in x for x in r["notes"])
+    r = _case(dup=True)                                           # real extra records, stamps differ: counted
+    assert not r["passed"] and r["n_motor_dup"] > 0 and r["n_motor_dup_upstream"] == 0
+    r = _case(motdup_only=True)                                   # duplicate stamp in actuator_motors only: counted
+    assert not r["passed"] and r["n_motor_dup"] == 1 and r["n_motor_dup_upstream"] == 0
     assert not _case(noalloc_topic=True)["passed"]                # no vehicle_control_mode: not evidence
     # M3: landed / zero hover thrust
     r = _case(hover=0.0, nothr=False, hp=0.5)

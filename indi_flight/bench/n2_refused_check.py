@@ -8,7 +8,9 @@ Binary PASS = all of, over [t_req, end of log]:
   (a) vehicle_status.nav_state never equals the INDI nav_state (needs a vehicle_status sample at or before and at or after t_req);
   (b) no module motor output, shown from the actuator path (not from module status silence): vehicle_control_mode.
       flag_control_allocation_enabled true at every sample from the one holding at t_req (the module disables the stock allocator when
-      it drives the motors), and no second actuator_motors publisher (0 timestamp_sample intervals < half the median interval).
+      it drives the motors), and no second actuator_motors publisher (0 timestamp_sample intervals < half the median interval; rule B: an interval whose
+      timestamp_sample repeats the previous one while vehicle_torque_setpoint carries that stamp twice is an upstream duplicated IMU
+      sample, counted in n_motor_dup_upstream instead, not a failure).
       indi_control_status, if in the log, only adds evidence: any mode_active/outputs_published sample after t_req FAILS, absence is
       not a failure; n_status_after is reported;
   (c) commander refusal for THIS mode within WIN_S after t_req: event commander_modeswitch_not_avail whose mode argument (uint8 at byte 4,
@@ -49,9 +51,10 @@ def _mean(t, c, a, b):
     return float(c[m].mean()) if m.any() else float("nan")
 
 
-def evaluate(t_req, nav, status, events, msgs, thr=None, att=None, nav_state=INDI_NAV_STATE, t_end=None, alloc=None, motors_ts=None, hover_param=None):
+def evaluate(t_req, nav, status, events, msgs, thr=None, att=None, nav_state=INDI_NAV_STATE, t_end=None, alloc=None, motors_ts=None, hover_param=None, torque_ts=None):
     """nav (t, v), status (t, active, published) or None, events [(t, id, args bytes list)], msgs [(t, text)], thr (t, c) or None,
-    att (t, q) or None, alloc (t, flag_control_allocation_enabled) or None, motors_ts = actuator_motors timestamp_sample in s or None."""
+    att (t, q) or None, alloc (t, flag_control_allocation_enabled) or None, motors_ts = actuator_motors timestamp_sample in s or None,
+    torque_ts = vehicle_torque_setpoint timestamp_sample in s or None (rule B: upstream repeated sample, see check b)."""
     r = {"t_req": t_req, "checks": {}, "notes": []}
     nt, nv = np.asarray(nav[0], float), np.asarray(nav[1])
     # state at t_req holds; any sample at/after t_req (plus the one holding at t_req) must not be INDI
@@ -74,13 +77,24 @@ def evaluate(t_req, nav, status, events, msgs, thr=None, att=None, nav_state=IND
             r["notes"].append("first vehicle_control_mode sample is after t_req")
             b_ok = False
         b_ok &= r["alloc_enabled_always"]
-    r["n_motor_dup"] = None
+    r["n_motor_dup"] = r["n_motor_dup_upstream"] = None
     if motors_ts is not None:
         mt = np.asarray(motors_ts, float)
         mt = mt[mt >= t_req]
         if mt.size > 3:
             dd = np.diff(mt)
-            r["n_motor_dup"] = int((dd < 0.5 * np.median(dd)).sum())
+            short = np.flatnonzero(dd < 0.5 * np.median(dd))
+            up = 0
+            if torque_ts is not None and short.size:
+                tq = np.asarray(torque_ts, float)
+                for i in short:   # same stamp as the previous record AND two vehicle_torque_setpoint records with it: allocator ran twice on a repeated input
+                    if dd[i] == 0 and int((tq == mt[i]).sum()) == 2:
+                        up += 1
+            r["n_motor_dup_upstream"] = up
+            r["n_motor_dup"] = int(short.size) - up
+            if up:
+                r["notes"].append(f"{up} short actuator_motors interval(s) with a repeated timestamp_sample that vehicle_torque_setpoint also carries twice: "
+                                  "upstream duplicated sample (allocator ran twice), not a second publisher, not counted in n_motor_dup")
             b_ok &= r["n_motor_dup"] == 0
     r["n_status_after"] = None
     if status is not None:
@@ -140,6 +154,7 @@ def check(path, t_req=None, nav_state=INDI_NAV_STATE):
     ev = d.get("event")
     th, aa = d.get("vehicle_thrust_setpoint"), d.get("vehicle_attitude")
     vc, am = d.get("vehicle_control_mode"), d.get("actuator_motors")
+    tqs = d.get("vehicle_torque_setpoint")
     hp = u.initial_parameters.get("MPC_THR_HOVER")
     r = evaluate(t_req, (vs["timestamp"] * 1e-6, vs["nav_state"]),
                  None if st is None else (st["timestamp"] * 1e-6, st["mode_active"], st["outputs_published"]),
@@ -148,7 +163,8 @@ def check(path, t_req=None, nav_state=INDI_NAV_STATE):
                  None if th is None else (th["timestamp"] * 1e-6, -th["xyz[2]"]),
                  None if aa is None else (aa["timestamp"] * 1e-6, np.stack([aa[f"q[{i}]"] for i in range(4)], 1)), nav_state,
                  alloc=None if vc is None else (vc["timestamp"] * 1e-6, vc["flag_control_allocation_enabled"]),
-                 motors_ts=None if am is None else am["timestamp_sample"] * 1e-6, hover_param=hp)
+                 motors_ts=None if am is None else am["timestamp_sample"] * 1e-6, hover_param=hp,
+                 torque_ts=None if tqs is None else tqs["timestamp_sample"] * 1e-6)
     r["t_req_source"] = how
     return r
 
