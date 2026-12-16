@@ -36,6 +36,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   (rebuild only in the runner container). P12.FZ DONE S492 (D-FREEZE-95a59131, results/p12_pr3/FREEZE_95a59131.md).
   P12.RF (PLAN.tsv): G2RATE/ACCEL/G4 PASSED S493; STEP DONE S494 (STEP_RP NOT PASSED 0/6, as ba446c3a); G5 DONE S494
   (v4.G5 PASSED: R1 33/33, R6 39/39 re-flown after params-file unit fix, N2 9/9 via rule B D-AUTO-B-N2DUP, A-85).
+  S495 agents: key -> results/p12_pr3/Q67_KEY2.md; SITL rebuild + draw-3 probe -> results/p12_pr3/Q67_PROBE.md
+  (out build/q67_probe). Probe binary was built while key ran: check the key file says sources untouched.
   G3 (D-OWNER-Q67): 150 flown on 95a59131 (build/p12_b150) not scored (48 refused). Leaves PLAN P12.RF.G3.*: FW
   (S495 agent -> results/p12_pr3/Q67_IMPL.md; worktree /tmp/indi_pr_sim on pr/indi-sim) -> K -> PB probe draw 3
   enters INDI (else stop and ask) -> FZ -> B150 in full (results/p12_refly/g3/loop.sh, new binary) -> R3P three-part
