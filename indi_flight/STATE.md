@@ -32,8 +32,11 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   read by orchestrator). C9 docs 95a591312a = PR head (results/p12_pr3/C8E_C9_IMPL.md). A-83 closed ACCEPT.
   P12.PT DONE S491: PASS 8 steps (PT_S490.md; kill release 0.5 s at 15 m: INDI resumes, -6.1 m, settles 1.1 m low;
   GPS loss: commander Descend pre-empts INDI hold path, unexercised; x500 docs example flies). Binary sha 733fdd59
-  (rebuild only in the runner container). NEXT: P12.FZ freeze D-FREEZE-95a59131 (DECISIONS entry, binary sha, list
-  of invalidated rows), then P12.RF re-fly G2, G4, G5, G3 B150.
+  (rebuild only in the runner container). P12.FZ DONE S492 (D-FREEZE-95a59131, results/p12_pr3/FREEZE_95a59131.md).
+  NOW P12.RF (6 leaves in PLAN.tsv). S492 agent: results/p12_refly/g2g4/loop.sh (copy of p98 g2g4 loop, new binary
+  /tmp/indi_pr_control sha 733fdd59), 1-cell pre-test then full 47-flight batch, raw build/p12_g2g4, status
+  results/p12_refly/g2g4/status.txt, notes results/p12_refly/g2g4/README.md. Resume: rerun loop.sh (skips rc-0 cells).
+  Next: score R2/R4/R3 (scorers per p98 g2g4 README), then STEP_RP, G5 R1+R6, G3 B150.
   Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
