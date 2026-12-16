@@ -37,7 +37,7 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   P12.RF (PLAN.tsv): G2RATE/ACCEL/G4 PASSED S493; STEP DONE S494 (STEP_RP NOT PASSED 0/6, as ba446c3a); G5 DONE S494
   (v4.G5 PASSED: R1 33/33, R6 39/39 re-flown after params-file unit fix, N2 9/9 via rule B D-AUTO-B-N2DUP, A-85).
   G3 (D-OWNER-Q67): FW, K, PB, FZ done S495 -> D-FREEZE-84a82071 (pr/indi-control 84a820713c, binary 688d81b6).
-  B150 FLYING: pid 2886007, status results/p12_refly/g3_q67/status.txt, raw build/q67_b150, resume = rerun
+  B150 FLYING: pid 2886025, status results/p12_refly/g3_q67/status.txt, raw build/q67_b150, resume = rerun
   results/p12_refly/g3_q67/loop.sh (skips rc-0 draws). When done: score INDI as P12.RF.G3 on ba446c3a/95a59131
   (scorers in results/p98_refly, PID60 + PID item-4 reused), second key on the counts, GATES verdict, v4.G3 row.
   R3P: three-part rule G2/G4/G5/STEP (S495 agent parts 1-2 -> results/p12_refly/r3p/R3P_CHECK.md), then spot cells
