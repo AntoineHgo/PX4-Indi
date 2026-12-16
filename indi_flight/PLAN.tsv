@@ -239,5 +239,11 @@ P12.RF.G2ACCEL	G2 accel z 4 + xy 7 cells, R2 scorer	DONE	file:results/p12_refly/
 P12.RF.STEP	G2 STEP_RP and STEP_YAW cells	DONE	file:results/p12_refly/step_rp/SCORES.md;file:results/p12_refly/g2g4/SCORES_R4_G2RATE.md	S494 STEP_RP NOT PASSED 0/6 both keys (as ba446c3a); STEP_YAW 3/3 S493
 P12.RF.G4	G4 18 cells (3 profiles), R3 scorer	DONE	file:results/p12_refly/g2g4/SCORES_R3_G4.md	S493 18/18, chatter 18/18
 P12.RF.G5	G5 R1 + R6 sets	DONE	file:results/p12_refly/g5/SCORES.md;file:results/p12_refly/r6/SCORES.md	S494 PASSED: R1 33/33, R6 every computed row (N2 rule B)
-P12.RF.G3	G3 B150 INDI, master seed 20261207, scored with PID60 reused	WAITING OWNER		Q67: 48/150 entry refused (45 eRPM dropout, C6 inactive 100 Hz poll); flown, not scored
+P12.RF.G3	G3 B150 INDI, master seed 20261207, scored with PID60 reused	ACTIVE		Q67 answered A' (D-OWNER-Q67): fix, probe, new freeze, B150 in full
+P12.RF.G3.FW	Q67 fix: MeasuredRotor counter rule + gz bridge esc_status.counter, break-checked unit test	TODO		S495 agent; results/p12_pr3/Q67_IMPL.md
+P12.RF.G3.K	Q67 fix second key (diff + tests)	TODO		
+P12.RF.G3.PB	SITL probe G3 draw 3 (ERPM_DRP 0.1978) enters INDI on fixed binary	TODO		else stop and ask
+P12.RF.G3.FZ	new freeze after Q67 fix	TODO		
+P12.RF.G3.B150	G3 B150 in full on new freeze, scored (PID60 + PID item-4 reused)	TODO		
+P12.RF.G3.R3P	three-part re-fly rule G2/G4/G5/STEP; G5 R6 N2 L re-flown	TODO		
 P12.R4	report v4 (v3 archived, v3 figure scripts)	TODO	

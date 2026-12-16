@@ -767,3 +767,12 @@ Expectation (owner aware): G3 may still be NOT PASSED on items 2, 3 and 5; the v
 Alternatives: B (rejected: books a firmware defect as a vehicle limit and leaves it in PR #3); C (rejected: mixed
 binaries, against D-OWNER-Q62 "G3 in full on the final freeze"); revert the inactive rate limit (rejected: owner
 review MINOR). Overturn: owner only.
+
+## D-Q67-IMPL (S495, 2026-12-16): bridge counter commit placement
+D-OWNER-Q67 item 2 asks for the bridge fix on pr/indi-sim and a local rebase of pr/indi-control. Chosen: commit on
+pr/indi-sim and cherry-pick the same change onto pr/indi-control, no rebase. Reason: a rebase rewrites the 78
+pr/indi-control commits whose SHAs are the evidence of PLAN.tsv P12.* leaves, key files and the freeze records; the
+cherry-pick gives the same tree on both branches, and the duplicate drops out when PR #3 is rebased after PR #2 merges.
+The owner's own fallback ("commit on pr/indi-control instead and record why") covers it. Alternatives: rebase (rejected,
+breaks evidence), bridge fix on pr/indi-control only (rejected, PR #2 would keep the defect). Overturn: owner prefers
+the rebase; then rebase once at the PR #3 refresh and re-point the evidence.

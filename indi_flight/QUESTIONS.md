@@ -5,32 +5,6 @@ Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the 
 Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Still in force from Q66: no GitHub
 replies, no thread resolving, no push.
 
-## Q67 (S494, 2026-12-16): G3 re-fly on freeze 95a59131, INDI refuses entry under eRPM dropout. BLOCKING G3.
-Context: the G3 B150 re-fly (150 draws, same samples as p98) flew 102 draws; on 48 INDI DO_SET_MODE was rejected
-(TEMPORARILY_REJECTED), so they never ran INDI (results/p12_refly/g3/RC1_CLASS.md). 3 are the entry rate bound (as on
-ba446c3a: draws 75, 76, 143). 45 are new: 47/60 draws with eRPM dropout (SIM_GZ_ERPM_DRP 0.05-0.25) refused vs 1/90
-without. Cause (results/p12_refly/g3/RC1_CAUSE.md, log replay + code): C6 commit 1131d8eae5 polls the inactive module at
-100 Hz; the unchanged rotor check discards the newest esc_status if esc_errorcount rose since the last look
-(MeasuredRotor.cpp:86-91). With ~8 ESC frames per poll at 10-25 % frame loss, all 4 motors are rarely valid, so
-readiness reports RotorSpeedMissing and commander refuses the mode. The simulator behaves as the DShot driver (held
-rpm, fresh timestamp, error count bumped); not a sim artefact. Active flight polls at gyro rate: unaffected.
-Options:
-- A (recommended): firmware fix in MeasuredRotor: accept the newest report when at least one good frame arrived in the
-  interval (status counter delta > error-count delta); identical to today when polled at the ESC rate. Break-checked
-  unit test, second key, new freeze; re-fly G3 B150 in full (~6 h unattended) and, for G2/G4/G5/STEP, the three-part
-  re-fly rule (diff argument + zero esc_errorcount increments in their logs + one spot cell each). ~2 sessions.
-- B: no fix; the 45 refused draws count as G3 failures ("INDI unavailable under >=5 % eRPM frame loss"), stated limit and
-  bring-up item. G3 stays NOT PASSED (it was NOT PASSED on ba446c3a too). Scoring of the 102 flown draws next session.
-- C: fix as A but keep 95a59131 as the reported freeze and fly only the 48 draws on the fixed binary (mixed binaries:
-  not recommended).
-Meanwhile: score R6 and write the G5 verdict on 95a59131; nothing on G3 rows. Blocked on G3 only.
-Owner answer 2026-12-16 (Q67 closed, coding unblocked): **A amended (A')**, full text in DECISIONS D-OWNER-Q67.
-Why amended: option A as written is a no-op in SITL. The gz bridge never writes `esc_status.counter`
-(GZMixingInterfaceESC.cpp has no counter write; DShot.cpp:105, uavcan esc.cpp:151 and voxl_esc do), so the counter
-delta is always 0 and the 45 draws would be refused again. A' = (1) MeasuredRotor counter rule, unchanged behaviour
-when the counter does not move; (2) the bridge increments `esc_status.counter` per publish (pr/indi-sim); (3)
-break-checked unit test; (4) one SITL probe on draw 3 entering INDI before the B150; (5) new freeze, G3 B150 in full,
-three-part rule elsewhere with G5 R6 N2 L re-flown (its logs have esc_errorcount increments).
 
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
@@ -138,19 +112,7 @@ Item 6 (Q51-Q54) and the Q49/Q50 closures: QUESTIONS_ARCHIVE.md, "Moved (2026-12
 
 
 ## Decided under the 2026-12-05 directive
-Seen by the owner 2026-12-16, none overturned (F4: keep GAIN_TC default 0.2; T2: reading confirmed; N2 rule B
-accepted): the three entries below may move to JOURNAL.md.
-- Entries S334-S421 (seen by the owner 2026-12-13, when approving this trim): QUESTIONS_ARCHIVE.md, "Moved (2026-12-13 trim)".
-- Per D-OWNER-Q62 (F4), P6.G3 item 5 group 5-1: GAIN_TC 0.1 lowers the onset peak 22 % but A still fails (0.94-1.01 m) ->
-  stated limit, default 0.2 kept (say if you prefer 0.1 as default); D-P95-F4.
-- Per D-OWNER-Q62 T2 (orchestrator reading, please mark), G3 item 5 INDI: q_d dropped from B and from the A band; truth tilt
-  gated as settledness |tilt - window mean| <= 3 deg on B (steady wind lean passes); results/p96_g3_amend/SPEC.md T2.
-- Per D-OWNER-Q62 (verdict stands as flown), P9.8.S G3 re-fly on freeze ba446c3a: NOT PASSED. Item 1 0 LOC (F1/F2
-  fixed the 4 v1 LOC); items 2 (33 draws), 3 (INDI 123) and 5 (14) INDI-only; item 4 9 draws shared with PID (PID
-  150/150 fail), Q35 C guard still to apply. GATES "G3 verdict, re-fly on freeze ba446c3a (S464)"; results/p98_refly/.
-
-- Rule B (i), N2 on freeze 95a59131: scorer counts an upstream repeated IMU stamp as upstream, not a second publisher; N2
-  8/9 -> 9/9, G5 v4 PASSED (every computed row); D-AUTO-B-N2DUP.
+(empty)
 
 ## Standing rules from the owner directive 2026-12-08 (steps 0-5 done, P8 38/38; full text in QUESTIONS_ARCHIVE.md)
 A row may be amended only because: (i) the limit sits at the noise/measurement level; (ii) the stock PID fails it in

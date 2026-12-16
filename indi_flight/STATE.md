@@ -6,7 +6,7 @@
 - GATE_STATUS.tsv = v1 verdicts (history). History: JOURNAL.md (S429 summary, P8, P9.4-P9.7 in S455 line).
 
 ## Status
-- S494: Q67 answered A' by the owner 2026-12-16 (D-OWNER-Q67). WAIT_OWNER left for the owner to remove.
+- S495: Q67 fix A' in progress (D-OWNER-Q67, D-Q67-IMPL: bridge commit on pr/indi-sim cherry-picked, no rebase).
 - Q63 answered (all A, S473): v3 writing unblocked; G2.RATE PASSED 15/15 on ba446c3a (GATES). Freeze D-FREEZE-ba446c3a (pr/indi-control ba446c3aa1, unpushed); D-FREEZE-8bd32ce9 (set F) is history for re-fly.
 - F-10 for every coder brief. Commit trailer: AGENTS.md wins, `Assisted-by:` only. Directive 2026-12-05 rules A/B/C:
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
@@ -36,12 +36,10 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   (rebuild only in the runner container). P12.FZ DONE S492 (D-FREEZE-95a59131, results/p12_pr3/FREEZE_95a59131.md).
   P12.RF (PLAN.tsv): G2RATE/ACCEL/G4 PASSED S493; STEP DONE S494 (STEP_RP NOT PASSED 0/6, as ba446c3a); G5 DONE S494
   (v4.G5 PASSED: R1 33/33, R6 39/39 re-flown after params-file unit fix, N2 9/9 via rule B D-AUTO-B-N2DUP, A-85).
-  G3: Q67 ANSWERED A' 2026-12-16 (D-OWNER-Q67, read it first): 150 flown on 95a59131 (build/p12_b150) had 48
-  INDI entry refused, 45 under eRPM dropout (results/p12_refly/g3/RC1_CLASS.md, RC1_CAUSE.md); do not score that run.
-  Do: MeasuredRotor counter rule + gz bridge esc_status.counter++ (pr/indi-sim; without it the fix is a SITL no-op),
-  break-checked unit test, key, SITL probe draw 3 enters INDI (else stop and ask), new freeze, G3 B150 in full
-  (results/p12_refly/g3/loop.sh, new binary), three-part rule for G2/G4/G5/STEP with R6 N2 L re-flown.
-  Then report v4. Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
+  G3 (D-OWNER-Q67): 150 flown on 95a59131 (build/p12_b150) not scored (48 refused). Leaves PLAN P12.RF.G3.*: FW
+  (S495 agent -> results/p12_pr3/Q67_IMPL.md; worktree /tmp/indi_pr_sim on pr/indi-sim) -> K -> PB probe draw 3
+  enters INDI (else stop and ask) -> FZ -> B150 in full (results/p12_refly/g3/loop.sh, new binary) -> R3P three-part
+  rule G2/G4/G5/STEP, R6 N2 L re-flown. Then report v4. Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
   in the air (who flies?). Then freeze, re-fly (PR3_FIX_PLAN.md "Re-verification").
