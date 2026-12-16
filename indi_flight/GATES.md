@@ -1041,3 +1041,8 @@ Summary of all rows on ba446c3a (report v3 tab:val_summary): 19 passed, 2 not pa
 - **G4 PASSED 18/18** both keys, chatter 18/18 (cruise 33.3 Hz harness line flagged 9/9, stated limit as before);
   every cell under 14 % of each limit (SCORES_R3_G4.md).
 - Linear-model cross-check: margins_models.py does not model the synchronised base (open problem in STATE).
+- **G2.STEP_RP NOT PASSED 0/6** gated jerk-4 cells, both keys (S494, results/p12_refly/step_rp/SCORES.md; 8 flights rc 0,
+  params audit clean, results/p12_refly/PARAMS_AUDIT.md). Every gated cell fails overshoot (14.6-23.8 % vs 5 %) and
+  settle (685 ms to never vs 450 ms); steady gap -6.5 to -7.6 %. Jerk-8 cells reported only (44.8 %, 56.2 %). Same
+  picture as ba446c3a R5 (14.1-25.3 %): C1-C9 did not move this row. Per the 2026-12-12 directive (no second
+  redefinition) the row stays NOT PASSED. Keys agree on overshoot to 0.01 pp; settle differs on 5 rows, no verdict change.
