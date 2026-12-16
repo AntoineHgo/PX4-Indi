@@ -718,3 +718,14 @@ C2 key 2 MINORs F2-F8 go to C8 (F8 MPC_THR_* reads: covered by the P12.M SITL fl
   4 break-checks. A-83 closed ACCEPT (fault path only). F5(2) drop accepted (zero collective: no reduction to test).
   Two F-10 minors go to a neutral commit C8E: orphan one-word comment lines from the C8N rewrap, and the velocity
   arguments of IndiAccelControl::setLimits that are only validated (dead API, owner "remove the dead API").
+
+### D-FREEZE-95a59131 (S492, 2026-12-16): freeze after the PR #3 fixes C1-C9 (P12.FZ)
+pr/indi-control 95a591312a (unpushed, Q66) = ba446c3aa1 + C1-C9, every firmware group second-keyed; set F gains
+unchanged (G2 rate 15/15 after C1+C2, no re-tune). SITL binary /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4 sha256
+733fdd59...6647 (runner-container build only). Checks: stock zero diff (S492), 404 INDI gtest + neighbours,
+check_format clean, F-10 grep 0 project ids, SITL pre-test PASS (results/p12_pr3/FREEZE_95a59131.md).
+Rows invalidated: all INDI flight rows on ba446c3a (C1 rate dynamics, C2 allocator, C3 landed, C6 entry/exit, C7
+defaults). Re-fly: G2 rate x3, G2 accel, STEP_RP/YAW, G4 18, G5 R1 + R6, G3 B150 INDI; PID60 and PID item-4 cells
+reused (PID path unchanged). Open anomalies A-72, A-76, A-77, A-78, A-81 are checked in their rows' re-fly.
+Alternatives: freeze before C8/C9 (rejected: C8/C9 neutral but would leave the freeze head differing from the PR head).
+Overturned by: a re-fly failure caused by C1-C9 (fix shown on a log, key, new freeze).
