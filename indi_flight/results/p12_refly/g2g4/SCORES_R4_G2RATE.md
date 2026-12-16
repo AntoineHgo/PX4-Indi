@@ -60,3 +60,5 @@ Tally G2.STEP_YAW: 3/3 PASS both keys (worst overshoot 0.14 %, worst settle 1029
     t127_step_metrics_key.py --sp-source trajectory_setpoint $R/indi_g2step_yaw_s<n> $O/step_yaw_k2_s<n>.md
 
 (rate Hz 800, 400, 267 from the cell name; 267 Hz cells passed --rate-hz 267.)
+
+Information only (scorer k1 json `alt`, command-based c, not the verdict): alt GM 6.81-7.43 dB on roll/pitch (limit 6), PM >= 50.7, 15/15 alt pass.
