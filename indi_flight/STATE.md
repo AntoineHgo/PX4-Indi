@@ -36,7 +36,14 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   NOW P12.RF (6 leaves in PLAN.tsv). S492 agent: results/p12_refly/g2g4/loop.sh (copy of p98 g2g4 loop, new binary
   /tmp/indi_pr_control sha 733fdd59), 1-cell pre-test then full 47-flight batch, raw build/p12_g2g4, status
   results/p12_refly/g2g4/status.txt, notes results/p12_refly/g2g4/README.md. Resume: rerun loop.sh (skips rc-0 cells).
-  Next: score R2/R4/R3 (scorers per p98 g2g4 README), then STEP_RP, G5 R1+R6, G3 B150.
+  g2g4 DONE and scored S493: v4.G2.RATE/ACCEL/STEP_YAW/G4 PASSED (GATES "G2/G4 re-fly on freeze 95a59131").
+  A-84 closing test: results/p12_refly/g2g4/A84_HOLE.md (S493 haiku agent).
+  CHAIN RUNNING (S493, pid 3410215, ~8-10 h): results/p12_refly/chain_s493.sh = STEP_RP 8 -> G5 R1 33 -> R6 39 ->
+  G3 B150 150, one at a time; per-set status results/p12_refly/<set>/status.txt (dirty while running, commit at end);
+  mirror progress_mirror.sh -> flight_status.txt (WAIT_BATCH). Pre-tests G5 g52_s1 and G3 draw 0 PASS (both keys).
+  R6 stops itself if its G7 defaults check after g57_s1 fails. G3 loop uses PYTHONPATH=/tmp/p12_pydeps (pyulog).
+  Resume: rerun chain_s493.sh (sets skip rc-0 cells). Next: score STEP (R5 scorers), G5 R1/R6 (p98 scorers), G3
+  (b150 keys + PID60 reused, Q35 C on item-4 draws).
   Build note: PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
@@ -66,5 +73,6 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   --imu-noise-scale 4.0 (D-NOISE-PROF).
 
 ## Open problems (deferred, written up in the report limits)
+- margins_models.py does not model the C1 synchronised base (G2.RATE margins moved +4-9 deg PM on 95a59131).
 - Unmodelled in margins_models.py: measured path = eta x motor state, yaw structure (A-51), attitude loop.
 - Deferred anomalies: A-4, A-6, A-30, A-32, A-34-A-36, A-39, A-71, A-72; 017 probe INDI half deferred.
