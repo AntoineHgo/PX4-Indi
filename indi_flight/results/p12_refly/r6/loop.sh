@@ -17,7 +17,7 @@ H=$(sha256sum "$BIN/bin/px4" | cut -d' ' -f1)
 [[ $H == 733fdd59* && $H == *6647 ]] || { echo "REFUSE sha $H"; exit 2; }
 [ -n "${CELLS:-}" ] || true
 mkdir -p "$W" "$R/$B/stale"; touch "$ST"
-grep -vE '^MC_INDI_(K_R|K_P|K_Y|ACT_TC|POS_TB) ' "$R/$D/p6_g5_7_s327/params.params" > "$R/$B/g57_params.params"
+grep -vE '^MC_INDI_(K_R|K_P|K_Y|ACT_TC|POS_TB|ERPM_DLY|POS_DLY) ' "$R/$D/p6_g5_7_s327/params.params" > "$R/$B/g57_params.params"
 FIRST=""
 fly() { # fly ROW NAME SEED TMO EST DRV ARGS...
 	local row=$1 name=$2 seed=$3 tmo=$4 est=$5 drv=$6; shift 6
