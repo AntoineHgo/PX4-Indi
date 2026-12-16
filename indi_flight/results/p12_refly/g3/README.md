@@ -1,0 +1,6 @@
+# G3 B150 INDI re-fly on freeze 95a59131 (p12)
+150 draws (0-149), master seed 20261207, samples build/g3p6/b150_samples (reused), INDI only; PID reference reused, not flown. Copy of results/p98_refly/b150_loop.sh (g3p6_run.py --speed 1, 600 s timeout, then g3p6_post.sh).
+Binary: /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4, sha256 733fdd59a19531647f7f66ff7bf80ba6c0031a0cfba8020079bc2f9cf4536647 (checked before pre-test and launch). Runner run_wt.sh: copy of the p12 g2g4 wrapper (mounts /tmp/indi_pr_control). Strictly sequential. Resume: rerun loop.sh, rc-0 cells skipped. Chain: ../chain_s493.sh.
+Deviations from p98: binary path/sha; raw build/p12_b150/; container prefix p12b_; status line "b150_<i> rc ulg UTC" in g3/status.txt (DONE at end); loop skips rc-0 draws; PYTHONPATH=/tmp/p12_pydeps (symlink to /tmp/p96_extra/pyulog) so the post scorers find pyulog (venv python3 lacks it, /usr/bin/python3 lacks scipy). g3p6_post.sh compresses the ULG to .ulg.zst after both keys score, so the ulg path in status.txt may name the pre-compression file.
+Pre-test: draw 0 flown, rc 0, run.json binary_sha256 733fdd59...; first scoring failed (no pyulog), re-run with the fix: key1 True, key2 True (flags --wind --sag). Draw 0 stays in status.txt.
+Note: another agent's G4 scoring container (px4-indi-s493g4) ran during the pre-test; it had exited before launch.

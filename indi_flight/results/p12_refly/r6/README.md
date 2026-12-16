@@ -1,0 +1,5 @@
+# G5B R6 re-fly on freeze 95a59131 (p12)
+39 INDI flights (G5.7 3, G5.8 rc 3 + link 3, G5.9K 3, N1N4 9, N2 9, N3 6, N5 3), copy of /tmp/p98_r6/chain_r6.sh (flown S373 recipe, see results/p98_refly/g5b_r6/SCORES.md). Drivers restored from 60eda95871^ in an earlier commit.
+Binary: /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4, sha256 733fdd59a19531647f7f66ff7bf80ba6c0031a0cfba8020079bc2f9cf4536647 (checked before pre-test and launch). Runner run_wt.sh: copy of the p12 g2g4 wrapper (mounts /tmp/indi_pr_control). Strictly sequential. Resume: rerun loop.sh, rc-0 cells skipped. Chain: ../chain_s493.sh.
+Deviations from p98: binary path/sha; raw build/p12_r6/ (work/<cell>/, run_<cell>.out); container prefix p12r6_; pre|rest modes merged: after g57_s1 the G7 defaults gate (g7_defaults_diff.py, default repo-root /tmp/indi_pr_control, p98 needed --repo-root f5) runs and the set stops (exit 4, no DONE) if rc != 0; stamp_runjson.py added.
+Status format as p98 g5b_r6: "ROW cell rc=N valid=yes|no ulg=... UTC", plus G7-GATE line, final "DONE all 39 flights". Pre-test: none beyond g57_s1 inside the loop. Scoring not run (build/p98_r6_g5b/score_r6.sh pattern).
