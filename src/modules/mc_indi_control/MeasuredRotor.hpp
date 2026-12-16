@@ -58,7 +58,7 @@ public:
 		float rpm[kNumMotors] {};                  ///< esc_rpm of the report [rpm]
 		uint64_t sample_time_us[kNumMotors] {};    ///< time of the ESC report, 0 if there is none
 		uint32_t error_count[kNumMotors] {};       ///< ESC error counter of the report
-		uint16_t esc_counter{0};                   ///< esc_status counter, incremented per ESC frame (0 steps: no counter)
+		uint16_t esc_counter{0};                   ///< esc_status counter, incremented per ESC frame (stays 0 if the driver has no counter)
 		bool online[kNumMotors] {};
 		float command[kNumMotors] {};              ///< previous motor command, normalised thrust [0, 1]
 	};

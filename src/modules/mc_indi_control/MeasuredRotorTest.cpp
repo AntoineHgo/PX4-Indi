@@ -266,6 +266,16 @@ TEST_F(MeasuredRotorTest, CounterWrapAroundCountsTheFrames)
 	EXPECT_EQ(result.oldest_sample_time_us, kNow_us + 10000);
 }
 
+TEST_F(MeasuredRotorTest, WrappedCounterStepWithEveryFrameFailedKeepsPreviousSample)
+{
+	// 65532 + 8 wraps to 4, all 8 frames failed
+	const MeasuredRotor::Result result = secondLook(65532, 8, 8);
+
+	EXPECT_TRUE(result.valid);
+	EXPECT_NEAR(result.u_meas[0], 0.25f, 1e-5f);
+	EXPECT_EQ(result.oldest_sample_time_us, kNow_us);
+}
+
 TEST_F(MeasuredRotorTest, SlightlyAboveFullThrustIsLimitedToOne)
 {
 	MeasuredRotor::Input in = input(0.25f);
