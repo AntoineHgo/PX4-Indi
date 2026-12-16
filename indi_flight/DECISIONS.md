@@ -738,3 +738,32 @@ vehicle_torque_setpoint also carries twice is counted as upstream. Limits unchan
 second key accept with minors (results/p12_refly/r6/N2_RULEB_KEY2.md). N2 8/9 -> 9/9, original kept in GATES.
 Alternatives: re-fly the cell (rejected: the cell is valid and the defect is in the scorer); leave 8/9 (rejected:
 scores a SITL timing artefact as a module output). Overturned by: evidence that the excused record came from the module.
+
+## D-OWNER-Q67 (2026-12-16): eRPM dropout entry refusal, fix A amended (A')
+Owner answer to Q67: fix, with the amendment below; B (count as failures) and C (mixed binaries) rejected.
+Cause (results/p12_refly/g3/RC1_CAUSE.md): the inactive 100 Hz poll (C6, 1131d8eae5) spans about 8 ESC frames, and
+MeasuredRotor.cpp:86-91 drops the newest report if esc_errorcount rose since the last look, so all 4 motors are
+rarely valid and readiness reports RotorSpeedMissing. Firmware defect (real BDShot path behaves the same: about 3 %
+refusal at 1 % frame errors, about 40 % at 5 %), not a sim artefact. The 100 Hz inactive limit stays (owner review
+MINOR, McIndiControl.cpp:64).
+Amendment found in owner review: the gz bridge never writes esc_status.counter, so the counter rule of option A alone
+is a no-op in SITL.
+Scope:
+1. MeasuredRotor: on an error-count rise, accept the newest report when the esc_status.counter delta since the last
+   look is larger than the error-count delta (at least one good frame in the interval); otherwise skip as today. A
+   counter that does not move (driver without counter) gives today's behaviour (refuse = safe side). The accepted rpm
+   is at most one poll interval older than its timestamp (10 ms inactive), inside kSampleMaxAge_us.
+2. gz bridge GZMixingInterfaceESC.cpp: increment esc_status.counter on every publish, per EscStatus.msg and as DShot,
+   uavcan and voxl_esc do. Belongs on pr/indi-sim (origin of the bridge); rebase pr/indi-control onto it locally. If
+   the rebase is not clean, commit on pr/indi-control instead and record why. No push (D-OWNER-Q66 still in force).
+3. Unit test, break-checked: 8 frames per look at 20 % loss -> valid; 8 of 8 frames failed -> skipped; counter
+   static -> today's behaviour. Second key on the diff.
+4. Before the B150: one SITL probe on G3 draw 3 (SIM_GZ_ERPM_DRP 0.1978) must enter INDI. If it does not, stop and
+   ask; no B150 on an unproven fix.
+5. New freeze. G3 B150 in full on it (same 150 draws, master seed 20261207, PID60 and PID item-4 cells reused).
+   G2/G4/G5/STEP: three-part re-fly rule; the changed code runs only when esc_errorcount rises, so G5 R6 N2 L (the
+   only row whose logs show increments) is re-flown. Draws 75, 76, 143 (rate bound) stay refused as designed.
+Expectation (owner aware): G3 may still be NOT PASSED on items 2, 3 and 5; the verdict stands as flown.
+Alternatives: B (rejected: books a firmware defect as a vehicle limit and leaves it in PR #3); C (rejected: mixed
+binaries, against D-OWNER-Q62 "G3 in full on the final freeze"); revert the inactive rate limit (rejected: owner
+review MINOR). Overturn: owner only.
