@@ -86,6 +86,8 @@ public:
 		return in;
 	}
 
+	MeasuredRotor::Result secondLook(uint16_t first_counter, uint16_t frames, uint32_t failed);
+
 	MeasuredRotor _rotor;
 };
 
@@ -207,6 +209,61 @@ TEST_F(MeasuredRotorTest, FailedFrameKeepsPreviousSampleValueAndTime)
 	const MeasuredRotor::Result recovered = _rotor.update(in);
 	EXPECT_TRUE(recovered.valid);
 	EXPECT_NEAR(recovered.u_meas[0], 0.5f, 1e-5f);
+}
+
+// First look with 0 errors, second look 10 ms later with the given frames and failed frames since the first
+MeasuredRotor::Result MeasuredRotorTest::secondLook(uint16_t first_counter, uint16_t frames, uint32_t failed)
+{
+	MeasuredRotor::Input in = input(0.25f);
+	in.esc_counter = first_counter;
+	EXPECT_TRUE(_rotor.update(in).valid);
+
+	in = input(0.5f, kNow_us + 10000);
+	in.esc_counter = first_counter + frames;
+
+	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
+		in.error_count[i] = failed;
+	}
+
+	return _rotor.update(in);
+}
+
+TEST_F(MeasuredRotorTest, GoodFrameAmongFailedOnesIsAccepted)
+{
+	// 8 frames since the last look, 2 of them failed
+	const MeasuredRotor::Result result = secondLook(100, 8, 2);
+
+	ASSERT_TRUE(result.valid);
+	EXPECT_NEAR(result.u_meas[0], 0.5f, 1e-5f);
+	EXPECT_EQ(result.oldest_sample_time_us, kNow_us + 10000);
+}
+
+TEST_F(MeasuredRotorTest, AllFramesFailedKeepsPreviousSample)
+{
+	const MeasuredRotor::Result result = secondLook(100, 8, 8);
+
+	EXPECT_TRUE(result.valid);
+	EXPECT_NEAR(result.u_meas[0], 0.25f, 1e-5f);
+	EXPECT_EQ(result.oldest_sample_time_us, kNow_us);
+}
+
+TEST_F(MeasuredRotorTest, StaticCounterWithRisingErrorsKeepsPreviousSample)
+{
+	const MeasuredRotor::Result result = secondLook(100, 0, 2);
+
+	EXPECT_TRUE(result.valid);
+	EXPECT_NEAR(result.u_meas[0], 0.25f, 1e-5f);
+	EXPECT_EQ(result.oldest_sample_time_us, kNow_us);
+}
+
+TEST_F(MeasuredRotorTest, CounterWrapAroundCountsTheFrames)
+{
+	// 65532 + 8 wraps to 4
+	const MeasuredRotor::Result result = secondLook(65532, 8, 2);
+
+	ASSERT_TRUE(result.valid);
+	EXPECT_NEAR(result.u_meas[0], 0.5f, 1e-5f);
+	EXPECT_EQ(result.oldest_sample_time_us, kNow_us + 10000);
 }
 
 TEST_F(MeasuredRotorTest, SlightlyAboveFullThrustIsLimitedToOne)

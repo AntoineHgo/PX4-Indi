@@ -58,6 +58,7 @@ public:
 		float rpm[kNumMotors] {};                  ///< esc_rpm of the report [rpm]
 		uint64_t sample_time_us[kNumMotors] {};    ///< time of the ESC report, 0 if there is none
 		uint32_t error_count[kNumMotors] {};       ///< ESC error counter of the report
+		uint16_t esc_counter{0};                   ///< esc_status counter, incremented per ESC frame (0 steps: no counter)
 		bool online[kNumMotors] {};
 		float command[kNumMotors] {};              ///< previous motor command, normalised thrust [0, 1]
 	};
@@ -89,7 +90,8 @@ public:
 	 *
 	 * A report with a higher error count than the previous one is a failed telemetry frame: the ESC repeats its
 	 * last good rpm with a new time, so the previous sample and its time are kept and a run of failed frames
-	 * ages the sample out.
+	 * ages the sample out. If the esc_status counter advanced by more than the error count since the previous
+	 * report, at least one frame in between was good and the report is taken.
 	 */
 	Result update(const Input &input);
 
@@ -98,6 +100,7 @@ private:
 		uint64_t sample_time_us{0};     ///< time of the last sample that was not a failed frame
 		uint64_t last_report_time_us{0};
 		uint32_t error_count{0};
+		uint16_t esc_counter{0};
 		float u{0.f};
 		float last_rpm{0.f};            ///< compared bit-identical
 		bool has_sample{false};

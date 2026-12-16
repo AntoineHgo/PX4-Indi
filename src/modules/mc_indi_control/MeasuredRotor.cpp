@@ -83,8 +83,13 @@ void MeasuredRotor::ingest(MotorState &motor, const Input &input, int index) con
 
 	motor.last_report_time_us = report_time_us;
 
-	const bool failed_frame = motor.has_sample && (input.error_count[index] != motor.error_count);
+	// A rise of the error count is a failed frame unless more frames arrived than failed since the last look:
+	// then the newest report is a good one
+	const uint32_t error_delta = input.error_count[index] - motor.error_count;
+	const uint16_t counter_delta = input.esc_counter - motor.esc_counter;
+	const bool failed_frame = motor.has_sample && (error_delta != 0) && (counter_delta <= error_delta);
 	motor.error_count = input.error_count[index];
+	motor.esc_counter = input.esc_counter;
 
 	if (failed_frame) {
 		return;
