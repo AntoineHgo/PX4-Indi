@@ -14,7 +14,7 @@ Precedent column = p98 on freeze ba446c3a (`results/p98_refly/g5b_r6/SCORES.md`,
 | N1 bumpless entry | 9/9 (hover 3, move 3, fs 3) | thrust 1.42 % (move2, <= 10), tilt 1.15 deg (move1, <= 5), dip 0.079 m (<= 0.3) | single scorer | 9/9 |
 | N4 exit silence (edges) | 9/9 | thrust 1.36 % (move3, <= 20), tilt 0.43 deg (move3, <= 5) | single scorer | 9/9 |
 | N4 hole_report | 9/9 | all classes pass | single scorer | 9/9 |
-| N2 entry refused | **8/9** | F_s2 FAIL on check b (see below); others thrust <= 0.10 % (<= 20), tilt <= 0.38 deg (<= 5) | single scorer | 9/9 |
+| N2 entry refused | **9/9** (rule B scorer, S494; before rule B scorer conformance S494: **8/9**, F_s2 FAIL check b) | F_s2 FAIL on check b (see below); others thrust <= 0.10 % (<= 20), tilt <= 0.38 deg (<= 5) | single scorer | 9/9 |
 | N3 stale setpoint hold | 6/6 | A hold RMS 0.05 m (<= 0.3); B hold RMS 0.128 m (<= 0.3), tilt 14.7 deg (<= 50); engage <= 0.016 s (<= 1) | single scorer | 6/6 |
 | N5 stock regression | 3/3 | overshoot -0.131 m (<= 0.5), bounce 0.200 m (<= 0.3), touchdown vz 0.705 m/s (<= 0.8), RTL err 0.113 m (<= 1), never entered yes | single scorer pair | 3/3 |
 
