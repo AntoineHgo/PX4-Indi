@@ -1073,3 +1073,16 @@ Fails INDI (ba446c3a in brackets): item 1 0 LOC (0); item 2 9, all INDI-only (34
 **Verdict: NOT PASSED** on items 2 and 5 (INDI-specific fails). Stands as flown (D-OWNER-Q62), no redefinition.
 Not computed: draws 75, 76, 143, INDI entry refused (TEMPORARILY_REJECTED, body rate 3.1-6.3 rad/s against the
 1 rad/s entry bound; RC1.md), as on ba446c3a; PID flew them. Cause matched to the bound by rate values, not decoded.
+
+## G2/G4/G5 re-fly on freeze 84a82071 (R3F, S500-S501, 2026-12-17), binary 688d81b6
+Chain D-R3P-PART3: G2/G4 47 + R1 33 + R6 39 INDI flights, same cells/seeds/order as 95a59131, scorers unedited
+(results/p12_refly/r3f/, SCORES_*.md, status files).
+- **G2.RATE PASSED 15/15** both keys. pitch_400hz_s1 key-1 INVALID (102 ms ulog dropout on gate topics) re-flown alone
+  per D-AUTO-C-G2RATE-P400S1: key 1 PM 51.14 deg / GM 8.14 dB / DM 40.75 ms, key 2 51.15 / 8.14 / 40.77, valid
+  (REFLY_PITCH400_S1.md). The invalid original is kept in INVALID_PITCH400_S1.md.
+- **G2.ACCEL NOT PASSED** z 4/4, xy 6/7: x_amp1.0_s3 PM 44.96 < 45 deg (D-V4-G2ACCEL). STEP_YAW 3/3 PASSED.
+  STEP_RP NOT PASSED 0/6 (OS 13.8-24.0 % vs 5 %). **G4 PASSED** 18/18, chatter 18/18.
+- **G5**: R1 33/33 both keys; R6 all computed rows pass except N4 status continuity on n1n4_fs1: first
+  indi_control_status sample 285 ms after nav_state-23 entry vs the scorer's 250 ms start allowance, no dropout,
+  control topics continuous (N4_HOLE_N1N4_FS1.md). Entry latency over all 9 N4 cells: R3F max 285 / median 137.5 ms
+  (1/9 over 250), 95a59131 max 222.5 / median 72.5 ms (0/9) (N4_FIRST_STATUS_LATENCY.md). v4.G5 verdict waits on Q68.
