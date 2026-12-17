@@ -847,3 +847,14 @@ image (g_cromfs_image, parameter/msg text); data and bss unchanged. Diff read by
 Consequence: no gate row is invalidated; the v4 flight results stand for 03b1f01046 (freeze binary 688d81b6 is
 the same control law). Alternatives: leave the findings open (rejected by owner B); re-fly (unneeded, code identical).
 Overturn: any instruction-level difference found in the NuttX or SITL binary.
+
+## D-AUTO-C-P14-ESCRPM (S509, 2026-12-17): add the gz_bridge esc_rpm unit fix to pr/indi-control-upstream
+Rule C (directive 2026-12-05), precedent: directive 2026-12-17 item 2 keeps the gz_bridge counter fix as "a stock bug
+fix the measured-rotor path needs in SITL". Smoke A/B (results/p14_upstream/SMOKE_AB.md "Cause check"): stock
+gz_bridge at 923020339e writes the motor speed in rad/s into EscReport.esc_rpm ([rpm]); INDI on B saw rotor speed
+9.55x low and hovered with a 2 Hz collective oscillation (z std 0.068 vs 0.007 m). On 03b1f01046 the conversion sat
+inside the sim-harness commit 8ddafbdb7c (dropped by the directive). Fix: own commit `fix(gz_bridge): report
+esc_status rpm in rpm` (f5f970d4aa) after the counter fix; later commits cherry-picked, content otherwise unchanged
+(tip a680ce5def, old tip kept as branch p14u_backup_f3ca58fc02). Same kind as the precedent: stock SITL bug, no
+INDI code, no tuning. Alternatives: ask first (cost: a blocked session for a one-line unit fix); leave B broken and
+document (smoke meaningless). Overturn: owner rejects it in the digest; then drop the commit and state the limit.
