@@ -24,6 +24,13 @@ Meanwhile: nothing on the plan moves a gate without this answer. Blocked: yes (W
 
 Owner answer 2026-12-17 (via Remote Control): **B**. (The answer does not say who pushes.)
 
+Follow-up (S506, 2026-12-17): B done. Commit 03b1f01046 on pr/indi-control (results/p12_g7/F10N_IMPL.md, D-F10N):
+all 6 MINOR + 4 NIT fixed, format clean, ctest 247/247, NuttX v5x machine code identical (.text 72 B smaller from
+the embedded parameter/msg text only), so no gate row changes. Ready to push, fast-forward, no force:
+`git push origin pr/indi-control pr/indi-sim` (03b1f01046, a3764f9dab). The final summary is at the top of STATE.md.
+**Who pushes?** Either push yourself, or write "push" below and I push at the next launch. After that I create DONE.
+Blocked: yes (WAIT_OWNER); Q66 "no push" still holds until you say otherwise.
+
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
 summary (2 BLOCKER, 15 MAJOR, 14 MINOR, 6 NIT): https://github.com/AntoineHgo/PX4-Indi/pull/3#pullrequestreview-6340432546

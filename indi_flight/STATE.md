@@ -1,5 +1,14 @@
 # STATE (budget 8000 bytes: read at every launch, resume essentials only)
 
+## Final summary (S506, written before the push; DONE follows the push)
+- Firmware: INDI rate + acceleration loops as one PX4 mode module `mc_indi_control` (pr/indi-control 03b1f01046 =
+  freeze 84a820713c + F-10 neutral clean-up, D-F10N), simulator hooks on pr/indi-sim a3764f9dab; stock modules zero diff.
+- Verdicts on the final freeze (GATE_STATUS v4.*): G2 rate 15/15 and yaw step PASSED; accel/att xy 6/7 (PM 44.96 < 45)
+  and roll/pitch step 0/6 NOT PASSED; G3 NOT PASSED (items 2, 5 INDI-only, 0 LOC); G4 PASSED; G5 NOT PASSED (N4 8/9,
+  first-status latency); G6 NOT PASSED (needs G3, outlook not flown); G7 PASSED; G1 PASSED (v1); G8 report v4
+  (report/pdf_v4/indi_report_v4.pdf, 96 pp) with every NOT PASSED row written up with data and cause.
+- Open on the owner: push of both PR branches (Q69 follow-up). Then create DONE.
+
 ## Summary
 - Deliverable: INDI as PX4 flight mode `mc_indi_control`, stock stack zero diff; PRs #2 `pr/indi-sim`, #3
   `pr/indi-control` on owner's fork. Report v2 PDF (pre-tuning); v3 after G3 verdict (Q60 B). Sim only, one 5-inch quad.
@@ -12,10 +21,8 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-0. Q69 answered B (S506): F-10 neutral clean-up (PLAN P12.F10N) by a coder in /tmp/indi_pr_control, output
-   results/p12_g7/F10N_IMPL.md (unit tests 247, same NuttX v5x .text vs 84a820713c). Then: read the diff, record
-   D-F10N (no gate row invalidated if .text identical), ask owner to push (answer did not say who pushes), then
-   final summary + DONE. Everything below is done history kept for paths.
+0. Q69 B done S506 (D-F10N, PLAN P12.F10N). WAITING OWNER on the push (Q69 follow-up): when pushed (or when told to
+   push: `git push origin pr/indi-control pr/indi-sim`, fast-forward), create DONE. Below: done history for paths.
 W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-control (worktree
    /tmp/indi_pr_control), coder briefs F-10. Order: C1 (spec D-PR3-C1) -> C1K -> C2 (spec D-PR3-C2) -> C2K -> P12.M pre-test + G2
    rate margins (one re-tune allowed, D-OWNER-Q66 q2) -> C3-C9 -> freeze -> re-fly -> report v4. Freeze ba446c3a and

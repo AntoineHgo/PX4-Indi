@@ -837,3 +837,13 @@ N4 stays NOT PASSED as flown (option A text). No firmware change. Evidence file:
 Overturn: the investigation is inconclusive in one session -> option A.
 Outcome S504: INCONCLUSIVE (N4_CAUSE_Q68.md: module publishes only once active, shown; logger subscription delay
 0-155 ms inferred, short of 265 ms). No amendment; v4.G5 NOT PASSED, N4 8/9 as flown; latency is a stated limit.
+
+## D-F10N (S506, 2026-12-17): F-10 neutral clean-up after freeze 84a82071 (owner Q69 B)
+Commit 03b1f01046 on pr/indi-control (parent 84a820713c): the 6 MINOR + 4 NIT rows of
+results/p12_g7/F10_DELTA_84a82071.md (comments, field f_b_valid -> specific_force_valid, one test name, msg and
+parameter text). Evidence results/p12_g7/F10N_IMPL.md: format clean, ctest 247/247, NuttX fmu-v5x instructions
+identical (objdump diff: only literal-pool addresses shift by 0x48), .text 72 B smaller from the embedded ROMFS
+image (g_cromfs_image, parameter/msg text); data and bss unchanged. Diff read by the orchestrator.
+Consequence: no gate row is invalidated; the v4 flight results stand for 03b1f01046 (freeze binary 688d81b6 is
+the same control law). Alternatives: leave the findings open (rejected by owner B); re-fly (unneeded, code identical).
+Overturn: any instruction-level difference found in the NuttX or SITL binary.
