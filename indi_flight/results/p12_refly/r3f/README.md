@@ -37,3 +37,8 @@ Status: r3f/step_status.txt (one line per cell: name rc ulg UTC; DONE at end). R
 Diff vs step_rp/ originals (only these lines differ; step_run_wt.sh byte-identical to run_wt.sh):
 - step_loop.sh: sha 733fdd59 -> 688d81b6; WRAP/STATUS -> r3f/ (step_run_wt.sh, step_status.txt); OUT build/p12_step -> build/r3f_688d/step; driver arg ../p12_step/<cell> -> ../r3f_688d/step/<cell>; container prefix p12st_ -> r3f_st_ (run and cleanup filter).
 - Header comment lines 2-3 still mention 733fdd59 and build/p12_step (not updated; the code above is authoritative).
+
+## Scoring G5 (R1 33 + R6 39, binary 688d81b6)
+- Tables: `r3f/SCORES_G5_R1.md` (G5.2, G5.3M, G5.3H, G5.5: 33/33 PASS) and `r3f/SCORES_R6.md` (G5.7, G5.8, G5.9K, N1-N5: see tally inside). Each has the S494 (95a59131) value of the same row.
+- Commands: `r3f/score_scripts/score_g5_r3f.sh`, `score_r6_r3f.sh`, `score_g5b_n5row_r3f.py`, `score_stopdist_r3f.sh` (S494 recipes, only the raw root changed; `/usr/bin/python3` + `PYTHONPATH=/tmp/f1_pydeps`, no Docker). Raw outputs in `build/r3f_688d/score/` (g5/, r6/).
+- Open items: N4 hole report n1n4_fs1 FAIL (285 ms indi_control_status hole per tool; not reproduced by a quick full-log gap check, cause open). G5.9K key 2, G5.9b, G5.9d NOT-COMPUTED (same as S494). linkq1/2 key 1 old-reference FAIL (info, as S494). ESC errorcount check not re-run.
