@@ -806,3 +806,15 @@ freeze. Alternatives: report STEP_RP on 95a59131 with the R3P diff argument (rej
 it, cost of 6 flights is small); re-fly all p10 figure flights (rejected: no verdict depends on them, F-9).
 Overturn: STEP_RP on 688d81b6 differs from 95a59131 by more than the seed spread -> ANOMALIES row; owner asks for
 final-freeze figures -> re-fly p10 set.
+
+## D-V4-G2ACCEL (S500, 2026-12-17): G2.ACCEL on freeze 84a82071 (R3F) is NOT PASSED as flown
+R3F re-fly (binary 688d81b6, results/p12_refly/r3f/SCORES_R2_G2ACCEL.md): z 4/4, xy 6/7; x_amp1.0_s3 PM 44.96 deg <
+45 (valid, GM 8.08 dB, DM 319 ms). The same cell gave 46.65 on 95a59131; xy PM spans 44.96-47.94 here and 45.01-48.35
+on 95a59131: the xy phase margin sits on the limit, and seed/binary spread (~1-2 deg) decides the cell.
+Decision: the row is NOT PASSED as flown on the final freeze; no re-fly, no limit change. Precedent considered: Q63 q1
+(count a quiet re-fly when host load was shown on the failing flight). Not applied: the R3F chain flew strictly
+sequentially and no host-load evidence exists for this flight, so it is not the same mechanism (rule C needs it).
+Report: the xy accel margin is stated as at the limit (worst 44.96 deg), with the 95a59131 pass beside it.
+Alternatives: re-fly the cell (rejected: picking the passing sample), ask the owner to amend the limit for reason (i)
+(rejected: chosen after the result; the owner may still overturn this entry).
+Overturn if: the owner applies Q63 q1, or a log shows host load or a harness fault on that flight.
