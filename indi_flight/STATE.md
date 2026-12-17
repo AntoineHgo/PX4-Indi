@@ -22,7 +22,10 @@
 1. P14.1+P14.2 done: tip f3ca58fc02 in /tmp/indi_upstream; COMMITS.md, EQUIV.md, BEHAVIOUR_RISK.md.
 2. P14.3 done: build OK, unit tests 281/281, hooks pass after param-names rename (BUILD_TEST.md). Docker wrapper
    /tmp/p14u_docker.sh. Smoke A/B of 03b1f01046 needs the old indi board build in /tmp/indi_pr_control.
-3. IN FLIGHT S509 (agent, sonnet): P14.4 smoke A/B gz_x500 (INDI arm/takeoff/hover/one pos step/land, PID once), 03b1f01046 vs new tip -> SMOKE_AB.md.
+3. P14.4 flown S509 (SMOKE_AB.md): no LOC, no takeover message, but INDI on B outside A spread (z hold std 0.068
+   vs 0.007 m; PID on B 0.007). Setups differ (A has sim-harness SIM_GZ_*/GNSS delay params). Bounded cause check
+   (logs + <=2 flights) appended to SMOKE_AB.md "Cause check"; then Q70 non-blocking with the finding.
+   Original item: smoke A/B gz_x500 (INDI arm/takeoff/hover/one pos step/land, PID once), 03b1f01046 vs new tip -> SMOKE_AB.md.
 4. P14.5 Q70 (non-blocking: tip, commits, forced changes, A/B table, owner choices), then DONE.
 5. Only if the owner posts new comments on PR #2/#3: triage per design/pr_review/TRIAGE.tsv, ask first.
 
