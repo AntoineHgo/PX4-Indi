@@ -36,10 +36,15 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   (rebuild only in the runner container). P12.FZ DONE S492 (D-FREEZE-95a59131, results/p12_pr3/FREEZE_95a59131.md).
   Freeze D-FREEZE-84a82071 (pr/indi-control 84a820713c, binary 688d81b6). v4.G3 NOT PASSED (GATE_STATUS).
   R3F chain (D-R3P-PART3) DONE S500: raw build/r3f_688d/{g2g4,g5,r6}, status results/p12_refly/r3f/*_status.txt.
-  Open, in order: (a) score R3F G2/G4 47 with 95a59131 recipes (g2g4/score_scripts) -> results/p12_refly/r3f/;
-  (b) score R1 33 (g5 recipe) and R6 39 (r6 SCORES recipe); (c) fly STEP_RP 6 INDI cells on 688d81b6 (D-R4-SCOPE),
-  score; (d) GATES v4 rows + GATE_STATUS; (e) report v4 tasks 8-9 (fill `[R3F: pending]`, ch 8 + C_traceability step
-  text). scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
+  S500 scored (r3f/SCORES_*.md): G2.ACCEL NOT PASSED (D-V4-G2ACCEL), G4 + STEP_YAW PASSED, R1 33/33; GATE_STATUS v4.*.
+  Open, in order: (c) STEP_RP 8 cells flying (r3f/step_loop.sh, status r3f/step_status.txt, raw build/r3f_688d/step;
+  resume = rerun loop): score with step_rp scorer recipe -> r3f/SCORES_STEP_RP.md; (c2) re-fly G2.RATE pitch_400hz_s1
+  alone (D-AUTO-C-G2RATE-P400S1), score both keys -> close v4.G2.RATE; (c3) N4 hole n1n4_fs1: first indi_control_status
+  sample 285 ms after nav_state-23 entry vs 250 ms allowance (r3f/N4_HOLE_N1N4_FS1.md; no dropout, real latency, not
+  rule C). Closing test (haiku): first-status latency in all 9 N4 cells, R3F and S494 logs; then decide v4.G5 (likely
+  owner question, blocking that row: NOT PASSED as flown vs edge allowance);
+  (d) GATES section "G2/G4/G5 re-fly on freeze 84a82071 (R3F)"; (e) report v4 tasks 8-9 (fill `[R3F: pending]`,
+  ch 8 + C_traceability step text). scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
   pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree + branch q67-wraptest left.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
