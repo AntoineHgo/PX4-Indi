@@ -1061,3 +1061,15 @@ Summary of all rows on ba446c3a (report v3 tab:val_summary): 19 passed, 2 not pa
   the allocation-flag half of check b alone).
 - **G3: blocked by Q67** (48/150 draws: INDI entry refused, 45 of them under eRPM dropout; cause in
   results/p12_refly/g3/RC1_CAUSE.md). Not scored.
+
+## G3 verdict, re-fly on freeze 84a82071 (S497, 2026-12-17), after the Q67 fix (D-OWNER-Q67)
+Flown: INDI B150 (binary 688d81b6, master seed 20261207, same samples as p98); PID reference reused from the p98 re-fly
+(same draws). Scored with g3p6_final_score.sh, both keys agree on every draw and item
+(results/p12_refly/g3_q67/SCORES_INDI.md, SCORE_SUMMARY_INDI.md). 147/150 scored (item 1), 119 with items 2-5
+(28 early-exit draws: item 1 only, as p98).
+Fails INDI (ba446c3a in brackets): item 1 0 LOC (0); item 2 9, all INDI-only (34): draws 13, 30, 34, 55, 74, 82, 88,
+92, 102; item 3 0 (1); item 4 4, all shared with PID, 0 counted under the Q35 C guard (ITEM4_Q35C.md) (9); item 5 12,
+11 INDI-only, 147 shared (15).
+**Verdict: NOT PASSED** on items 2 and 5 (INDI-specific fails). Stands as flown (D-OWNER-Q62), no redefinition.
+Not computed: draws 75, 76, 143, INDI entry refused (TEMPORARILY_REJECTED, body rate 3.1-6.3 rad/s against the
+1 rad/s entry bound; RC1.md), as on ba446c3a; PID flew them. Cause matched to the bound by rate values, not decoded.

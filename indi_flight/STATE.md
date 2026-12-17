@@ -37,10 +37,13 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   P12.RF (PLAN.tsv): G2RATE/ACCEL/G4 PASSED S493; STEP DONE S494 (STEP_RP NOT PASSED 0/6, as ba446c3a); G5 DONE S494
   (v4.G5 PASSED: R1 33/33, R6 39/39 re-flown after params-file unit fix, N2 9/9 via rule B D-AUTO-B-N2DUP, A-85).
   G3 (D-OWNER-Q67): FW, K, PB, FZ done S495 -> D-FREEZE-84a82071 (pr/indi-control 84a820713c, binary 688d81b6).
-  B150 FLOWN S496 (147 rc 0; 75/76/143 rc 1 entry refused, as on ba446c3a), raw build/q67_b150. S496 scoring
-  agent -> results/p12_refly/g3_q67/{SCORE_SUMMARY_INDI,SCORES_INDI,ITEM4_Q35C,RC1}.md; then second key on the
-  counts, GATES verdict, v4.G3 row. R3P.B S496 agent flying 9 spot/N2 L cells -> results/p12_refly/r3p/R3P_SPOT.md
-  (raw build/r3p_688d). Then report v4. pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree
+  B150 FLOWN S496 (147 rc 0; 75/76/143 rc 1 entry refused, as on ba446c3a), raw build/q67_b150. S496 tally was
+  wrong (wrong dir, 3/150; set aside). S497 scoring agent (work dir build/q67_score) ->
+  results/p12_refly/g3_q67/{SCORE_SUMMARY_INDI,SCORES_INDI,ITEM4_Q35C,RC1}.md; then second key on the
+  counts, GATES verdict, v4.G3 row. R3P.B scored S497 (R3P_SPOT.md): all pass limits, none within spread,
+  G2.RATE cell INVALID -> D-R3P-PART3: re-fly G2/G4 47 + R1 33 + R6 39 on 688d81b6 sequential, chain
+  results/p12_refly/r3f/chain.sh (README, chain_status.txt, <row>_status.txt; raw build/r3f_688d; resume = rerun).
+  Then score with the 95a59131 recipes (g2g4/score_scripts, g5, r6 SCORES), GATES v4 rows. Then report v4. pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree
   + branch q67-wraptest left (submodule worktree not removable without --force). PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
