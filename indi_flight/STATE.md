@@ -12,7 +12,10 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
-0. Act on the Q69 answer (see Tasks in flight). Everything below is done history kept for paths.
+0. Q69 answered B (S506): F-10 neutral clean-up (PLAN P12.F10N) by a coder in /tmp/indi_pr_control, output
+   results/p12_g7/F10N_IMPL.md (unit tests 247, same NuttX v5x .text vs 84a820713c). Then: read the diff, record
+   D-F10N (no gate row invalidated if .text identical), ask owner to push (answer did not say who pushes), then
+   final summary + DONE. Everything below is done history kept for paths.
 W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-control (worktree
    /tmp/indi_pr_control), coder briefs F-10. Order: C1 (spec D-PR3-C1) -> C1K -> C2 (spec D-PR3-C2) -> C2K -> P12.M pre-test + G2
    rate margins (one re-tune allowed, D-OWNER-Q66 q2) -> C3-C9 -> freeze -> re-fly -> report v4. Freeze ba446c3a and

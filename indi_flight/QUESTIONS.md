@@ -22,6 +22,8 @@ Options:
 - C: other direction (e.g. work on a NOT PASSED row); give the row and the allowed means.
 Meanwhile: nothing on the plan moves a gate without this answer. Blocked: yes (WAIT_OWNER).
 
+Owner answer 2026-12-17 (via Remote Control): **B**. (The answer does not say who pushes.)
+
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
 summary (2 BLOCKER, 15 MAJOR, 14 MINOR, 6 NIT): https://github.com/AntoineHgo/PX4-Indi/pull/3#pullrequestreview-6340432546
