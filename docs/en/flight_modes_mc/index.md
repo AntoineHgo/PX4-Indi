@@ -44,6 +44,8 @@ Autonomous:
 - [Follow Me](../flight_modes_mc/follow_me.md) — Vehicle follows a beacon that is providing position setpoints.
   RC control can optionally be used to set the follow position.
 - [Offboard](../flight_modes_mc/offboard.md) — Vehicle obeys position, velocity, or attitude, setpoints provided via MAVLink or ROS 2.
+- [INDI](../flight_modes_mc/indi.md) — Experimental external mode that flies `trajectory_setpoint` with an Incremental Nonlinear Dynamic Inversion controller.
+  It is only available in firmware that includes the module and needs rpm telemetry from every motor.
 
 Pilots transition between flight modes using switches on the remote control or with a ground control station (see [Flight Mode Configuration](../config/flight_mode.md)).
 Some flight modes make sense only under specific pre-flight and in-flight conditions (e.g. GPS lock, airspeed sensor, vehicle attitude sensing along an axis).
