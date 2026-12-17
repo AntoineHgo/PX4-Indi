@@ -42,7 +42,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   N4_FIRST_STATUS_LATENCY.md). A-84 closing test done (row still open pending Q68).
   Report v4 task 8 DONE S502 (P12.R4.T8; N4/G5 text "[pending owner decision Q68]" in 07, B). Task 9 (P12.R4.T9):
   summary/conclusion/traceability/ch 7 G2 DONE S502 (TASK9_*.md). Consistency review (sonnet, report vs score files)
-  -> report/v4/REVIEW_V4_S502.md; next: one fix pass on BLOCKER/MAJOR, targeted re-check, PDF build + commit;
+  -> report/v4/REVIEW_V4_S502.md DONE: 4 BLOCKER (all ch 08 v3 text: G2 xy, rate PM, STEP_RP "only row", G3 items),
+  13 MAJOR (ch 08 step/G3 causes/vstep/N4 v3 numbers, ch 07 l.126 G2.ATT + 13 STALE G3 markers, C:84 freeze, C no
+  G2.ATT row). Next: fix pass (sonnet medium; split ch 08 | ch 07+C), targeted re-check of BLOCKER/MAJOR, PDF + commit;
   G5/N4 text after Q68. A_parameters.tex may be stale (check vs ROMFS 4040 + param defaults).
   Open: (e) report v4 task 9 (fill `[R3F: pending]`, ch 8 + C_traceability step text; G5 text after Q68). scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
   pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree + branch q67-wraptest left.
