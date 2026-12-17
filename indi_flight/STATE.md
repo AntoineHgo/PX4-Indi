@@ -40,6 +40,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   S501: v4.G2.RATE PASSED 15/15 (rule-C re-fly, REFLY_PITCH400_S1.md); GATES section "G2/G4/G5 re-fly on freeze
   84a82071" written. v4.G5 waits on Q68 (BLOCKING the N4 row only; do not re-score/re-fly N4 until answered;
   N4_FIRST_STATUS_LATENCY.md). A-84 closing test done (row still open pending Q68).
+  S502 in flight: T8T text (ch 06/07 G2/G4/G5 numbers, N4 row left pending Q68) -> report/v4/TASK8_TEXT.md;
+  T8F figures g2_margins, g4_*, p10_vstep on R3F -> report/v4/TASK8_FIGS.md.
   Open: (e) report v4 tasks 8-9 (fill `[R3F: pending]`, ch 8 + C_traceability step text; G5 text after Q68). scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
   pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree + branch q67-wraptest left.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
