@@ -1,0 +1,19 @@
+# r3f: G2/G4 + R1 (G5) + R6 INDI re-fly on binary 688d81b6
+
+What: G2/G4 47 + R1 33 + R6 39 INDI flights on sha256 688d81b6 (binary /tmp/indi_pr_control/build/px4_sitl_indi/bin/px4), per DECISIONS D-R3P-PART3. Strictly sequential.
+
+Launch (from repo root, detached):
+    setsid nohup indi_flight/results/p12_refly/r3f/chain.sh > build/r3f_688d_chain.out 2>&1 < /dev/null &
+Chain pid: see chain_status.txt history / `pgrep -f '[c]hain.sh'` (pid recorded in the launch report).
+
+Status files: r3f/chain_status.txt (loop start/end UTC, CHAIN DONE), r3f/g2g4_status.txt, r3f/g5_status.txt, r3f/r6_status.txt.
+Raw dirs: build/r3f_688d/g2g4/, build/r3f_688d/g5/, build/r3f_688d/r6/ (per-row .out logs in the same dirs/ next to them).
+Docker containers: r3f_g2g4_*, r3f_g5_*, r3f_r6_*.
+
+Resume: rerun `indi_flight/results/p12_refly/r3f/chain.sh`; rc-0 cells in each status file are skipped.
+
+Diff vs originals (only these lines differ; wrappers byte-identical):
+- g2g4_loop.sh: sha 733fdd59 -> 688d81b6; WRAP/STATUS -> r3f/; OUT -> build/r3f_688d/g2g4; container prefix p98g2g4_ -> r3f_g2g4_ (run and cleanup filter); driver output args ../p12_g2g4/ -> ../r3f_688d/g2g4/.
+- g5_loop.sh: sha -> 688d81b6; WRAP/STATUS -> r3f/; OUT -> build/r3f_688d/g5; sed target build/p12_g5/ -> build/r3f_688d/g5/; prefix p12g5_ -> r3f_g5_; driver args ../p12_g5/ -> ../r3f_688d/g5/.
+- r6_loop.sh: sha check -> [[ $H == 688d81b6* ]] (old tail check *6647 dropped, it was specific to 733fdd59); WRAP/ST -> r3f/; B -> build/r3f_688d/r6; prefix p12r6_ -> r3f_r6_ (run, G7 gate, cleanup filter). Params file unchanged (p6_g5_7_s327/params.params).
+- *_run_wt.sh: unchanged copies.
