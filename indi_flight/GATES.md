@@ -1091,3 +1091,15 @@ Chain D-R3P-PART3: G2/G4 47 + R1 33 + R6 39 INDI flights, same cells/seeds/order
   sample by about 0-155 ms (code reading, loop period not measured), short of the ~265 ms needed. Logger cause not
   shown, so no amendment (D-OWNER-Q68). **Verdict v4.G5: NOT PASSED** (N4 8/9 as flown on 84a82071, limit unchanged).
   Entry status latency is a stated limit and a bring-up item.
+
+## G7 re-check on the final head pr/indi-control 84a820713c (S505, 2026-12-17)
+Same tests as "G7 verdict (S252)", on the head of freeze 84a82071 (PR #3 fixes C1-C9 + Q67).
+- (a) stock modules zero diff vs main: PASS. (d) `make check_format`: PASS. Unit tests: ctest 247/247 (all INDI
+  suites; break-checks per behaviour in results/p12_pr3/*_KEY2.md). F-10 grep: 0 project ids/paths (15 false
+  positives, listed). Results: results/p12_g7/G7_MECH_84a82071.md.
+- F-10 delta review c797ef03d4..84a820713c by a non-author agent: 0 BLOCKER / 0 MAJOR, 6 MINOR + 3 NIT recorded,
+  not fixed under the freeze (results/p12_g7/F10_DELTA_84a82071.md).
+- (e) NuttX px4_fmu-v5x_default with INDI: +49.9 kB flash, +64 B RAM, 24.1 kB flash left (baseline = same head
+  without the INDI options; single module mc_indi_control, so not comparable to the two-module +66.1 kB of S259).
+- Defaults: 4040 airframe and yaml defaults match the flown freeze (report/v4/FIX_APXA_S503.md).
+Verdict v4.G7: PASSED (limits: minors above; v6x not built).
