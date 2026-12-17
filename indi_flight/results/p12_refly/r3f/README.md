@@ -17,3 +17,10 @@ Diff vs originals (only these lines differ; wrappers byte-identical):
 - g5_loop.sh: sha -> 688d81b6; WRAP/STATUS -> r3f/; OUT -> build/r3f_688d/g5; sed target build/p12_g5/ -> build/r3f_688d/g5/; prefix p12g5_ -> r3f_g5_; driver args ../p12_g5/ -> ../r3f_688d/g5/.
 - r6_loop.sh: sha check -> [[ $H == 688d81b6* ]] (old tail check *6647 dropped, it was specific to 733fdd59); WRAP/ST -> r3f/; B -> build/r3f_688d/r6; prefix p12r6_ -> r3f_r6_ (run, G7 gate, cleanup filter). Params file unchanged (p6_g5_7_s327/params.params).
 - *_run_wt.sh: unchanged copies.
+
+## Scoring
+
+Scores on binary 688d81b6: SCORES_R2_G2ACCEL.md, SCORES_R4_G2RATE.md, SCORES_R3_G4.md. Last column = S493 (95a59131) key-1 value of the same cell, not p98.
+Scripts in score_scripts/ are copies of g2g4/score_scripts/ with this diff: run_r2r4.sh and run_g4.sh raw root build/p12_g2g4 -> build/r3f_688d/g2g4, outputs -> build/r3f_688d/score/{r2,r4,r3}; gen.py S -> build/r3f_688d/score, reference P (last column) -> indi_flight/results/p12_refly/g2g4, chatter reference column -> key 1 with 8-cell rows, and INVALID label for invalid rate cells.
+Run: PYTHONPATH=/tmp/f1_pydeps PATH=/usr/bin:$PATH bash score_scripts/run_r2r4.sh; ... G4OUT=build/r3f_688d/score/r3 bash score_scripts/run_g4.sh; /usr/bin/python3 score_scripts/gen.py (repo root).
+Result: G2.ACCEL xy 6/7 (x_amp1.0_s3 FAIL, PM 44.96), z 4/4; G2.RATE 14/15 both keys (pitch_400hz_s1 key 1 INVALID, gap 102.5 ms in c); STEP_YAW 3/3; G4 18/18 profiles and chatter on both keys.
