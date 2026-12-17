@@ -24,9 +24,10 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 ## Tasks in flight
 - S503 report v4 fix pass DONE (FIX_F7/F8_S503.md, RECHECK_V4_S503.md: all BLOCKER/MAJOR closed). PDF builds with
   bash report/pdf_v4/build.sh -> report/pdf_v4/indi_report_v4.pdf (untracked until final). Appendix A check vs
-  84a820713c ROMFS 4040 + yaml defaults: matches, no change (report/v4/FIX_APXA_S503.md). BLOCKED on Q68
-  (WAIT_OWNER S503): no other open work; PR #2/#3 no new comments since 12-15. After Q68: G5/N4 text
-  in ch 07/08/00/10, rebuild, commit the PDF, close P12.R4.T9.
+  84a820713c ROMFS 4040 + yaml defaults: matches, no change (report/v4/FIX_APXA_S503.md). Q68 closed S504
+  (B -> cause INCONCLUSIVE, v4.G5 NOT PASSED, N4 8/9, D-OWNER-Q68, GATES). NEXT: G5/N4 text in report v4 ch
+  07/08/00/10 (verdict NOT PASSED, latency stated limit + bring-up item, cite N4_CAUSE_Q68.md), rebuild, commit
+  the PDF, close P12.R4.T9. PR #2/#3 no new comments since 12-15.
 - P12 C1-C7 all DONE and keyed (PLAN.tsv P12.*; evidence results/p12_pr3/*_IMPL.md, *_KEY2.md). PR head 24ca6854a8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - C8 = two separate commits (never mixed): C8N neutral (items 21, 33, 34, S1 + text-only key minors), C8B behaviour
@@ -43,9 +44,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   R3F chain (D-R3P-PART3) DONE S500: raw build/r3f_688d/{g2g4,g5,r6}, status results/p12_refly/r3f/*_status.txt.
   S500 scored (r3f/SCORES_*.md): G2.ACCEL NOT PASSED (D-V4-G2ACCEL), G4 + STEP_YAW PASSED, R1 33/33; GATE_STATUS v4.*.
   S501: v4.G2.RATE PASSED 15/15 (rule-C re-fly, REFLY_PITCH400_S1.md); GATES section "G2/G4/G5 re-fly on freeze
-  84a82071" written. v4.G5 waits on Q68 (BLOCKING the N4 row only; do not re-score/re-fly N4 until answered;
-  N4_FIRST_STATUS_LATENCY.md). A-84 closing test done (row still open pending Q68).
-  Report v4 tasks 8-9 DONE except the G5/N4 text after Q68 (see S503 line above).
+  84a82071" written. v4.G5 NOT PASSED S504 (Q68 B, inconclusive cause). A-84: close or keep as stated limit at next edit.
+  Report v4 tasks 8-9 DONE except the G5/N4 text (see S503 line above).
   scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
   pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree + branch q67-wraptest left.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new

@@ -127,7 +127,7 @@ Options:
 - C: firmware fix (publish status on the entry cycle) + new freeze + re-fly: largest cost, not recommended now.
 Meanwhile: report v4 tasks 8-9 (they do not decide this row). Not blocked overall; blocked on the N4 row only.
 
-Owner answer 2026-12-17 (via Remote Control): **B**. Acting S504 (D-OWNER-Q68); cause search in r3f/N4_CAUSE_Q68.md.
+Owner answer 2026-12-17 (via Remote Control): **B**. Closed S504: cause INCONCLUSIVE (r3f/N4_CAUSE_Q68.md), so N4 NOT PASSED as flown, v4.G5 NOT PASSED (GATES).
 
 
 ## Decided under the 2026-12-05 directive

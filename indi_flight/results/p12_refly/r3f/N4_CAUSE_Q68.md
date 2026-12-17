@@ -1,0 +1,20 @@
+# N4 first indi_control_status sample, cause check (Q68), n1n4_fs1
+
+Read-only. Module tree /tmp/indi_pr_control (84a820713c, same as ulg ver_sw). Log build/r3f_688d/r6/n1n4_fs1.ulg. Edge = nav_state 23 at 62.30625 s.
+
+## Shown (file:line, McIndiControl.cpp unless noted)
+1. Publish only when active. publishStatus is called from runRate (l.511) and stopAndReset (l.562, only on leaving by kill/disarm, l.679-681). runRate runs only after `_mode_active` and a successful enterMode (l.756-775). The Publication is lazy (`_indi_control_status_pub`, hpp:178), so the topic is advertised at the first publish, never while inactive. Log: 0 samples before the edge, first sample (62.59125) already has mode_active=1, outputs_published=1.
+2. Entry is multi-cycle: inactive gyro callback is 10 ms (ModeActivation.hpp:144), a rate change run, then entry_allowed (hpp:164), then enterMode (l.370), which may return false (l.372-382), then a further run calls runRate. Setpoint_config is published inside enterMode (l.402). So first publish >= 2-3 module cycles after the edge, not the edge cycle.
+3. Logger in this run: logger_topics.txt (37 topics, px4.log "logging 37 topics from logger_topics.txt", SDLOG_PROFILE 17 = DEFAULT+HIGH_RATE, no DEBUG bit). indi_control_status is listed with interval 0 (full rate), so the 50 ms debug-profile interval (logged_topics.cpp:347) does NOT apply here; samples are every 10 ms = module rate.
+4. Logger pick-up of late topics: Logger::copy_if_updated (logger.cpp:476-489) subscribes only when sub_idx == next_subscribe_topic_index; the index advances ONE topic per main-loop iteration (logger.cpp:871-878), then waits TRY_SUBSCRIBE_INTERVAL = 20 ms (logger.h:64). First sample is the latest stored value at subscribe time (sub.copy, l.488), so its timestamp is >= first publish. Latency is 0..(N*T_loop + 20 ms).
+5. Other topics: no other topic is first advertised near entry (only indi_control_status has first sample in [edge-0.5, edge+1] s; indi_pos_status, indi_rate_status are listed but absent in the ulg). Continuous topics: vehicle_thrust_setpoint, actuator_motors, vehicle_torque_setpoint first sample >= edge at 0 ms. No logged_messages within +-2 s of the edge.
+6. Module entry timing evidence: vehicle_control_mode.flag_control_allocation_enabled goes 1 -> 0 at +10 ms after the edge; control_allocator_status and rate_ctrl_status stop at +5 / +8.7 ms. This is the commander applying the direct-actuator setpoint_config, which the module publishes in enterMode.
+
+## Inferred
+- From 6: enterMode probably ran within ~10 ms of the edge, so the first status publish was probably ~10-30 ms after the edge, i.e. the module was not 285 ms late. Not proven (setpoint_config is not logged; commander path not read).
+- Logger sweep: N=37, indi_control_status is ~29th; loop period T about 3.5-3.75 ms (hole report: actuator_motors max hole 3.75 ms), so one sweep cycle ~ 37*3.7+20 = ~155 ms. Pick-up delay then 0-~155 ms. This alone does NOT reach 285 ms minus ~20 ms module time (=265 ms) at nominal T; it needs a loop iteration of ~7 ms, which SITL write load or wall-clock slip could cause. Loop period at the time was NOT measured.
+- The freeze difference (median 137.5 vs 72.5 ms) is not explained by either path; `git diff 95a59131 84a820713c -- src/modules/logger` is empty (shown), so the logger code is identical; the difference must come from module timing or sweep phase/loop load.
+
+## Verdict: INCONCLUSIVE, leaning LOGGER
+Module did not publish while inactive and the timing evidence says entry completed at ~+10 ms; a one-topic-per-iteration subscribe sweep is a real, module-independent 0-~155 ms (possibly more) latency. Magnitude of 285 ms is not shown to be reachable by the logger alone, and the module's first publish time is not directly observable (first logged sample may be later than first publish).
+Unverified: actual logger loop period; module first-publish time; Cheap closer: enable `logger_status`/or log `setpoint_config` (+ a topic published every cycle by the module) in one cell and compare its first sample to indi_control_status.

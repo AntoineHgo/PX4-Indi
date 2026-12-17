@@ -1085,4 +1085,9 @@ Chain D-R3P-PART3: G2/G4 47 + R1 33 + R6 39 INDI flights, same cells/seeds/order
 - **G5**: R1 33/33 both keys; R6 all computed rows pass except N4 status continuity on n1n4_fs1: first
   indi_control_status sample 285 ms after nav_state-23 entry vs the scorer's 250 ms start allowance, no dropout,
   control topics continuous (N4_HOLE_N1N4_FS1.md). Entry latency over all 9 N4 cells: R3F max 285 / median 137.5 ms
-  (1/9 over 250), 95a59131 max 222.5 / median 72.5 ms (0/9) (N4_FIRST_STATUS_LATENCY.md). v4.G5 verdict waits on Q68.
+  (1/9 over 250), 95a59131 max 222.5 / median 72.5 ms (0/9) (N4_FIRST_STATUS_LATENCY.md).
+  Q68 answer B (bounded cause search, S504, N4_CAUSE_Q68.md): INCONCLUSIVE. The module publishes the status only from
+  its rate cycle once active (shown); the logger's one-topic-per-loop subscription can delay a new topic's first
+  sample by about 0-155 ms (code reading, loop period not measured), short of the ~265 ms needed. Logger cause not
+  shown, so no amendment (D-OWNER-Q68). **Verdict v4.G5: NOT PASSED** (N4 8/9 as flown on 84a82071, limit unchanged).
+  Entry status latency is a stated limit and a bring-up item.

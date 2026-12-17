@@ -835,3 +835,5 @@ advertised at entry), amend the allowance under reason (iv) of the 2026-12-08 ru
 (95a59131, 84a82071), original criterion and result kept beside it. If the cause is the module (late first publish),
 N4 stays NOT PASSED as flown (option A text). No firmware change. Evidence file: results/p12_refly/r3f/N4_CAUSE_Q68.md.
 Overturn: the investigation is inconclusive in one session -> option A.
+Outcome S504: INCONCLUSIVE (N4_CAUSE_Q68.md: module publishes only once active, shown; logger subscription delay
+0-155 ms inferred, short of 265 ms). No amendment; v4.G5 NOT PASSED, N4 8/9 as flown; latency is a stated limit.
