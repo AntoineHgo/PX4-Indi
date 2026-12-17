@@ -2,6 +2,7 @@
 
 This chapter reports what the INDI mode did in simulation against the acceptance gates.
 On freeze 84a82071 the G2 rate margins, the G2 yaw step and G4 passed; the G2 acceleration margins, the G2 roll/pitch step and G3 did not pass; G5 R1 and every R6 row other than N4 passed, and the N4 row (8 of 9) and the G5 verdict are \textbf{not passed}; G5.10 was not tested.
+The code checks of G7 pass on the same head: stock modules at zero diff against main, formatting clean, all 247 unit-test suites pass, no project identifiers in the code, and the INDI mode adds 49.9~kB of flash on fmu-v5x (\path{results/p12_g7/G7_MECH_84a82071.md}).
 Why the failed rows fail, and what that means for the use of the mode, is the subject of \cref{ch:08_limits}.
 
 \section{Method}\label{sec:val_method}
