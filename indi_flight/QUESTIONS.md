@@ -127,6 +127,8 @@ Options:
 - C: firmware fix (publish status on the entry cycle) + new freeze + re-fly: largest cost, not recommended now.
 Meanwhile: report v4 tasks 8-9 (they do not decide this row). Not blocked overall; blocked on the N4 row only.
 
+Owner answer 2026-12-17 (via Remote Control): **B**. Acting S504 (D-OWNER-Q68); cause search in r3f/N4_CAUSE_Q68.md.
+
 
 ## Decided under the 2026-12-05 directive
 - Rule C, v4.G2.RATE pitch_400hz_s1 (R3F, freeze 84a82071): key-1 INVALID from a 102 ms logger dropout -> re-fly the cell and count it, per D-OWNER-Q63 q1. D-AUTO-C-G2RATE-P400S1.

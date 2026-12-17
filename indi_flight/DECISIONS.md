@@ -827,3 +827,11 @@ Q63 q1 case (host-load artefact on one flight; owner: count the quiet re-fly). A
 with nothing else flying, score with both keys, count the re-fly; the invalid flight stays listed beside it.
 Alternative: count key 2 alone (rejected: the row text requires both keys valid). Overturn: owner overturns the digest line.
 A-84 reopen trigger met (a hole on gate topics); row updated.
+
+## D-OWNER-Q68 (S504, 2026-12-17): N4 first-status latency, option B
+Owner chose B: one bounded session (S504) to find why the first indi_control_status sample in n1n4_fs1 comes 285 ms
+after entry (limit 250 ms, INDI_START_US). If the cause is the logger start (subscription/log interval of a topic first
+advertised at entry), amend the allowance under reason (iv) of the 2026-12-08 rules, same criterion for both re-flies
+(95a59131, 84a82071), original criterion and result kept beside it. If the cause is the module (late first publish),
+N4 stays NOT PASSED as flown (option A text). No firmware change. Evidence file: results/p12_refly/r3f/N4_CAUSE_Q68.md.
+Overturn: the investigation is inconclusive in one session -> option A.
