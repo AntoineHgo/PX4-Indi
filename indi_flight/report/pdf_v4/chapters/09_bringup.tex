@@ -8,8 +8,29 @@ The mode depends on three things that simulation only models: the rotor-speed te
 
 Remove the propellers for the checks in \cref{tab:bring_bench}.
 The mode can be entered only while it reports itself available (\cref{sec:arch_mode}).
-When it is not, the module sends the warning ``INDI control: mode not available'' with a reason code: 1 parameters invalid, 2 geometry not supported, 3 rotor speed missing, stale or frozen on a motor, 4 vehicle landed, 5 angular velocity data stale, 6 tilt above 20\textdegree{} or body rate above 1~rad/s at entry, 7 an estimate needed at entry is missing or old, 8 the control cycle does not run.
-Missing rotor-speed telemetry prevents entering the mode; it does not prevent arming.
+Set \param{MC_INDI_EN} to 1 and restart the autopilot to start the module.
+The parameter needs a restart.
+The module needs rotor-speed telemetry from every motor, \param{MC_INDI_W_MAX} above zero and a quadrotor in X configuration.
+
+When the mode is not available, the module adds a warning event to its arming check reply: ``INDI control: mode not available'' with a reason from the enum \texttt{mc\_indi\_not\_ready\_reason\_t}.
+The commander shows the event for this mode only.
+The reasons are:
+1 parameters invalid (rate or position configuration, \param{MC_INDI_W_MAX} or \param{THR_MDL_FAC} out of range),
+2 geometry not supported,
+3 rotor speed missing, stale or frozen on a motor,
+4 vehicle landed or in ground contact,
+5 angular velocity data stale (older than 100~ms),
+6 tilt above 20\textdegree{} or body rate above 1~rad/s while the mode is not active,
+7 an estimate needed at entry is missing or old, or the position loop got no accepted input for 1~s while the mode runs,
+8 the control cycle did not start within 100~ms after the mode was selected.
+Two further error events report a configuration that is rejected, one for the rate loop and one for the position loop.
+The previous values stay in use.
+The module does not enter the mode until the values are valid.
+
+While the mode is active, a loss of rotor speed shorter than 100~ms is bridged by the actuator model, and a longer one gives reason 3.
+The mode registers with the flag that prevents arming.
+Arming in the mode is refused, whatever the reason state.
+The command \texttt{mc\_indi\_control stop} is refused while the vehicle is armed and the mode is active.
 
 \begin{table}[!htbp]
 \caption{Bench checks before the first flight.}\label{tab:bring_bench}
@@ -21,13 +42,13 @@ Check & What to measure & Pass condition \\
 \midrule
 Rotor-speed rate and latency
   & Rate of the rotor-speed samples of each motor in \topic{esc_status}, and the delay between the command and the sample.
-  & Every motor delivers a sample at least every 20~ms. The latency is similar on all motors. Set \param{MC_INDI_ERPM_DLY} (in control samples, default 1) to the measured delay. \\
+  & Every motor delivers a sample at least every 20~ms. The latency is similar on all motors. Set \param{MC_INDI_ERPM_DLY} (in seconds, 0 to 0.005, default 0.0015) to the measured delay. The module converts it to control samples at entry. \\
 Entry bounds
   & Try to select the mode with the vehicle tilted by more than 20\textdegree{} or turning faster than 1~rad/s.
-  & The mode is not offered and the warning carries reason code 6. The bounds are constants of the code. \\
+  & The mode is not offered and the event carries reason 6. The bounds are constants of the code. \\
 Missing telemetry
   & Unplug the telemetry of one motor, or disable it in the ESC, and try to select the mode.
-  & The mode is refused with the warning and reason code 3. \\
+  & The mode is refused with the event and reason 3. \\
 Frozen values
   & Check that the ESC driver does not repeat the last value when a frame is lost.
   & A motor whose speed stays bit-identical for \param{MC_INDI_FRZ_T} (default 0.5~s) while its command varies by more than 2~\% is flagged frozen. A driver that repeats stale values with a constant command hides the fault. \\
@@ -36,16 +57,19 @@ Loop timing
   & The module runs at its configured rate without missed cycles. The margins in \cref{ch:06_analysis} are for 800, 400 and 267~Hz, with a delay margin of at least two control periods. \\
 Speed scale
   & Rotor speed at full command.
-  & \param{MC_INDI_W_MAX} is set to that value in rad/s. With the default of zero the mode cannot be entered (reason code 1). \param{THR_MDL_FAC} is in the range from 0 (excluded) to 1 and matches the propulsion; 1 is for a command that is linear in rotor speed with thrust proportional to its square. \\
+  & \param{MC_INDI_W_MAX} is set to that value in rad/s. With the default of zero the mode cannot be entered (reason 1). \param{THR_MDL_FAC} is in the range from 0 (excluded) to 1 and matches the propulsion; 1 is for a command that is linear in rotor speed with thrust proportional to its square. \\
 Control effectiveness
   & Roll, pitch and yaw control effectiveness $G_1$ and the yaw spin-up term $G_2$ of the airframe.
-  & \param{MC_INDI_G1_R}, \param{MC_INDI_G1_P}, \param{MC_INDI_G1_Y} and \param{MC_INDI_G2_Y} hold the identified values. The defaults are those of the reference 5-inch quadrotor. \\
+  & \param{MC_INDI_G1_R}, \param{MC_INDI_G1_P}, \param{MC_INDI_G1_Y} and \param{MC_INDI_G2_Y} hold the identified values. The defaults (176.5, 175.7, 12.43 and 0.1565) are those of the x500 simulation model. The airframe 4040 of the 5-inch quadrotor sets 1757, 1640, 205 and 27. \\
 Motor time constant
   & Step response of the motor speed to a command step.
-  & \param{MC_INDI_ACT_TC} equals the identified time constant. The reference airframe uses 0.033~s. \\
+  & \param{MC_INDI_ACT_TC} equals the identified time constant. The default is 0.05~s. The airframe 4040 sets 0.033~s. \\
 Hover thrust
   & Collective thrust that balances gravity at level attitude.
-  & \param{MC_INDI_THR_HOV} equals it. The default is 0.5; the reference airframe uses 0.137. \\
+  & \param{MPC_THR_HOVER} equals it. The default is 0.5; the airframe 4040 sets 0.137. The mode uses the hover thrust estimate when it is valid and lies between \param{MPC_THR_MIN} and \param{MPC_THR_MAX}, and \param{MPC_THR_HOVER} otherwise. \\
+Stock limits
+  & The velocity, tilt, thrust and body-rate limits of the vehicle.
+  & The mode reads \param{MPC_XY_VEL_MAX}, \param{MPC_Z_VEL_MAX_UP}, \param{MPC_Z_VEL_MAX_DN}, \param{MPC_TILTMAX_AIR}, \param{MPC_THR_MIN}, \param{MPC_THR_MAX}, \param{MPC_THR_XY_MARG}, \param{MC_ROLLRATE_MAX}, \param{MC_PITCHRATE_MAX} and \param{MC_YAWRATE_MAX}. Set them for the vehicle; the module has no copies. \param{MPC_THR_MIN} is below the hover thrust and \param{MPC_THR_MAX} above it. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -60,7 +84,7 @@ The frozen-value check works on the bench only while the command varies; a froze
 
 \begin{enumerate}
   \item Take off in a stock mode, such as Takeoff or Position.
-    The INDI mode cannot be selected on the ground.
+    The INDI mode does not start on the ground (reason 4).
     The mode follows only the trajectory setpoints of an external source; without one it holds position.
   \item Reach a stable hover at a safe height and clear space.
   \item Select the INDI mode from the ground station or a switch.
@@ -72,10 +96,14 @@ The frozen-value check works on the bench only while the command varies; a froze
 
 The stock modes are the fallback.
 Selecting any other mode, or a failsafe of the commander, returns the motors to the stock stack, and the module stops publishing.
-The mode refuses a re-arm while it is selected, so select a stock mode first.
+The mode prevents arming, so select a stock mode before arming.
 A motor whose rotor speed is stale, frozen or implausible switches at once to the modelled state of its previous command, and the other motors stay measured (\cref{sec:inner_motorloss}).
-A loss of rotor speed for more than 100~ms makes the mode unavailable, and the commander leaves it.
+A loss of rotor speed for more than 100~ms makes the mode unavailable (reason 3), and the commander leaves it.
+The same holds if the position loop gets no accepted input for 1~s (reason 7).
 A return to the mode within 10~s while armed keeps the learned motor gains, the rate offset and the horizontal velocity integral (\cref{sec:inner_reentry}).
-The entry is refused above 20\textdegree{} of tilt or 1~rad/s of body rate.
+The entry is refused above 20\textdegree{} of tilt or 1~rad/s of body rate, also after a kill.
+The module reads the configuration at entry and holds it while the mode is active.
+A parameter change takes effect at the next entry.
+The module does not stop while the vehicle is armed and the mode is active.
 Keep the first flights in calm air with a pilot ready to switch to a stock mode.
 This is a recommendation drawn from that finding; it is not a validated procedure.

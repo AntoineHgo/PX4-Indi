@@ -61,7 +61,8 @@ Their horizontal entries are equal.
 Their vertical entries are separate.
 The function $\operatorname{sat}$ limits the horizontal speed, the climb speed and the descent speed.
 In the horizontal plane it keeps the part that comes from the position error and clips the feed-forward part first.
-The three limits are parameters.
+The three limits are the stock parameters \param{MPC_XY_VEL_MAX}, \param{MPC_Z_VEL_MAX_UP} and \param{MPC_Z_VEL_MAX_DN}.
+The module has no limits of its own for them.
 The commanded acceleration $\aref$ is not limited here.
 The tilt and thrust limits act later, in \cref{sec:outer_sat}.
 
@@ -101,14 +102,19 @@ The thrust is not measured directly.
 It is derived from the speed of the rotors.
 The module estimates the mean normalised rotor thrust $u$ of the four motors from the ESC telemetry (\cref{ch:04_inner_loop}).
 One number is needed to convert $u$ to a specific thrust.
-It is the hover thrust $h_t$, set by \param{MC_INDI_THR_HOV}.
-It is the normalised thrust that balances gravity at level attitude.
+It is the hover thrust $h_t$, the normalised thrust that balances gravity at level attitude.
+The module latches it at each mode entry, and also whenever a parameter changes while the mode is not running.
+It takes the value of the topic \topic{hover_thrust_estimate} if that estimate is valid and lies strictly between \param{MPC_THR_MIN} and \param{MPC_THR_MAX}.
+Otherwise it takes \param{MPC_THR_HOVER}.
+The value does not change while the mode runs.
+The module has no hover thrust parameter of its own.
 The conversion factor and the filtered thrust vector are
 \begin{equation}\label{eq:outer_thrust}
   g_t = \frac{g}{h_t}, \qquad \vect T_f = -g_t\,u_f\,\vect z_b.
 \end{equation}
 Here $u_f$ is the filtered mean rotor thrust, including the blend of \cref{sec:outer_gap}.
-The hover thrust must be at least 0.05.
+The configuration is valid only if $h_t$ lies between the minimum and the maximum thrust.
+The conversion uses at least 0.05 for $h_t$.
 The collective thrust that the loop sends to the inner loop is a number between 0 and 1, normalised in the same way.
 
 \subsection{Incremental law}\label{sec:outer_inc}
@@ -132,10 +138,23 @@ Both paths then have the same magnitude and phase.
 A difference between them is a real difference between the acceleration and the thrust that produced it.
 
 The thrust from the ESC telemetry arrives later than the accelerometer sample.
-A pure delay, set in controller cycles by \param{MC_INDI_POS_DLY}, matches it to the force path.
-The force filter runs on every accelerometer sample.
+A pure delay matches it to the force path.
+\param{MC_INDI_POS_DLY} sets the delay in seconds, from 0 to 0.04~s.
+The module converts it to whole position cycles of the nominal 10~ms period, at most 4, when the mode is entered.
+The default of 0.01~s is one cycle.
+
+The force filter runs at the rate of the acceleration samples.
+The module feeds it with every new sample of \topic{vehicle_acceleration}, before the position loop takes its value.
 It does not run on a decimated signal.
 Decimation would fold a vibration line into the signal band.
+A tone above the Nyquist frequency of the position rate is removed this way.
+The filters of the thrust paths run at the position rate.
+
+The loop follows the measured period of the position estimate.
+If that period moves by more than 10~\% from the one the filters were designed for, the module designs the filters again for the new rate, with the same cut-off.
+The redesign keeps the filter outputs, so the measurement does not step.
+A change of 10~\% or less is ignored.
+Mode entry restores the nominal design.
 
 If the acceleration sample is missing or older than 100~ms, the loop uses the force that the thrust model predicts instead.
 The measured and modelled paths are then identical, the difference in \cref{eq:outer_inc} is zero, and $\vect T_c$ follows $\aref - \vect g$.
@@ -223,14 +242,16 @@ The thrust vector $\vect T_c$ goes through three limits, in this order.
       \lVert\vect T_{c,h}\rVert \le -T_{c,z}\,\tan\theta_{\max}.
     \end{equation}
   \item The magnitude $\tau = \lVert\vect T_c\rVert$ is limited to the range given by the minimum and maximum collective thrust.
-    Above the maximum, the loop shrinks the horizontal part first and keeps the vertical part.
+    Above the maximum, the loop lowers the vertical part only as far as the horizontal margin needs, then shrinks the horizontal part to what is left, within the tilt limit.
     Below the minimum, it scales the whole vector, so the tilt is unchanged.
 \end{enumerate}
 The vertical axis has priority.
 A saturated vehicle holds its altitude before it holds its path.
-The tilt limit $\theta_{\max}$ is \param{MC_INDI_TILT_MAX}.
-The minimum collective thrust is \param{MC_INDI_THR_MIN}.
-The maximum is 1.
+The limits are the stock parameters.
+$\theta_{\max}$ is \param{MPC_TILTMAX_AIR}, and the loop never uses more than 85.9\textdegree{}.
+The minimum collective thrust is \param{MPC_THR_MIN}, and the maximum is \param{MPC_THR_MAX}.
+The vertical priority above the maximum keeps a horizontal share of at most \param{MPC_THR_XY_MARG}, as the stock position controller does.
+The configuration is valid only if the minimum is at most the maximum, the maximum is at most 1, and the margin is not negative.
 
 The normalised collective thrust handed to the inner loop is the part of the commanded thrust vector along the measured body $z$ axis $\vect z_b$, which is the third column of the rotation of the measured attitude:
 \begin{equation}\label{eq:outer_collective}
@@ -351,12 +372,13 @@ The commanded attitude then stays where it was in the world.
 
 If a cycle time is outside the range from 0.1~ms to 0.5~s, or the attitude is not a valid quaternion, or a computed value is not finite, the loop repeats its previous output.
 This holds the attitude and thrust until valid input returns.
+If the loop accepts no input for 1~s, the cycle levels the vehicle at the hover thrust, and the mode reports itself unavailable (\cref{sec:arch_mode}).
 
 \section{Parameters}\label{sec:outer_params}
 
 \Cref{tab:outer_params} lists the parameters of the outer loop.
 The column Default is the value in the parameter definition.
-The column Quad is the value that the simulated 5-inch quadrotor sets in its airframe file.
+The column Quad is the value that the simulated 5-inch quadrotor (airframe 4040) sets in its airframe file.
 A dash means that the airframe does not set the parameter, so the default applies.
 The filter and the blend parameters belong to the acceleration law of \cref{sec:outer_law}.
 The other parameters belong to the controller of \cref{sec:outer_cascade} and the limits of \cref{sec:outer_sat}.
@@ -370,31 +392,38 @@ The other parameters belong to the controller of \cref{sec:outer_cascade} and th
     \toprule
     Parameter & Meaning & Unit & Default & Quad \\
     \midrule
-    \param{MC_INDI_XY_P}     & Horizontal velocity setpoint per position error & 1/s   & 1.2  & -- \\
+    \param{MC_INDI_XY_P}     & Horizontal velocity setpoint per position error & 1/s   & 1.2  & 0.6 \\
     \param{MC_INDI_XY_VP}    & Horizontal acceleration setpoint per velocity error & 1/s & 2.4 & -- \\
     \param{MC_INDI_XY_VI_Z}  & Zero of the horizontal velocity integral (0 disables) & rad/s & 0.2 & -- \\
     \param{MC_INDI_Z_P}      & Vertical velocity setpoint per position error & 1/s     & 1.0  & -- \\
     \param{MC_INDI_Z_VP}     & Vertical acceleration setpoint per velocity error & 1/s & 4.0 & -- \\
-    \param{MC_INDI_XY_VMAX}  & Horizontal velocity limit                  & m/s   & 12   & -- \\
-    \param{MC_INDI_VMAX_UP}  & Climb velocity limit                       & m/s   & 3.0  & -- \\
-    \param{MC_INDI_VMAX_DN}  & Descent velocity limit                     & m/s   & 1.5  & -- \\
-    \param{MC_INDI_TILT_MAX} & Maximum angle between thrust vector and vertical & deg & 45 & -- \\
-    \param{MC_INDI_THR_MIN}  & Minimum normalised collective thrust       & --    & 0.12 & 0.05 \\
-    \param{MC_INDI_THR_HOV}  & Normalised thrust that balances gravity at level attitude & -- & 0.5 & 0.137 \\
     \param{MC_INDI_POS_LPF}  & Cut-off of the acceleration and thrust filters (0 disables) & Hz & 10 & -- \\
-    \param{MC_INDI_POS_DLY}  & Delay of the measured thrust, in controller cycles (0 to 4) & -- & 1 & -- \\
+    \param{MC_INDI_POS_DLY}  & Delay of the measured thrust (0 to 0.04) & s & 0.01 & -- \\
     \param{MC_INDI_POS_TB}   & Time constant of the collective blend (0 disables) & s & 0.3 & -- \\
     \param{MC_INDI_ENT_JERK} & Limit of the demand rate after mode entry  & m/s$^3$ & 30 & -- \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
+The loop reuses these stock parameters and has no copy of them.
+\begin{itemize}
+  \item \param{MPC_XY_VEL_MAX} (12~m/s), \param{MPC_Z_VEL_MAX_UP} (3~m/s), \param{MPC_Z_VEL_MAX_DN} (1.5~m/s): the velocity limits.
+  \item \param{MPC_TILTMAX_AIR} (45\textdegree{}): the tilt limit.
+  \item \param{MPC_THR_MIN}, \param{MPC_THR_MAX}, \param{MPC_THR_XY_MARG}: the thrust limits and the horizontal margin.
+  \item \param{MPC_THR_HOVER} and the topic \topic{hover_thrust_estimate}: the hover thrust.
+  \item \param{MC_ROLLRATE_MAX} (220~deg/s), \param{MC_PITCHRATE_MAX} (220~deg/s), \param{MC_YAWRATE_MAX} (200~deg/s): the body-rate limits of the inner loop.
+\end{itemize}
+The airframe 4040 sets \param{MPC_THR_HOVER} to 0.137 and \param{MPC_THR_MIN} to 0.05.
+It sets none of the other stock values.
+
 Some constants are fixed in the code and have no parameter.
 They are the age limit of the setpoint (200~ms), the jerk hold time (0.1~s), the jerk limit (50~m/s$^3$), the rate feed-forward limit (3~rad/s) and the limit of the horizontal velocity integral (2~m/s$^2$).
 
-Two parameters need care for each airframe.
-\param{MC_INDI_THR_HOV} must be close to the real hover thrust.
+Two settings need care for each airframe.
+\param{MPC_THR_HOVER} must be close to the real hover thrust, because it is used until the estimate is valid.
 The default of 0.5 is far from the 0.137 of the simulated quadrotor.
-\param{MC_INDI_THR_MIN} must lie below \param{MC_INDI_THR_HOV}.
+\param{MPC_THR_MIN} must lie below the hover thrust, and the hover thrust below \param{MPC_THR_MAX}.
 The loop refuses a configuration that violates this.
-The previous configuration then stays active.
+The module then reports an error event.
+The previous configuration stays active while the mode runs.
+The mode cannot be entered until the values are valid.

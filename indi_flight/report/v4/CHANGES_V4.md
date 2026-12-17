@@ -48,3 +48,25 @@ Unverified (ch 3 and 4):
 - Item 4 comparison uses horizontal RMS (guard does not name the metric); one flight per stack and draw.
 - PID item-2/5 draw lists and v3 comparison counts are taken from SCORE_SUMMARY_INDI.md, not from SCORES_PID.md directly.
 - Text says "Both scorers agree" per SCORES_INDI.md; PID scorer agreement not re-checked.
+
+## Ch 5 outer loop and ch 9 bring-up (task 3), changed since v3
+Chapter 5 (05_outer_loop.tex)
+- sec:outer_cascade: changed since v3: velocity limits are the stock MPC_XY_VEL_MAX, MPC_Z_VEL_MAX_UP, MPC_Z_VEL_MAX_DN (C7).
+- sec:outer_thrust: changed since v3: hover thrust is latched at entry and on parameter change from hover_thrust_estimate (valid, strictly inside MPC_THR_MIN/MAX) else MPC_THR_HOVER; MC_INDI_THR_HOV removed (C7).
+- sec:outer_filters: changed since v3: force filter fed per vehicle_acceleration sample (anti-alias, C5); filters redesigned when the position period moves by more than 10 %, outputs kept; MC_INDI_POS_DLY in seconds (0 to 0.04), converted to cycles of 10 ms (C7).
+- sec:outer_sat: changed since v3: tilt limit MPC_TILTMAX_AIR (library cap 85.9 deg), thrust limits MPC_THR_MIN/MAX, horizontal margin MPC_THR_XY_MARG; MC_INDI_THR_MIN (stale in v3 text) and MC_INDI_TILT_MAX removed; above-maximum rule described with the margin (C2, C7).
+- sec:outer_resets: changed since v3: position loss over 1 s gives level hold at hover thrust and "unavailable".
+- Table tab:outer_params: changed since v3: rows XY_VMAX, VMAX_UP, VMAX_DN, TILT_MAX, THR_MIN, THR_HOV removed; XY_P quad value 0.6; POS_DLY in s. New list of reused stock parameters (incl. MC_*RATE_MAX).
+Chapter 9 (09_bringup.tex)
+- sec:bring_bench: changed since v3: MC_INDI_EN needs a restart; reasons are the enum mc_indi_not_ready_reason_t in an arming check warning event, two config-invalid error events, prevent-arming flag, `stop` refused while armed and active (C6); ERPM_DLY in s; G1/G2 defaults are the x500 values, 4040 carries the 5-inch values; ACT_TC default 0.05, 4040 0.033; hover thrust row uses MPC_THR_HOVER and the estimate; new row for the stock limits (C7).
+- sec:bring_flight: changed since v3: reason numbers on the loss cases, config latched at entry, entry bounds also after kill (C6).
+
+Unverified (ch 5 and 9):
+- Unverified: level hold at hover thrust after 1 s without accepted position input: kPositionLossMax_us and the C7C test names read, hold attitude code not read.
+- Unverified: that the mode does not start on the ground via the commander (only evaluateReadiness reason 4 read).
+- Unverified: the x500 default G1/G2 values describe the x500 simulation model (C7D/C7_X500_G1 notes, not flown).
+- Unverified: "tone above Nyquist removed" rests on the C5 unit test only; no flight.
+- Unverified: position-loop landed uses landed only (not ground_contact), per code read at McIndiControl.cpp l.431.
+- Unverified: ch 9 "refused after a kill" from C6 notes, not simulated.
+- Unverified: delay rounding to nearest cycle for POS_DLY and the cap of 4 cycles read in the code, not tested on hardware.
+- Not touched: sec:outer_gap blend text (no change found in the code read for ch 5 beyond the above); other chapters that may still cite MC_INDI_THR_*, MC_INDI_TILT_MAX (A_parameters, others): not checked.
