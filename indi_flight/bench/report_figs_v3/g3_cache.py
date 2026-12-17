@@ -18,8 +18,11 @@ from multiprocessing import Pool
 import numpy as np
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))  # repo root
-SRC = {"indi": os.path.join(ROOT, "build", "g3p6", "p98_b150"), "pid": os.path.join(ROOT, "build", "g3p6", "p98_pid")}
-CACHE = os.path.join(ROOT, "build", "figcache_g3")
+# v4 default: INDI = freeze 84a82071 b150 (build/q67_b150, ulg.zst decompressed into build/figsrc_q67_b150), PID = p98 reference (unchanged).
+# v3 inputs stay selectable: G3_INDI_SRC=build/g3p6/p98_b150 G3_CACHE=build/figcache_g3 (paths relative to the repo root).
+SRC = {"indi": os.path.join(ROOT, os.environ.get("G3_INDI_SRC", os.path.join("build", "figsrc_q67_b150"))),
+       "pid": os.path.join(ROOT, "build", "g3p6", "p98_pid")}
+CACHE = os.path.join(ROOT, os.environ.get("G3_CACHE", os.path.join("build", "figcache_g3_q67")))
 SP_MIN_HZ = 50.0          # below this the setpoint is a decimated topic: linear interpolation, flagged
 LOC_EXCURSION_M = 5.0     # horizontal error above this anywhere in the window marks the draw "diverged"
 MIN_COVERAGE = 0.9        # fraction of truth samples in the window with a usable setpoint

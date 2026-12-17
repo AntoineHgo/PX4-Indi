@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import style as S  # noqa: E402
 
 S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
-CACHE = os.path.normpath(os.path.join(S.ROOT, "..", "build", "figcache_g3"))
+CACHE = os.path.normpath(os.path.join(S.ROOT, "..", os.environ.get("G3_CACHE", os.path.join("build", "figcache_g3_q67"))))  # v3: G3_CACHE=build/figcache_g3
 AX = ("x", "y", "z")
 GRID_DT = 0.05
 
