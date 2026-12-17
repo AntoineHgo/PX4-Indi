@@ -41,8 +41,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   84a82071" written. v4.G5 waits on Q68 (BLOCKING the N4 row only; do not re-score/re-fly N4 until answered;
   N4_FIRST_STATUS_LATENCY.md). A-84 closing test done (row still open pending Q68).
   Report v4 task 8 DONE S502 (P12.R4.T8; N4/G5 text "[pending owner decision Q68]" in 07, B). Task 9 (P12.R4.T9):
-  summary/conclusion/traceability agent -> report/v4/TASK9_SUMMARY.md (check, commit); then consistency review
-  (one sonnet review, report vs score files), fix pass, PDF; G5/N4 text after Q68. A_parameters.tex may be stale.
+  summary/conclusion/traceability/ch 7 G2 DONE S502 (TASK9_*.md). Consistency review (sonnet, report vs score files)
+  -> report/v4/REVIEW_V4_S502.md; next: one fix pass on BLOCKER/MAJOR, targeted re-check, PDF build + commit;
+  G5/N4 text after Q68. A_parameters.tex may be stale (check vs ROMFS 4040 + param defaults).
   Open: (e) report v4 task 9 (fill `[R3F: pending]`, ch 8 + C_traceability step text; G5 text after Q68). scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
   pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree + branch q67-wraptest left.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
