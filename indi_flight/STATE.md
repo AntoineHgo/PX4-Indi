@@ -22,6 +22,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
+- S501: (c2) haiku re-fly pitch_400hz_s1 -> results/p12_refly/r3f/REFLY_PITCH400_S1.md (raw build/r3f_688d/g2g4_refly_p400s1);
+  (c3) haiku N4 latency -> r3f/N4_FIRST_STATUS_LATENCY.md (+ bench/n4_first_status_latency.py). If missing, relaunch.
 - P12 C1-C7 all DONE and keyed (PLAN.tsv P12.*; evidence results/p12_pr3/*_IMPL.md, *_KEY2.md). PR head 24ca6854a8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - C8 = two separate commits (never mixed): C8N neutral (items 21, 33, 34, S1 + text-only key minors), C8B behaviour
