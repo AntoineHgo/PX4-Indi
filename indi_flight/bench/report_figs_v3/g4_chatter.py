@@ -1,5 +1,5 @@
 """F14: G4 command chatter vs vibration. C20 (motor-command RMS above 20 Hz) and R20 (rotor-speed ripple, % hover)
-per profile and phase with seed dots and G4 limits (values: SCORES_R3_G4.md key 1 via data_v3, plus S472b re-fly of hover_quiet_s2),
+per profile and phase with seed dots and G4 limits (values: R3F SCORES_R3_G4.md key 1 via data_v3, binary 688d81b6),
 and the hover motor-command spectrum (seed 1 per profile, scorer window of the cell)."""
 import json
 import os
@@ -19,13 +19,13 @@ S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
 NOISE = ["quiet", "typical", "harsh"]
 COL = {"hover": S.INDIBLUE, "cruise": S.INDIORANGE}
 NCOL = {"quiet": S.INDIGREEN, "typical": S.INDIBLUE, "harsh": S.INDIRED}
-BUILD = os.path.join(S.ROOT, "..", "build", "p98_g2g4")
-R3 = os.path.join(d.D, "r3")
+BUILD = os.path.join(S.ROOT, "..", "build", "r3f_688d", "g2g4")
+R3 = os.path.join(S.ROOT, "..", "build", "r3f_688d", "score", "r3")
 
 
 def window(noise, seed):
     """Scorer window (s from log start) of a hover cell, from the key-1 metrics json."""
-    return json.load(open(os.path.join(R3, f"indi_g4_hover_{noise}_s{seed}.key1_metrics.json")))["window_s"]
+    return json.load(open(os.path.join(R3, f"g4m_indi_g4_hover_{noise}_s{seed}.json")))["window_s"]
 
 
 def hover_spectrum(noise, seed=1):
@@ -76,7 +76,7 @@ def main():
     ax.set_xlabel("frequency (Hz)")
     ax.set_title(r"Hover command spectrum (1/$\sqrt{Hz}$)", fontsize=8)
     ax.legend(fontsize=6.5, loc="upper right")
-    fig.text(0.5, 1.0, f"G4 INDI re-fly, {n} flights (hover, cruise x 3 profiles x 3 seeds; hover quiet s2 re-flown)\nspectrum: hover, seed 1 per profile",
+    fig.text(0.5, 1.0, f"G4 INDI R3F (688d81b6), {n} flights (hover, cruise x 3 profiles x 3 seeds)\nspectrum: hover, seed 1 per profile",
              ha="center", fontsize=7, color=S.INDIGREY)
     fig.tight_layout()
     S.save(fig, "g4_chatter")

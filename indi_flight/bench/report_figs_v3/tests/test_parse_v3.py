@@ -10,6 +10,7 @@ RATE = """| cell | k1 PM | k1 GM | k1 DM ms | k2 PM |
 | roll_800hz_s2 | 45.96 | 10.72 | 24.8 | 45.97 |
 | pitch_267hz_s1 | 46.07 | 9.75 | 29.8 | 46.10 |
 | pitch_800hz_s2 | INVALID | INVALID | INVALID | INVALID |
+| pitch_400hz_s1 | 50.95 | 8.15 | 40.6 | 51.18 | 8.12 | 40.7 | False/True | INVALID |
 | yaw s1 | 0.04 | 1038.75 | 0.04 | 1 |
 """
 ACCEL = """| cell | valid | PM deg | GM dB (min; classic/plateau) | DM ms |
@@ -28,8 +29,11 @@ def test_rate():
     c = {(x["loop"], x["rate_hz"], x["seed"]): x for x in d.g2_rate(RATE, refly=False)}
     assert list(c) == [("roll", 800, 2), ("pitch", 267, 1)]
     assert (c[("roll", 800, 2)]["pm"], c[("roll", 800, 2)]["gm"], c[("roll", 800, 2)]["dm_ms"]) == (45.96, 10.72, 24.8)
-    assert d.g2_rate(RATE, refly=True)  # overrides add the three re-flown cells
-    assert len(d.g2_rate(RATE)) == 5
+    # invalid k1 (valid False) row dropped without refly, replaced by the REFLY_PITCH400_S1 values with it
+    assert ("pitch", 400, 1) not in {(x["loop"], x["rate_hz"], x["seed"]) for x in d.g2_rate(RATE, refly=False)}
+    r = {(x["loop"], x["rate_hz"], x["seed"]): x for x in d.g2_rate(RATE)}
+    assert (r[("pitch", 400, 1)]["pm"], r[("pitch", 400, 1)]["gm"], r[("pitch", 400, 1)]["dm_ms"]) == (51.14, 8.14, 40.75)
+    assert len(r) == 3
 
 
 def test_accel():
@@ -47,6 +51,18 @@ def test_g4():
 def test_real_counts():
     assert len(d.g2_rate()) == 15 and len(d.g2_accel()) == 11 and len(d.g4_cells()) == 18
     assert all(x["valid"] for x in d.g2_accel())
+    assert "r3f" in d.D
+
+
+def test_real_values():
+    """Spot values copied by hand from the R3F score files."""
+    r = {(x["loop"], x["rate_hz"], x["seed"]): x for x in d.g2_rate()}
+    assert min(x["pm"] for x in r.values()) == 49.47 and min(x["gm"] for x in r.values()) == 7.82
+    assert (r[("pitch", 400, 1)]["pm"], r[("pitch", 400, 1)]["gm"]) == (51.14, 8.14)
+    a = {x["cell"]: x for x in d.g2_accel()}
+    assert a["x_amp1.0_s3"]["pm"] == 44.96 and a["y_amp1.0_s3"]["gm"] == 7.30
+    g = {(x["kind"], x["noise"], x["seed"]): x for x in d.g4_cells()}
+    assert g[("hover", "quiet", 1)]["c20"] == 2.03e-05 and g[("cruise", "harsh", 1)]["r20"] == 0.03198
 
 
 if __name__ == "__main__":

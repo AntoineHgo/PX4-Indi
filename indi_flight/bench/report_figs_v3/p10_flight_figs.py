@@ -27,16 +27,19 @@ FOOT = "PID: MC_INDI_EN=0, PID_PARAMS=none, MPC limits pinned to INDI's as in dr
 DT = 0.02
 
 
-def run_dir(cell, stack, seed):
-    for root in ("p10_figflights", "p98_g5"):
+R3F_G5 = "r3f_688d/g5"  # final freeze 84a82071, binary 688d81b6; INDI vstep only (no R3F PID vstep exists)
+
+
+def run_dir(cell, stack, seed, roots=("p10_figflights", "p98_g5")):
+    for root in roots:
         d = os.path.join(BUILD, root, f"{cell}_{stack}_s{seed}")
         if os.path.exists(os.path.join(d, "flight.ulg")):
             return d
     return None
 
 
-def runs(cell, stack, seeds=range(1, 6)):
-    return [(s, d) for s in seeds if (d := run_dir(cell, stack, s))]
+def runs(cell, stack, seeds=range(1, 6), roots=("p10_figflights", "p98_g5")):
+    return [(s, d) for s in seeds if (d := run_dir(cell, stack, s, roots))]
 
 
 def load(d):
@@ -174,6 +177,22 @@ def step_metrics(t, v, target=2.0):
     return t90 - t10, os_, ts
 
 
+def vstep_main():
+    """p10_vstep only: INDI seeds from R3F g5 (688d81b6), PID seeds from p10_figflights (no R3F PID vstep)."""
+    d11, summ = {"indi": [], "pid": []}, []
+    for s, roots in (("indi", (R3F_G5,)), ("pid", ("p10_figflights",))):
+        for seed, d in runs("vstep", s, range(1, 4), roots):
+            L = load(d)
+            t0, dur = L["ev"]["vstep"]
+            m = (L["tt"] >= t0 - 1.0) & (L["tt"] <= t0 + dur)
+            d11[s].append((L["tt"][m] - t0, L["vel"][m][:, 0]))
+            mm = (L["tt"] >= t0) & (L["tt"] <= t0 + dur)
+            rt, os_, ts = step_metrics(L["tt"][mm] - t0, L["vel"][mm][:, 0])
+            summ.append(f"vstep {s} s{seed} [{os.path.relpath(d, BUILD)}]: rise10-90={rt:.2f}s overshoot={os_:.1f}% settle5%={ts:.2f}s |vy|max={np.abs(L['vel'][mm][:, 1]).max():.2f}")
+    f11(d11)
+    print("\n".join(summ))
+
+
 def main():
     out = {}
     summ = []
@@ -263,4 +282,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    selftest() if "--selftest" in sys.argv else main()
+    selftest() if "--selftest" in sys.argv else vstep_main() if "--vstep" in sys.argv else main()
