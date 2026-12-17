@@ -45,8 +45,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   build/r3f_688d/partial_s498). r3f/*_status.txt stay dirty while it flies. If it dies again at a session end,
   relaunch from a haiku agent and note the cause in ANOMALIES.
   P12.R4 report v4 (D-R4-SCOPE): plan report/v4/PLAN_V4.md section 3 tasks; tree report/pdf_v4 (build.sh, draft
-  PDF gitignored until final). Task 1 done; task 2 (ch 3-4 design) agent S498 -> CHANGES_V4.md. Next ready-now:
-  tasks 3 (ch 5 + ch 10), 4 (ch 7 G3), 5 (G3 figures, needs build/q67_b150), 6, 7. After CHAIN DONE: fly STEP_RP 6
+  PDF gitignored until final). Tasks 1, 2 done (CHANGES_V4.md lists unverified items); task 4 (ch 7 G3) agent S498.
+  Next ready-now: 3 (ch 5 + ch 10; ch 5 still cites MC_INDI_THR_MIN removed by C2), 5 (G3 figures, needs
+  build/q67_b150), 6, 7 (ch 6 needs a note: linear model lacks the synchronised base). After CHAIN DONE: fly STEP_RP 6
   INDI cells on 688d81b6 (D-R4-SCOPE), score R3F + STEP_RP with 95a59131 recipes, then tasks 8-9.
   Then score with the 95a59131 recipes (g2g4/score_scripts, g5, r6 SCORES), GATES v4 rows. Then report v4. pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree
   + branch q67-wraptest left (submodule worktree not removable without --force). PYTHONUSERBASE=/tmp/c8n_userbase.

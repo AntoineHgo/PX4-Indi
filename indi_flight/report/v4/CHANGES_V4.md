@@ -32,3 +32,19 @@ Unverified (ch 3 and 4):
 - Unverified: the C8 claim of zero stock diff was checked with git diff --stat against main (stock flight code unchanged except enums.json, msg, CMake lists, logged_topics, rc.mc_apps, rcS); no file-by-file diff read.
 - Unverified: "inactive 100 Hz" is kInactiveInterval_us = 10000 in ModeActivation.hpp; the restore and fallback behaviour was not read.
 - Not covered here (belongs to ch 5/10): MPC_THR_* behaviour details, MC_INDI_THR_MIN removal, C5 anti-alias path.
+
+## Ch 7 G3 text (task 4), changed since v3
+- Verdict now NOT PASSED on items 2 and 5 (v3: items 2, 3, 5). Counts from g3_q67/SCORE_SUMMARY_INDI.md: item 1 0 of 147; item 2 9 (all INDI only); item 3 0; item 4 4 raw, 0 counted (Q35 C); item 5 12 (11 INDI only, 147 shared); 23 draws with any fail (v3 49), 96 clean (v3 70).
+- Draws 75, 76, 143 entry refused again; body-rate values and ack times taken from RC1.md.
+- Item 4 table reduced to draws 135-138 (v3 had 9 draws); item-4 GNSS-delay analysis, item-2 6-draw 1.66-2.25 Hz note and item-5 three-group classification from v3 removed (not repeated on this freeze).
+- Summary row G3 in the ch 7 table updated.
+- Kept as-is, marked `% STALE v3`: figure g3_b150 caption, all of subsection "Tracking compared with the PID reference" (figure captions and text numbers from ba446c3a); figures are a later task.
+- Not touched, still carry v3 G3 numbers: 00_summary.tex, 01_introduction.tex, 08_limits.tex, B_review_changes.tex, C_traceability.tex.
+
+### Unverified (G3 text)
+- Plant factors shared by the failing draws of items 2 and 5: not in the score files, stated as not investigated.
+- PID reference reused from the p98 re-fly; same-draw identity checked on draw 96 only (SCORE file).
+- Rate-bound cause of the entry refusal rests on code reading and rate values, ack not decoded (RC1.md).
+- Item 4 comparison uses horizontal RMS (guard does not name the metric); one flight per stack and draw.
+- PID item-2/5 draw lists and v3 comparison counts are taken from SCORE_SUMMARY_INDI.md, not from SCORES_PID.md directly.
+- Text says "Both scorers agree" per SCORES_INDI.md; PID scorer agreement not re-checked.
