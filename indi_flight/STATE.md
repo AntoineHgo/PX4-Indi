@@ -34,26 +34,13 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   P12.PT DONE S491: PASS 8 steps (PT_S490.md; kill release 0.5 s at 15 m: INDI resumes, -6.1 m, settles 1.1 m low;
   GPS loss: commander Descend pre-empts INDI hold path, unexercised; x500 docs example flies). Binary sha 733fdd59
   (rebuild only in the runner container). P12.FZ DONE S492 (D-FREEZE-95a59131, results/p12_pr3/FREEZE_95a59131.md).
-  P12.RF (PLAN.tsv): G2RATE/ACCEL/G4 PASSED S493; STEP DONE S494 (STEP_RP NOT PASSED 0/6, as ba446c3a); G5 DONE S494
-  (v4.G5 PASSED: R1 33/33, R6 39/39 re-flown after params-file unit fix, N2 9/9 via rule B D-AUTO-B-N2DUP, A-85).
-  G3 (D-OWNER-Q67): FW, K, PB, FZ done S495 -> D-FREEZE-84a82071 (pr/indi-control 84a820713c, binary 688d81b6).
-  B150 scored S497 (both keys agree; scipy needs PYTHONPATH=/tmp/f1_pydeps:...): v4.G3 NOT PASSED (items 2: 9,
-  5: 11 INDI-only; 0 LOC), GATES "G3 verdict, re-fly on freeze 84a82071". R3P.B scored S497 (R3P_SPOT.md): all pass limits, none within spread,
-  G2.RATE cell INVALID -> D-R3P-PART3: re-fly G2/G4 47 + R1 33 + R6 39 on 688d81b6 sequential, chain
-  results/p12_refly/r3f/chain.sh (README, chain_status.txt, <row>_status.txt; raw build/r3f_688d; resume = rerun).
-  S498: first run died at the S497 session end after 2 flights; relaunched (pid 222908, partial cell 3 moved to
-  build/r3f_688d/partial_s498). r3f/*_status.txt stay dirty while it flies. If it dies again at a session end,
-  relaunch from a haiku agent and note the cause in ANOMALIES.
-  P12.R4 report v4 (D-R4-SCOPE): plan report/v4/PLAN_V4.md section 3 tasks; tree report/pdf_v4 (build.sh, draft
-  PDF gitignored until final). Tasks 1-4 done + A_parameters.tex (S498; CHANGES_V4.md lists unverified items;
-  summary/intro/limits/appendices still carry v3 G3 numbers). Tasks 5, 6 DONE S499 (FIGS_G3_V4.md: g3_b150
-  caption must say item-4 bars are raw, PID without Q35 C guard; APX_HISTORY_V4.md: `[R3F: pending]` placeholders).
-  Task 7 DONE S499 (CH6_V4.md; ch 8 and C_traceability still carry v3 ba446c3a step text, fix in task 8/9).
-  No ready-now report task left: WAIT_BATCH on the R3F chain (status file g2g4_status.txt; when g2g4 ends the
-  chain moves to g5_status.txt/r6, so a 45-min stall wake-up just means re-check and re-mark). After CHAIN DONE: fly STEP_RP 6
-  INDI cells on 688d81b6 (D-R4-SCOPE), score R3F + STEP_RP with 95a59131 recipes, then tasks 8-9.
-  Then score with the 95a59131 recipes (g2g4/score_scripts, g5, r6 SCORES), GATES v4 rows. Then report v4. pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree
-  + branch q67-wraptest left (submodule worktree not removable without --force). PYTHONUSERBASE=/tmp/c8n_userbase.
+  Freeze D-FREEZE-84a82071 (pr/indi-control 84a820713c, binary 688d81b6). v4.G3 NOT PASSED (GATE_STATUS).
+  R3F chain (D-R3P-PART3) DONE S500: raw build/r3f_688d/{g2g4,g5,r6}, status results/p12_refly/r3f/*_status.txt.
+  Open, in order: (a) score R3F G2/G4 47 with 95a59131 recipes (g2g4/score_scripts) -> results/p12_refly/r3f/;
+  (b) score R1 33 (g5 recipe) and R6 39 (r6 SCORES recipe); (c) fly STEP_RP 6 INDI cells on 688d81b6 (D-R4-SCOPE),
+  score; (d) GATES v4 rows + GATE_STATUS; (e) report v4 tasks 8-9 (fill `[R3F: pending]`, ch 8 + C_traceability step
+  text). scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
+  pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree + branch q67-wraptest left.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
   in the air (who flies?). Then freeze, re-fly (PR3_FIX_PLAN.md "Re-verification").
