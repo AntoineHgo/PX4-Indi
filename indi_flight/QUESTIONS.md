@@ -6,8 +6,10 @@ Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Sti
 replies, no thread resolving, no push.
 
 ## Q70 (S508, 2026-12-17): upstream base changes INDI behaviour (stick override). BLOCKING P14 (directive item 4).
-Context: `pr/indi-control-upstream` exists (/tmp/indi_upstream, tip f133b84f75, 7 commits on 923020339e, not pushed).
-Kept paths are byte-identical to 03b1f01046. Only forced change: gz_bridge fix rebased without the sim-harness members.
+Context: `pr/indi-control-upstream` exists (/tmp/indi_upstream, tip 7f0f08ea6a, 7 commits on 923020339e, not pushed).
+Kept paths are identical to 03b1f01046 except two forced changes: gz_bridge fix rebased without the sim-harness members;
+30 parameter members of McIndiControl renamed for upstream's new `param-names` hook (behaviour-neutral, binding unchanged).
+SITL board builds, unit tests 281/281, upstream hooks pass (BUILD_TEST.md).
 The board is a copy of upstream `default.px4board` plus the module. Notes are in results/p14_upstream/COMMITS.md, EQUIV.md and BEHAVIOUR_RISK.md.
 Of the upstream changes checked (registration v3, land detector, failure detector, setpoint types), four show NO CHANGE for INDI.
 One alters behaviour: upstream c8c12a6213 (#30223) extends the stick override (`MAN_OVERRIDE_SPD`, Commander.cpp
@@ -21,7 +23,7 @@ Options:
   message appears in the INDI runs. Then continue with the build/test, smoke A/B and the Q70 report as in the directive.
 - B: document `MAN_OVERRIDE_SPD = -1` for INDI users to keep the old behaviour. This also disables the override in Auto and Offboard.
 - C: rebase on a commit before c8c12a6213. This moves the base, which the directive forbids without asking. Not recommended.
-Meanwhile: the build and unit-test agent finishes and is recorded (P14.3). No smoke flights. Blocked: yes (WAIT_OWNER).
+Meanwhile: done (P14.3 build/tests/hooks). No smoke flights before the answer. Blocked: yes (WAIT_OWNER).
 
 ## Owner directive (2026-12-17): standalone upstream candidate of the control PR (act on it at the next launch)
 Why: the owner wants a version of `pr/indi-control` that PX4 reviewers could take: on current upstream `main`, with
