@@ -13,11 +13,16 @@
 - DONE created S507 per owner answer to Q69 (B, then "push").
 
 ## Status
-- Project finished. Nothing on the plan is open. Q66 "no GitHub replies / thread resolving" still holds.
+- Owner removed DONE for the directive 2026-12-17 (QUESTIONS.md): standalone upstream candidate branch
+  `pr/indi-control-upstream` from upstream/main 923020339e. Packaging only, no push, no GitHub write. Plan P14.
 
 ## Next actions (open work only)
-1. Only if the owner posts new comments on PR #2/#3: triage per design/pr_review/TRIAGE.tsv, ask before any
-   firmware change (freeze rule; any change invalidates the gate rows it touches).
+1. P14.1+P14.2 branch + equivalence: worktree /tmp/indi_upstream; agent writes results/p14_upstream/COMMITS.md,
+   EQUIV.md. If a forced change alters behaviour: Q70 blocking + WAIT_OWNER.
+2. P14.3 build indi SITL board + unit tests + upstream pre-commit checks in px4-indi-sim -> BUILD_TEST.md.
+3. P14.4 smoke A/B gz_x500 (INDI arm/takeoff/hover/one pos step/land, PID once), 03b1f01046 vs new tip -> SMOKE_AB.md.
+4. P14.5 Q70 (non-blocking: tip, commits, forced changes, A/B table, owner choices), then DONE.
+5. Only if the owner posts new comments on PR #2/#3: triage per design/pr_review/TRIAGE.tsv, ask first.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
 - Worktree /tmp/indi_pr_control (pr/indi-control); /tmp is wiped at reboot, rebuild if missing. Build and fly only

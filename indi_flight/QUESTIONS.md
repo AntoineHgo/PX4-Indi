@@ -5,6 +5,44 @@ Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the 
 Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Still in force from Q66: no GitHub
 replies, no thread resolving, no push.
 
+## Owner directive (2026-12-17): standalone upstream candidate of the control PR (act on it at the next launch)
+Why: the owner wants a version of `pr/indi-control` that PX4 reviewers could take: on current upstream `main`, with
+no dependency on `pr/indi-sim`, in a few logical commits. Packaging only: no new feature, no tuning, no gate
+re-score. The v4 verdicts stay attached to 03b1f01046; this is not a new freeze.
+
+1. **Base.** Create the new branch `pr/indi-control-upstream` from `upstream/main` at 923020339e (fetched
+   2026-12-17; do not move to a newer base without asking). Work in a worktree outside the repo (/tmp). Leave
+   `pr/indi-control`, `pr/indi-sim` and PRs #2/#3 untouched.
+2. **Standalone content.** Take what `pr/indi-sim...pr/indi-control` (03b1f01046) adds, minus the sim harness:
+   - keep: `msg/IndiControlStatus.msg` and its msg/CMakeLists line, `src/lib/indi_rate_control`,
+     `src/lib/indi_accel_control`, `src/modules/mc_indi_control` (params, Kconfig, unit tests), events enums,
+     `rc.mc_apps` start, `logged_topics.cpp`, `test.px4board` line, docs/en (page, index, SUMMARY);
+   - keep the `gz_bridge` esc_status counter fix (2504b1d44a) as its own first commit, `fix(gz_bridge): ...`: it is a
+     stock bug fix the measured-rotor path needs in SITL;
+   - board: `indi.px4board` comes from the sim PR. Follow the upstream RAPTOR precedent
+     (`boards/px4/sitl/raptor.px4board`): a `boards/px4/sitl/indi.px4board` that is the upstream SITL board plus
+     `CONFIG_MODULES_MC_INDI_CONTROL=y`, with no sim-harness options (no scenario player);
+   - drop: everything else from `pr/indi-sim` (scenario player, SimGroundTruth / SimScheduleApplied, gz_bridge fault
+     and schedule params, server.config, the 4040 airframe and its MC_INDI_* lines, the rcS hook). Any docs text that
+     points to 4040, the scenario player or sim-only params is rewritten for `gz_x500` with the module defaults
+     (already x500 since f9875a4e85).
+3. **Commits.** About 5-8 conventional commits, ordered so each one builds, e.g. gz_bridge fix; msg + events;
+   indi_rate_control lib + tests; indi_accel_control lib + tests; mc_indi_control module + params + startup +
+   logging + tests; board; docs. No fix-up history. One consistent trailer on every commit:
+   `Assisted-by: Claude Code (claude-opus-5-5)` (AGENTS.md: no Co-Authored-By naming an AI).
+4. **Equivalence check (required).** `git diff 03b1f01046 pr/indi-control-upstream` restricted to the kept paths
+   must be empty except for changes the rebase forces (upstream API, build or style changes since 2026-11-13). List
+   each forced change with its reason. **If a forced change alters behaviour** (upstream changed the semantics of a
+   topic, a parameter or a library the module uses), stop: write Q70 with the options and create WAIT_OWNER.
+5. **Verification, in the px4-indi-sim Docker image:** build the INDI SITL board and the unit tests (all pass);
+   run upstream main's format/style check on the changed files (upstream moved its file checks to pre-commit hooks
+   on 2026-12-17, #30030: use whatever main now provides); then a small SITL smoke A/B on `gz_x500`, same few cells
+   on 03b1f01046 and on the new branch (INDI: arm, takeoff, hover, one position step, land; PID once as a sanity
+   check), no LOC, metrics within seed spread. Keep it bounded (about 10 flights), with one reviewer pass at most.
+6. **No push, no PR, no GitHub write** (Q66 rule still holds). At the end write Q70 (non-blocking): branch tip,
+   commit list, forced changes, smoke A/B table, and the owner's next choices (push the branch to origin, open a
+   draft upstream PR, split the gz_bridge fix into its own PR). Then create DONE.
+
 
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
