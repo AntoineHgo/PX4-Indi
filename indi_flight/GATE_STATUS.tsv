@@ -15,10 +15,10 @@ v3.G3	NOT PASSED	GATES.md "G3 verdict, re-fly on freeze ba446c3a (S464)"; result
 v3.G4	PASSED	results/p98_refly/g2g4_refly/SCORES_R3_G4.md	S472 profiles 18/18, chatter 18/18 (cruise stated limit)
 v3.G5	PASSED	GATES.md "G5 and N re-fly on freeze ba446c3a"; results/p98_refly/g5_refly/; results/p98_refly/g5b_r6/SCORES.md	S477 record: R1 33/33, R6 39/39; G5.9K/R one scorer; G5.10 not tested; G5.11 removed
 v3.REPORT	PASSED	report/pdf_v3/indi_report_v3.pdf	S477 v3 75 pp, review + fix + re-check (report/v3/RECHECK_S477.md)
-v4.G2.RATE	PASSED	GATES.md "G2/G4 re-fly on freeze 95a59131"; results/p12_refly/g2g4/SCORES_R4_G2RATE.md	S493 15/15 both keys, worst PM 49.9 (roll/pitch); A-84 status-topic hole
-v4.G2.ACCEL	PASSED	GATES.md "G2/G4 re-fly on freeze 95a59131"; results/p12_refly/g2g4/SCORES_R2_G2ACCEL.md	S493 z 4/4, xy 7/7, worst PM 45.01
-v4.G2.STEP_YAW	PASSED	results/p12_refly/g2g4/SCORES_R4_G2RATE.md	S493 3/3
-v4.G4	PASSED	results/p12_refly/g2g4/SCORES_R3_G4.md	S493 18/18 both keys, chatter 18/18
+v4.G2.RATE	open	results/p12_refly/r3f/SCORES_R4_G2RATE.md	S500 R3F on 84a82071: 14/15 both keys, pitch_400hz_s1 key 1 INVALID (esc_status gap 102.5 ms; key 2 PASS 51.18), cause search next. 95a59131: 15/15 S493
+v4.G2.ACCEL	NOT PASSED	results/p12_refly/r3f/SCORES_R2_G2ACCEL.md; DECISIONS D-V4-G2ACCEL	S500 R3F on 84a82071: z 4/4, xy 6/7, x_amp1.0_s3 PM 44.96 < 45 (95a59131: 11/11, worst 45.01)
+v4.G2.STEP_YAW	PASSED	results/p12_refly/r3f/SCORES_R4_G2RATE.md	S500 R3F on 84a82071 3/3 (95a59131 3/3)
+v4.G4	PASSED	results/p12_refly/r3f/SCORES_R3_G4.md	S500 R3F on 84a82071 18/18 both keys, chatter 18/18 (95a59131 18/18)
 v4.G2.STEP_RP	NOT PASSED	GATES.md "G2/G4 re-fly on freeze 95a59131"; results/p12_refly/step_rp/SCORES.md	S494 0/6 gated both keys, OS 14.6-23.8 % vs 5 %; as ba446c3a R5
 v4.G5	PASSED	GATES.md "G2/G4 re-fly on freeze 95a59131"; results/p12_refly/g5/SCORES.md; results/p12_refly/r6/SCORES.md	S494 R1 33/33, R6 39/39 valid, N2 9/9 after rule B (D-AUTO-B-N2DUP); G5.9K key 2 n/c as p98; G5.10 not tested
 v4.G3	NOT PASSED	GATES.md "G3 verdict, re-fly on freeze 84a82071"; results/p12_refly/g3_q67/SCORES_INDI.md	S497 items 2 (9 INDI-only) and 5 (11 INDI-only); item 1 0 LOC, item 3 0, item 4 0 counted (Q35 C); 75/76/143 entry refused
