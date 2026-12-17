@@ -1588,7 +1588,7 @@ TEST(IndiRateControlLeadTest, LeadZeroIsBitIdentical)
 
 	EXPECT_TRUE(lead_differs);
 
-	// first cycle against the law written out: t = (K e - a_f)/G1 exactly as before the lead was added
+	// first cycle against the law written out: t = (K e - a_f)/G1, the law without lead
 	IndiRateControl d = makeLeadController(0.f);
 	const Vector3f out = d.update(Vector3f(), Vector3f(1.f, 1.f, 1.f), Vector3f(5.f, 5.f, 5.f), Vector3f(), kDt, false);
 	EXPECT_EQ(out(0), (20.f * 1.f - 5.f) / kG1True);

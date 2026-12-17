@@ -96,7 +96,7 @@ public:
 		bool mean_u_valid{false};
 		/// false: f_b ignored (may be non-finite), replaced by the delayed modelled specific force; mean_u treated as
 		/// invalid, blend held
-		bool f_b_valid{true};
+		bool specific_force_valid{true};
 		bool alloc_saturated{false}; ///< allocator reports saturation (motors or unallocated thrust): b is frozen
 		matrix::Vector3f a_ref{NAN, NAN, NAN};  ///< NaN component: 0
 		matrix::Vector3f j_ref{NAN, NAN, NAN};  ///< NaN component: backward difference of a_ff
@@ -229,7 +229,7 @@ private:
 	float _force_native_rate_hz{0.f};
 	int _force_native_rate_dev_count{0};
 	bool _native_fed{false};
-	bool _prev_f_b_valid{true}; ///< f_b_valid of the previous update(): edge detection for the native filter re-seed
+	bool _prev_specific_force_valid{true}; ///< edge detection for the native filter re-seed
 	math::LowPassFilter2p<float> _lpf_u{};
 	float _mean_u_delay_buf[kMaxDelaySamples + 1] {};
 	int _delay_buffer_index{0};

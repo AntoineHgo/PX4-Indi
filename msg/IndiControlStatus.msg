@@ -23,7 +23,7 @@ float32 thrust_measured		# [-] normalised collective thrust along body -Z axis, 
 float32[3] torque_increment	# [-] rate law increment (commanded minus feedback torque), normalised roll, pitch, yaw, body frame
 float32 thrust_increment	# [-] collective thrust setpoint minus the filtered base, normalised, along body -Z axis
 
-float32 thrust_scale		# [-] applied over requested collective thrust, [0, 1]
+float32 thrust_scale		# [-] ratio of delivered to requested collective thrust, [0, 1]
 float32 yaw_scale		# [-] priority scale applied to the yaw torque demand, [0, 1]
 float32 roll_pitch_scale	# [-] priority scale applied to the roll and pitch torque demand, [0, 1]
 

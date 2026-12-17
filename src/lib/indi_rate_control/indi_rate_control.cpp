@@ -548,8 +548,7 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	// desired angular acceleration
 	const Vector3f nu = _rate_bandwidth_gain.emult(rate_error);
 
-	// on ground the measured acceleration carries no information about the torque: hold the feedback torque
-	// out of the law
+	// on ground the measured acceleration says nothing about the torque: keep it out of the law
 	const Vector3f t_fb_target = landed ? Vector3f() : t_f;
 	Vector3f t_fb = t_fb_target;
 
@@ -581,8 +580,7 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	// Delta_k-1 the increment applied in the previous cycle
 	Vector3f torque_increment;
 
-	// rate prediction lead: c_i = lead_scale K_i tau_c cancels the actuator lag in the feedback path, bounded
-	// to kMaxLeadGain, off on ground
+	// rate prediction lead: c_i = lead_scale K_i tau_c cancels the actuator lag in the feedback path
 	Vector3f lead_gain;
 
 	for (int i = 0; i < 3; i++) {
@@ -611,8 +609,7 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 		t_cmd(i) = math::constrain(t_fb(i) + torque_increment(i), -1.f, 1.f);
 	}
 
-	// the yaw increment state is the one that reached the output (back calculation), never a raw or non finite value,
-	// and zero on ground
+	// the yaw increment state is the one that reached the output (back calculation)
 	_yaw_inc_prev = landed ? 0.f : (t_cmd(2) - t_fb(2));
 
 	_fault = false;

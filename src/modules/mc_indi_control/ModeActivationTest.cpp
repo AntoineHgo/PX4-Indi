@@ -342,7 +342,7 @@ TEST(GyroCallbackRateTest, TheCommanderGetsAnAnswerBeforeItGivesUpWaiting)
 			<< "leaves 10 ms for the run itself";
 }
 
-TEST(ModeRequestIdTest, DiffersBetweenStartsAndIsNotTheFormerFixedValue)
+TEST(ModeRequestIdTest, DiffersBetweenStarts)
 {
 	bool seen[256] = {};
 	int distinct = 0;

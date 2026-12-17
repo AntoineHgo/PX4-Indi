@@ -1928,10 +1928,10 @@ TEST(DelayConversionTest, RangeOfTheParametersFitsTheLibraries)
 
 TEST(DelayConversionTest, IncrementLimitIsTheRateOverTheLoopRate)
 {
-	// the default rate is the old limit of 1 per cycle at 800 Hz
+	// default: 1 per cycle at 800 Hz
 	EXPECT_NEAR(limitPerSample(800.f, 1.f / 800.f), 1.f, 1e-6f);
 	EXPECT_NEAR(limitPerSample(800.f, 1.f / 400.f), 2.f, 1e-6f);
-	// the lower end of the range is the old 0.01 per cycle at 800 Hz
+	// lower end of the range: 0.01 per cycle at 800 Hz
 	EXPECT_NEAR(limitPerSample(8.f, 1.f / 800.f), 0.01f, 1e-7f);
 }
 

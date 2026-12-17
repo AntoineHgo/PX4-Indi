@@ -99,8 +99,7 @@ parameters:
       description:
         short: INDI roll rate bandwidth
         long: >-
-          Bandwidth of the closed loop roll rate tracking. Raising it gives a faster response and more noise
-          in the motor commands. Raise it only after identifying MC_INDI_G1_R.
+          Bandwidth of the closed loop roll rate tracking. Raise it only after identifying MC_INDI_G1_R.
       type: float
       default: 10.0
       unit: rad/s
@@ -111,8 +110,7 @@ parameters:
       description:
         short: INDI pitch rate bandwidth
         long: >-
-          Bandwidth of the closed loop pitch rate tracking. Raising it gives a faster response and more noise
-          in the motor commands. Raise it only after identifying MC_INDI_G1_P.
+          Bandwidth of the closed loop pitch rate tracking. Raise it only after identifying MC_INDI_G1_P.
       type: float
       default: 10.0
       unit: rad/s
@@ -123,8 +121,7 @@ parameters:
       description:
         short: INDI yaw rate bandwidth
         long: >-
-          Bandwidth of the closed loop yaw rate tracking. Raising it gives a faster response and more noise in
-          the motor commands. Raise it only after identifying MC_INDI_G1_Y.
+          Bandwidth of the closed loop yaw rate tracking. Raise it only after identifying MC_INDI_G1_Y.
       type: float
       default: 10.0
       unit: rad/s
@@ -160,8 +157,7 @@ parameters:
       description:
         short: INDI rate lead scale
         long: >-
-          Scale of the rate prediction lead that cancels the actuator lag. Raising it increases the lead and
-          the motor command noise. Set to 0 to disable.
+          Scale of the rate prediction lead that cancels the actuator lag. Set to 0 to disable.
       type: float
       default: 1.0
       min: 0
@@ -171,7 +167,7 @@ parameters:
       description:
         short: INDI actuator model delay
         long: >-
-          Pure delay of the actuator model. Raising it models a slower actuator. Converted to controller
+          Pure delay of the actuator model. Converted to controller
           cycles when the mode is entered, at most 4.
       type: float
       default: 0
@@ -259,7 +255,7 @@ parameters:
         short: INDI yaw weight
         long: >-
           Priority of the yaw error against roll and pitch in the attitude loop. Equivalent of MC_YAW_WEIGHT,
-          which this mode does not use. Lowering it gives roll and pitch more priority.
+          which this mode does not use.
       type: float
       default: 0.4
       min: 0
@@ -269,7 +265,7 @@ parameters:
       description:
         short: INDI horizontal position gain
         long: >-
-          Velocity setpoint per unit of horizontal position error. Raising it makes the position hold stiffer.
+          Velocity setpoint per unit of horizontal position error.
       type: float
       default: 1.2
       unit: 1/s
@@ -306,7 +302,7 @@ parameters:
       description:
         short: INDI vertical position gain
         long: >-
-          Velocity setpoint per unit of vertical position error. Raising it makes the altitude hold stiffer.
+          Velocity setpoint per unit of vertical position error.
       type: float
       default: 1.0
       unit: 1/s

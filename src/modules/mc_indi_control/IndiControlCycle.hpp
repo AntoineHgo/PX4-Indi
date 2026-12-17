@@ -54,10 +54,9 @@
 #include "IndiRateLoop.hpp"
 #include "SetpointHold.hpp"
 
-/// Whether the limits and gains of a position loop configuration can be used
 bool isValidPositionConfig(const IndiPositionLoop::Config &config);
 
-/// Whether the gains and limits of a rate loop configuration can be used: finite, loop gains above zero
+/// Valid means finite, with loop gains above zero
 bool isValidRateConfig(const IndiRateLoop::Config &config);
 
 /// Largest tilt and body rate at which the mode is offered to the commander
@@ -139,7 +138,6 @@ inline int delaySamples(float delay_s, float period_s, int max_samples)
 	return (int)lroundf(math::constrain(delay_s / period_s, 0.f, (float)max_samples));
 }
 
-/// Limit of a change per sample for a limit on the change per second
 inline float limitPerSample(float rate_per_s, float period_s)
 {
 	return rate_per_s * period_s;

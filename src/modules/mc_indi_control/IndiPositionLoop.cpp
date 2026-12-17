@@ -233,7 +233,7 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	IndiAccelControl::Input accel_input;
 	accel_input.q = q;
 	accel_input.f_b = input.specific_force_body_m_s2;
-	accel_input.f_b_valid = input.specific_force_valid;
+	accel_input.specific_force_valid = input.specific_force_valid;
 	accel_input.mean_u = input.mean_u;
 	accel_input.mean_u_valid = input.mean_u_valid;
 	accel_input.alloc_saturated = input.allocator_saturated;

@@ -485,8 +485,8 @@ TEST_F(IndiAccelControlTest, InvalidFbConvergesToModelInversionWithDelay)
 		_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
 		IndiAccelControl::Input in = hoverInput();
 		in.a_ref = Vector3f(0.5f, 0.f, -1.f);
-		in.f_b = Vector3f(kNaN, kNaN, kNaN); // not read while f_b_valid is false
-		in.f_b_valid = false;
+		in.f_b = Vector3f(kNaN, kNaN, kNaN); // not read while specific_force_valid is false
+		in.specific_force_valid = false;
 		in.mean_u_valid = false;
 		IndiAccelControl::Output out;
 		float max_err = 0.f;
@@ -511,7 +511,7 @@ TEST_F(IndiAccelControlTest, InvalidFbStepInARefIsBounded)
 	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
 	IndiAccelControl::Input in = hoverInput();
 	in.f_b = Vector3f(kNaN, kNaN, kNaN);
-	in.f_b_valid = false;
+	in.specific_force_valid = false;
 	in.mean_u_valid = false;
 	IndiAccelControl::Output out;
 
@@ -1303,7 +1303,7 @@ TEST_F(IndiAccelControlTest, NativeRateFilterValidToInvalidSwitchHasNoStep)
 	}
 
 	EXPECT_NEAR(out.a_f(0), 0.5f, 1e-3f);
-	in.f_b_valid = false;
+	in.specific_force_valid = false;
 	in.f_b = Vector3f(NAN, NAN, NAN);
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_TRUE(out.a_f.isAllFinite());
@@ -1334,7 +1334,7 @@ TEST_F(IndiAccelControlTest, NativeRateFilterInvalidToValidHasNoStep)
 	EXPECT_NEAR(out.a_f(0), 0.5f, 1e-3f);
 
 	// gap: the controller runs on the modelled path, no native samples
-	in.f_b_valid = false;
+	in.specific_force_valid = false;
 	in.f_b = Vector3f(NAN, NAN, NAN);
 
 	for (int k = 0; k < 10; k++) {
@@ -1345,7 +1345,7 @@ TEST_F(IndiAccelControlTest, NativeRateFilterInvalidToValidHasNoStep)
 	EXPECT_LT(fabsf(a_gap), 0.05f); // modelled hover: the filter has settled to the model
 
 	// valid again, samples resume
-	in.f_b_valid = true;
+	in.specific_force_valid = true;
 	in.f_b = f_meas;
 	_ctrl.sampleSpecificForce(f_meas, 1.f / kNativeHz);
 	ASSERT_TRUE(_ctrl.update(in, out));

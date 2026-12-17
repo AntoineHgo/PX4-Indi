@@ -150,7 +150,7 @@ void IndiAccelControl::reset(const Vector3f &f_b, float coll_cmd, float mean_u)
 	_force_lowpass.reset(f);
 	_force_lowpass_native.reset(f);
 	_force_native_last = f;
-	_prev_f_b_valid = true;
+	_prev_specific_force_valid = true;
 	_lpf_u.reset(u);
 	_lpf_model_u.reset(u_model);
 	_last_f_b = f;
@@ -266,7 +266,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 {
 	// Required inputs: this early check rejects before any state is touched; the late finiteness checks (jerk
 	// history, delay buffer, filters and blend are already advanced then) do not
-	if ((in.f_b_valid && !allFinite(in.f_b))
+	if ((in.specific_force_valid && !allFinite(in.f_b))
 	    || !PX4_ISFINITE(in.q(0))
 	    || !PX4_ISFINITE(in.q(1))
 	    || !PX4_ISFINITE(in.q(2)) || !PX4_ISFINITE(in.q(3)) || !PX4_ISFINITE(in.dt)
@@ -312,8 +312,8 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	const Vector3f a_c = a_ref;
 
 	// Measured thrust (the delay line runs first: a substituted f_b needs the delayed signal)
-	// f_b_valid == false also makes mean_u unusable: the loop runs on the model alone
-	const bool u_valid = in.mean_u_valid && in.f_b_valid;
+	// specific_force_valid == false also makes mean_u unusable: the loop runs on the model alone
+	const bool u_valid = in.mean_u_valid && in.specific_force_valid;
 	const float u_model = _thrust_prev * _mean_thrust_per_command;
 	// invalid telemetry: feed u_model - b so that u_meas_f + b stays continuous (no step at loss or recovery)
 	const float u_in = u_valid ? in.mean_u : (u_model - _blend_offset);
@@ -331,19 +331,19 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	// body (0,0,-_thrust_gain_mps2*u)), through the same f_b filter.
 	// Measured and modelled paths are then identical signals through identical filters and cancel: t_c = a_c - g.
 	const float u_sub = _mean_u_delay_buf[i_d] + ((_blend_time_constant_s > 0.f) ? _blend_offset : 0.f);
-	const Vector3f f_in = in.f_b_valid ? in.f_b : Vector3f(0.f, 0.f, -_thrust_gain_mps2 * u_sub);
+	const Vector3f f_in = in.specific_force_valid ? in.f_b : Vector3f(0.f, 0.f, -_thrust_gain_mps2 * u_sub);
 	Vector3f f_bf;
 
 	// invalid -> valid edge: the native filter held (or was not fed during) the gap while the law ran on the modelled
 	// path; continue from the force used last cycle, then converge to the measured value at the filter bandwidth
-	if (in.f_b_valid && !_prev_f_b_valid && _native_fed) {
+	if (in.specific_force_valid && !_prev_specific_force_valid && _native_fed) {
 		_force_lowpass_native.reset(_last_f_b);
 		_force_native_last = _last_f_b;
 	}
 
-	_prev_f_b_valid = in.f_b_valid;
+	_prev_specific_force_valid = in.specific_force_valid;
 
-	if (in.f_b_valid && _native_fed) {
+	if (in.specific_force_valid && _native_fed) {
 		// filtered at the force sample rate by sampleSpecificForce(); keep the control-rate filter on the same
 		// value so a switch to the modelled path (invalid f_b) starts without a step
 		f_bf = _force_native_last;
@@ -356,9 +356,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	_last_f_b = f_bf;
 	const Vector3f a_f = R * f_bf + Vector3f(0.f, 0.f, kGravity);
 
-	// Blend: b = LP_tb(u_model - u_meas), held (never reset) on the ground, at bypass edges,
-	// while the telemetry is invalid and while the collective is clamped (anti-windup)
-	// anti-windup also on the measured mean_u at its physical limit and on the allocator saturation report
+	// the blend is held (never reset) while the telemetry is invalid or the thrust cannot follow (anti-windup)
 	const bool u_at_limit = u_valid && (in.mean_u >= kMeanUSatLimit);
 	const bool blend_frozen = !u_valid || _coll_clamped || u_at_limit || in.alloc_saturated;
 
