@@ -12,6 +12,7 @@
   record each use as D-AUTO-<rule>-<row> plus a digest line. DONE stays absent until report v3 is done.
 
 ## Next actions (open work only)
+0. Act on the Q69 answer (see Tasks in flight). Everything below is done history kept for paths.
 W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-control (worktree
    /tmp/indi_pr_control), coder briefs F-10. Order: C1 (spec D-PR3-C1) -> C1K -> C2 (spec D-PR3-C2) -> C2K -> P12.M pre-test + G2
    rate margins (one re-tune allowed, D-OWNER-Q66 q2) -> C3-C9 -> freeze -> re-fly -> report v4. Freeze ba446c3a and
@@ -22,11 +23,10 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S505: report v4 DONE (PDF committed 80a416e41a, P12 closed in PLAN). G7 re-check on final head pr/indi-control
-  84a820713c (old G7 evidence pruned in 60eda95871, read via git show 60eda95871^:indi_flight/results/g7_s252/...):
-  agent 1 mechanical (zero diff, check_format, F-10 grep, unit tests, NuttX v5x size) -> results/p12_g7/G7_MECH_84a82071.md;
-  agent 2 F-10 delta review c797ef03d4..84a820713c -> results/p12_g7/F10_DELTA_84a82071.md. Then v4.G7 row and
-  owner checkpoint Q69 (push pr/indi-control + pr/indi-sim to fork PRs, then DONE). PR #2/#3 no new comments since 12-15.
+- S505: report v4 DONE (PDF committed, 96 pp, incl. G7 row). v4.G7 PASSED on 84a820713c (results/p12_g7/). WAITING
+  OWNER on Q69 (push pr/indi-control 84a820713c + pr/indi-sim a3764f9dab to the fork PRs, then final summary + DONE;
+  option B = F-10 neutral clean-up of 6 MINOR + 3 NIT first). On answer A: push (if asked), final summary at top of
+  STATE, create DONE. PR #2/#3 no new comments since 12-15.
 - P12 C1-C7 all DONE and keyed (PLAN.tsv P12.*; evidence results/p12_pr3/*_IMPL.md, *_KEY2.md). PR head 24ca6854a8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - C8 = two separate commits (never mixed): C8N neutral (items 21, 33, 34, S1 + text-only key minors), C8B behaviour
