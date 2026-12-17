@@ -111,25 +111,6 @@ where they differ. Record each use as DECISIONS `D-AUTO-<rule>-<row>`, citing th
 Item 6 (Q51-Q54) and the Q49/Q50 closures: QUESTIONS_ARCHIVE.md, "Moved (2026-12-13 trim)".
 
 
-## Q68 (S501, 2026-12-17): v4.G5 N4 status continuity, one cell 35 ms over the entry allowance. BLOCKING v4.G5 (N4 row).
-Context: R3F re-fly on freeze 84a82071 (binary 688d81b6). R1 33/33, R6 all computed rows pass except N4 on n1n4_fs1.
-The N4 check needs indi_control_status gap-free inside the nav_state-23 window, with a 250 ms start allowance
-(INDI_START_US). In n1n4_fs1 the first status sample comes 285 ms after entry; no ulog dropout, max gap inside the
-window 12.5 ms, control topics (angular velocity, actuator_motors, torque setpoint) continuous
-(results/p12_refly/r3f/N4_HOLE_N1N4_FS1.md). Over the 9 N4 cells: R3F max 285 / median 137.5 ms (1/9 over 250);
-95a59131 max 222.5 / median 72.5 ms (0/9) (r3f/N4_FIRST_STATUS_LATENCY.md). PID has no such topic (rule A n/a).
-Why the first sample is late (module first publish vs logger subscription) is not shown by the logs (A-84).
-Options:
-- A (recommended): N4 row NOT PASSED as flown on 84a82071 (8/9), v4.G5 NOT PASSED with the latency as a stated
-  limit and a bring-up item; no limit change, no firmware change after the freeze.
-- B: one bounded session to find the cause on the log/code; if it is the logger start (not the module), amend
-  the allowance under reason (iv) of the 2026-12-08 rules, same for both re-flies, original result kept beside it.
-- C: firmware fix (publish status on the entry cycle) + new freeze + re-fly: largest cost, not recommended now.
-Meanwhile: report v4 tasks 8-9 (they do not decide this row). Not blocked overall; blocked on the N4 row only.
-
-Owner answer 2026-12-17 (via Remote Control): **B**. Closed S504: cause INCONCLUSIVE (r3f/N4_CAUSE_Q68.md), so N4 NOT PASSED as flown, v4.G5 NOT PASSED (GATES).
-
-
 ## Decided under the 2026-12-05 directive
 - Rule C, v4.G2.RATE pitch_400hz_s1 (R3F, freeze 84a82071): key-1 INVALID from a 102 ms logger dropout -> re-fly the cell and count it, per D-OWNER-Q63 q1. D-AUTO-C-G2RATE-P400S1.
 
