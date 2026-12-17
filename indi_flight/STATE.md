@@ -22,12 +22,11 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S503 report v4 fix pass DONE (FIX_F7/F8_S503.md, RECHECK_V4_S503.md: all BLOCKER/MAJOR closed). PDF builds with
-  bash report/pdf_v4/build.sh -> report/pdf_v4/indi_report_v4.pdf (untracked until final). Appendix A check vs
-  84a820713c ROMFS 4040 + yaml defaults: matches, no change (report/v4/FIX_APXA_S503.md). Q68 closed S504
-  (B -> cause INCONCLUSIVE, v4.G5 NOT PASSED, N4 8/9, D-OWNER-Q68, GATES). NEXT: G5/N4 text in report v4 ch
-  07/08/00/10 (verdict NOT PASSED, latency stated limit + bring-up item, cite N4_CAUSE_Q68.md), rebuild, commit
-  the PDF, close P12.R4.T9. PR #2/#3 no new comments since 12-15.
+- S505: report v4 DONE (PDF committed 80a416e41a, P12 closed in PLAN). G7 re-check on final head pr/indi-control
+  84a820713c (old G7 evidence pruned in 60eda95871, read via git show 60eda95871^:indi_flight/results/g7_s252/...):
+  agent 1 mechanical (zero diff, check_format, F-10 grep, unit tests, NuttX v5x size) -> results/p12_g7/G7_MECH_84a82071.md;
+  agent 2 F-10 delta review c797ef03d4..84a820713c -> results/p12_g7/F10_DELTA_84a82071.md. Then v4.G7 row and
+  owner checkpoint Q69 (push pr/indi-control + pr/indi-sim to fork PRs, then DONE). PR #2/#3 no new comments since 12-15.
 - P12 C1-C7 all DONE and keyed (PLAN.tsv P12.*; evidence results/p12_pr3/*_IMPL.md, *_KEY2.md). PR head 24ca6854a8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - C8 = two separate commits (never mixed): C8N neutral (items 21, 33, 34, S1 + text-only key minors), C8B behaviour
