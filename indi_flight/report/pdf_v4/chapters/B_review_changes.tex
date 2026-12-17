@@ -80,5 +80,41 @@ Each line names its source file.
   \item G3 scoring was amended by T1 to T3 on 2026-12-12 and the earlier draws were re-scored (\path{results/p96_g3_amend/SPEC.md}, \path{results/p96_g3_amend/RS_SUMMARY.md}).
   \item G3 was re-flown in full on \texttt{ba446c3a} with verdict NOT PASSED on items 2, 3 and 5 (\path{GATES.md}, \path{results/p98_refly/SCORES_INDI.md}).
   \item G5.2, G5.3M, G5.3H and G5.5 were re-flown on \texttt{ba446c3a}: 33/33 PASS in both keys (\path{results/p98_refly/g5_refly/SCORES_G52_G53.md}, \path{results/p98_refly/g5_refly/SCORES_G55.md}).
-  \item The G2 and G4 rows are being re-flown on \texttt{ba446c3a}, 47 cells (\path{results/p98_refly/g2g4_refly/README.md}). PLACEHOLDER: the result on \texttt{8bd32ce9} stands until the scores are entered.
+  \item The G2 and G4 rows were re-flown on \texttt{ba446c3a}, 47 cells (\path{results/p98_refly/g2g4_refly/README.md}); this configuration was then superseded by the freezes below.
+\end{itemize}
+
+\section{From the owner review to the final freeze}
+
+This section follows the chain from \texttt{ba446c3a} to the freeze that this report describes.
+Each item names its source file.
+\begin{itemize}
+  \item \emph{Review check.}
+    Every comment of the owner review of pull request \#3 was checked against the code on \texttt{ba446c3a} plus documentation: 39 items, 31 confirmed, 8 partly confirmed, none wrong; by severity 2 blockers, 13 major, 19 minor, 1 minor on safety and 4 nits (\path{design/PR3_REVIEW_CHECK.tsv}, \path{design/PR3_FIX_PLAN.md}).
+    The two blockers are the base of the increment (the raw motor state, not synchronised with the filtered acceleration) and a roll and pitch authority that can latch at zero.
+  \item \emph{Fix plan.}
+    Nine commit groups C1 to C9: C1 rate-loop base state, C2 allocator, C3 landed state, C4 stale-rotor-speed bridge, C5 position-loop acceleration, C6 mode shell, C7 parameter defaults, C8 build and clean-up, C9 documentation (\path{design/PR3_FIX_PLAN.md}; implementation notes \path{results/p12_pr3/C*_IMPL.md}).
+    The owner approved the plan with two adjustments (keep the last valid allocation; re-entry after a kill release) and with the rule that the G2 rate margins are measured right after C1 and C2 (\texttt{D-OWNER-Q66}, \path{DECISIONS.md}).
+    The same decision allows one gain re-tune if set F fails G2, and replaces report v3 by this report after the re-fly.
+  \item \emph{Freeze \texttt{95a59131}.}
+    It is \texttt{ba446c3a} plus C1 to C9, every group second-keyed.
+    At the freeze the stock modules were at zero diff against main, the G2 rate margins after C1 and C2 were 15 of 15 with a worst phase margin of 49.1 degrees, and every INDI flight result on \texttt{ba446c3a} was invalidated (\path{results/p12_pr3/FREEZE_95a59131.md}).
+    G5 passed on this freeze, with the N2 rule-B scorer change recorded in \texttt{D-AUTO-B-N2DUP} (a repeated simulator IMU stamp had been counted as a second publisher; limits unchanged; N2 8/9 became 9/9) (\path{DECISIONS.md}; verdict only from the commit message of S494).
+  \item \emph{Entry refusal under rotor-speed dropout.}
+    G3 draws were refused at INDI entry.
+    The cause was that the 100 Hz inactive poll spans about 8 ESC frames and the rotor-speed reader dropped the newest report whenever the error count had risen, so all four motors were rarely valid together.
+    The owner decided to fix it, with the amendment that the simulator bridge had to increment the ESC counter, because otherwise the new rule would never act in simulation (\texttt{D-OWNER-Q67}, \path{results/p12_refly/g3/RC1_CAUSE.md}).
+  \item \emph{Freeze \texttt{84a82071}.}
+    It is \texttt{95a59131} plus three commits: the bridge counter, the reader rule and a test for a wrapped counter.
+    The bridge fix was committed on the simulation branch and cherry-picked onto the control branch, not rebased, so that the commits cited as evidence keep their identifiers (\texttt{D-Q67-IMPL}).
+    SITL binary SHA-256 prefix \texttt{688d81b6}; parameters and start-up files unchanged from \texttt{95a59131}; G3 draw 3 enters INDI (\path{results/p12_pr3/FREEZE_84a82071.md}, \texttt{D-FREEZE-84a82071}).
+    Two bounded minors of the second key were left unfixed: a counter reset on a driver restart may accept one held report, and stale baselines after a long disabled run affect the first look only.
+  \item \emph{G3 on \texttt{84a82071}.}
+    NOT PASSED on items 2 and 5, the verdict standing as flown (\path{GATES.md}).
+  \item \emph{Spot cells.}
+    Nine spot cells were flown on \texttt{688d81b6}.
+    The rule of the owner directive of 2026-12-12 (one spot cell within the old seed spread) was not met on any row: G2.RATE roll 400 Hz seed 1 was invalid on key 1 with a failed hole report, and G2.ACCEL z, STEP\_YAW, G4 harsh, G5 R1 and R6 N2 F each had a value outside the three-seed spread, all within their limits.
+    The nine flights overlapped in time, so the G2.RATE finding may be a load artefact (\textit{Unverified}) (\path{results/p12_refly/r3p/R3P_SPOT.md}).
+    The decision was to re-fly G2 and G4 (47 cells), G5 R1 (33) and G5 R6 (39) in full on \texttt{688d81b6}, strictly sequential; the N2 L result (3 of 3) is kept (\texttt{D-R3P-PART3}).
+  \item \emph{Re-fly result on \texttt{688d81b6}.}
+    G2: \textbf{[R3F: pending]}. G4: \textbf{[R3F: pending]}. G5: \textbf{[R3F: pending]}.
 \end{itemize}
