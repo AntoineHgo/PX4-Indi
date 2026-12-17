@@ -6,31 +6,6 @@ Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Sti
 replies, no thread resolving, no push.
 
 
-## Q69 (S505, 2026-12-17): P12 finished; push the fixed PR branches and close the project? BLOCKING (end of plan).
-Context: PR #3 review fixes C1-C9 + Q67 are done, keyed and frozen (D-FREEZE-84a82071, pr/indi-control 84a820713c);
-everything is re-flown and scored on that freeze. Final verdicts (GATE_STATUS v4.* rows, report v4 committed:
-report/pdf_v4/indi_report_v4.pdf, 96 pp): G2 rate 15/15 PASSED, yaw step PASSED, accel/att xy 6/7 NOT PASSED (PM 44.96),
-roll/pitch step 0/6 NOT PASSED; G3 NOT PASSED (items 2, 5 INDI-only, 0 LOC); G4 PASSED; G5 NOT PASSED (N4 8/9, Q68);
-G6 NOT PASSED (needs G3; outlook not flown, Q64); G7 PASSED on 84a820713c (S505); G1 v1 PASSED; G8 report v4 done.
-The fork PRs still show the old heads: origin/pr/indi-control c797ef03d4, origin/pr/indi-sim 172e838d99. Local heads
-84a820713c and a3764f9dab are unpushed (Q66: no push). No new PR comments since 12-15.
-Options:
-- A (recommended): you push both branches (or tell me to push them: `git push origin pr/indi-control pr/indi-sim`,
-  fast-forward, no force), then I write the final summary at the top of STATE.md and create DONE.
-- B: A, plus one F-10 neutral clean-up commit for the 6 MINOR + 3 NIT of results/p12_g7/F10_DELTA_84a82071.md
-  (behaviour-neutral by construction, shown by unit tests + same .text), before the push. About one session.
-- C: other direction (e.g. work on a NOT PASSED row); give the row and the allowed means.
-Meanwhile: nothing on the plan moves a gate without this answer. Blocked: yes (WAIT_OWNER).
-
-Owner answer 2026-12-17 (via Remote Control): **B**. (The answer does not say who pushes.)
-
-Follow-up (S506, 2026-12-17): B done. Commit 03b1f01046 on pr/indi-control (results/p12_g7/F10N_IMPL.md, D-F10N):
-all 6 MINOR + 4 NIT fixed, format clean, ctest 247/247, NuttX v5x machine code identical (.text 72 B smaller from
-the embedded parameter/msg text only), so no gate row changes. Ready to push, fast-forward, no force:
-`git push origin pr/indi-control pr/indi-sim` (03b1f01046, a3764f9dab). The final summary is at the top of STATE.md.
-**Who pushes?** Either push yourself, or write "push" below and I push at the next launch. After that I create DONE.
-Blocked: yes (WAIT_OWNER); Q66 "no push" still holds until you say otherwise.
-
 ## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
 Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
 summary (2 BLOCKER, 15 MAJOR, 14 MINOR, 6 NIT): https://github.com/AntoineHgo/PX4-Indi/pull/3#pullrequestreview-6340432546
