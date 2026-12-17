@@ -27,6 +27,7 @@ Gate row & Verdict & Evidence & How to reproduce \\
 \endfoot
 G2.RATE & PASSED 15/15, both keys; worst PM 49.47 degrees & \path{R3F/SCORES_R4_G2RATE.md}, \path{R3F/REFLY_PITCH400_S1.md}, \path{R3F/INVALID_PITCH400_S1.md} (D-AUTO-C-G2RATE-P400S1) & \path{R3F/score_scripts/run_r2r4.sh}, then \path{R3F/score_scripts/gen.py}; flights \path{R3F/g2g4_loop.sh} \\
 G2.ACCEL & NOT PASSED: z 4/4, xy 6/7, x\_amp1.0\_s3 PM 44.96 degrees & \path{R3F/SCORES_R2_G2ACCEL.md}, \path{R3F/EXPLAIN_XCHECK_R3F.md}, D-V4-G2ACCEL & \path{R3F/score_scripts/run_r2r4.sh}, then \path{gen.py}; flights \path{R3F/g2g4_loop.sh} \\
+G2.ATT & NOT PASSED: scored by the accel xy cells, 6/7, x\_amp1.0\_s3 PM 44.96 degrees & \path{R3F/SCORES_R2_G2ACCEL.md}, D-V4-G2ACCEL; \path{GATES.md} (S429 section) & same as G2.ACCEL \\
 G2.STEP\_YAW & PASSED 3/3 & \path{R3F/SCORES_R4_G2RATE.md} & same as G2.RATE \\
 G2.STEP\_RP & NOT PASSED: 0/6, overshoot 13.8 to 24.0 \% against 5 \% & \path{R3F/SCORES_STEP_RP.md}, \path{R3F/step_scores/} & key 1 \path{bench/g2_step_rp_accel.py}, key 2 \path{bench/g2_step_rp_accel_key2.py --shaped <flight.ulg>}; flights \path{R3F/step_loop.sh} \\
 G4 & PASSED 18/18 profiles and 18/18 chatter, both keys & \path{R3F/SCORES_R3_G4.md} & \path{R3F/score_scripts/run_g4.sh} with \texttt{G4OUT=build/r3f\_688d/score/r3}, then \path{gen.py} \\
@@ -66,7 +67,7 @@ Report item & Leaf & Evidence file \\
 \cref{sec:lim_g3} & P6.G3.B150 (draw 70, history on 0986b4b7) & \path{results/p6_g3_b150/LOC070_CAUSE.md} \\
 \cref{sec:lim_g3} & G3 draws 75, 76, 143 (entry refused by the rate guard, A-76) & \path{results/p98_refly/RC1_75_76_143.md} \\
 \cref{sec:val_g3} & G3 wind range 0 to 8 m/s, gusts to 12 m/s (owner decision Q40, harsher than the original GATES table 0 to 5 and 3 to 9 m/s) & \path{DECISIONS_ARCHIVE.md} (Q40) \\
-\cref{sec:lim_g3} & G3 item 4 under the Q35 C guard (not yet applied) & \path{results/p98_refly/ITEM4_Q35C.md} \\
+\cref{sec:lim_g3} & G3 item 4 under the Q35 C guard (applied on 84a82071: \path{G3Q/ITEM4_Q35C.md}; earlier freeze: not applied) & \path{results/p98_refly/ITEM4_Q35C.md} \\
 \cref{sec:lim_passed} & P6.G2.RATE holes (ba446c3a: quiet re-flies of the deciding cells) & \path{RF/REFLY_HOLES_S472.md}; history on 0986b4b7: \path{R2/HOLE_CLASS_CHECK_S378.md} \\
 \cref{sec:lim_g3} & P6.G3.WIND\_PID & \path{results/g3_wind_corner_pid_s293/README.md} \textit{(Unverified: earlier campaign, carried over unchanged)} \\
 \cref{sec:val_g4}, \cref{fig:g4_profiles} & P6.G4.PROFILES, P6.G4.CHATTER on ba446c3a (worst cruise effort 0.03261, cruise chatter 6.7--7.1e-4) & \path{RF/SCORES_R3_G4.md}, \path{RF/REFLY_HOLES_S472.md}; PID chatter line (earlier P6 flight): \path{results/p6_g4_s320/CHATTER_SCORES.md}; history on 0986b4b7: \path{R2/SCORES_G4.md} \\
@@ -81,7 +82,7 @@ Report item & Leaf & Evidence file \\
 \cref{sec:val_summary} & all rows (inventory of the earlier report version) & \path{design/v2_results_inventory.md} \textit{(Unverified: not updated to ba446c3a)} \\
 Frozen configuration 0986b4b7 (history) & P6.REFLY2, .DIFF, .FREEZE & \path{R2/FREEZE_CHECK.md}, \path{R2/DEFAULTS_DIFF.md} \\
 Frozen configuration 8bd32ce9 (history) & set F & \path{results/p82f3_freeze/README.md} \\
-Current frozen configuration ba446c3a & fixes F1, F2, M1, F5, F5b & \path{results/p97_freeze/README.md}, \path{results/p98_refly/ROWS_8BD32CE9.md} \\
+Previous frozen configuration ba446c3a (history) & fixes F1, F2, M1, F5, F5b & \path{results/p97_freeze/README.md}, \path{results/p98_refly/ROWS_8BD32CE9.md} \\
 \bottomrule
 \end{longtable}
 \end{small}
