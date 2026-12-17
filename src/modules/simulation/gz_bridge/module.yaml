@@ -78,6 +78,186 @@ parameters:
             default: -45.0
     - group: Simulation
       definitions:
+        SIM_GZ_ESC_FB:
+          description:
+            short: Source of simulated ESC rotor speed feedback
+            long: Selects what esc_status esc_rpm reports. Echo returns the motor speed command
+              sent to Gazebo (no motor dynamics), converted to rpm. Joint state reports the rotor speed
+              of the simulated motor in rpm, read from the model's JointStatePublisher system
+              (rotor joints named rotor_N_joint, rotorVelocitySlowdownSim 10). The eRPM model adds one output
+              period of latency, the AM32 period encoding, the PX4 100 eRPM rounding and dropped frames.
+          type: enum
+          values:
+            0: Echo motor command
+            1: Rotor joint state
+            2: Rotor joint state through a bidirectional DShot eRPM model
+          default: 0
+          reboot_required: true
+        SIM_GZ_ERPM_POL:
+          description:
+            short: Motor pole count of the simulated eRPM telemetry
+            long: Used by SIM_GZ_ESC_FB 2 to convert rotor speed to eRPM and back, as DSHOT_MOT_POLn on hardware.
+          type: int32
+          min: 2
+          max: 64
+          default: 14
+          reboot_required: true
+        SIM_GZ_ERPM_DRP:
+          description:
+            short: Probability of a dropped eRPM telemetry frame
+            long: Used by SIM_GZ_ESC_FB 2. A dropped frame (CRC failure) keeps the last decoded value and increments
+              esc_errorcount, as the PX4 DShot driver does.
+          type: float
+          min: 0.0
+          max: 1.0
+          decimal: 3
+          default: 0.0
+          reboot_required: true
+        SIM_GZ_ERPM_LAT:
+          description:
+            short: Extra eRPM telemetry latency
+            long: Used by SIM_GZ_ESC_FB 2. Frames (ESC output periods) of latency added to the one-frame reply
+              latency of the eRPM model.
+          type: int32
+          min: 0
+          max: 8
+          default: 0
+          reboot_required: true
+        SIM_GZ_DLY_ACT:
+          description:
+            short: Added motor command delay
+            long: Simulator delay line on the motor commands sent from PX4 to Gazebo (ESC output path). The
+              delay is quantised up to the next output call (output period), see the boot log line.
+              0 bypasses the delay line entirely.
+          type: int32
+          unit: ms
+          min: 0
+          max: 10
+          default: 0
+          reboot_required: true
+        SIM_GZ_DLY_IMU:
+          description:
+            short: Added IMU delay
+            long: Simulator delay line between Gazebo and the PX4 accelerometer and gyroscope drivers, same delay
+              for both. Delayed samples keep their original sample time (timestamp_sample is not shifted).
+              Quantised up to the next IMU sample. 0 bypasses the delay line entirely.
+          type: int32
+          unit: ms
+          min: 0
+          max: 10
+          default: 0
+          reboot_required: true
+        SIM_GZ_GPS_DLY:
+          description:
+            short: Added GNSS delivery delay
+            long: Simulator delay line between Gazebo and the PX4 GNSS sensor topic. Delayed fixes keep their
+              original sample time (timestamp_sample is not shifted), timestamp is the delivery time. Released
+              at the first Run() tick (10 ms) after the delay elapsed. Independent of SENS_GNSS0_DELAY. 0
+              bypasses the delay line entirely.
+          type: int32
+          unit: ms
+          min: 0
+          max: 250
+          default: 0
+          reboot_required: true
+        SIM_GZ_ERPM_LOSS:
+          description:
+            short: Motors with total eRPM telemetry loss
+            long: Used by SIM_GZ_ESC_FB 2. Bit i set makes every eRPM frame of motor i fail (held value,
+              esc_errorcount increments). Read at runtime, for timed telemetry-loss scenarios.
+          type: int32
+          min: 0
+          max: 4095
+          default: 0
+        SIM_GZ_ERPM_FRZ:
+          description:
+            short: Motors with frozen eRPM telemetry
+            long: Used by SIM_GZ_ESC_FB 2. Bit i set makes motor i report the value it had when the bit was set,
+              bit-identical in every frame (fresh timestamp, esc_errorcount does not increment) until cleared.
+              Read at runtime, for timed frozen-value scenarios.
+          type: int32
+          min: 0
+          max: 4095
+          default: 0
+        SIM_GZ_THR_SC:
+          description:
+            short: Available thrust scale of all motors
+            long: Motor output rotor speeds are multiplied by the square root of this value, so the thrust
+              at a given command scales by it (battery sag model). Read at runtime.
+          type: float
+          min: 0.0
+          max: 1.0
+          decimal: 3
+          default: 1.0
+        SIM_GZ_SEED:
+          description:
+            short: Seed for the simulator random streams (eRPM dropouts, extra IMU noise)
+            long: 0 keeps the fixed default streams (identical in every run). A non-zero value selects an
+              independent, repeatable draw for the SIM_GZ_ERPM_DRP dropout generator and for the SIM_GZ_IMU_NSC noise.
+          type: int32
+          min: 0
+          max: 2147483647
+          default: 0
+          reboot_required: true
+        SIM_GZ_IMU_NSC:
+          description:
+            short: Total IMU noise stddev multiplier relative to the SDF noise
+            long: The SDF gaussian noise of the first IMU (x500 SDF values, gyro 8.7266e-4 rad/s, accel 6.37e-3 / 6.37e-3 / 6.86e-3 m/s^2
+              per axis) is multiplied by this factor in total stddev. Above 1 the bridge adds zero-mean white gaussian
+              noise of stddev sigma*sqrt(s^2-1) per axis, before the rotor vibration term, seeded from SIM_GZ_SEED.
+              Dimensionless, 1 adds nothing.
+          type: float
+          min: 1.0
+          max: 10.0
+          decimal: 2
+          default: 1.0
+          reboot_required: true
+        SIM_GZ_VIB_ACC:
+          description:
+            short: Simulated IMU vibration, accelerometer amplitude at the IMU
+            long: Adds to the first IMU a sinusoidal vibration at the mean rotor rotation frequency (1P, rotating in
+              the rotor plane, this amplitude per axis) and at the blade-pass frequency SIM_GZ_VIB_NB x 1P (along the
+              thrust axis, half amplitude). Amplitudes apply at SIM_GZ_VIB_RPM and scale with rotor speed squared.
+              Uses the first four rotors only. Needs SIM_GZ_ESC_FB 1 or 2 (rotor joint speeds). 0 disables.
+          type: float
+          unit: m/s^2
+          min: 0.0
+          max: 50.0
+          decimal: 2
+          default: 0.0
+          reboot_required: true
+        SIM_GZ_VIB_GYR:
+          description:
+            short: Simulated IMU vibration, gyroscope amplitude at the IMU
+            long: Gyroscope counterpart of SIM_GZ_VIB_ACC (roll and pitch at the rotation frequency, yaw at the
+              blade-pass frequency at 0.2 of the amplitude). 0 disables.
+          type: float
+          unit: rad/s
+          min: 0.0
+          max: 5.0
+          decimal: 3
+          default: 0.0
+          reboot_required: true
+        SIM_GZ_VIB_RPM:
+          description:
+            short: Rotor speed at which the SIM_GZ_VIB amplitudes apply
+          type: float
+          unit: rpm
+          min: 100.0
+          max: 100000.0
+          decimal: 0
+          default: 7000.0
+          reboot_required: true
+        SIM_GZ_VIB_NB:
+          description:
+            short: Propeller blade count for the simulated blade-pass vibration line
+            long: The blade-pass line of SIM_GZ_VIB_ACC and SIM_GZ_VIB_GYR is at this multiple of the mean rotor
+              rotation frequency.
+          type: int32
+          min: 1
+          max: 6
+          default: 2
+          reboot_required: true
         SIM_GZ_EC_SIGNED:
           description:
             short: Signed command for non-motor ESC channels
