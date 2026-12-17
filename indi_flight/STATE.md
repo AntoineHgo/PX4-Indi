@@ -22,8 +22,11 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
-- S503 v4 fix pass (G8 report v4): F8 ch 08 -> report/v4/FIX_F8_S503.md; F7 ch 07 + C -> report/v4/FIX_F7_S503.md
-  (PLAN P12.R4.T9.F8/.F7). Then T9.RC: targeted re-check of BLOCKER/MAJOR only, PDF, commit.
+- S503 report v4 fix pass DONE (FIX_F7/F8_S503.md, RECHECK_V4_S503.md: all BLOCKER/MAJOR closed). PDF builds with
+  bash report/pdf_v4/build.sh -> report/pdf_v4/indi_report_v4.pdf (untracked until final). Appendix A check vs
+  84a820713c ROMFS 4040 + yaml defaults: matches, no change (report/v4/FIX_APXA_S503.md). BLOCKED on Q68
+  (WAIT_OWNER S503): no other open work; PR #2/#3 no new comments since 12-15. After Q68: G5/N4 text
+  in ch 07/08/00/10, rebuild, commit the PDF, close P12.R4.T9.
 - P12 C1-C7 all DONE and keyed (PLAN.tsv P12.*; evidence results/p12_pr3/*_IMPL.md, *_KEY2.md). PR head 24ca6854a8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - C8 = two separate commits (never mixed): C8N neutral (items 21, 33, 34, S1 + text-only key minors), C8B behaviour
@@ -42,13 +45,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   S501: v4.G2.RATE PASSED 15/15 (rule-C re-fly, REFLY_PITCH400_S1.md); GATES section "G2/G4/G5 re-fly on freeze
   84a82071" written. v4.G5 waits on Q68 (BLOCKING the N4 row only; do not re-score/re-fly N4 until answered;
   N4_FIRST_STATUS_LATENCY.md). A-84 closing test done (row still open pending Q68).
-  Report v4 task 8 DONE S502 (P12.R4.T8; N4/G5 text "[pending owner decision Q68]" in 07, B). Task 9 (P12.R4.T9):
-  summary/conclusion/traceability/ch 7 G2 DONE S502 (TASK9_*.md). Consistency review (sonnet, report vs score files)
-  -> report/v4/REVIEW_V4_S502.md DONE: 4 BLOCKER (all ch 08 v3 text: G2 xy, rate PM, STEP_RP "only row", G3 items),
-  13 MAJOR (ch 08 step/G3 causes/vstep/N4 v3 numbers, ch 07 l.126 G2.ATT + 13 STALE G3 markers, C:84 freeze, C no
-  G2.ATT row). Next: fix pass (sonnet medium; split ch 08 | ch 07+C), targeted re-check of BLOCKER/MAJOR, PDF + commit;
-  G5/N4 text after Q68. A_parameters.tex may be stale (check vs ROMFS 4040 + param defaults).
-  Open: (e) report v4 task 9 (fill `[R3F: pending]`, ch 8 + C_traceability step text; G5 text after Q68). scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
+  Report v4 tasks 8-9 DONE except the G5/N4 text after Q68 (see S503 line above).
+  scipy needs PYTHONPATH=/tmp/f1_pydeps:...; PYTHONUSERBASE=/tmp/c8n_userbase.
   pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree + branch q67-wraptest left.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new
   head (C7 MINOR-3), C6 MINOR-4 (10 ms inactive rate seeds entry accel), C6 key (a) kill release with refused re-entry
