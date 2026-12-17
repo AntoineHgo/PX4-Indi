@@ -8,7 +8,7 @@ from matplotlib.lines import Line2D
 import data_v3 as d
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "report_figs_v2"))
 import style as S
-S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v3", "figures")
+S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
 
 LOOPS = ["roll", "pitch", "yaw", "xy", "z"]
 LABEL = {"roll": "roll rate", "pitch": "pitch rate", "yaw": "yaw rate", "xy": "accel xy", "z": "accel z"}

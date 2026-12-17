@@ -6,7 +6,7 @@ sys.path.insert(0, "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/benc
 import matplotlib.pyplot as plt
 import style as S
 R = "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/results/p98_refly/"
-S.OUTDIR = "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/report/pdf_v3/figures"
+S.OUTDIR = "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/report/pdf_v4/figures"
 def tab(fn):
     out = {}
     for ln in open(R + fn):

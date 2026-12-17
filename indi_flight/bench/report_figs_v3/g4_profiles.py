@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import data_v3 as d
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "report_figs_v2"))
 import style as S
-S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v3", "figures")
+S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
 
 NOISE = ["quiet", "typical", "harsh"]
 COL = {"hover": S.INDIBLUE, "cruise": S.INDIORANGE}

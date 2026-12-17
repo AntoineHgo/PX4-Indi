@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "report_figs_v2"))
 import matplotlib.pyplot as plt  # noqa: E402
 import style as S  # noqa: E402
 
-S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v3", "figures")
+S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
 CACHE = os.path.normpath(os.path.join(S.ROOT, "..", "build", "figcache_g3"))
 AX = ("x", "y", "z")
 GRID_DT = 0.05

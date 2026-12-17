@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import style as S  # noqa: E402
 from g3_cache import err_in_window  # noqa: E402
 
-S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v3", "figures")
+S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
 BUILD = os.path.normpath(os.path.join(S.ROOT, "..", "build"))
 COL = {"indi": S.INDIBLUE, "pid": S.INDIGREY}
 LAB = {"indi": "INDI", "pid": "PID (stock, PID_PARAMS=none)"}
