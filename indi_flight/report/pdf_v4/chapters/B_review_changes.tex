@@ -116,5 +116,10 @@ Each item names its source file.
     The nine flights overlapped in time, so the G2.RATE finding may be a load artefact (\textit{Unverified}) (\path{results/p12_refly/r3p/R3P_SPOT.md}).
     The decision was to re-fly G2 and G4 (47 cells), G5 R1 (33) and G5 R6 (39) in full on \texttt{688d81b6}, strictly sequential; the N2 L result (3 of 3) is kept (\texttt{D-R3P-PART3}).
   \item \emph{Re-fly result on \texttt{688d81b6}.}
-    G2: \textbf{[R3F: pending]}. G4: \textbf{[R3F: pending]}. G5: \textbf{[R3F: pending]}.
+    G2.RATE passed 15 of 15 (worst phase margin 49.47 degrees); the invalid pitch 400~Hz seed 1 flight was re-flown alone and that cell counted (\texttt{D-AUTO-C-G2RATE-P400S1}).
+    G2.ACCEL is \textbf{not passed}: $z$ 4 of 4, $xy$ 6 of 7, with $x$ amplitude 1.0 seed 3 at a phase margin of 44.96 degrees against the limit of 45 (\texttt{D-V4-G2ACCEL}).
+    G2.STEP\_YAW passed 3 of 3 and G2.STEP\_RP stayed not passed (0 of 6).
+    G4 passed 18 of 18, chatter 18 of 18 (cruise at the 33.3~Hz harness line with the stated limit).
+    G5 R1 passed 33 of 33 on both keys.
+    G5 R6: all computed rows other than N4 pass; N4 row and G5 verdict \textbf{[pending owner decision Q68]} (\path{results/p12_refly/r3f/SCORES_R6.md}).
 \end{itemize}
