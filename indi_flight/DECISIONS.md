@@ -796,3 +796,13 @@ re-flown, so G2/G4 (47), R1 (33) and R6 (39) are re-flown in full on binary 688d
 the host, with the unedited loops and scorers of the 95a59131 re-fly. N2 L s1-s3 (re-flown, 3/3) is kept.
 Alternatives: sequential spot re-fly only (rejected: re-flying until a cell lands in the spread is selection);
 read "better side" as within spread (rejected: not the rule's text). Overturn: none; owner may waive.
+
+## D-R4-SCOPE (S498, 2026-12-17): report v4 data scope for STEP_RP and the illustration figures
+STEP_RP (NOT PASSED 0/6 on 95a59131) was not in the R3P/R3F re-fly (the re-fly rule covers passed rows). For v4 the
+6 INDI STEP_RP cells are flown once on 688d81b6 after the R3F chain ends (step_rp loop, sha changed), scored with
+the keyed step_rp scorer, so every gate number in v4 is on the final freeze. Ch 2 and p10_* figures (owner figure
+directive 2026-12-14: illustration only, no verdict) keep their ba446c3a/95a59131 data, each caption names the
+freeze. Alternatives: report STEP_RP on 95a59131 with the R3P diff argument (rejected: part 3 never checked for
+it, cost of 6 flights is small); re-fly all p10 figure flights (rejected: no verdict depends on them, F-9).
+Overturn: STEP_RP on 688d81b6 differs from 95a59131 by more than the seed spread -> ANOMALIES row; owner asks for
+final-freeze figures -> re-fly p10 set.
