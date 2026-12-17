@@ -5,6 +5,24 @@ Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the 
 Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Still in force from Q66: no GitHub
 replies, no thread resolving, no push.
 
+## Q70 (S508, 2026-12-17): upstream base changes INDI behaviour (stick override). BLOCKING P14 (directive item 4).
+Context: `pr/indi-control-upstream` exists (/tmp/indi_upstream, tip f133b84f75, 7 commits on 923020339e, not pushed).
+Kept paths are byte-identical to 03b1f01046. Only forced change: gz_bridge fix rebased without the sim-harness members.
+The board is a copy of upstream `default.px4board` plus the module. Notes are in results/p14_upstream/COMMITS.md, EQUIV.md and BEHAVIOUR_RISK.md.
+Of the upstream changes checked (registration v3, land detector, failure detector, setpoint types), four show NO CHANGE for INDI.
+One alters behaviour: upstream c8c12a6213 (#30223) extends the stick override (`MAN_OVERRIDE_SPD`, Commander.cpp
+manualControlCheck) to external modes that declare `mode_req_manual_control = false`. INDI declares false and reads no
+sticks. So on the new base, moving the sticks while INDI is active switches to stock POSCTL (the PID stack), with
+"Pilot took over using sticks". On the old base the sticks were ignored in INDI. SITL gate runs have no RC, so no gate
+row exercised either behaviour. It is a pilot-commanded exit, as already in Auto/Offboard, not an automatic fallback (F-1).
+Options:
+- **A (recommended):** accept the upstream behaviour. No firmware change. Add one sentence to the docs commit: sticks
+  hand over to the stock Position mode, and `MAN_OVERRIDE_SPD` < 0 disables this. Add one smoke check that no takeover
+  message appears in the INDI runs. Then continue with the build/test, smoke A/B and the Q70 report as in the directive.
+- B: document `MAN_OVERRIDE_SPD = -1` for INDI users to keep the old behaviour. This also disables the override in Auto and Offboard.
+- C: rebase on a commit before c8c12a6213. This moves the base, which the directive forbids without asking. Not recommended.
+Meanwhile: the build and unit-test agent finishes and is recorded (P14.3). No smoke flights. Blocked: yes (WAIT_OWNER).
+
 ## Owner directive (2026-12-17): standalone upstream candidate of the control PR (act on it at the next launch)
 Why: the owner wants a version of `pr/indi-control` that PX4 reviewers could take: on current upstream `main`, with
 no dependency on `pr/indi-sim`, in a few logical commits. Packaging only: no new feature, no tuning, no gate

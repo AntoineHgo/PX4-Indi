@@ -17,8 +17,10 @@
   `pr/indi-control-upstream` from upstream/main 923020339e. Packaging only, no push, no GitHub write. Plan P14.
 
 ## Next actions (open work only)
-1. P14.1+P14.2 branch + equivalence: worktree /tmp/indi_upstream; agent writes results/p14_upstream/COMMITS.md,
-   EQUIV.md. If a forced change alters behaviour: Q70 blocking + WAIT_OWNER.
+0. BLOCKED on Q70 (stick override now applies to INDI on the new base, upstream c8c12a6213). On answer A: add the
+   docs sentence as an amend of the docs commit (f133b84f75, no fix-up history), then items 2-4, and add a "no
+   takeover message" check to the smoke.
+1. P14.1+P14.2 done: tip f133b84f75 in /tmp/indi_upstream; COMMITS.md, EQUIV.md, BEHAVIOUR_RISK.md.
 2. P14.3 build indi SITL board + unit tests + upstream pre-commit checks in px4-indi-sim -> BUILD_TEST.md.
 3. P14.4 smoke A/B gz_x500 (INDI arm/takeoff/hover/one pos step/land, PID once), 03b1f01046 vs new tip -> SMOKE_AB.md.
 4. P14.5 Q70 (non-blocking: tip, commits, forced changes, A/B table, owner choices), then DONE.

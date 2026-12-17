@@ -266,9 +266,9 @@ P12.R4.T9.RC	v4 targeted re-check of BLOCKER/MAJOR, PDF, commit	DONE	file:report
 P12.G7	G7 re-check on final head 84a820713c (zero diff, format, tests, F-10, NuttX size)	DONE	file:results/p12_g7/G7_MECH_84a82071.md;file:results/p12_g7/F10_DELTA_84a82071.md;gate:v4.G7:PASSED	S505 PASSED
 P13	Owner checkpoint Q69: push PR branches, final summary, DONE	DONE	commit:03b1f01046@origin/pr/indi-control;commit:a3764f9dab@origin/pr/indi-sim;file:DONE	Q69 B then push; pushed and DONE S507
 P12.F10N	F-10 neutral clean-up of the 6 MINOR + 4 NIT on pr/indi-control (Q69 B)	DONE	file:results/p12_g7/F10N_IMPL.md	S506 commit 03b1f01046, ctest 247/247, instructions identical (.text -72 B ROMFS text), D-F10N
-P14	Owner directive 2026-12-17: standalone upstream candidate pr/indi-control-upstream on upstream/main 923020339e	ACTIVE		packaging only, no re-score
-P14.1	Branch pr/indi-control-upstream: 5-8 commits from 03b1f01046 minus sim harness, indi.px4board, docs for gz_x500	ACTIVE	branch:pr/indi-control-upstream;file:results/p14_upstream/COMMITS.md	
-P14.2	Equivalence check vs 03b1f01046 on kept paths, forced changes listed	TODO	file:results/p14_upstream/EQUIV.md	
+P14	Owner directive 2026-12-17: standalone upstream candidate pr/indi-control-upstream on upstream/main 923020339e	WAITING OWNER		packaging only, no re-score
+P14.1	Branch pr/indi-control-upstream: 5-8 commits from 03b1f01046 minus sim harness, indi.px4board, docs for gz_x500	DONE	branch:pr/indi-control-upstream;file:results/p14_upstream/COMMITS.md	
+P14.2	Equivalence check vs 03b1f01046 on kept paths, forced changes listed	DONE	file:results/p14_upstream/EQUIV.md	
 P14.3	Build INDI SITL board, unit tests, upstream format/pre-commit checks in px4-indi-sim	TODO	file:results/p14_upstream/BUILD_TEST.md	
 P14.4	Smoke A/B gz_x500 03b1f01046 vs new branch (~10 flights)	TODO	file:results/p14_upstream/SMOKE_AB.md	
 P14.5	Q70 non-blocking report, then DONE	TODO	q:Q70;file:DONE	
