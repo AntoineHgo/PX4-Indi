@@ -70,3 +70,7 @@ Unverified (ch 5 and 9):
 - Unverified: ch 9 "refused after a kill" from C6 notes, not simulated.
 - Unverified: delay rounding to nearest cycle for POS_DLY and the cap of 4 cycles read in the code, not tested on hardware.
 - Not touched: sec:outer_gap blend text (no change found in the code read for ch 5 beyond the above); other chapters that may still cite MC_INDI_THR_*, MC_INDI_TILT_MAX (A_parameters, others): not checked.
+
+Appendix A (A_parameters.tex)
+- ch:A_parameters: changed since v3: rows XY_VMAX, VMAX_UP, VMAX_DN, TILT_MAX, THR_MIN, THR_HOV removed (31 MC_INDI_* remain, as in yaml at 84a820713c); G1_R/P/Y and G2_Y defaults now 176.5/175.7/12.43/0.1565 (1757/1640/205/27 are the 4040 values); ERPM_DLY 0.0015 s, POS_DLY 0.01 s, DELAY in s, INC_MAX 800 1/s; 4040 values added for ROLL_P/PITCH_P (9) and XY_P (0.6); new list of reused stock MPC_*/MC_*RATE_MAX parameters.
+- Mismatch found: v4 appendix claimed ROLL_P, PITCH_P flown at defaults and listed no XY_P value; 4040 sets 9, 9 and 0.6. Ch 4/5 tables agree with the yaml and 4040 (no mismatch found there).
