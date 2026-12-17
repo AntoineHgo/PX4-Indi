@@ -112,7 +112,7 @@ Item 6 (Q51-Q54) and the Q49/Q50 closures: QUESTIONS_ARCHIVE.md, "Moved (2026-12
 
 
 ## Decided under the 2026-12-05 directive
-(empty)
+- Rule C, v4.G2.RATE pitch_400hz_s1 (R3F, freeze 84a82071): key-1 INVALID from a 102 ms logger dropout -> re-fly the cell and count it, per D-OWNER-Q63 q1. D-AUTO-C-G2RATE-P400S1.
 
 ## Standing rules from the owner directive 2026-12-08 (steps 0-5 done, P8 38/38; full text in QUESTIONS_ARCHIVE.md)
 A row may be amended only because: (i) the limit sits at the noise/measurement level; (ii) the stock PID fails it in

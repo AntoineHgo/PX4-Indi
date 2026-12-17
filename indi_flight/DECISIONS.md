@@ -818,3 +818,12 @@ Report: the xy accel margin is stated as at the limit (worst 44.96 deg), with th
 Alternatives: re-fly the cell (rejected: picking the passing sample), ask the owner to amend the limit for reason (i)
 (rejected: chosen after the result; the owner may still overturn this entry).
 Overturn if: the owner applies Q63 q1, or a log shows host load or a harness fault on that flight.
+
+## D-AUTO-C-G2RATE-P400S1 (S500, 2026-12-17): re-fly R3F G2.RATE pitch_400hz_s1 (rule C, per D-OWNER-Q63 q1)
+Key 1 INVALID: gap 102.5 ms in the measured-torque input. Cause shown on the log (r3f/INVALID_PITCH400_S1.md): a ulog
+dropout record of 102 ms at 87.08 s inside the injection window; every logged topic loses the interval, esc_status.counter
+advances +41 (publisher alive), stale mask 0. A logging artefact of the host, not a controller event; same kind as the
+Q63 q1 case (host-load artefact on one flight; owner: count the quiet re-fly). Action: re-fly that one cell on 688d81b6
+with nothing else flying, score with both keys, count the re-fly; the invalid flight stays listed beside it.
+Alternative: count key 2 alone (rejected: the row text requires both keys valid). Overturn: owner overturns the digest line.
+A-84 reopen trigger met (a hole on gate topics); row updated.
