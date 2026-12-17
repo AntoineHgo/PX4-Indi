@@ -50,7 +50,6 @@ The steady gap is reported and not scored.
 The amendment states that if the row fails the new definition it stays not passed, with no second redefinition.
 
 \paragraph{Result.}
-\paragraph{Result.}
 The shaped step does not pass on 84a82071: 0 of 6 jerk-4 flights pass on either scorer, with an overshoot of 13.77 to 24.03\% and a steady gap of $-5.89$ to $-7.02$\%.
 Key 1 finds no settling inside the band on 5 of the 6 flights and 1012~ms on the sixth; key 2 finds 677 to 972~ms.
 At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot is 44.15\% in roll and 44.61\% in pitch.
@@ -61,7 +60,6 @@ No test found the cause; a jerk-dependent path (jerk feed-forward or setpoint di
 The steady gap means that the vehicle accelerates about 6 to 7\% less than commanded during a sustained tilt, and the outer position loop acts on this gap.
 The tracking rows show no position error that can be attributed to it (\cref{ch:07_validation}).
 The yaw step is not affected: its estimated settling time is 1023.75 to 1040.00~ms with 0.12 to 0.15\% overshoot, and it passes.
-On the first freeze 0986b4b7 the raw step gave an overshoot of 3.87 to 6.23\% and a gap of 7.97 to 9.42\%; those numbers are history.
 On the first freeze 0986b4b7 the raw step gave an overshoot of 3.87 to 6.23\% and a gap of 7.97 to 9.42\%; those numbers are history.
 
 \Cref{fig:step_rp_overlay} overlays the 8 flights of the shaped step in roll and pitch, with the scorer signal.
@@ -80,7 +78,6 @@ INDI fails item 2 on 9 of 119 scored draws and item 5 on 12 of 119, on draws tha
 Item 4 fails on four draws that PID also fails, and none of them counts under the test rule.
 Items 1 and 3 have no failure.
 The earlier freeze ba446c3a failed items 2, 3, 4 and 5 on 34, 1, 9 and 15 draws.
-Item 1 has no failure.
 This section states what is known about the cause of each limit and what is not.
 Two of the limits are stated limits, meaning that the cause was traced or probed within a fixed budget, no change was made to the frozen firmware, and the behaviour is reported as it is.
 
