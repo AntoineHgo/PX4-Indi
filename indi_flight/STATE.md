@@ -41,6 +41,10 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   5: 11 INDI-only; 0 LOC), GATES "G3 verdict, re-fly on freeze 84a82071". R3P.B scored S497 (R3P_SPOT.md): all pass limits, none within spread,
   G2.RATE cell INVALID -> D-R3P-PART3: re-fly G2/G4 47 + R1 33 + R6 39 on 688d81b6 sequential, chain
   results/p12_refly/r3f/chain.sh (README, chain_status.txt, <row>_status.txt; raw build/r3f_688d; resume = rerun).
+  S498: first run died at the S497 session end after 2 flights; relaunched (pid 222908, partial cell 3 moved to
+  build/r3f_688d/partial_s498). r3f/*_status.txt stay dirty while it flies. If it dies again at a session end,
+  relaunch from a haiku agent and note the cause in ANOMALIES.
+  P12.R4.PLAN: agent writing report/v4/PLAN_V4.md (ready-now vs waits-for-R3F sections); then draft ready-now parts.
   Then score with the 95a59131 recipes (g2g4/score_scripts, g5, r6 SCORES), GATES v4 rows. Then report v4. pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree
   + branch q67-wraptest left (submodule worktree not removable without --force). PYTHONUSERBASE=/tmp/c8n_userbase.
 - SITL pre-test after C8 must exercise: C6 shell (entry, kill/re-arm, stop armed, pos loss), 4040 param diff old vs new

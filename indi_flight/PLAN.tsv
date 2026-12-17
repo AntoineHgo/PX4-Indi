@@ -245,8 +245,9 @@ P12.RF.G3.K	Q67 fix second key (diff + tests)	DONE	file:results/p12_pr3/Q67_KEY2
 P12.RF.G3.PB	SITL probe G3 draw 3 (ERPM_DRP 0.1978) enters INDI on fixed binary	DONE	file:results/p12_pr3/Q67_PROBE.md	S495 ENTERS INDI 81.6 s, 0 rejected acks, errorcount 19.8 %, binary 590e6a3e (7db450e039)
 P12.RF.G3.FZ	new freeze after Q67 fix	DONE	file:results/p12_pr3/FREEZE_84a82071.md;commit:84a820713c@pr/indi-control	S495 D-FREEZE-84a82071, binary 688d81b6
 P12.RF.G3.B150	G3 B150 in full on new freeze, scored (PID60 + PID item-4 reused)	FAILED	file:results/p12_refly/g3_q67/SCORES_INDI.md;file:results/p12_refly/g3_q67/SCORE_SUMMARY_INDI.md	S497 NOT PASSED items 2 (9) and 5 (11) INDI-only, 0 LOC; both keys agree; GATES S497
-P12.RF.G3.R3P	three-part re-fly rule G2/G4/G5/STEP; G5 R6 N2 L re-flown	ACTIVE		parts 1-2 done S495
+P12.RF.G3.R3P	three-part re-fly rule G2/G4/G5/STEP; G5 R6 N2 L re-flown	DONE	file:results/p12_refly/r3p/R3P_CHECK.md;file:results/p12_refly/r3p/R3P_SPOT.md	S497 parts 1-3 done; part 3 failed spread -> R3F full re-fly
 P12.RF.G3.R3P.A	R3P parts 1-2: diff argument + esc_errorcount scan of v4 row logs	DONE	file:results/p12_refly/r3p/R3P_CHECK.md;file:bench/esc_errcount_scan.py	S495 127 logs, increments only R6 N2 L s1-s3; no PID path reads counter
 P12.RF.G3.R3P.B	R3P part 3: spot cells G2RATE/ACCEL/STEP_YAW/G4/R1/R6 n2_F_s1 + N2 L s1-s3 full re-fly on 688d81b6, scored	DONE	file:results/p12_refly/r3p/R3P_SPOT.md	S497 all pass limits, none within spread -> D-R3P-PART3 full re-fly (P12.RF.G3.R3F)
 P12.RF.G3.R3F	full re-fly G2/G4 47 + R1 33 + R6 39 on 688d81b6, scored with 95a59131 recipes	ACTIVE		D-R3P-PART3; chain results/p12_refly/r3f/chain.sh
-P12.R4	report v4 (v3 archived, v3 figure scripts)	TODO	
+P12.R4	report v4 (v3 archived, v3 figure scripts)	ACTIVE	
+P12.R4.PLAN	v4 change plan: v3 section -> change, ready now vs waits for R3F	ACTIVE		S498 agent -> report/v4/PLAN_V4.md
