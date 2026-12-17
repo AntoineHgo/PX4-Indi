@@ -48,7 +48,9 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   PDF gitignored until final). Tasks 1-4 done + A_parameters.tex (S498; CHANGES_V4.md lists unverified items;
   summary/intro/limits/appendices still carry v3 G3 numbers). Tasks 5, 6 DONE S499 (FIGS_G3_V4.md: g3_b150
   caption must say item-4 bars are raw, PID without Q35 C guard; APX_HISTORY_V4.md: `[R3F: pending]` placeholders).
-  Task 7 agent S499 -> report/v4/CH6_V4.md (P12.R4.CH6); if absent/partial, re-brief from the note. After CHAIN DONE: fly STEP_RP 6
+  Task 7 DONE S499 (CH6_V4.md; ch 8 and C_traceability still carry v3 ba446c3a step text, fix in task 8/9).
+  No ready-now report task left: WAIT_BATCH on the R3F chain (status file g2g4_status.txt; when g2g4 ends the
+  chain moves to g5_status.txt/r6, so a 45-min stall wake-up just means re-check and re-mark). After CHAIN DONE: fly STEP_RP 6
   INDI cells on 688d81b6 (D-R4-SCOPE), score R3F + STEP_RP with 95a59131 recipes, then tasks 8-9.
   Then score with the 95a59131 recipes (g2g4/score_scripts, g5, r6 SCORES), GATES v4 rows. Then report v4. pr/indi-sim a3764f9dab unpushed; /tmp/indi_q67_test worktree
   + branch q67-wraptest left (submodule worktree not removable without --force). PYTHONUSERBASE=/tmp/c8n_userbase.
