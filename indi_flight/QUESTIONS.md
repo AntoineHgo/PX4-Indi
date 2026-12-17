@@ -5,6 +5,24 @@ Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the 
 Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Still in force from Q66: no GitHub
 replies, no thread resolving, no push.
 
+## Q70 (S509, 2026-12-17): upstream candidate branch ready (directive 2026-12-17 item 6). NOT blocking.
+Branch `pr/indi-control-upstream`, local only in /tmp/indi_upstream (not pushed), tip a680ce5def on upstream/main 923020339e:
+f5f970d4aa..a680ce5def preceded by a0a8946c60. Commits: fix(gz_bridge) esc_status counter; fix(gz_bridge) esc_rpm in rpm (new,
+D-AUTO-C-P14-ESCRPM); feat(msg) IndiControlStatus + enum; feat(indi_rate_control); feat(indi_accel_control); feat(mc_indi_control);
+feat(boards) px4_sitl_indi; docs(indi) (with your Q70 A sentence on MAN_OVERRIDE_SPD). Backup of the previous tip: branch p14u_backup_f3ca58fc02.
+Forced changes vs 03b1f01046 (results/p14_upstream/EQUIV.md): gz_bridge counter fix rebased without the harness members; 30 param members
+renamed for upstream's param-names hook (neutral); stick override now applies (your answer A). Found by the smoke: stock gz_bridge writes
+rad/s into esc_rpm ([rpm]); on 03b1f01046 the conversion was inside the dropped sim-harness commit; INDI saw rotor speed 9.55x low (2 Hz
+collective oscillation, z std 0.068 m). Fixed as its own commit under rule C (precedent: the counter fix you kept).
+Checks: SITL build OK, unit tests 281/281 and hooks pass (before the rpm commit; the rpm commit only touches gz_bridge, rebuilt, astyle clean).
+Smoke A/B gz_x500 (results/p14_upstream/SMOKE_AB.md), 3 repeats each, no LOC, 0 takeover messages:
+| metric | A 03b1f01046 | A with B setup | B a680ce5def |
+| step overshoot % | 5.4 | 9.4 | 8.5 |  rise 90 % s | 1.04 | 1.16 | 1.18 |  settle 5 % s | 2.49 | 2.32 | 2.24 |  hold z std m | 0.007 | 0.010 | 0.008 |
+B is outside A's (narrow) repeat spread on most metrics; matching A's estimator/sim params to B (GNSS delay 110 -> 0, GNSS_CHECK,
+IMU_GYRO_FFT_SNR) moves A to B, so the gap is the setup, not the rebase (0.9 pp overshoot left, not separated). PID on B flies normally.
+Your next choices: (1) push pr/indi-control-upstream to origin; (2) open a draft upstream PR; (3) split the two gz_bridge fixes into their
+own upstream PR first (recommended: they are stock bugs, independent of INDI). Meanwhile: DONE created, nothing else pending.
+
 ## Owner directive (2026-12-17): standalone upstream candidate of the control PR (act on it at the next launch)
 Why: the owner wants a version of `pr/indi-control` that PX4 reviewers could take: on current upstream `main`, with
 no dependency on `pr/indi-sim`, in a few logical commits. Packaging only: no new feature, no tuning, no gate

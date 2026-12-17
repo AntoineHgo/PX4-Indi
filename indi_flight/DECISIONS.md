@@ -858,3 +858,9 @@ esc_status rpm in rpm` (f5f970d4aa) after the counter fix; later commits cherry-
 (tip a680ce5def, old tip kept as branch p14u_backup_f3ca58fc02). Same kind as the precedent: stock SITL bug, no
 INDI code, no tuning. Alternatives: ask first (cost: a blocked session for a one-line unit fix); leave B broken and
 document (smoke meaningless). Overturn: owner rejects it in the digest; then drop the commit and state the limit.
+
+## D-OWNER-Q70 (owner, 2026-12-17, via Remote Control): accept the upstream stick override for INDI (option A)
+Upstream c8c12a6213 makes stick movement above MAN_OVERRIDE_SPD switch an external mode that declares
+mode_req_manual_control = false (INDI) to stock Position mode. Owner answer: A, no firmware change; docs sentence added to
+the docs commit of pr/indi-control-upstream (S509), smoke checks no takeover message in INDI runs (0 in 12 runs, SMOKE_AB.md).
+The S509 Q70 entry in QUESTIONS.md is the non-blocking completion report of the directive 2026-12-17.
