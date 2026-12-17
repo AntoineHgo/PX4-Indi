@@ -37,8 +37,7 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
   Freeze D-FREEZE-84a82071 (pr/indi-control 84a820713c, binary 688d81b6). v4.G3 NOT PASSED (GATE_STATUS).
   R3F chain (D-R3P-PART3) DONE S500: raw build/r3f_688d/{g2g4,g5,r6}, status results/p12_refly/r3f/*_status.txt.
   S500 scored (r3f/SCORES_*.md): G2.ACCEL NOT PASSED (D-V4-G2ACCEL), G4 + STEP_YAW PASSED, R1 33/33; GATE_STATUS v4.*.
-  Open, in order: (c) STEP_RP 8 cells flying (r3f/step_loop.sh, status r3f/step_status.txt, raw build/r3f_688d/step;
-  resume = rerun loop): score with step_rp scorer recipe -> r3f/SCORES_STEP_RP.md; (c2) re-fly G2.RATE pitch_400hz_s1
+  Open, in order: STEP_RP NOT PASSED 0/6 on 688d81b6 (r3f/SCORES_STEP_RP.md). (c2) re-fly G2.RATE pitch_400hz_s1
   alone (D-AUTO-C-G2RATE-P400S1), score both keys -> close v4.G2.RATE; (c3) N4 hole n1n4_fs1: first indi_control_status
   sample 285 ms after nav_state-23 entry vs 250 ms allowance (r3f/N4_HOLE_N1N4_FS1.md; no dropout, real latency, not
   rule C). Closing test (haiku): first-status latency in all 9 N4 cells, R3F and S494 logs; then decide v4.G5 (likely
