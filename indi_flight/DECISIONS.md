@@ -786,3 +786,13 @@ MINORS), Q67_PROBE.md (draw 3 enters INDI). Invalidates: G3 (B150 in full on thi
 G2/G4/G5/STEP v4 rows stand only through the three-part rule (D-OWNER-Q67 item 5), R6 N2 L re-flown. Key minors not
 fixed: counter reset on a driver restart may accept one held report; stale baselines after a long disabled run affect
 the first look only (both bounded to one sample). Overturn: a B150 or R3P failure shown on a log to come from the fix.
+
+## D-R3P-PART3 (S497, 2026-12-17): spot cells miss part 3, rows re-flown in full on 688d81b6
+Directive 2026-12-12 re-fly rule part 3 (one spot cell within the old seed spread) is not met on any row
+(results/p12_refly/r3p/R3P_SPOT.md): G2.RATE roll_400hz_s1 key 1 INVALID with hole report FAIL (the spot flights
+overlapped in time, load suspected, not verified); G2.ACCEL z, STEP_YAW, G4 harsh, R1 vstep, R6 n2_F each have a
+value outside the 3-seed spread (all pass their limits, most on the better side). The rule says such a row is
+re-flown, so G2/G4 (47), R1 (33) and R6 (39) are re-flown in full on binary 688d81b6, strictly sequential, alone on
+the host, with the unedited loops and scorers of the 95a59131 re-fly. N2 L s1-s3 (re-flown, 3/3) is kept.
+Alternatives: sequential spot re-fly only (rejected: re-flying until a cell lands in the spread is selection);
+read "better side" as within spread (rejected: not the rule's text). Overturn: none; owner may waive.
