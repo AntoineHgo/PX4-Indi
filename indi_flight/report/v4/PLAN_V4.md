@@ -24,13 +24,13 @@ Interim numbers exist on 95a59131 (GATE_STATUS.tsv rows v4.*, GATES.md "G2/G4 re
 
 Count: READY 6 (ch 3, 4, 5, 7, 10, A history text), WAITS 5 (ch 1, 2, 6 numbers, 8, 11), mixed 1 (ch 9). STEP_RP text in ch 6 is ready.
 
-## 2. Figures (v3 scripts in bench/report_figs_v3/, outputs now go to report/pdf_v3/figures; set S.OUTDIR to report/pdf_v4/figures)
+## 2. Figures (v3 scripts in bench/report_figs_v3/, outputs now go to report/pdf_v3/figures; S.OUTDIR now points to report/pdf_v4/figures in all 7 scripts, done in task 1)
 
 | Figure | Script | New data | Status |
 |---|---|---|---|
 | g3_b150 | g3_b150.py (reads results/p98_refly/ tables, must be edited to read g3_q67 SCORE_SUMMARY_INDI.md for INDI, p98 for PID) | results/p12_refly/g3_q67/ | READY |
 | g3_err_bands, g3_rms_axes, g3_err_ecdf, g3_rms_scatter | g3_cache.py then g3_figs.py (needs INDI ulg from build/q67_b150, PID cache reusable) | build/q67_b150 | READY |
-| g3_att_rate, g3_effort, g3_fault | check which script made them (not in the list above: grep FIGS_G3_S478.md, FIGS_INDI_S478.md) | build/q67_b150 | READY if script found |
+| g3_att_rate, g3_effort, g3_fault | g3_figs.py (g3_effort l.179, g3_att_rate l.200, g3_fault l.219; same cache as g3_err_*; see report/v3/FIGS_G3_S478.md F05-F07) | build/q67_b150 | READY if script found |
 | g2_margins | g2_margins.py via data_v3.py (change D to results/p12_refly/r3f/ score files) | R3F G2 scores | WAITS |
 | step_rp_overlay | step_rp_overlay.py (reads ulg of step_rp cells) | results/p12_refly/step_rp (95a59131) or R3F if re-flown | READY with 95a flights; WAITS if re-flown |
 | g4_chatter, g4_profiles | g4_chatter.py, g4_profiles.py (data_v3 + ulg for spectrum) | R3F G4 scores and ulg | WAITS |
