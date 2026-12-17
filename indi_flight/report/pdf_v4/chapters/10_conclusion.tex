@@ -10,13 +10,13 @@ The change is split over stacked pull requests, one for the simulation support a
 
 \section{Validation outcome}
 
-On the final freeze 84a82071, G2 (acceleration loop and roll and pitch step), G3 and G6 are \emph{not passed}, and the G5 verdict is \textbf{[pending owner decision Q68]} (\cref{ch:07_validation}).
+On the final freeze 84a82071, G2 (acceleration loop and roll and pitch step), G3 and G6 are \emph{not passed}, and G5 is \emph{not passed}, because of the N4 row, 8 of 9 (\cref{ch:07_validation}).
 The rate loop meets the margin limits on all 15 cells, with a worst phase margin of 49.47\textdegree{}.
 The vertical acceleration loop passes on 4 of 4 cells.
 The horizontal acceleration loop passes on 6 of 7 cells: the cell $x$, amplitude 1.0, seed 3 has a phase margin of 44.96\textdegree{}, 0.04\textdegree{} below the limit, and the row is not passed.
 The yaw step (3 of 3) and the effort and chatter profiles of G4 (18 of 18) pass.
 The first group of G5 passes on 33 of 33 cells on both scorer keys, and so do the computed rows of the second group other than N4 (mode switch, RC and link loss, kill in flight, bumpless entry, entry refused, stale setpoint hold, stock regression).
-N4 and the overall G5 verdict are \textbf{[pending owner decision Q68]}.
+N4 is not passed (8 of 9: first status sample 285~ms after entry in one cell, allowance 250~ms, cause not established), so the overall G5 verdict is not passed.
 G3 is not passed: items 2 and 5 fail on draws that the stock stack passes (9 of 119 and 12 of 119 scored draws, of which 9 and 11 are INDI only), 23 of 150 draws fail at least one item, and item 1 has no loss of control.
 Item 3 fails on no draw, and item 4 fails on 4 draws shared with the stock stack, none counted under the owner rule Q35 C.
 G6 requires G3 and is not passed for that reason.

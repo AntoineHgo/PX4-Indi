@@ -98,7 +98,7 @@ Each item names its source file.
   \item \emph{Freeze \texttt{95a59131}.}
     It is \texttt{ba446c3a} plus C1 to C9, every group second-keyed.
     At the freeze the stock modules were at zero diff against main, the G2 rate margins after C1 and C2 were 15 of 15 with a worst phase margin of 49.1 degrees, and every INDI flight result on \texttt{ba446c3a} was invalidated (\path{results/p12_pr3/FREEZE_95a59131.md}).
-    G5 passed on this freeze, with the N2 rule-B scorer change recorded in \texttt{D-AUTO-B-N2DUP} (a repeated simulator IMU stamp had been counted as a second publisher; limits unchanged; N2 8/9 became 9/9) (\path{DECISIONS.md}; verdict only from the commit message of S494).
+    G5 passed on freeze \texttt{95a59131} (not the final freeze), with the N2 rule-B scorer change recorded in \texttt{D-AUTO-B-N2DUP} (a repeated simulator IMU stamp had been counted as a second publisher; limits unchanged; N2 8/9 became 9/9) (\path{DECISIONS.md}; verdict only from the commit message of S494).
   \item \emph{Entry refusal under rotor-speed dropout.}
     G3 draws were refused at INDI entry.
     The cause was that the 100 Hz inactive poll spans about 8 ESC frames and the rotor-speed reader dropped the newest report whenever the error count had risen, so all four motors were rarely valid together.
@@ -121,5 +121,5 @@ Each item names its source file.
     G2.STEP\_YAW passed 3 of 3 and G2.STEP\_RP stayed not passed (0 of 6).
     G4 passed 18 of 18, chatter 18 of 18 (cruise at the 33.3~Hz harness line with the stated limit).
     G5 R1 passed 33 of 33 on both keys.
-    G5 R6: all computed rows other than N4 pass; N4 row and G5 verdict \textbf{[pending owner decision Q68]} (\path{results/p12_refly/r3f/SCORES_R6.md}).
+    G5 R6: all computed rows other than N4 pass; N4 row 8 of 9 and G5 verdict not passed (first status sample 285~ms after entry against 250~ms; cause search inconclusive, no amendment; \path{results/p12_refly/r3f/N4_CAUSE_Q68.md}; \path{results/p12_refly/r3f/SCORES_R6.md}).
 \end{itemize}

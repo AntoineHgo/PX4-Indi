@@ -201,7 +201,11 @@ On 84a82071 the hole report fails on 8 of 15 rate cells, mostly through single s
 Fault bits are not observed during those gaps.
 In the one cell that was checked on an earlier freeze, the motor command topic has no gap in the same window.
 The hole report counts the status topic and some further topics as controller topics, which the gate does not list.
-The N4 hole row is \textbf{[pending owner decision Q68]}.
+\paragraph{Latency of the first status sample (N4).}
+In one of 9 N4 cells the first sample of the mode's status topic came 285~ms after the entry into the mode, against an allowance of 250~ms; the N4 row is not passed (8 of 9) and so is G5.
+The median over the 9 cells is 137.5~ms; on 95a59131 the maximum is 222.5~ms (0 of 9 over 250~ms), and the stock PID stack has no such topic.
+The cause is not established: the log does not separate the start of the logger's recording of the topic from the first publication by the module (\path{results/p12_refly/r3f/N4_CAUSE_Q68.md}).
+The latency stays a limit of this report until it is measured on the bench (\cref{ch:09_bringup}).
 
 \paragraph{Rows with a single scorer pair.}
 The kill and re-arm rows pass on one scorer pair, because the second scorer could not be computed.

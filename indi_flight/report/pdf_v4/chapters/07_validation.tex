@@ -1,7 +1,7 @@
 \chapter{Validation}\label{ch:07_validation}
 
 This chapter reports what the INDI mode did in simulation against the acceptance gates.
-On freeze 84a82071 the G2 rate margins, the G2 yaw step and G4 passed; the G2 acceleration margins, the G2 roll/pitch step and G3 did not pass; G5 R1 and every R6 row other than N4 passed, and the N4 row and the G5 verdict are \textbf{[pending owner decision Q68]}; G5.10 was not tested.
+On freeze 84a82071 the G2 rate margins, the G2 yaw step and G4 passed; the G2 acceleration margins, the G2 roll/pitch step and G3 did not pass; G5 R1 and every R6 row other than N4 passed, and the N4 row (8 of 9) and the G5 verdict are \textbf{not passed}; G5.10 was not tested.
 Why the failed rows fail, and what that means for the use of the mode, is the subject of \cref{ch:08_limits}.
 
 \section{Method}\label{sec:val_method}
@@ -68,7 +68,7 @@ G5.10 & Saturation step & all motors $\ge 0.99$ for $\ge$ 1~s & invalid, 0.054~s
 N1 & Bumpless entry & thrust $\le$ 10~\%, tilt $\le$ 5\textdegree{} & 9/9; moving entry 1.12 to 1.26~\%; 1.10\textdegree{} (84a82071) & moving entry 0.20 to 0.37~\%; 0.93\textdegree{} (0986b4b7) & passed, one scorer \\
 N2 & Entry refused & never INDI, no output & 9/9, rule B (84a82071) & 9/9 (0986b4b7) & passed, one scorer \\
 N3 & Stale setpoint hold & hold RMS $\le$ 0.3~m & 6/6; RMS 0.027 to 0.127~m (84a82071) & 6/6 (0986b4b7) & passed, one scorer \\
-N4 & Exit silence & thrust $\le$ 20~\%, tilt $\le$ 5\textdegree{} & [pending owner decision Q68] & [pending owner decision Q68] & [pending owner decision Q68] \\
+N4 & Exit silence & thrust $\le$ 20~\%, tilt $\le$ 5\textdegree{} & 8/9; first status sample 285~ms after entry, allowance 250~ms (84a82071) & first status sample max 222.5~ms, 0/9 over 250~ms (95a59131) & not passed \\
 N5 & Stock regression, INDI never entered & stock limits & 3/3 (84a82071) & 3/3 (0986b4b7) & passed, one scorer \\
 \end{longtable}
 \endgroup
@@ -441,7 +441,7 @@ The rows N1 to N5 are in \cref{sec:val_n}.
 On the final freeze 84a82071 (binary 688d81b6) the rows G5.2, G5.3 hold, G5.3 mission and G5.5 were flown again, 33 flights, which pass in 33 of 33 on both keys.
 Their numbers below are from 84a82071.
 G5.7, G5.8 and G5.9 were flown again on 84a82071 (39 flights with the rows N1 to N5, \cref{sec:val_n}). G5.10 was not tested (see the end of this section).
-The overall G5 verdict is \textbf{[pending owner decision Q68]}.
+The overall G5 verdict is \textbf{not passed}, because of the N4 row (\cref{sec:val_n}).
 The stock stack values quoted as PID are the tuned stock stack on the earlier freeze 8bd32ce9.
 They are a reference and no row depends on them.
 The EKF reset row (G5.11) was removed by the owner; the behaviour it showed is described in \cref{sec:lim_ekf}.
@@ -519,7 +519,7 @@ The earlier freeze 0986b4b7 is named where a number is compared.
 \section{N rows: the mode itself}\label{sec:val_n}
 
 The N rows test properties that come from running INDI as a separate mode.
-N1, N2, N3 and N5 pass; the N4 row is \textbf{[pending owner decision Q68]}.
+N1, N2, N3 and N5 pass; the N4 row is not passed (8 of 9).
 They were flown on the freeze 84a82071.
 One scorer evaluated each of the N rows; there is no second scorer defined for them.
 
@@ -542,7 +542,11 @@ The tilt is 0.4\textdegree{} in the first case and 14.1 to 14.4\textdegree{} in 
 
 \paragraph{N4, exit silence.}
 After leaving INDI, the module must go silent without a thrust or tilt jump, and the publisher ratio must stay at or below 1.1.
-N4 result and verdict: \textbf{[pending owner decision Q68]}.
+N4 result: 8 of 9 cells; verdict: \textbf{not passed}.
+In cell n1n4\_fs1 the first sample of the mode's status topic came 285~ms after the entry into the INDI mode, against an allowance of 250~ms; there is no dropout and the control topics are continuous.
+Over the 9 cells the first status sample came after at most 285~ms (median 137.5~ms) on 84a82071, 1 of 9 over 250~ms, and after at most 222.5~ms (median 72.5~ms) on 95a59131, 0 of 9; the largest gap inside the window is 12.5~ms.
+A bounded search for the cause was inconclusive: the log does not separate the start of the logger's recording of the topic from the first publication by the module.
+No amendment was made and the limit is unchanged. The latency is a stated limit (\cref{ch:08_limits}) and a bring-up item (\cref{ch:09_bringup}).
 
 \paragraph{N5, stock regression.}
 With INDI never entered, the stock stack meets its own limits in 3 of 3 runs.

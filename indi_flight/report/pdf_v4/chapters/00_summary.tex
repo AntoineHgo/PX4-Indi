@@ -5,7 +5,7 @@
 In simulation on the final freeze 84a82071 (SITL binary 688d81b6), gates G2 (acceleration loop margin and roll and pitch step), G3 (robustness campaign) and G6 (default gains without manual tuning) are \emph{not passed}.
 The acceleration loop does not pass because one of seven horizontal cells has a phase margin of 44.96\textdegree{} against the limit of 45\textdegree{}; the roll and pitch step passes in 0 of 6 flights.
 G3 fails on items 2 and 5, on draws that the stock stack passes; G6 requires G3 and so cannot pass.
-The G5 verdict, which depends on the exit-silence row N4, is \textbf{[pending owner decision Q68]}; see \cref{ch:07_validation,ch:08_limits}.
+The G5 verdict is \textbf{not passed}: the exit-silence row N4 passes in 8 of 9 cells, because the first status sample of one cell came 285~ms after the mode entry against an allowance of 250~ms; see \cref{ch:07_validation,ch:08_limits}.
 
 The report describes an incremental nonlinear dynamic inversion (INDI) controller for PX4 multicopters.
 It runs as a flight mode of its own, \module{mc_indi_control}, next to the stock stack.
@@ -25,7 +25,7 @@ Offboard trajectory tracking stays within 0.2468~m horizontally and 0.1135~m ver
 A mode switch causes a thrust step of at most 2.30~\% and a tilt jump of at most 1.23\textdegree{}; a bumpless entry causes at most 1.26~\% and 1.10\textdegree{}.
 RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag.
 The first group of G5 (velocity steps, mission, hold in wind and offboard trajectories) passes on 33 of 33 cells on both scorer keys, and the computed rows of the second group other than N4 pass.
-N4 and the overall G5 verdict are \textbf{[pending owner decision Q68]}.
+N4 is not passed (8 of 9: in one cell the first status sample came 285~ms after entry, allowance 250~ms; the cause search was inconclusive), so the overall G5 verdict is not passed.
 
 What does not work.
 G3 uses 150 plant draws in wind up to 8~m/s and gusts to 12~m/s: 23 draws fail at least one item on INDI, 28 handed control to a stock mode after a rotor-speed fault and are scored on item 1 only, and 3 (draws 75, 76, 143) were refused at entry.
