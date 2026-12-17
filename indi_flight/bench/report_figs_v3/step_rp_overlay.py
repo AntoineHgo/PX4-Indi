@@ -13,8 +13,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import style as S
 S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
 
-BUILD = os.path.join(S.ROOT, "..", "build", "p98_r5_step_rp")
-SCORES = os.path.join(S.ROOT, "results", "p98_refly", "step_rp_r5", "SCORES.md")
+BUILD = os.path.join(S.ROOT, "..", "build", "p12_step")
+SCORES = os.path.join(S.ROOT, "results", "p12_refly", "step_rp", "SCORES.md")
 RUNS = [f"step_{ax}_j{j}_s{s}" for ax in ("roll", "pitch") for j, ss in ((4, (1, 2, 3)), (8, (1,))) for s in ss]
 
 

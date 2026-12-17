@@ -49,43 +49,50 @@ Its logic was reviewed independently, but no second implementation exists.
 \section{Rate loop}\label{sec:margin_rate}
 
 \Cref{tab:margin_rate} lists the worst margins over the seeds for each axis and rate.
-All 15 cells meet the limits.
-The values are those of the first scorer, on the final freeze ba446c3a.
+The final values come from the re-fly on binary 688d81b6 (freeze 84a82071) and are pending.
+On freeze 95a59131 all 15 cells met the limits, with both scorers agreeing.
+There the worst roll and pitch phase margin was 49.9\textdegree{} with a gain margin of 7.97~dB, the yaw phase margin 58.5\textdegree{} with a gain margin of 13.2~dB, and the delay margin 40 to 44~ms.
+Against the earlier freeze ba446c3a every cell moved the same way: phase margin up by 4 to 9\textdegree{}, delay margin up by 12 to 14~ms, and the roll and pitch gain margin down by 1.0 to 1.9~dB.
+This is consistent with the synchronised base state of change C1 (the base passes through the same delay and filter as the measurement).
+The shift was not investigated separately.
 
 \begin{table}[htbp]
 \centering
-\caption{Rate loop margins, worst case over seeds, for each axis and controller rate. Limits: gain margin 6~dB, phase margin 45\textdegree{}, delay margin 2.5 / 5 / 7.5~ms at 800 / 400 / 267~Hz.}\label{tab:margin_rate}
+\caption{Rate loop margins, worst case over seeds, for each axis and controller rate; values from the re-fly on binary 688d81b6 (pending). Limits: gain margin 6~dB, phase margin 45\textdegree{}, delay margin 2.5 / 5 / 7.5~ms at 800 / 400 / 267~Hz.}\label{tab:margin_rate}
 \begin{tabular}{llrrr}
 \toprule
 Axis & Rate (Hz) & PM (\textdegree{}) & GM (dB) & DM (ms) \\
 \midrule
-Roll  & 800 & 45.59 & 10.72 & 23.9 \\
-      & 400 & 45.26 & 9.14  & 26.7 \\
-      & 267 & 45.54 & 9.74  & 29.5 \\
+Roll  & 800 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+      & 400 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+      & 267 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
 \addlinespace
-Pitch & 800 & 45.34 & 10.65 & 24.0 \\
-      & 400 & 45.41 & 9.13  & 26.4 \\
-      & 267 & 46.07 & 9.75  & 29.8 \\
+Pitch & 800 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+      & 400 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+      & 267 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
 \addlinespace
-Yaw   & 800 & 49.84 & 10.71 & 25.1 \\
-      & 400 & 51.17 & 11.30 & 28.3 \\
-      & 267 & 52.06 & 11.59 & 32.1 \\
+Yaw   & 800 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+      & 400 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+      & 267 & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The worst phase margin is 45.26\textdegree{} on roll at 400~Hz (seed 2), with 45.28\textdegree{} from the second scorer.
-That is 0.26\textdegree{} above the limit.
-The roll and pitch rate gain $K=8.5$ is the highest gain that meets the 45\textdegree{} limit, so these loops are tuned to the limit by design and a higher gain would leave no phase margin to spare.
-The yaw loop ran at the firmware default gain of 10.
-The gain margin is 9.1 to 11.6~dB and the delay margin is 24 to 32~ms, about ten times the two-period limit at 800~Hz.
-The phase limit binds before the gain or delay limit.
+Worst-case phase margin over all 9 cells: \textbf{[R3F: pending]}.
+Number of cells meeting the limits: \textbf{[R3F: pending]} of 15.
 
-The roll and pitch phase margins lie between 45.26 and 46.07\textdegree{} at every rate, with no clean trend with the controller rate.
-The delay margin shrinks with the rate, from 29.5 to 29.8~ms at 267~Hz to 23.9 to 24.0~ms at 800~Hz.
-The cells do not show whether the margins come from the loop or from the estimator and filter delays; the margins stay within 1\textdegree{} across rates.
-Yaw has about 4 to 6\textdegree{} more phase than roll and pitch at every rate.
-The yaw increment is a first-order low pass through $G_2$ (\cref{eq:inner_yaw}).
+The roll and pitch rate gain $K=8.5$ was the highest gain that met the 45\textdegree{} limit on freeze ba446c3a, where these loops sat 0.26\textdegree{} above the limit.
+Whether the gain is still limiting on the final freeze is \textbf{[R3F: pending]}.
+The yaw loop runs at the firmware default gain of 10.
+Yaw has more phase than roll and pitch; the yaw increment is a first-order low pass through $G_2$ (\cref{eq:inner_yaw}).
+The cells do not show whether the margins come from the loop or from the estimator and filter delays.
+
+\subsection{Limit of the linear margin model}\label{sec:margin_model_limit}
+
+The bench linear margin model (\texttt{margins\_models.py}) does not model the synchronised base state of C1.
+The measured rate-loop phase margin moved by 4 to 9\textdegree{} on freeze 95a59131, a shift the model has no term for.
+The model is therefore not used here to predict or to explain the margins of the final freeze; all margins in this chapter are measured.
+The model was not changed.
 
 An earlier setting of the same loop had phase margins of 43.44\textdegree{} (roll) and 43.40\textdegree{} (pitch) at 800~Hz, below the limit.
 The stock PID rate loop measured on an earlier configuration gave 40.86\textdegree{} (roll) and 42.06\textdegree{} (pitch) at 800~Hz, with gain margins of 8.87 and 9.45~dB.
@@ -93,39 +100,39 @@ Those stock cells were flagged invalid and were not re-measured on the final con
 
 \section{Acceleration loop}\label{sec:margin_accel}
 
-\Cref{tab:margin_accel} lists the cells of the acceleration loop on the final freeze ba446c3a.
-All 7 $xy$ cells and all 4 $z$ cells are valid.
+\Cref{tab:margin_accel} lists the cells of the acceleration loop on the final freeze; the values are pending the re-fly on binary 688d81b6.
+On freeze 95a59131 all 4 $z$ cells (phase margin at least 60.2\textdegree{}, gain margin at least 16.1~dB) and all 7 $xy$ cells (worst phase margin 45.01\textdegree{} on $y$, amplitude 1.0, seed 2, gain margin at least 7.41~dB) met the limits.
+The $xy$ minimum was 0.01\textdegree{} above the limit and was the thinnest margin of the gate.
+On that freeze the cross-check of the commanded-to-measured acceleration ratio breached on 8 of 11 cells; the breaches read as in the earlier explanation for ba446c3a and were not re-explained.
 
 \begin{table}[htbp]
 \centering
-\caption{Acceleration loop margins on freeze ba446c3a, all cells valid. Gain margin is the smaller of the classic and plateau readings; the classic reading is in its own column. Limits as in \cref{tab:margin_rate}, delay margin in absolute time.}\label{tab:margin_accel}
+\caption{Acceleration loop margins on the final freeze (pending). Gain margin is the smaller of the classic and plateau readings; the classic reading is in its own column. Limits as in \cref{tab:margin_rate}, delay margin in absolute time.}\label{tab:margin_accel}
 \begin{tabular}{lrrrr}
 \toprule
 Cell & PM (\textdegree{}) & GM (dB) & Classic (dB) & DM (ms) \\
 \midrule
-$x$, amp 1, seed 1 & 45.77 & 7.82 & 8.58 & 321.3 \\
-$x$, amp 1, seed 2 & 46.04 & 7.84 & 8.62 & 335.3 \\
-$x$, amp 1, seed 3 & 46.87 & 7.83 & 8.61 & 341.6 \\
-$x$, amp 2, seed 1 & 48.40 & 8.19 & 8.77 & 369.1 \\
-$y$, amp 1, seed 1 & 46.22 & 7.85 & 8.62 & 329.2 \\
-$y$, amp 1, seed 2 & 45.52 & 7.72 & 8.46 & 332.7 \\
-$y$, amp 1, seed 3 & 45.65 & 7.85 & 8.63 & 326.1 \\
+$x$, amp 1, seed 1 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$x$, amp 1, seed 2 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$x$, amp 1, seed 3 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$x$, amp 2, seed 1 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$y$, amp 1, seed 1 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$y$, amp 1, seed 2 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$y$, amp 1, seed 3 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
 \addlinespace
-$z$, amp 1, seed 1 & 59.38 & 16.15 & 16.37 & 245.2 \\
-$z$, amp 1, seed 2 & 60.07 & 16.21 & 16.46 & 244.8 \\
-$z$, amp 1, seed 3 & 58.44 & 14.58 & 16.17 & 232.9 \\
-$z$, amp 2, seed 1 & 61.73 & 16.18 & 16.50 & 251.9 \\
+$z$, amp 1, seed 1 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$z$, amp 1, seed 2 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$z$, amp 1, seed 3 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
+$z$, amp 2, seed 1 & [R3F: pending] & [R3F: pending] & [R3F: pending] & [R3F: pending] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The $z$ loop has wide margins: a phase margin of 58.4 to 61.7\textdegree{}, a gain margin of at least 14.58~dB and a delay margin of at least 232.9~ms.
-The $xy$ loop has a phase margin of 45.52 to 48.40\textdegree{} on all 7 cells, with a gain margin of 7.72 to 8.19~dB and a delay margin of 321.3 to 369.1~ms.
-All three margins meet the limits, so the acceleration loop passes, but the lowest phase margin (45.52\textdegree{}, $y$ axis, seed 2) is 0.52\textdegree{} above the 45\textdegree{} limit.
-On the earlier freeze 0986b4b7 (history, not the final freeze) the $xy$ phase margin was 30.5 to 32.8\textdegree{}.
+Final-freeze summary: $z$ cells \textbf{[R3F: pending]}, $xy$ cells \textbf{[R3F: pending]}, lowest $xy$ phase margin \textbf{[R3F: pending]}.
+On the earlier freeze 0986b4b7 (history) the $xy$ phase margin was 30.5 to 32.8\textdegree{}.
 \Cref{fig:margins_all} shows all cells against the limits.
 
-\indifigure{g2_margins}{Phase, gain and delay margins of the frozen configuration for the three rate loops (15 cells) and the acceleration loops ($xy$ 7 cells, $z$ 4 cells). Marker shape gives the controller rate; all cells are valid. Dashed lines are the limits of 45\textdegree{}, 6~dB and, for the delay margin, 7.5~ms, the loosest of 2.5, 5 and 7.5~ms (2 control periods at 800, 400 and 267~Hz). The gain margin of the acceleration cells is the smaller of the classic and plateau readings.}{fig:margins_all}
+\indifigure{g2_margins}{Phase, gain and delay margins of the frozen configuration for the three rate loops (15 cells) and the acceleration loops ($xy$ 7 cells, $z$ 4 cells). Marker shape gives the controller rate. The data are those of the re-fly on binary 688d81b6 (pending). Dashed lines are the limits of 45\textdegree{}, 6~dB and, for the delay margin, 7.5~ms, the loosest of 2.5, 5 and 7.5~ms (2 control periods at 800, 400 and 267~Hz). The gain margin of the acceleration cells is the smaller of the classic and plateau readings.}{fig:margins_all}
 
 \section{Interpretation}\label{sec:margin_interp}
 
@@ -141,8 +148,15 @@ The peak is therefore not a measurement artefact of the estimator.
 The step response is measured in the time domain.
 A 15\textdegree{} roll or pitch step (acceleration setpoint 2.63~m/s$^2$) in six cells does not pass.
 On freeze 8bd32ce9 the raw step gave an overshoot of 15.8 to 17.0\% against a limit of 5\%, no settling inside the 2\% band and a steady gap of 5.8 to 6.9\%.
-On the final freeze ba446c3a the shaped step (jerk 4~m/s$^3$) fails in 0 of 6 flights, with an overshoot of 14.1 to 25.3\% and a steady gap of $-6.3$ to $-7.3$\%; \cref{sec:lim_step} gives the definition and the scorers.
-The $xy$ phase margin passes at 45.52 to 48.40\textdegree{} while the step overshoot fails; the two are separate measurements and no test links them.
+On freeze 95a59131 the shaped step (jerk 4~m/s$^3$) is NOT PASSED in 0 of 6 gated flights on both scorer keys.
+The overshoot is 14.6 to 23.8\% against the 5\% limit, the settling time is 685~ms or more (or never inside the band) against 450~ms, and the steady gap is $-6.5$ to $-7.6$\%.
+The jerk-8 flights are reported only (overshoot 44.8\% on roll and 56.2\% on pitch).
+\Cref{fig:step_rp_overlay} overlays the eight flights.
+On the earlier freeze ba446c3a the same cells gave 14.1 to 25.3\% overshoot, so the changes C1 to C9 did not move this row.
+The row stays NOT PASSED under the owner directive of 2026-12-12 that the step is not redefined a second time.
+The two scorer keys agree on the overshoot to 0.01 percentage points; they differ on the settling time on 5 of 8 rows, which changes no verdict because the overshoot already fails every flight.
+\Cref{sec:lim_step} gives the definition and the scorers.
+The $xy$ phase margin meets its limit while the step overshoot fails; the two are separate measurements and no test links them.
 The measurements give no cause for the steady gap.
-The yaw step, in contrast, settles in 1038.75 to 1051.25~ms with an overshoot of 0.03 to 0.08\%.
-
+The yaw step, in contrast, passes on 95a59131 in 3 of 3 flights, with a worst settling time of 1029~ms against 1350~ms (estimator-based).
+The yaw result on the final freeze is \textbf{[R3F: pending]}.
