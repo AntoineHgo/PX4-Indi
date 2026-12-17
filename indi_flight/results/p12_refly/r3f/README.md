@@ -24,3 +24,16 @@ Scores on binary 688d81b6: SCORES_R2_G2ACCEL.md, SCORES_R4_G2RATE.md, SCORES_R3_
 Scripts in score_scripts/ are copies of g2g4/score_scripts/ with this diff: run_r2r4.sh and run_g4.sh raw root build/p12_g2g4 -> build/r3f_688d/g2g4, outputs -> build/r3f_688d/score/{r2,r4,r3}; gen.py S -> build/r3f_688d/score, reference P (last column) -> indi_flight/results/p12_refly/g2g4, chatter reference column -> key 1 with 8-cell rows, and INVALID label for invalid rate cells.
 Run: PYTHONPATH=/tmp/f1_pydeps PATH=/usr/bin:$PATH bash score_scripts/run_r2r4.sh; ... G4OUT=build/r3f_688d/score/r3 bash score_scripts/run_g4.sh; /usr/bin/python3 score_scripts/gen.py (repo root).
 Result: G2.ACCEL xy 6/7 (x_amp1.0_s3 FAIL, PM 44.96), z 4/4; G2.RATE 14/15 both keys (pitch_400hz_s1 key 1 INVALID, gap 102.5 ms in c); STEP_YAW 3/3; G4 18/18 profiles and chatter on both keys.
+
+## STEP_RP (8 cells, binary 688d81b6)
+
+What: G2.STEP_RP shaped R5 re-fly, same 8 INDI cells as S494 (step_rp/, binary 733fdd59), on binary 688d81b6. Order: roll j4 s1-s3, pitch j4 s1-s3, roll j8 s1, pitch j8 s1.
+
+Launch (from repo root, detached):
+    setsid nohup indi_flight/results/p12_refly/r3f/step_loop.sh > build/r3f_688d/step_loop.out 2>&1 < /dev/null &
+
+Status: r3f/step_status.txt (one line per cell: name rc ulg UTC; DONE at end). Raw: build/r3f_688d/step/<cell>/, run logs build/r3f_688d/step/run_<cell>.out. Docker containers: r3f_st_<cell>. Resume: rerun step_loop.sh; rc-0 cells are skipped.
+
+Diff vs step_rp/ originals (only these lines differ; step_run_wt.sh byte-identical to run_wt.sh):
+- step_loop.sh: sha 733fdd59 -> 688d81b6; WRAP/STATUS -> r3f/ (step_run_wt.sh, step_status.txt); OUT build/p12_step -> build/r3f_688d/step; driver arg ../p12_step/<cell> -> ../r3f_688d/step/<cell>; container prefix p12st_ -> r3f_st_ (run and cleanup filter).
+- Header comment lines 2-3 still mention 733fdd59 and build/p12_step (not updated; the code above is authoritative).
