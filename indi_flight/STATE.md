@@ -22,6 +22,8 @@ W. P12 (D-OWNER-Q66): PR #3 fixes C1-C9 per design/PR3_FIX_PLAN.md on pr/indi-co
 1. PR #2, #3 open: triage owner comments per design/pr_review/TRIAGE.tsv when they come.
 
 ## Tasks in flight
+- S503 v4 fix pass (G8 report v4): F8 ch 08 -> report/v4/FIX_F8_S503.md; F7 ch 07 + C -> report/v4/FIX_F7_S503.md
+  (PLAN P12.R4.T9.F8/.F7). Then T9.RC: targeted re-check of BLOCKER/MAJOR only, PDF, commit.
 - P12 C1-C7 all DONE and keyed (PLAN.tsv P12.*; evidence results/p12_pr3/*_IMPL.md, *_KEY2.md). PR head 24ca6854a8.
   Test build /tmp/indi_pr_control_build_s482, PYTHONPATH=/tmp/indi_pr_pydeps_s482.
 - C8 = two separate commits (never mixed): C8N neutral (items 21, 33, 34, S1 + text-only key minors), C8B behaviour
