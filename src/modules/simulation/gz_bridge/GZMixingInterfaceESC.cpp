@@ -129,7 +129,8 @@ void GZMixingInterfaceESC::motorSpeedCallback(const gz::msgs::Actuators &actuato
 
 	for (int i = 0; i < limited_escs; i++) {
 		esc_status.esc[i].timestamp = hrt_absolute_time();
-		esc_status.esc[i].esc_rpm = actuators.velocity(i);
+		// the simulated motor speed is in rad/s
+		esc_status.esc[i].esc_rpm = (int32_t)roundf((float)actuators.velocity(i) * 60.f / (2.f * M_PI_F));
 		esc_status.esc[i].esc_temperature = 50.f; // arbitrary, fixed ESC temperature
 		esc_status.esc_online_flags |= 1 << i;
 		esc_status.esc[i].actuator_function = (uint8_t)_mixing_output.outputFunction(i);
@@ -145,6 +146,7 @@ void GZMixingInterfaceESC::motorSpeedCallback(const gz::msgs::Actuators &actuato
 
 	if (esc_status.esc_count > 0) {
 		esc_status.timestamp = hrt_absolute_time();
+		esc_status.counter = ++_esc_status_counter;
 		_failure_config.update();
 		_esc_status_pub.publish(failure_injection::process_esc(_failure_config, esc_status));
 	}
