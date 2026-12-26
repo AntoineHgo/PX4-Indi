@@ -140,6 +140,8 @@ public:
 		/// body rate feedforward from the jerk, z = 0
 		matrix::Vector3f rate_feedforward_rad_s;
 		matrix::Vector3f acceleration_setpoint_m_s2;                        ///< from the position and velocity loop
+		/// vertical velocity setpoint after the position P term and the limits, NED (positive is down), NaN if not set
+		float velocity_setpoint_down_m_s{NAN};
 		matrix::Vector3f acceleration_measured_m_s2;                        ///< filtered
 		/// collective blend state, normalised thrust
 		float blend{0.f};

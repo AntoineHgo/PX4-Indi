@@ -275,6 +275,7 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	_output.thrust = accel_output.thrust;
 	_output.rate_feedforward_rad_s = accel_output.omega_ff;
 	_output.acceleration_setpoint_m_s2 = accel_output.a_c;
+	_output.velocity_setpoint_down_m_s = local_setpoint.vz;
 	_output.acceleration_measured_m_s2 = accel_output.a_f;
 	_output.blend = accel_output.blend;
 	_output.blend_frozen = accel_output.blend_frozen;

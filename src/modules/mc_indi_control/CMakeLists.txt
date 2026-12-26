@@ -47,6 +47,7 @@ px4_add_library(IndiControlLogic
 	ModeActivation.hpp
 	SetpointHold.cpp
 	SetpointHold.hpp
+	TouchdownState.hpp
 )
 target_compile_options(IndiControlLogic PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
 target_include_directories(IndiControlLogic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

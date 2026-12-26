@@ -253,7 +253,10 @@ McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 		return NotReady::RotorSpeedMissing;
 	}
 
-	if (_land_detected.landed || _land_detected.ground_contact) {
+	// the active mode meets the ground in flight and touches down by itself, it is not reported unavailable then
+	const bool flying_in_mode = _mode_active && _armed;
+
+	if (!flying_in_mode && (_land_detected.landed || _land_detected.ground_contact)) {
 		return NotReady::Landed;
 	}
 
@@ -304,9 +307,10 @@ void McIndiControl::replyToArmingCheck(uint8_t request_id)
 		/* EVENT
 		 * @description
 		 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a fresh rotor
-		 * speed on every motor, and a vehicle that is flying, within 20 deg of tilt and 1 rad/s of body rate
-		 * while the mode is not active. It also needs recent attitude and acceleration and valid position and velocity
-		 * estimates to start, and leaves the selected mode when it could not start within 100 ms.
+		 * speed on every motor, and a vehicle that is not landed or in ground contact, unless the mode is active and
+		 * the vehicle armed. It also needs the vehicle within 20 deg of tilt and 1 rad/s of body rate while the mode
+		 * is not active, recent attitude and acceleration and valid position and velocity estimates to start, and
+		 * leaves the selected mode when it could not start within 100 ms.
 		 */
 		reporter.armingCheckFailureExt<events::px4::enums::mc_indi_not_ready_reason_t>(
 			events::ID("mc_indi_control_not_ready"), events::Log::Warning,
@@ -429,6 +433,10 @@ void McIndiControl::runPosition(hrt_abstime now)
 	input.specific_force_valid = input.specific_force_body_m_s2.isAllFinite()
 				     && (now - _acceleration.timestamp) < kAccelerationMaxAge_us;
 	input.landed = _land_detected.landed;
+	input.maybe_landed = _land_detected.maybe_landed;
+	input.ground_contact = _land_detected.ground_contact;
+	// the threshold of the land detector for a commanded descent
+	input.landing_descent_speed_m_s = 1.1f * _param_lndmc_z_vel_max.get();
 	input.dt_s = dt_s;
 
 	input.trajectory.timestamp_us = _trajectory_setpoint.timestamp;
@@ -501,7 +509,7 @@ void McIndiControl::runRate(hrt_abstime now, float dt_s)
 	}
 
 	input.dt_s = dt_s;
-	input.landed = _land_detected.landed || _land_detected.ground_contact;
+	input.landed = _land_detected.landed;
 	input.maybe_landed = _land_detected.maybe_landed;
 	input.now_us = now;
 
