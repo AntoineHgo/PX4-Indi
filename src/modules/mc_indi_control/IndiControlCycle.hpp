@@ -345,6 +345,7 @@ public:
 
 private:
 	matrix::Vector3f torqueOf(const IndiAllocator::Vector4f &u) const;
+	float meanGain() const;
 
 	IndiAllocator _allocator;
 	IndiRateLoop _rate_loop;

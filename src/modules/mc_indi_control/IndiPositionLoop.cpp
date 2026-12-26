@@ -69,9 +69,8 @@ void IndiPositionLoop::setConfig(const Config &config)
 					    config.velocity_down_max_m_s);
 	// only the velocity and acceleration setpoints of the stock controller are used; its thrust vector is not
 
-	// Specific force per unit of normalised thrust, the thrust that holds the hover is 1 g
-	const float accel_per_thrust_m_s2 = IndiAccelControl::kGravity / math::max(config.hover_thrust, kMinHoverThrust);
-	_accel_control.setThrustModel(accel_per_thrust_m_s2, 1.f);
+	_hover_thrust = config.hover_thrust;
+	updateThrustModel();
 	_accel_control.setLimits(config.tilt_max_rad, config.thrust_min, config.thrust_max, config.thrust_xy_margin);
 	_accel_control.setFilter(config.sample_rate_hz, config.measurement_cutoff_hz);
 	_measurement_cutoff_hz = config.measurement_cutoff_hz;
@@ -131,6 +130,13 @@ void IndiPositionLoop::sampleSpecificForce(const Vector3f &specific_force_body_m
 	}
 
 	_seed_force_body_m_s2 += (specific_force_body_m_s2 - _seed_force_body_m_s2) * (dt_s / (kSeedTimeConstant_s + dt_s));
+}
+
+void IndiPositionLoop::updateThrustModel()
+{
+	// Specific force per unit of delivered normalised thrust, the thrust that holds the hover is 1 g
+	const float hover_delivered = math::max(_hover_thrust * _motor_gain, kMinHoverThrust);
+	_accel_control.setThrustModel(IndiAccelControl::kGravity / hover_delivered, 1.f);
 }
 
 IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
