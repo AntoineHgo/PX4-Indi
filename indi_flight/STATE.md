@@ -19,8 +19,10 @@
 - The v4 verdicts stay with 03b1f01046 and do not describe the new head (say so wherever the new head is reported).
 
 ## Next actions (open work only)
-1. P15.0 check table design/PR4_REVIEW_CHECK.tsv (sonnet/high agent, one per ~8 findings; sources
-   design/PR4_REVIEW_2026-12-26.md, bench/pr4_review/README.md). At session start: GET PR #4 comments, add new ones.
+1. P15.0 check table design/PR4_REVIEW_CHECK.tsv, split S511 into P15.0.1 (rows 1-4 DONE), P15.0.2 rows 5-12
+   (agent S511 -> design/pr4_check/rows_05_12.md), P15.0.3 rows 13-24, P15.0.4 rows 25-32 + S1-S4. Sources
+   design/PR4_REVIEW_2026-12-26.md, bench/pr4_review/README.md. At session start: GET PR #4 comments (S511: none new).
+   Route check S511: design/route_check_100.md.
 2. P15.a..h fix groups in directive order (item 3), commits on top of 20ef24f7a2 in /tmp/indi_upstream, no force push,
    no unit tests in PR #4 (checks in bench/pr4_review/), second keys per item 8. Choices: directive item 4.
 3. P15.s1, P15.v (<=30 flights gz_x500, driver kept in bench/), P15.r (review + PR4_REPLY_DRAFT.md), P15.q Q71 + WAIT_OWNER.
