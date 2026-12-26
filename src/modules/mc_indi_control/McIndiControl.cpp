@@ -687,6 +687,9 @@ void McIndiControl::Run()
 
 		if (activation.left_by_kill_or_disarm) {
 			stopAndReset();
+
+		} else {
+			publishStatus(IndiControlCycle::RateOutput(), true);
 		}
 	}
 
