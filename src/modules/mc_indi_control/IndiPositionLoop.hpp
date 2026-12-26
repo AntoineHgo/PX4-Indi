@@ -78,7 +78,7 @@ public:
 		float thrust_min{0.12f};                                            ///< normalised collective thrust
 		float thrust_max{1.f};
 		float thrust_xy_margin{0.3f};                                       ///< horizontal thrust kept at saturation
-		/// normalised thrust that balances gravity at level attitude
+		/// normalised thrust command that balances gravity at level attitude
 		float hover_thrust{0.5f};
 
 		// measured acceleration and thrust paths
@@ -158,6 +158,16 @@ public:
 	void setConfig(const Config &config);
 
 	/**
+	 * Delivered over commanded thrust, mean of the motors. The hover thrust of the config is a command, as the hover
+	 * thrust estimator learns it, the loop works on the delivered thrust.
+	 */
+	void setMotorGain(float motor_gain)
+	{
+		_motor_gain = motor_gain;
+		updateThrustModel();
+	}
+
+	/**
 	 * Re-design the measurement filters for another update() rate. Ignored while the rate is within 10 % of the
 	 * one the filters were designed for. The filter outputs are kept.
 	 * @return true if the filters were re-designed
@@ -197,6 +207,8 @@ public:
 	Output update(const Input &input);
 
 private:
+	void updateThrustModel();
+
 	Output holdOutput();
 
 	/// Limits the change of the demand since the previous cycle; true while the limit is still active
@@ -211,6 +223,8 @@ private:
 	float _designed_sample_rate_hz{Config().sample_rate_hz};
 
 	float _entry_jerk_limit_m_s3{Config().entry_jerk_limit_m_s3};
+	float _hover_thrust{Config().hover_thrust};
+	float _motor_gain{1.f};
 	/// from a reset until the demand has caught up
 	bool _entry_limit_active{false};
 	/// acceleration demand of the previous accepted cycle

@@ -170,6 +170,12 @@ Vector3f IndiControlCycle::torqueOf(const IndiAllocator::Vector4f &u) const
 	return Vector3f(control(0), control(1), control(2));
 }
 
+float IndiControlCycle::meanGain() const
+{
+	const IndiAllocator::Vector4f &gain = _allocator.gain();
+	return (gain(0) + gain(1) + gain(2) + gain(3)) * 0.25f;
+}
+
 void IndiControlCycle::retainLearned(uint64_t now_us)
 {
 	_retained_gain = _allocator.gain();
@@ -202,6 +208,7 @@ void IndiControlCycle::enter(const EntryState &state)
 
 	_u_state_prev = state.u_meas;
 	_allocator_saturated = false;
+	_position_loop.setMotorGain(meanGain());
 
 	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
 		_usable_time_s[i] = kRecoveryHold_s;
@@ -266,6 +273,7 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 			      Eulerf(input.q).psi());
 	loop_input.dt_s = input.dt_s;
 
+	_position_loop.setMotorGain(meanGain());
 	_position_output = _position_loop.update(loop_input);
 	_position_output_time_us = input.now_us;
 
@@ -403,7 +411,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 	// the thrust of the position loop is a magnitude, thrust z is negative up
 	// and lowered to zero during a touchdown
-	const float thrust_z_target = -(position_lost ? _hover_thrust : _position_output.thrust)
+	const float thrust_z_target = -(position_lost ? _hover_thrust * meanGain() : _position_output.thrust)
 				      * _touchdown.collectiveFactor(input.dt_s);
 	allocator_input.thrust_z_increment = thrust_z_target;
 
@@ -432,11 +440,11 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	output.allocation.thrust_z_meas = control_meas(3);
 	output.u_state_feedback = u_state;
 
-	// collective of the allocated motor state, for the consumers of the stock thrust setpoint
-	// (land detector, hover thrust estimator)
-	const IndiAllocator::Vector4f control_allocated = _allocator.effectiveness() * output.allocation.u_state;
-	const float thrust_z_allocated = control_allocated(3);
-	const float collective = PX4_ISFINITE(thrust_z_allocated) ? math::constrain(-thrust_z_allocated, 0.f, 1.f) : 0.f;
+	// collective of the motor command, not of what the motors deliver: the consumers of the thrust setpoint
+	// (land detector, hover thrust estimator) expect it in the units of the stock rate controller
+	const IndiAllocator::Vector4f control_commanded = _allocator.effectiveness() * output.allocation.u_cmd;
+	const float thrust_z_commanded = control_commanded(3);
+	const float collective = PX4_ISFINITE(thrust_z_commanded) ? math::constrain(-thrust_z_commanded, 0.f, 1.f) : 0.f;
 	output.thrust_setpoint = Vector3f(0.f, 0.f, -collective);
 
 	_allocator_saturated = output.allocation.saturated;
