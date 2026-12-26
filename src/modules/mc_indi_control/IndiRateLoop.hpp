@@ -88,7 +88,7 @@ public:
 		matrix::Quatf q;                                      ///< attitude estimate
 		matrix::Quatf q_d;                                    ///< attitude setpoint
 		float yawspeed_setpoint_rad_s{0.f};                   ///< yaw rate of the setpoint about the world z axis
-		matrix::Vector3f rate_feedforward_rad_s;              ///< body rate added to the attitude loop output
+		matrix::Vector3f rate_feedforward_rad_s;              ///< body rate added to the attitude loop output, in the frame of q_d
 		matrix::Vector3f omega_rad_s;                         ///< body angular rate
 		/// filtered angular acceleration, same filters as the sensors module
 		matrix::Vector3f omega_dot_rad_s2;
@@ -150,4 +150,5 @@ private:
 
 	AttitudeControl _attitude_control;
 	IndiRateControl _rate_control;
+	matrix::Vector3f _rate_limit_rad_s{Config().rate_limit_rad_s};
 };
