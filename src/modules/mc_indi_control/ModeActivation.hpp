@@ -168,4 +168,3 @@ public:
 private:
 	uint32_t _interval_us{0};
 };
-
