@@ -49,5 +49,5 @@ Res run(const Scn&s){
   } return r; }
 void cmp(const char*n,Scn s){ for(int f=0;f<2;f++){g_fix=f; Res r=run(s); printf("%-52s %-5s max tilt %6.1f deg  max xy %5.2f m  s_rp<0.02: total %5.0f ms, longest %4.0f ms, |p| after 1.6 s %.3f rad/s\n",n,f?"FIXED":"PR",(double)r.max_tilt,(double)r.max_pos,(double)r.zero_ms,(double)r.zero_run,(double)r.rp_err_int);} }
 int main(int c,char**v){
-  g_fix=1; for(float h:{.15f,.137f,.1f}) for(float gm:{.9f,.8f,.7f}){ Scn s; s.hover=h; s.g1=matrix::Vector3f(1757,1640,205); s.g2=2; s.tau=.033f; s.gain_m0=gm; s.weak_t=1.3f; s.T=6; Res r=run(s); printf("floor %.2f hover %.3f weak motor %.1f: learned gain min %.2f, max tilt %.1f, max xy %.2f\n",(double)IndiAllocator::kGainMinModelState,(double)h,(double)gm,(double)r.gmin,(double)r.max_tilt,(double)r.max_pos); }
+  g_fix=1; for(float h:{.15f,.137f,.1f}) for(float gm:{.9f,.8f,.7f}){ Scn s; s.hover=h; s.g1=matrix::Vector3f(1757,1640,205); s.g2=2; s.tau=.033f; s.gain_m0=gm; s.weak_t=1.3f; s.T=6; Res r=run(s); printf("hover %.3f weak motor %.1f: learned gain min %.2f, max tilt %.1f, max xy %.2f\n",(double)h,(double)gm,(double)r.gmin,(double)r.max_tilt,(double)r.max_pos); }
 }

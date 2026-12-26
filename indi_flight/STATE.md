@@ -22,11 +22,12 @@
 1. P15.0 DONE S511: design/PR4_REVIEW_CHECK.tsv 36 rows, 0 WRONG (16, 31 PARTLY), notes design/pr4_check/rows_*.md;
    decision column = fix to apply. At session start: GET PR #4 comments (S511: none new) and add rows.
    Route check S511: design/route_check_100.md, acted on in D-P15-ROUTE (check and fix per group).
-1b. Upstream branch tip f9c0f35e04 (local, /tmp/indi_upstream): a 9a852bf8b7, b a129c19bef, c 41385fd48a 14c57a4311
-   f9c0f35e04 (notes design/pr4_check/group_{a,b,c}.md; diffs read by the orchestrator). Open: second key on a+b+c
-   (sonnet/high, code -> finding, output key_abc.md); reflow the IndiAllocator.hpp header comment of a in the fix pass.
-1c. S513 in flight: group d agent (group_d.md, commits in /tmp/indi_upstream); build + flight driver agent
-   (build_and_driver.md, build tree /tmp/indi_upstream_c, branch p15c_tmp, driver bench/p15_fly/). Then e, f, g, h.
+1b. Upstream branch tip fe55de27b5 (local, /tmp/indi_upstream): a 9a852bf8b7, b a129c19bef, c 41385fd48a 14c57a4311
+   f9c0f35e04, d 86624aa1eb a575d01d61 5e4accb38c 3a460fd973 fe55de27b5 (notes design/pr4_check/group_{a,b,c,d}.md;
+   diffs read by the orchestrator). Reflow the IndiAllocator.hpp header comment of a in the fix pass.
+   For Q71: the 5 group d trailers say claude-sonnet-5-5, the agent was 5-6 (guard blocks history rewrite; fix on squash).
+1c. S513 in flight: second key a-d (key_abcd.md); build + flight driver agent (build_and_driver.md, build tree
+   /tmp/indi_upstream_c, branch p15c_tmp, driver bench/p15_fly/). Then e, f, g, h.
 2. P15.a..h fix groups in directive order (item 3), commits on top of 20ef24f7a2 in /tmp/indi_upstream, no force push,
    no unit tests in PR #4 (checks in bench/pr4_review/), second keys per item 8. Choices: directive item 4.
 3. P15.s1, P15.v (<=30 flights gz_x500, driver kept in bench/), P15.r (review + PR4_REPLY_DRAFT.md), P15.q Q71 + WAIT_OWNER.
