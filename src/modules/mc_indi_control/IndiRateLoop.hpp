@@ -76,7 +76,6 @@ public:
 		float lead_scale{1.f};                                              ///< [0, 1], 0 = no rate prediction lead
 		int delay_samples{0};                                               ///< delay of the actuator model
 		int measurement_delay_samples{1};                                   ///< delay of the measured torque
-		float max_increment{1.f};                                           ///< per axis limit of the torque increment
 		float yaw_cutoff_hz{0.f};                                           ///< 0 = no extra yaw low pass
 		// cutoffs of the angular rate and angular acceleration filters of the sensors module (IMU_GYRO_CUTOFF,
 		// IMU_DGYRO_CUTOFF): the torque is filtered the same way so that it stays in step with the acceleration

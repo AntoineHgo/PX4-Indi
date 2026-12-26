@@ -92,7 +92,6 @@ bool isValidRateConfig(const IndiRateLoop::Config &config)
 	       && PX4_ISFINITE(config.actuator_blend_time_constant_s) && config.actuator_blend_time_constant_s >= 0.f
 	       && PX4_ISFINITE(config.lead_scale) && config.lead_scale >= 0.f && config.lead_scale <= 1.f
 	       && config.delay_samples >= 0 && config.measurement_delay_samples >= 0
-	       && PX4_ISFINITE(config.max_increment) && config.max_increment > 0.f
 	       && PX4_ISFINITE(config.yaw_cutoff_hz) && config.yaw_cutoff_hz >= 0.f
 	       && PX4_ISFINITE(config.gyro_cutoff_hz) && config.gyro_cutoff_hz >= 0.f
 	       && PX4_ISFINITE(config.gyro_derivative_cutoff_hz) && config.gyro_derivative_cutoff_hz >= 0.f

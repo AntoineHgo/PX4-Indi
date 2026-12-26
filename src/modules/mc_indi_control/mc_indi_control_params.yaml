@@ -190,19 +190,6 @@ parameters:
       max: 0.005
       decimal: 4
       increment: 0.0005
-    MC_INDI_INC_MAX:
-      description:
-        short: INDI maximum torque increment
-        long: >-
-          Limit of the rate of change of the torque per axis, in normalised torque per second. Lowering it
-          slows the torque change. The output stays limited to [-1, 1].
-      type: float
-      default: 800
-      unit: 1/s
-      min: 8
-      max: 8000
-      decimal: 0
-      increment: 10
     MC_INDI_YAW_CUT:
       description:
         short: INDI yaw feedback low-pass cutoff

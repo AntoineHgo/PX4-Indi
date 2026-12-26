@@ -97,7 +97,6 @@ IndiRateLoop::Config McIndiControl::rateConfig(float dt_s)
 	config.lead_scale = _param_mc_indi_lead.get();
 	config.delay_samples = modelDelaySamples(dt_s);
 	config.measurement_delay_samples = delaySamples(_param_mc_indi_erpm_dly.get(), dt_s, IndiRateControl::kMaxDelaySamples);
-	config.max_increment = limitPerSample(_param_mc_indi_inc_max.get(), dt_s);
 	config.yaw_cutoff_hz = _param_mc_indi_yaw_cut.get();
 	config.gyro_cutoff_hz = _param_imu_gyro_cutoff.get();
 	config.gyro_derivative_cutoff_hz = _param_imu_dgyro_cutoff.get();
@@ -380,7 +379,7 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 		return false;
 	}
 
-	// delays and the increment limit are converted with the mean gyro period and kept while active
+	// delays are converted with the mean gyro period and kept while active
 	_cycle.setRateConfig(rateConfig(_gyro_mean_period.value()));
 	_cycle.allocator().setActuatorModel(_param_mc_indi_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
 
