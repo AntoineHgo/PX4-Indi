@@ -647,6 +647,7 @@ void McIndiControl::Run()
 	if (_vehicle_status_sub.update(&vehicle_status)) {
 		_armed = (vehicle_status.arming_state == vehicle_status_s::ARMING_STATE_ARMED);
 		_mode_selected = (vehicle_status.nav_state == _mode_id);
+		_mode_intended = (vehicle_status.nav_state_user_intention == _mode_id);
 
 		if (!_armed) {
 			_cycle.discardLearned();
@@ -728,7 +729,18 @@ void McIndiControl::Run()
 	updateRotorState(now);
 
 	_start_overdue = _start_wait.expired(_mode_active && !_cycle_running, now, kRotorSpeedLoss_us);
-	_not_ready = evaluateReadiness(now);
+	const NotReady not_ready = evaluateReadiness(now);
+
+	// A fault in the mode or a refused entry is kept until the user selects another mode, so that the commander does not
+	// return to it from the failsafe once the cause has cleared
+	if (!_mode_intended) {
+		_latched_not_ready = NotReady::None;
+
+	} else if (_mode_active && not_ready != NotReady::None) {
+		_latched_not_ready = not_ready;
+	}
+
+	_not_ready = (not_ready != NotReady::None) ? not_ready : _latched_not_ready;
 
 	if (_arming_check_request_sub.updated()) {
 		arming_check_request_s request;

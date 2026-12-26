@@ -201,6 +201,7 @@ private:
 
 	bool _armed{false};
 	bool _mode_selected{false};        ///< nav_state is the mode of this module
+	bool _mode_intended{false};        ///< the mode the user selected, also while a failsafe overrides it
 	bool _actuators_killed{false};     ///< kill or lockdown of the actuators
 	bool _mode_active{false};          ///< selected, armed and not killed
 	ModeActivation _activation;
@@ -233,6 +234,7 @@ private:
 	RotorSpeedReadiness _rotor_readiness;
 
 	NotReady _not_ready{NotReady::AngularVelocityStale};
+	NotReady _latched_not_ready{NotReady::None};
 	hrt_abstime _last_status_us{0};
 
 	IndiControlCycle _cycle;
