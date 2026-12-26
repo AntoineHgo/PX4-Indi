@@ -89,6 +89,9 @@ IndiRateLoop::Config McIndiControl::rateConfig(float dt_s)
 	config.yaw_weight = _param_mc_indi_yaw_wt.get();
 	config.rate_limit_rad_s = rateLimit(_param_mc_rollrate_max.get(), _param_mc_pitchrate_max.get(),
 					    _param_mc_yawrate_max.get());
+	config.ref_model_frequency_rad_s = _param_mc_ref_w_n.get();
+	config.ref_feedforward_gain = _param_mc_ref_ff.get();
+	config.ref_feedforward_limit_rad_s = math::radians(_param_mc_ref_ff_max.get());
 	config.rate_bandwidth_rad_s = Vector3f(_param_mc_indi_k_r.get(), _param_mc_indi_k_p.get(), _param_mc_indi_k_y.get());
 	config.g1 = Vector3f(_param_mc_indi_g1_r.get(), _param_mc_indi_g1_p.get(), _param_mc_indi_g1_y.get());
 	config.g2_yaw_rad_s = _param_mc_indi_g2_y.get();

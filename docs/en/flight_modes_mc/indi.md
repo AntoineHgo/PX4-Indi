@@ -234,6 +234,7 @@ The limits of the position loop are the multicopter parameters:
 - thrust: `MPC_THR_MIN` (minimum), `MPC_THR_MAX` (maximum) and `MPC_THR_XY_MARG` (horizontal thrust kept when the vertical thrust saturates)
 
 The attitude loop limits the rate setpoint to `MC_ROLLRATE_MAX`, `MC_PITCHRATE_MAX` and `MC_YAWRATE_MAX`.
+Its setpoint reference model uses `MC_REF_W_N`, `MC_REF_FF` and `MC_REF_FF_MAX`, as the stock attitude controller does.
 
 The hover thrust used to convert the measured acceleration to thrust is the `hover_thrust_estimate` when it is valid and between `MPC_THR_MIN` and `MPC_THR_MAX`, otherwise `MPC_THR_HOVER`.
 It is read when the mode is entered and kept while the mode is active, so a change of the estimate takes effect at the next entry.
