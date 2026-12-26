@@ -171,10 +171,6 @@ MeasuredRotor::Result MeasuredRotor::update(const Input &input)
 		if (result.usable[i]) {
 			result.u_meas[i] = motor.u;
 
-			if (result.oldest_sample_time_us == 0 || motor.sample_time_us < result.oldest_sample_time_us) {
-				result.oldest_sample_time_us = motor.sample_time_us;
-			}
-
 		} else {
 			valid = false;
 		}

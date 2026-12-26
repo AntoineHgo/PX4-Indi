@@ -176,7 +176,6 @@ public:
 	Output allocate(const Input &input) const;
 
 private:
-	bool inLimits(const Vector4f &state) const;
 	void restoreOnUnusable(const bool usable[kNumMotors]);
 	void recordHistory(float dt_s);
 	static bool isQuadXPattern(const Matrix4f &effectiveness);

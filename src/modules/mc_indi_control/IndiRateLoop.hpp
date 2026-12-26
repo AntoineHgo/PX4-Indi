@@ -105,10 +105,8 @@ public:
 		matrix::Vector3f rate_setpoint_rad_s;
 		matrix::Vector3f torque_increment;                    ///< normalised, for the allocator
 		matrix::Vector3f torque_cmd;                          ///< feedback torque plus increment, [-1, 1]
-		matrix::Vector3f torque_filtered;                     ///< feedback torque used by the law
 		/// motor state delayed and filtered like the measured torque
 		IndiRateControl::MotorVector motor_state_filtered;
-		matrix::Vector3f omega_dot_filtered_rad_s2;
 		bool measurement_in_use{false};                       ///< the law uses the measured torque, not the model
 		bool fault{false};                                    ///< the cycle was rejected, the previous command is held
 	};

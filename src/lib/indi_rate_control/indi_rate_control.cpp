@@ -211,9 +211,7 @@ void IndiRateControl::resetStates()
 void IndiRateControl::reset()
 {
 	resetStates();
-	_nu.zero();
 	_a_f.zero();
-	_lead_gain.zero();
 	_t_f.zero();
 	_t_f_model.zero();
 	_t_f_meas.zero();
@@ -617,9 +615,7 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 	_t_cmd_last = t_cmd;
 
 	// logging values
-	_nu = nu;
 	_a_f = a_f;
-	_lead_gain = lead_gain;
 	_t_f = t_fb;
 	_t_f_model = t_f_model;
 	_t_f_meas = t_f_meas;

@@ -157,7 +157,6 @@ public:
 
 	/// Delay of the mean u sample in cycles, clamped to [0, kMaxDelaySamples]. Applied at once.
 	void setMeasurementDelay(int samples) { _delay_samples = math::constrain(samples, 0, kMaxDelaySamples); }
-	int measurementDelay() const { return _delay_samples; }
 
 	/**
 	 * Collective blend: u_f = u_meas + b, b = LP_tb(u_model - u_meas), so the collective is measured at
@@ -165,7 +164,6 @@ public:
 	 * b = 0. b is also zero at construction; reset() leaves it alone.
 	 */
 	void setBlendTimeConstant(float blend_tc_s);
-	float blendTimeConstant() const { return _blend_time_constant_s; }
 	float blend() const { return _blend_offset; }
 
 	/// Clear b (arm/disarm edge: a blend learned in the previous flight must not seed the next one).

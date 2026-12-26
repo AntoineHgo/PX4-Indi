@@ -588,6 +588,8 @@ void McIndiControl::publishStatus(const IndiControlCycle::RateOutput &output, bo
 	status.outputs_published = _mode_active && !_control_mode.flag_control_allocation_enabled;
 	status.setpoint_hold = _cycle.holdingSetpoint();
 	status.allocator_valid = output.allocation.valid;
+	status.fault = output.rate.fault;
+	status.measurement_in_use = output.rate.measurement_in_use;
 
 	for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
 		status.motor_rpm_stale_mask |= (uint8_t)(_rotor.stale[i] << i);

@@ -159,11 +159,7 @@ public:
 				const MotorVector &motor_state,
 				bool measurement_usable, float dt);
 
-	/** Filtered and clamped derivative of the rate setpoint used in the last cycle (rad/s^2), for logging. */
-	const matrix::Vector3f &getRateSpDot() const { return _rate_sp_dot; }
 
-	/** Lead gain c applied per axis in the last cycle (0 when landed), for logging. */
-	const matrix::Vector3f &getLeadGain() const { return _lead_gain; }
 
 	/**
 	 * Set the cutoffs of the synchronisation filter H, mirroring IMU_GYRO_CUTOFF (second order
@@ -278,10 +274,6 @@ public:
 	 */
 	void reset();
 
-	/// Logging getters, values of the last update() call
-	const matrix::Vector3f &getNu() const { return _nu; }
-	const matrix::Vector3f &getFilteredAngularAccel() const { return _a_f; }
-	const matrix::Vector3f &getFilteredTorque() const { return _t_f; }
 	const matrix::Vector3f &getTorqueIncrement() const { return _torque_increment; }
 
 	/// True if the last update() call rejected its inputs or parameters
@@ -296,9 +288,6 @@ public:
 	/// Start the blend state at a previous value, bounded per axis; a non-finite axis becomes zero
 	void setActuatorBlend(const matrix::Vector3f &blend);
 
-	/// Filtered torque of each path in the last update() call (not zeroed on ground, unlike getFilteredTorque())
-	const matrix::Vector3f &getFilteredModelTorque() const { return _t_f_model; }
-	const matrix::Vector3f &getFilteredMeasuredTorque() const { return _t_f_meas; }
 
 	/// Time constant of the first order low pass on the rate setpoint derivative, s
 	static constexpr float kSetpointLeadTc = 0.03f;
@@ -360,7 +349,6 @@ private:
 	int _meas_delay_samples_target{0};
 	float _blend_tc{0.f}; ///< 0 = blend disabled
 	float _lead_scale{1.f}; ///< scale of the rate prediction lead, 0 = off
-	matrix::Vector3f _lead_gain{}; ///< c applied in the last cycle, logging
 
 	// Filter design bookkeeping
 	float _design_sample_freq{0.f}; ///< sample rate the filters are designed for, 0 = not designed
@@ -411,7 +399,6 @@ private:
 	int _fault_cycles{0}; ///< consecutive rejected cycles
 
 	// Outputs for logging
-	matrix::Vector3f _nu;
 	matrix::Vector3f _a_f;
 	matrix::Vector3f _t_f;
 	matrix::Vector3f _t_f_model;

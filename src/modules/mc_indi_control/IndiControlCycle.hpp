@@ -234,7 +234,6 @@ public:
 	struct RateOutput {
 		IndiAllocator::Output allocation;
 		IndiRateLoop::Output rate;
-		IndiAllocator::Vector4f u_state_feedback;  ///< motor state the loops used: measured, modelled or blended
 		float thrust_z_increment{0.f};
 		matrix::Vector3f thrust_setpoint;          ///< allocated thrust, body frame, stock convention (z negative up)
 	};
@@ -326,7 +325,6 @@ public:
 	/** The position estimate was reset: the held position and yaw move with it, so the hold stays at the same place. */
 	void onLocalPositionReset(const SetpointHold::Reset &reset) { _setpoint_hold.rebase(reset); }
 
-	const IndiAllocator::Vector4f &lastCommand() const { return _u_prev; }
 	const IndiAllocator::Vector4f &gain() const { return _allocator.gain(); }
 	const matrix::Vector3f &actuatorBlend() const { return _rate_loop.actuatorBlend(); }
 	matrix::Vector2f velocityIntegral() const { return _position_loop.velocityIntegral(); }

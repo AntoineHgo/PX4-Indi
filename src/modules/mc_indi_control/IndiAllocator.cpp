@@ -198,17 +198,6 @@ bool IndiAllocator::setEffectiveness(const ActuatorEffectiveness::EffectivenessM
 	return true;
 }
 
-bool IndiAllocator::inLimits(const Vector4f &state) const
-{
-	for (int i = 0; i < kNumMotors; i++) {
-		if (!(state(i) >= -kLimitTolerance) || !(state(i) <= _gain(i) + kLimitTolerance)) {
-			return false;
-		}
-	}
-
-	return true;
-}
-
 void IndiAllocator::setGainTimeConstant(float tau_s)
 {
 	_gain_time_constant_s = PX4_ISFINITE(tau_s) ? math::max(tau_s, 0.f) : 0.5f;

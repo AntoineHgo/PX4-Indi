@@ -242,7 +242,7 @@ It is read when the mode is entered and kept while the mode is active, so a chan
 ## Logging
 
 The module publishes the `indi_control_status` topic (message `IndiControlStatus`) at up to 100 Hz while the mode is active.
-It contains whether the mode is active and publishing, whether the setpoint is being held, the allocator state, the stale and frozen rpm masks (`motor_rpm_stale_mask`, `motor_rpm_frozen_mask`), the measured and commanded motor state (`motor_measured`, `motor_command`), the measured torque and collective thrust, the torque and thrust increments, the priority scales (`thrust_scale`, `yaw_scale`, `roll_pitch_scale`) and the saturation flags (`saturated`, `thrust_unachieved`).
+It contains whether the mode is active and publishing, whether the setpoint is being held, the allocator state, the rate law `fault` and `measurement_in_use` flags, the stale and frozen rpm masks (`motor_rpm_stale_mask`, `motor_rpm_frozen_mask`), the measured and commanded motor state (`motor_measured`, `motor_command`), the measured torque and collective thrust, the torque and thrust increments, the priority scales (`thrust_scale`, `yaw_scale`, `roll_pitch_scale`) and the saturation flags (`saturated`, `thrust_unachieved`).
 
 The topic is part of the debug logging profile, where it is logged at up to 20 Hz.
 To record it, enable the Debug bit of [SDLOG_PROFILE](../advanced_config/parameter_reference.md#SDLOG_PROFILE).

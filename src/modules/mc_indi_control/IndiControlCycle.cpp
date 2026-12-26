@@ -437,7 +437,6 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	}
 
 	output.allocation.thrust_z_meas = control_meas(3);
-	output.u_state_feedback = u_state;
 
 	// collective of the motor command, not of what the motors deliver: the consumers of the thrust setpoint
 	// (land detector, hover thrust estimator) expect it in the units of the stock rate controller
