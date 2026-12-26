@@ -5,6 +5,70 @@ Closed questions Q1-Q62 and closed owner directives 2026-11-20..2026-12-12 (the 
 Q66 and Q65 closed S482 (answers in DECISIONS D-OWNER-Q66 and JOURNAL S482). Still in force from Q66: no GitHub
 replies, no thread resolving, no push.
 
+## Owner directive (2026-12-26): work on the PR #4 review findings (act on it at the next launch)
+Why: PR #4 (`pr/indi-control-upstream` 20ef24f7a2 -> fork `main` 923020339e) got a review on 2026-12-26: 31 numbered
+findings (2 BLOCKER, 7 MAJOR, 22 MINOR) in four general comments. The owner asked: "Setup the orchestrator of
+indi_flight project to take into account the comments in the PR and work on it." The owner's session wrote the items
+below; those marked (default) are its choices, not the owner's words: follow them, and list them in Q71.
+
+Sources: design/PR4_REVIEW_2026-12-26.md (text as posted, links inside; same as
+`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`), and bench/pr4_review/ (programs behind the numbers, README maps
+them to the findings). Six more items:
+- **32**: the owner's own unsubmitted draft comment on `msg/IndiControlStatus.msg` line 2, "No white space between
+  variable and comment". The uORB standard wants one space there, not tab alignment (docs/en/uorb/uorb_documentation.md).
+- **S1** K = 20 with echoed rpm at 250 Hz ends in a saturated descent in the review's simulation, cause unknown.
+  **S2** the PR description overstates what INDI flew. **S3** gyro notch delay not documented in `MC_INDI_ERPM_DLY`.
+  **S4** no entry in docs/en/releases/main.md. (All in the first comment.)
+- New comments on PR #4: read them at the start of each session (GET only) and add them to the table of item 2.
+
+1. **Scope.** This is the go-ahead to change firmware, message, docs and board on `pr/indi-control-upstream`; it lifts
+   "ask first" in STATE and the freeze rule for that branch only. Leave `pr/indi-control`, `pr/indi-sim`, PRs #2/#3 and
+   the base 923020339e alone. No new features, no change of the default gains. The v4 verdicts stay with 03b1f01046
+   and do not describe the new head: write that wherever the new head is reported.
+2. **Check first, then fix, no checkpoint in between.** Verify each finding against the code (CONFIRMED, PARTLY or
+   WRONG, with file:line and a program or SITL probe where cheap) in design/PR4_REVIEW_CHECK.tsv: finding, severity,
+   verdict, evidence, decision, commit, check. The review can be wrong; 2, 7, 13 to 16 were only read, not run. Do not
+   fix a WRONG finding, say why.
+3. **Order (default).** (a) 1 + 4; (b) 2 + 3 + 30; (c) 5, 18, 19, 20; (d) 7, 8, 10, 11, 12; (e) 6, 13 to 17;
+   (f) 21, 22, 24 to 26, 32; (g) docs and board 9, 27 to 29, 31, S3, S4; (h) 23 last, a pure move in its own commit
+   so that it can be dropped.
+4. **Choices (default)** where a comment leaves one, or meets an older decision:
+   - 1: the zero base replaces the base of D-PR3-C1 and D-PR3-C2F in the allocation. The unsaturated command must
+     stay the same (`law/unsaturated_sync`), and the latch cases of D-PR3-C2 must still pass.
+   - 2 + 3: the owner decision of 2026-12-14 (zero the increments while landed or in ground contact) is narrowed, not dropped:
+     `ground_contact` counts only together with the mode's own evidence of a commanded descent; `landed` alone still
+     cuts. The collective may go to 0 only on that same condition, as a ramp, and comes back at once if contact is
+     lost or a climb is commanded. A false trigger here cuts thrust in flight, so test that case explicitly.
+   - 6: remove the parameter. 14: stay "not ready" until the user selects another mode. 21: read the stock `MC_REF_*`.
+   - 8: base readiness on "in use as measured", and document the minimum rate and the drivers without `actuator_function`.
+   - S1: reproduce in Gazebo first, then at most one session on the cause. No structural fix found: state the highest
+     K shown to work and correct the tuning advice in indi.md.
+5. **Commits.** Recreate the worktree in /tmp (all /tmp worktrees are gone: `git worktree prune`, then `git worktree
+   add`). Add new commits on top of 20ef24f7a2, one per group or finding, each one building; do not rewrite the 8
+   existing commits (the branch is on origin, a force push is blocked). Conventional commits, `Assisted-by:` trailer only,
+   `make format`, docs/en only, navigation terminology and .github/instructions as AGENTS.md says.
+6. **No unit tests in PR #4** (owner, 2026-12-19). Each behaviour fix still needs a check that fails before and passes
+   after: extend bench/pr4_review/ or run the tests of `pr/indi-control` against the branch locally.
+7. **Verification**, in the px4-indi-sim Docker image, at most about 30 flights on `gz_x500` (default), 20ef24f7a2
+   against the new head: the smoke of results/p14_upstream/SMOKE_AB.md (3 repeats each, no LOC, metrics within the old
+   head's spread or explained); a large yaw step with a roll disturbance (1); touchdown and stay on the ground in INDI, no
+   Return, no climb, disarm (2, 3); a cruise entry above the tilt limit (5); rpm loss (14, 28); K = 20 (S1). Also build
+   the default SITL board and one NuttX board with the module, and run upstream's format hooks. The old driver
+   /tmp/p14fly is gone: keep the new one in bench/. A scenario that cannot be flown is reported as not flown.
+8. **Reviews.** One second key each for groups (a), (b), (c) and for 7 and 10 in (d); at the end one technical reviewer on
+   20ef24f7a2..HEAD, one fix pass, a targeted re-check of BLOCKER/MAJOR only.
+9. **Progress.** Add phase P15 to PLAN.tsv (check table, groups a to h, S1, verification, final review, Q71), with
+   `commit:SHA@pr/indi-control-upstream` and `file:` evidence.
+10. **Ask only** (blocking question + WAIT_OWNER) if a fix needs a gain change or a new feature, contradicts another
+    owner decision not named in item 4, or makes the smoke clearly worse. Carry on with the other groups first.
+11. **No push and no GitHub write** (rule from Q66): no reply, no thread resolving, no edit of the PR description.
+    Leave the owner's draft review alone. Prepare the texts in design/PR4_REPLY_DRAFT.md: one short reply per finding
+    (fixed in which commit, or why not) and the corrected PR description (S2).
+12. **End.** Q71 (blocking): finding table with verdict and commit, before/after table of the flights, what was not
+    done, every default taken from items 3 to 7, and the owner's choices: push the branch (fast-forward) and post the
+    replies; keep the fix commits or squash into the 8; carry the fixes over to `pr/indi-control` (#3); re-fly gates
+    on the new head, with a cost estimate. Then WAIT_OWNER, not DONE.
+
 ## Q70 (S509, 2026-12-17): upstream candidate branch ready (directive 2026-12-17 item 6). NOT blocking.
 Branch `pr/indi-control-upstream`, local only in /tmp/indi_upstream (not pushed), tip a680ce5def on upstream/main 923020339e:
 f5f970d4aa..a680ce5def preceded by a0a8946c60. Commits: fix(gz_bridge) esc_status counter; fix(gz_bridge) esc_rpm in rpm (new,
@@ -22,6 +86,9 @@ B is outside A's (narrow) repeat spread on most metrics; matching A's estimator/
 IMU_GYRO_FFT_SNR) moves A to B, so the gap is the setup, not the rebase (0.9 pp overshoot left, not separated). PID on B flies normally.
 Your next choices: (1) push pr/indi-control-upstream to origin; (2) open a draft upstream PR; (3) split the two gz_bridge fixes into their
 own upstream PR first (recommended: they are stock bugs, independent of INDI). Meanwhile: DONE created, nothing else pending.
+
+
+Owner 2026-12-18 (via Remote Control): "push the branch". Done from the owner's Remote Control session: pr/indi-control-upstream a680ce5def pushed to origin as a new branch (no force, no PR opened).
 
 ## Owner directive (2026-12-17): standalone upstream candidate of the control PR (act on it at the next launch)
 Why: the owner wants a version of `pr/indi-control` that PX4 reviewers could take: on current upstream `main`, with

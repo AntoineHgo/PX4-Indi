@@ -1,0 +1,11 @@
+#include "sim.hpp"
+static float angErr(const Quatf&a,const Quatf&b){ return acosf(math::constrain(Dcmf(a).col(2).dot(Dcmf(b).col(2)),-1.f,1.f))*57.3f; }
+// E3 loss of position while the feedforward is non-zero
+static void loss(bool ff,bool stop){ Cfg c; Sim s(c); s.pc.jerk_feedforward=ff; s.configure(); s.v=Vector3f(8,0,0); s.enter(); float e=0; float wff=0,qdt=0; double tloss=-1; float mt=0; for(int i=0;i<800*2;i++){ if(tloss<0&&s.t>=.25){ tloss=s.t; if(stop) s.pos_run=false; else s.pos_valid=false; wff=s.pout.rate_feedforward_rad_s.norm(); qdt=acosf(Dcmf(s.pout.q_d)(2,2))*57.3f; } s.step(); if(tloss>0&&s.t<tloss+0.98){ e=std::max(e,angErr(s.q,s.pout.q_d)); mt=std::max(mt,s.tilt()); } }
+ printf("position lost at 0.25 s after entry at 8 m/s, jerk ff %d, topic stops %d: held |omega_ff| %.2f rad/s, held q_d tilt %.1f, tilt reached %.1f, max tilt error to held q_d %.1f deg\n",ff,stop,wff,qdt,mt,e); }
+// E4 yaw step while a jerk feedforward is active
+static void yaw(bool ff,float yawstep){ Cfg c; Sim s(c); s.pc.jerk_feedforward=ff; s.configure(); s.enter(); const float A=2,w=1.8f; s.traj.timestamp_us=1; float ey=0,ex=0,et=0; for(int i=0;i<800*16;i++){ float T=s.t; float r=std::min(T/4.f,1.f); (void)r; s.traj.position_m=Vector3f(A*(1-cosf(w*T)),0,0); s.traj.velocity_m_s=Vector3f(A*w*sinf(w*T),0,0); s.traj.acceleration_m_s2=Vector3f(A*w*w*cosf(w*T),0,0); s.traj.yaw_rad= (T>8.f+M_PI/2/w*0)?yawstep:0.f; s.step(); if(T>8&&T<10){ ey=std::max(ey,fabsf(s.p(1))); ex=std::max(ex,fabsf(s.p(0)-A*(1-cosf(w*T)))); et=std::max(et,angErr(s.q,s.pout.q_d)); } }
+ printf("sinus x (a 6.5 m/s2, jerk 11.7), yaw step %.0f deg, jerk ff %d: during 2 s after the step max |y| %.3f m, |ex| %.3f m, max tilt error %.1f deg\n",yawstep*57.3,ff,ey,ex,et); }
+// rate limit
+static void ratelim(){ Cfg c; Sim s(c); s.rc.rate_limit_rad_s=Vector3f(math::radians(60.f),math::radians(60.f),math::radians(60.f)); s.configure(); s.v=Vector3f(10,0,0); s.enter(); float m=0,mw=0; for(int i=0;i<1600;i++){ s.step(); m=std::max(m,s.out.rate.rate_setpoint_rad_s.abs().max()); mw=std::max(mw,s.w.abs().max()); } printf("rate limit 60 deg/s, entry 10 m/s: max rate setpoint %.0f deg/s, max rate %.0f deg/s\n",m*57.3,mw*57.3); }
+int main(){ loss(1,0); loss(0,0); loss(1,1); yaw(1,0); yaw(0,0); yaw(1,M_PI/2); yaw(0,M_PI/2); yaw(1,3.0f); yaw(0,3.0f); ratelim(); }

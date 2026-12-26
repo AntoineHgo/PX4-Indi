@@ -1,6 +1,6 @@
 # STATE (budget 8000 bytes: read at every launch, resume essentials only)
 
-## Final summary (S507, project DONE)
+## Final summary of v4 (S507; reopened 2026-12-26 for the PR #4 review, P15)
 - Firmware: INDI rate + acceleration loops as one PX4 mode module `mc_indi_control`, selected by parameter, PID
   untouched and default. pr/indi-control 03b1f01046 (= freeze D-FREEZE-84a82071 + F-10 neutral clean-up D-F10N),
   simulator hooks pr/indi-sim a3764f9dab. Both pushed S507 (fast-forward) to the owner-review PRs #3 and #2 on
@@ -13,14 +13,18 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- S509: directive 2026-12-17 done (P14 5/5). `pr/indi-control-upstream` local in /tmp/indi_upstream, tip a680ce5def on
-  upstream/main 923020339e, 8 commits (incl. gz_bridge esc_rpm unit fix, D-AUTO-C-P14-ESCRPM), not pushed. Smoke A/B in
-  results/p14_upstream/SMOKE_AB.md. Q70 (non-blocking) lists the owner's next choices. DONE re-created.
+- Phase P15 ACTIVE (PLAN.tsv): owner directive 2026-12-26 in QUESTIONS.md, PR #4 review (31 findings + 32, S1-S4) on
+  `pr/indi-control-upstream` 20ef24f7a2 (pushed by owner; on origin). DONE removed by the owner. Worktree recreated
+  S510 at /tmp/indi_upstream (20ef24f7a2). PR #4 comments at S510: 4 general (ids 8104770345..8104771386), 0 inline.
+- The v4 verdicts stay with 03b1f01046 and do not describe the new head (say so wherever the new head is reported).
 
 ## Next actions (open work only)
-1. Only on an owner answer to Q70 (push the branch / draft upstream PR / split gz_bridge fixes): act on it, ask first
-   for any GitHub write not explicitly named.
-2. Only if the owner posts new comments on PR #2/#3: triage per design/pr_review/TRIAGE.tsv, ask first.
+1. P15.0 check table design/PR4_REVIEW_CHECK.tsv (sonnet/high agent, one per ~8 findings; sources
+   design/PR4_REVIEW_2026-12-26.md, bench/pr4_review/README.md). At session start: GET PR #4 comments, add new ones.
+2. P15.a..h fix groups in directive order (item 3), commits on top of 20ef24f7a2 in /tmp/indi_upstream, no force push,
+   no unit tests in PR #4 (checks in bench/pr4_review/), second keys per item 8. Choices: directive item 4.
+3. P15.s1, P15.v (<=30 flights gz_x500, driver kept in bench/), P15.r (review + PR4_REPLY_DRAFT.md), P15.q Q71 + WAIT_OWNER.
+- No push, no GitHub write (Q66 rule). Ask only per directive item 10.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
 - Worktree /tmp/indi_pr_control (pr/indi-control); /tmp is wiped at reboot, rebuild if missing. Build and fly only
