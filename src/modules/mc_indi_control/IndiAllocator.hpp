@@ -37,10 +37,11 @@
  * Motor allocation of a quadrotor in X configuration on top of the measured motor state.
  *
  * The command is the base motor state plus the increment that produces the requested change of torque
- * and collective thrust. The base is limited to [0, g_i] first. The priority is the one of the stock
- * sequential desaturation with airmode off: roll, pitch and thrust are mixed together and only the
- * collective is reduced to fit, which may take it below the collective of the base. If that does not suffice
- * roll and pitch are scaled down. Yaw is mixed last, with a margin above the limit that the collective gives back,
+ * and collective thrust. The base is limited to [0, g_i] first; with a zero base the increments are the
+ * absolute torque and thrust. The priority is the one of the stock sequential desaturation with airmode off:
+ * roll, pitch and thrust are mixed together and only the collective is reduced to fit, which may take it below
+ * the collective of the base. If that does not suffice roll and pitch are scaled down. Yaw is mixed last, with a
+ * margin above the limit that the collective gives back,
  * and is scaled down if it still does not fit.
  *
  * A per-motor command gain g (measured state over the state the actuator model predicts from the sent command)

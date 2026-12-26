@@ -371,11 +371,8 @@ bool IndiAllocator::fitCollective(const Vector4f &state, const Vector4f &decreas
 }
 
 template<typename Fits>
-static float largestScaleThatFits(Fits fits)
+static float largestScaleThatFits(Fits fits, float low = 0.f, float high = 1.f)
 {
-	float low = 0.f;
-	float high = 1.f;
-
 	for (int step = 0; step < IndiAllocator::kNumBisectionSteps; step++) {
 		const float mid = 0.5f * (low + high);
 
@@ -388,6 +385,25 @@ static float largestScaleThatFits(Fits fits)
 	}
 
 	return low;
+}
+
+// The scales that fit form an interval. When the ends 0 and 1 do not fit, look for it from the top on a coarse grid,
+// then refine the upper end. Returns false if no grid point fits.
+template<typename Fits>
+static bool largestScaleInBetween(Fits fits, float &scale)
+{
+	constexpr int kGridSteps = IndiAllocator::kNumBisectionSteps;
+
+	for (int step = kGridSteps - 1; step > 0; step--) {
+		const float candidate = static_cast<float>(step) / kGridSteps;
+
+		if (fits(candidate)) {
+			scale = largestScaleThatFits(fits, candidate, candidate + 1.f / kGridSteps);
+			return true;
+		}
+	}
+
+	return false;
 }
 
 IndiAllocator::Output IndiAllocator::allocate(const Input &request) const
@@ -455,12 +471,12 @@ IndiAllocator::Output IndiAllocator::allocate(const Input &request) const
 	if (!fitCollective(mix(base, input, 0.f, 1.f), decrease, reduction_roll_pitch)) {
 		float unused = 0.f;
 
-		if (fitCollective(mix(base, input, 0.f, 0.f), decrease, unused)) {
-			scale_roll_pitch = largestScaleThatFits([&](float scale) {
-				return fitCollective(mix(base, input, 0.f, scale), decrease, unused);
-			});
+		auto rollPitchFits = [&](float scale) { return fitCollective(mix(base, input, 0.f, scale), decrease, unused); };
 
-		} else {
+		if (rollPitchFits(0.f)) {
+			scale_roll_pitch = largestScaleThatFits(rollPitchFits);
+
+		} else if (!largestScaleInBetween(rollPitchFits, scale_roll_pitch)) {
 			scale_roll_pitch = 0.f;
 		}
 

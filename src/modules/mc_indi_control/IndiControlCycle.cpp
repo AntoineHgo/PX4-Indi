@@ -381,29 +381,29 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	rate_input.maybe_landed = input.maybe_landed;
 	output.rate = _rate_loop.update(rate_input);
 
-	// the allocator starts from the motor state in step with the filtered torque and is asked for the difference
-	// to the torque of the rate law, so that an unsaturated command delivers that torque whatever the base
-	IndiAllocator::Vector4f u_base = output.rate.motor_state_filtered;
-
-	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
-		u_base(i) = math::constrain(u_base(i), 0.f, _allocator.gain()(i));
-	}
-
-	const Vector3f torque_base = torqueOf(u_base);
-	const IndiAllocator::Vector4f control_base = _allocator.effectiveness() * u_base;
-	const float thrust_z_base = control_base(3);
-
+	// the allocator gets the absolute torque and thrust requests from a zero base, so that a saturated yaw does not
+	// keep priority over roll and pitch; an unsaturated command is the request whatever the base
 	IndiAllocator::Input allocator_input;
-	allocator_input.u_meas = u_base;
+	allocator_input.u_meas.zero();
 	allocator_input.u_meas_valid = measured_any;
 
 	for (int i = 0; i < 3; i++) {
-		allocator_input.torque_increment[i] = output.rate.torque_cmd(i) - torque_base(i);
+		allocator_input.torque_increment[i] = output.rate.torque_cmd(i);
 	}
 
 	// the thrust of the position loop is a magnitude, thrust z is negative up
-	output.thrust_z_increment = -(position_lost ? _hover_thrust : _position_output.thrust) - thrust_z_base;
-	allocator_input.thrust_z_increment = output.thrust_z_increment;
+	const float thrust_z_target = -(position_lost ? _hover_thrust : _position_output.thrust);
+	allocator_input.thrust_z_increment = thrust_z_target;
+
+	// reported against the filtered motor state
+	IndiAllocator::Vector4f u_filtered = output.rate.motor_state_filtered;
+
+	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+		u_filtered(i) = math::constrain(u_filtered(i), 0.f, _allocator.gain()(i));
+	}
+
+	const IndiAllocator::Vector4f control_filtered = _allocator.effectiveness() * u_filtered;
+	output.thrust_z_increment = thrust_z_target - control_filtered(3);
 	output.allocation = _allocator.allocate(allocator_input);
 
 	// an allocation that cannot be used must not reach the motors: repeat the last command
