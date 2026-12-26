@@ -59,6 +59,7 @@ public:
 		uint64_t sample_time_us[kNumMotors] {};    ///< time of the ESC report, 0 if there is none
 		uint32_t error_count[kNumMotors] {};       ///< ESC error counter of the report
 		uint16_t esc_counter{0};                   ///< esc_status counter, incremented per ESC frame (stays 0 if the driver has no counter)
+		bool dshot{false};                          ///< the reports come from the DShot driver
 		bool online[kNumMotors] {};
 		float command[kNumMotors] {};              ///< previous motor command, normalised thrust [0, 1]
 	};
@@ -88,10 +89,11 @@ public:
 	/**
 	 * Evaluate the latest ESC reports.
 	 *
-	 * A report with a higher error count than the previous one is a failed telemetry frame: the ESC repeats its
+	 * With DShot, a report with a higher error count than the previous one is a failed telemetry frame: the ESC repeats its
 	 * last good rpm with a new time, so the previous sample and its time are kept and a run of failed frames
 	 * ages the sample out. If the esc_status counter advanced by more than the error count since the previous
-	 * report, at least one frame in between was good and the report is taken.
+	 * report, at least one frame in between was good and the report is taken. Other ESC types count their own
+	 * errors, which say nothing about the report.
 	 */
 	Result update(const Input &input);
 
