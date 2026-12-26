@@ -192,6 +192,7 @@ void IndiControlCycle::enter(const EntryState &state)
 		gain = _retained_gain;
 	}
 
+	_allocator.setHoverThrust(_hover_thrust);
 	_allocator.resetGain(state.u_meas, gain);
 
 	// the command that makes the motor deliver the measured state
