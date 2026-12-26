@@ -155,7 +155,7 @@ void McIndiControl::updateConfiguration()
 			     "INDI control: invalid rate loop parameters, keeping the previous ones");
 	}
 
-	_rate_config_valid = rate_config_valid || _rate_config_valid;
+	_rate_config_valid = _mode_active ? (rate_config_valid || _rate_config_valid) : rate_config_valid;
 	_parameters_valid = (_param_mc_indi_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f
 			    && _param_thr_mdl_fac.get() <= 1.f);
 	_cycle.allocator().setGainTimeConstant(_param_mc_indi_gain_tc.get());
@@ -174,7 +174,7 @@ void McIndiControl::updateConfiguration()
 			     "INDI control: invalid position loop parameters, keeping the previous ones");
 	}
 
-	_position_config_valid = position_config_valid || _position_config_valid;
+	_position_config_valid = _mode_active ? (position_config_valid || _position_config_valid) : position_config_valid;
 
 	_measured_rotor.setOmegaMax(_param_mc_indi_w_max.get());
 	_measured_rotor.setFrozenWindow(_param_mc_indi_frz_t.get());
