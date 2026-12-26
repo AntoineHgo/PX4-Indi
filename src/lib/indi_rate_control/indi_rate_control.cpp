@@ -340,10 +340,6 @@ void IndiRateControl::resetToSteadyState(const Vector3f &torque, const Vector3f 
 	_fault = false;
 	_fault_cycles = 0;
 	_sp_lead_reset = true;
-
-	for (int i = 0; i < 3; i++) {
-		_lead_gain(i) = math::min(_lead_scale * _rate_bandwidth_gain(i) * _actuator_tc, kMaxLeadGain);
-	}
 }
 
 Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, const Vector3f &angular_accel,
