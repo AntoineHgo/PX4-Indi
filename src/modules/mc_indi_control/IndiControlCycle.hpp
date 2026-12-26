@@ -371,3 +371,67 @@ private:
 	bool _mean_u_valid{false};
 	bool _allocator_saturated{false};
 };
+
+/**
+ * Whether the mode can fly on the measured rotor speed. updateRate() takes a motor from its measurement only after
+ * kRecoveryHold_s of usable samples without a break, so fresh samples alone do not make a motor measured.
+ */
+class RotorSpeedReadiness
+{
+public:
+	/** Rotor speed usability of one run of the module. */
+	void update(uint64_t now_us, const bool usable[IndiAllocator::kNumMotors])
+	{
+		bool all_usable = true;
+		_all_measured = true;
+
+		for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+			if (!usable[i]) {
+				_usable_since_us[i] = 0;
+				all_usable = false;
+
+			} else if (_usable_since_us[i] == 0) {
+				_usable_since_us[i] = now_us;
+			}
+
+			if (usable[i] && (now_us - _usable_since_us[i] >= kHold_us)) {
+				_measured_us[i] = now_us;
+
+			} else {
+				_all_measured = false;
+			}
+		}
+
+		if (all_usable) {
+			_all_usable_us = now_us;
+		}
+	}
+
+	/**
+	 * Before the mode is active every motor has to be measured now. The active mode bridges a loss of up to
+	 * loss_max_us, after which a motor needs the hold time again until it is measured.
+	 */
+	bool ready(uint64_t now_us, bool mode_active, uint64_t loss_max_us) const
+	{
+		if (!mode_active) {
+			return _all_measured;
+		}
+
+		bool ready = (_all_usable_us != 0) && (now_us - _all_usable_us < loss_max_us);
+
+		for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
+			// the hold comes on top of the bridged loss
+			ready = ready && (_measured_us[i] != 0) && (now_us - _measured_us[i] < loss_max_us + kHold_us);
+		}
+
+		return ready;
+	}
+
+private:
+	static constexpr uint64_t kHold_us = static_cast<uint64_t>(IndiControlCycle::kRecoveryHold_s * 1e6f);
+
+	uint64_t _usable_since_us[IndiAllocator::kNumMotors] {};   ///< 0 while the motor is not usable
+	uint64_t _measured_us[IndiAllocator::kNumMotors] {};       ///< last time the motor was measured
+	uint64_t _all_usable_us{0};
+	bool _all_measured{false};
+};

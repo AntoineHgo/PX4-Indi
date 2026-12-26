@@ -246,10 +246,7 @@ McIndiControl::NotReady McIndiControl::evaluateReadiness(hrt_abstime now) const
 	}
 
 	// a short loss in the mode is bridged by the actuator model of the allocator
-	const bool rotor_ok = _rotor.valid || (_mode_active && _last_rotor_valid_us != 0
-					       && (now - _last_rotor_valid_us) < kRotorSpeedLoss_us);
-
-	if (!rotor_ok) {
+	if (!_rotor_readiness.ready(now, _mode_active, kRotorSpeedLoss_us)) {
 		return NotReady::RotorSpeedMissing;
 	}
 
@@ -306,8 +303,8 @@ void McIndiControl::replyToArmingCheck(uint8_t request_id)
 
 		/* EVENT
 		 * @description
-		 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a fresh rotor
-		 * speed on every motor, and a vehicle that is not landed or in ground contact, unless the mode is active and
+		 * The INDI mode needs MC_INDI_W_MAX above zero, THR_MDL_FAC in (0, 1], a quadrotor X geometry, a continuous
+		 * rotor speed on every motor, and a vehicle that is not landed or in ground contact, unless the mode is active and
 		 * the vehicle armed. It also needs the vehicle within 20 deg of tilt and 1 rad/s of body rate while the mode
 		 * is not active, recent attitude and acceleration and valid position and velocity estimates to start, and
 		 * leaves the selected mode when it could not start within 100 ms.
@@ -348,10 +345,7 @@ void McIndiControl::updateRotorState(hrt_abstime now)
 	}
 
 	_rotor = _measured_rotor.update(input);
-
-	if (_rotor.valid) {
-		_last_rotor_valid_us = now;
-	}
+	_rotor_readiness.update(now, _rotor.usable);
 }
 
 EntryEstimates McIndiControl::entryEstimates(hrt_abstime now) const

@@ -34,6 +34,9 @@ It is not a replacement for the stock flight modes: take-off, landing and all ot
   Other geometries are not supported, and the mode cannot be entered with them.
 - Rotor-speed (rpm) telemetry from every motor, for example bidirectional DShot eRPM.
   The mode is not available if the rpm of any motor is missing, stale, or frozen (it does not change while the motor command changes, see [MC_INDI_FRZ_T](../advanced_config/parameter_reference.md#MC_INDI_FRZ_T)).
+  Every ESC has to report at least about 100 times per second, because a motor only counts as measured after 50 ms without a sample older than 20 ms.
+  The ESC driver also has to set `actuator_function` in `esc_status`.
+  The `voxl_esc`, `vertiq_io` and Cyphal drivers do not, so with them the rotor speed is reported as missing and the mode is not available.
 - [MC_INDI_W_MAX](../advanced_config/parameter_reference.md#MC_INDI_W_MAX) set to the rotor speed at full motor command.
   The default `0` means "not set", and the mode cannot be entered.
 - [THR_MDL_FAC](../advanced_config/parameter_reference.md#THR_MDL_FAC) matching the propulsion (1 for an rpm linear motor command with thrust proportional to the square of the rotor speed).
@@ -145,6 +148,7 @@ A motor whose rpm becomes stale, frozen or implausible stops using the measured 
 When the rpm of that motor is usable again for 50 ms, the measured value is blended in over 100 ms, so there is no step in torque or thrust.
 A loss of rotor-speed measurement shorter than 100 ms is bridged this way while the mode is active.
 A longer loss makes the mode unavailable (reason code 3).
+So does a motor that has not been measured for 150 ms, for example because its samples keep dropping out.
 The stale motors keep using the actuator model, which is driven by the commands sent and the [MC_INDI_ACT_TC](../advanced_config/parameter_reference.md#MC_INDI_ACT_TC) time constant, with the motor gain it had before the loss.
 The mode does not leave itself.
 The commander sees that the mode cannot run and engages its failsafe, which for an external mode is Return mode (see [Failsafe](../config/safety.md)); the fallback was read from the commander code and has not been tested with this mode.
