@@ -67,7 +67,7 @@ McIndiControl::~McIndiControl()
 
 bool McIndiControl::init()
 {
-	_mode_request_id = modeRequestId(hrt_absolute_time());
+	_mode_request_id = hrt_absolute_time();
 
 	if (!_angular_velocity_sub.registerCallback()) {
 		PX4_ERR("callback registration failed");

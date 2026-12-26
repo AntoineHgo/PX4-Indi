@@ -169,14 +169,3 @@ private:
 	uint32_t _interval_us{0};
 };
 
-/// Request id of the mode registration, a hash of entropy (for example the time of the start) to one byte
-inline uint8_t modeRequestId(uint64_t entropy)
-{
-	uint32_t hash = 2166136261u;
-
-	for (int i = 0; i < 8; i++) {
-		hash = (hash ^ (uint32_t)((entropy >> (8 * i)) & 0xff)) * 16777619u;
-	}
-
-	return (uint8_t)(hash ^ (hash >> 8) ^ (hash >> 16) ^ (hash >> 24));
-}
