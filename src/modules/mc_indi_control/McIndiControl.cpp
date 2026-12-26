@@ -227,6 +227,12 @@ void McIndiControl::configureSetpoint(uint16_t type)
 	config.source_id = _mode_id;
 	config.type = type;
 	config.should_apply = true;
+
+	// the motor commands are published on every gyro sample, the commander takes over if they stop
+	if (type == setpoint_config_s::TYPE_DIRECT_ACTUATORS) {
+		config.timeout_ms = 100;
+	}
+
 	_setpoint_config_pub.publish(config);
 }
 
