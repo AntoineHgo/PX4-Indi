@@ -78,7 +78,7 @@ The reason is one of the following:
 | 1 | Parameters invalid (`MC_INDI_W_MAX` is 0, `THR_MDL_FAC` outside (0, 1], or a rate or position gain configuration that is not finite or not positive, before the first valid one) |
 | 2 | Geometry not supported (not a quadrotor in X configuration) |
 | 3 | Rotor speed missing, stale or frozen on at least one motor |
-| 4 | Vehicle is landed or in ground contact |
+| 4 | Vehicle is landed or in ground contact (checked while the mode is not active or the vehicle is disarmed) |
 | 5 | Angular velocity data stale |
 | 6 | Tilt above 20 degrees or body rate above 1 rad/s (checked only when entering) |
 | 7 | Attitude, acceleration, position or velocity estimate missing or not valid (checked when entering, and while the mode is active for the position and velocity estimate, see [Position Loss](#position-loss)) |
@@ -254,8 +254,12 @@ For identification also enable the System identification bit (full-rate angular 
 - Rotor-speed telemetry from every motor is mandatory.
 - The mode is entered in flight only.
   It does not take off or land by itself, and it does not use the stock take-off and landing logic.
-- The mode has no touchdown detection: the land detector disables its thrust based ground contact detection for modes that command the actuators directly, and the vehicle is not disarmed on touchdown.
-  Switch to a stock mode to land.
+- Touchdown: the mode detects ground contact only together with its own commanded descent.
+  When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode lowers the collective thrust to zero over 0.5 s and stops the torque control.
+  The land detector can then reach landed, and the vehicle disarms as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
+  The touchdown ends when no land detector flag is set or when the vertical velocity setpoint is a climb of more than 0.1 m/s, and the thrust returns at once.
+  A setpoint that gives only an acceleration is not a commanded descent: the mode then stays at its minimum thrust on the ground and the vehicle does not disarm.
+  A false ground contact flag during a commanded descent lowers the thrust for as long as the flag lasts.
 - The mode needs an external source of `trajectory_setpoint`, otherwise it only holds position.
 - Default controller gains and the G1 and G2 defaults are for the stock Gazebo x500 with the [Simulation Example](#simulation-example) parameters; identify them for other vehicles.
 - The mode does not run the PID autotune, and its parameters are separate from the stock PID parameters.

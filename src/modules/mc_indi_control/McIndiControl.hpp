@@ -275,6 +275,7 @@ private:
 		(ParamFloat<px4::params::MPC_THR_MAX>) _param_mpc_thr_max,
 		(ParamFloat<px4::params::MPC_THR_XY_MARG>) _param_mpc_thr_xy_marg,
 		(ParamFloat<px4::params::MPC_THR_HOVER>) _param_mpc_thr_hover,
+		(ParamFloat<px4::params::LNDMC_Z_VEL_MAX>) _param_lndmc_z_vel_max,
 		(ParamFloat<px4::params::MC_INDI_POS_LPF>) _param_mc_indi_pos_lpf,
 		(ParamFloat<px4::params::MC_INDI_POS_DLY>) _param_mc_indi_pos_dly,
 		(ParamFloat<px4::params::MC_INDI_POS_TB>) _param_mc_indi_pos_tb,

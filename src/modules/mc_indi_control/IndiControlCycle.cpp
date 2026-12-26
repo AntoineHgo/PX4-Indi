@@ -243,6 +243,7 @@ void IndiControlCycle::enter(const EntryState &state)
 	_position_output_time_us = state.now_us;
 	_position_accepted = false;
 	_position_accepted_us = state.now_us;
+	_touchdown.reset();
 
 	_setpoint_hold.reset(state.position_m, Eulerf(state.q).psi(), state.now_us);
 }
@@ -258,13 +259,24 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 	loop_input.mean_u = _mean_u;
 	loop_input.mean_u_valid = _mean_u_valid;
 	loop_input.allocator_saturated = _allocator_saturated;
-	loop_input.landed = input.landed;
+	// the touchdown of the previous cycle: the setpoint of this one is not known yet
+	loop_input.landed = input.landed || _touchdown.active();
 	loop_input.setpoint = _setpoint_hold.select(input.now_us, input.trajectory, input.position_m,
 			      Eulerf(input.q).psi());
 	loop_input.dt_s = input.dt_s;
 
 	_position_output = _position_loop.update(loop_input);
 	_position_output_time_us = input.now_us;
+
+	TouchdownState::Input touchdown_input;
+	touchdown_input.ground_contact = input.ground_contact;
+	touchdown_input.maybe_landed = input.maybe_landed;
+	touchdown_input.landed = input.landed;
+	touchdown_input.velocity_setpoint_down_m_s = _position_output.velocity_setpoint_down_m_s;
+	touchdown_input.descent_speed_m_s = input.landing_descent_speed_m_s;
+	touchdown_input.output_held = _position_output.held;
+	touchdown_input.dt_s = input.dt_s;
+	_touchdown.update(touchdown_input);
 	_position_accepted = _position_accepted || !_position_output.held;
 
 	if (!_position_output.held) {
@@ -358,6 +370,10 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	// a lost position estimate is not held for ever: level at the current heading, hover thrust
 	const bool position_lost = positionLost(input.now_us);
 
+	if (position_lost) {
+		_touchdown.reset();
+	}
+
 	IndiRateLoop::Input rate_input;
 	rate_input.q = input.q;
 
@@ -377,7 +393,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	rate_input.motor_state = u_state_clamped;
 	rate_input.torque_allocated_prev = torqueOf(_u_state_prev);
 	rate_input.dt_s = input.dt_s;
-	rate_input.landed = input.landed;
+	rate_input.landed = input.landed || _touchdown.active();
 	rate_input.maybe_landed = input.maybe_landed;
 	output.rate = _rate_loop.update(rate_input);
 
@@ -392,7 +408,9 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	}
 
 	// the thrust of the position loop is a magnitude, thrust z is negative up
-	const float thrust_z_target = -(position_lost ? _hover_thrust : _position_output.thrust);
+	// and lowered to zero during a touchdown
+	const float thrust_z_target = -(position_lost ? _hover_thrust : _position_output.thrust)
+				      * _touchdown.collectiveFactor(input.dt_s);
 	allocator_input.thrust_z_increment = thrust_z_target;
 
 	// reported against the filtered motor state

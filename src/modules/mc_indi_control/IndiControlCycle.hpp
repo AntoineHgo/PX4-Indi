@@ -53,6 +53,7 @@
 #include "IndiPositionLoop.hpp"
 #include "IndiRateLoop.hpp"
 #include "SetpointHold.hpp"
+#include "TouchdownState.hpp"
 
 bool isValidPositionConfig(const IndiPositionLoop::Config &config);
 
@@ -230,7 +231,7 @@ public:
 		/// measured state of the motor is fresh, plausible and not frozen
 		bool rpm_usable[IndiAllocator::kNumMotors] {};
 		float dt_s{0.002f};
-		bool landed{false};
+		bool landed{false};                     ///< land detector flag, a touchdown of the mode is added by updateRate()
 		bool maybe_landed{false};
 		uint64_t now_us{0};                     ///< time of the cycle, for the bound on a lost position estimate
 	};
@@ -250,7 +251,12 @@ public:
 		matrix::Quatf q;
 		matrix::Vector3f specific_force_body_m_s2;
 		bool specific_force_valid{true};
+		/// flags of the land detector
 		bool landed{false};
+		bool maybe_landed{false};
+		bool ground_contact{false};
+		/// a vertical velocity setpoint at or above this speed is a commanded descent, see TouchdownState
+		float landing_descent_speed_m_s{TouchdownState::Input().descent_speed_m_s};
 		float dt_s{0.01f};
 		SetpointHold::Trajectory trajectory;
 	};
@@ -331,6 +337,9 @@ public:
 	matrix::Vector2f velocityIntegral() const { return _position_loop.velocityIntegral(); }
 	bool holdingSetpoint() const { return _setpoint_hold.holding(); }
 
+	/** The ground was reached while descending: the collective goes to zero and the rate loop treats the vehicle as landed. */
+	bool touchdown() const { return _touchdown.active(); }
+
 	/** Commanded acceleration of the last accepted position cycle, NED frame, NaN until there was one since enter(). */
 	matrix::Vector3f accelerationSetpoint() const;
 
@@ -341,6 +350,7 @@ private:
 	IndiRateLoop _rate_loop;
 	IndiPositionLoop _position_loop;
 	SetpointHold _setpoint_hold;
+	TouchdownState _touchdown;
 
 	IndiAllocator::Vector4f _u_prev;        ///< command sent in the previous cycle
 	IndiAllocator::Vector4f _u_state_prev;  ///< motor state that command is expected to deliver
