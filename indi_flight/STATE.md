@@ -23,8 +23,11 @@
    (agent S511 -> design/pr4_check/rows_05_12.md), P15.0.3 rows 13-24, P15.0.4 rows 25-32 + S1-S4. Sources
    design/PR4_REVIEW_2026-12-26.md, bench/pr4_review/README.md. At session start: GET PR #4 comments (S511: none new).
    Route check S511: design/route_check_100.md, acted on in D-P15-ROUTE (check and fix per group).
-1b. P15.a fix agent S511 -> commit in /tmp/indi_upstream + design/pr4_check/group_a.md; then one second key for
-   a+b+c together (after b and c are committed).
+   S511: rows 1-12 CONFIRMED (P15.0.1-2 DONE); rows 13-24 agent S511 (sonnet/medium) -> rows_13_24.md.
+1b. P15.a committed 9a852bf8b7 in /tmp/indi_upstream (design/pr4_check/group_a.md; diff read by the orchestrator,
+   header comment line break to reflow); second key for a+b+c together after b and c are committed.
+1c. Next: P15.b fix (2+3+30, sonnet/high, row 30 checked by the same agent; test the false-trigger-in-flight case),
+   then P15.c (5, 18-20), then the a+b+c second key (opus not needed: sonnet/high, one interface code->finding).
 2. P15.a..h fix groups in directive order (item 3), commits on top of 20ef24f7a2 in /tmp/indi_upstream, no force push,
    no unit tests in PR #4 (checks in bench/pr4_review/), second keys per item 8. Choices: directive item 4.
 3. P15.s1, P15.v (<=30 flights gz_x500, driver kept in bench/), P15.r (review + PR4_REPLY_DRAFT.md), P15.q Q71 + WAIT_OWNER.
