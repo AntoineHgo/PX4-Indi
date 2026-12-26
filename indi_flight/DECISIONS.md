@@ -864,3 +864,13 @@ Upstream c8c12a6213 makes stick movement above MAN_OVERRIDE_SPD switch an extern
 mode_req_manual_control = false (INDI) to stock Position mode. Owner answer: A, no firmware change; docs sentence added to
 the docs commit of pr/indi-control-upstream (S509), smoke checks no takeover message in INDI runs (0 in 12 runs, SMOKE_AB.md).
 The S509 Q70 entry in QUESTIONS.md is the non-blocking completion report of the directive 2026-12-17.
+
+## D-P15-ROUTE (S511): check and fix per group (route check 100)
+Directive 2026-12-26 item 2 ("check first, then fix, no checkpoint in between") is applied per group: a group's fix
+starts once its findings are checked, and the full check table is complete before the final review. Groups a and b
+are already checked (rows 1-4). Alternative: check all 36 findings first (rejected: 2 sessions produced 4 rows, and
+no fix waits for the docs rows). Further simplifications taken from route_check_100.md: second keys of groups a, b
+and c as one review pass over the three commits (7 and 10 keyed separately, item 8); docs findings (group g) at
+sonnet/medium; one flight batch (<=30, S1 inside) after groups a-e; each commit's full SITL build is checked at P15.v
+(fix agents compile the changed sources through bench/pr4_review/build.sh). Overturn: a finding checked late
+changes a group's fix that is already committed (then a follow-up commit, no rewrite).
