@@ -24,7 +24,7 @@
    Route check S511: design/route_check_100.md, acted on in D-P15-ROUTE (check and fix per group).
 1b. P15.a committed 9a852bf8b7 in /tmp/indi_upstream (design/pr4_check/group_a.md; diff read by the orchestrator,
    header comment line break to reflow); second key for a+b+c together after b and c are committed.
-1c. Next: P15.b fix (2+3+30, sonnet/high, ~$2; test the false-trigger-in-flight case; build on 9a852bf8b7),
+1c. S512 in flight: P15.b agent (design_b.md -> group_b.md, tree /tmp/indi_upstream) and P15.c agent (group_c.md, tree /tmp/indi_upstream_c, branch p15c_tmp, to cherry-pick on top of b),
    then P15.c (5, 18-20), then the a+b+c second key (opus not needed: sonnet/high, one interface code->finding).
 2. P15.a..h fix groups in directive order (item 3), commits on top of 20ef24f7a2 in /tmp/indi_upstream, no force push,
    no unit tests in PR #4 (checks in bench/pr4_review/), second keys per item 8. Choices: directive item 4.

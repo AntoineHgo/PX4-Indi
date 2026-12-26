@@ -3,6 +3,9 @@
 #include <cmath>
 #include <vector>
 #include "IndiControlCycle.hpp"
+#if __has_include("TouchdownState.hpp")
+#define NEW_TOUCHDOWN_API 1
+#endif
 using namespace matrix;
 using V4 = IndiAllocator::Vector4f;
 struct Cfg { float fs=800.f; float tau_a=0.05f; float hover=0.5f; Vector3f G1{176.5f,175.7f,12.43f}; float G2=0.1565f;
@@ -12,7 +15,7 @@ struct Sim {
   V4 u, u_cmd; Vector3f w, v, p; Quatf q; double t=0; int k=0;
   math::LowPassFilter2p<float> lp[3]; AlphaFilter<float> al[3]; float wprev[3]{}; 
   float thr=0; Vector3f f_b; Vector3f dist_acc, dist_ang; IndiControlCycle::RateOutput out; IndiPositionLoop::Output pout;
-  SetpointHold::Trajectory traj; bool pos_valid=true; bool pos_run=true; bool landed=false; Vector3f wf, af;
+  SetpointHold::Trajectory traj; bool pos_valid=true; bool pos_run=true; bool landed=false; bool ground_contact=false, maybe_landed=false; float ground_z=NAN; bool on_ground=false, support=false; float descent_speed=.275f; Vector3f wf, af;
   explicit Sim(const Cfg &cfg): c(cfg) {
     ActuatorEffectiveness::EffectivenessMatrix E; E.setZero();
     const float px[4]={.15f,-.15f,.15f,-.15f}, py[4]={.15f,-.15f,-.15f,.15f}, km[4]={.05f,.05f,-.05f,-.05f};
@@ -30,12 +33,22 @@ struct Sim {
   uint64_t now() const { return (uint64_t)(1000000+t*1e6); }
   void plant(float dt){ // sub-steps
     const int n=4; float h=dt/n; for(int s=0;s<n;s++){ V4 ud=(u_cmd-u)*(1.f/c.tau_a); Vector<float,4> tq=cyc.allocator().effectiveness()*u, tqd=cyc.allocator().effectiveness()*ud;
-      Vector3f wd(c.G1(0)*tq(0),c.G1(1)*tq(1),c.G1(2)*tq(2)+c.G2*tqd(2)); wd+=dist_ang; u+=ud*h; w+=wd*h; q=q*Quatf(AxisAnglef(w*h)); q.normalize();
-      float m=(u(0)+u(1)+u(2)+u(3))/4; f_b=Vector3f(0,0,-9.80665f/c.hover*m)+Dcmf(q).T()*dist_acc; Vector3f a=Dcmf(q)*f_b+Vector3f(0,0,9.80665f); v+=a*h; p+=v*h; } }
+      Vector3f wd(c.G1(0)*tq(0),c.G1(1)*tq(1),c.G1(2)*tq(2)+c.G2*tqd(2)); wd+=dist_ang; if(support){ wd.setZero(); w.setZero(); } u+=ud*h; w+=wd*h; q=q*Quatf(AxisAnglef(w*h)); q.normalize();
+      float m=(u(0)+u(1)+u(2)+u(3))/4; f_b=Vector3f(0,0,-9.80665f/c.hover*m)+Dcmf(q).T()*dist_acc; Vector3f a=Dcmf(q)*f_b+Vector3f(0,0,9.80665f); on_ground=false; support=false; if(std::isfinite(ground_z)&&p(2)>=ground_z&&v(2)>=0){ on_ground=true; if(a(2)>0){ support=true; a(2)=0; f_b=Dcmf(q).T()*(a-Vector3f(0,0,9.80665f)); } v(2)=0; p(2)=ground_z; } v+=a*h; p+=v*h; if(std::isfinite(ground_z)&&p(2)>ground_z){ p(2)=ground_z; v(2)=std::min(v(2),0.f);} } }
   void step(){ float dt=1.f/c.fs; plant(dt); t+=dt; k++;
     for(int i=0;i<3;i++){ float f=lp[i].apply(w(i)); float d=(f-wprev[i])/dt; wprev[i]=f; wf(i)=f; af(i)=al[i].update(d);} 
     if(k%std::max(1,(int)(c.fs/200))==0) cyc.sampleSpecificForce(f_b,std::max(1,(int)(c.fs/200))/c.fs);
-    if(pos_run && k%std::max(1,(int)(c.fs/100))==0){ IndiControlCycle::PositionInput pi; pi.now_us=now(); if(pos_valid){pi.position_m=p; pi.velocity_m_s=v;} pi.q=q; pi.specific_force_body_m_s2=f_b; pi.dt_s=.01f; traj.timestamp_us=traj.timestamp_us?now():0; pi.trajectory=traj; pi.landed=false; pout=cyc.updatePosition(pi);} 
-    IndiControlCycle::RateInput ri; ri.q=q; ri.omega_rad_s=wf; ri.omega_dot_rad_s2=af; ri.u_meas=u; for(int i=0;i<4;i++) ri.rpm_usable[i]=true; ri.dt_s=dt; ri.landed=landed; ri.now_us=now(); out=cyc.updateRate(ri); u_cmd=out.allocation.u_cmd; }
+    if(pos_run && k%std::max(1,(int)(c.fs/100))==0){ IndiControlCycle::PositionInput pi; pi.now_us=now(); if(pos_valid){pi.position_m=p; pi.velocity_m_s=v;} pi.q=q; pi.specific_force_body_m_s2=f_b; pi.dt_s=.01f; traj.timestamp_us=traj.timestamp_us?now():0; pi.trajectory=traj; pi.landed=landed;
+#ifdef NEW_TOUCHDOWN_API
+ pi.ground_contact=ground_contact; pi.maybe_landed=maybe_landed; pi.landing_descent_speed_m_s=descent_speed;
+#endif
+ pout=cyc.updatePosition(pi);} 
+    IndiControlCycle::RateInput ri; ri.q=q; ri.omega_rad_s=wf; ri.omega_dot_rad_s2=af; ri.u_meas=u; for(int i=0;i<4;i++) ri.rpm_usable[i]=true; ri.dt_s=dt; 
+#ifdef NEW_TOUCHDOWN_API
+ ri.landed=landed;
+#else
+ ri.landed=landed||ground_contact;
+#endif
+ ri.maybe_landed=maybe_landed; ri.now_us=now(); out=cyc.updateRate(ri); u_cmd=out.allocation.u_cmd; }
   float tilt() const { return acosf(math::constrain(Dcmf(q)(2,2),-1.f,1.f))*57.29578f; }
 };
