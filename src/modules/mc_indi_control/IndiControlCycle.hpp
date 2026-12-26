@@ -357,7 +357,6 @@ private:
 	/// time the rpm of the motor has been usable without a break
 	float _usable_time_s[IndiAllocator::kNumMotors] {};
 	float _measured_weight[IndiAllocator::kNumMotors] {};   ///< share of the measured state in the motor state, [0, 1]
-	float _blend_start_state[IndiAllocator::kNumMotors] {}; ///< modelled motor state when the blend of the motor began
 	IndiAllocator::Vector4f _retained_gain;
 	matrix::Vector3f _retained_actuator_blend;
 	matrix::Vector2f _retained_velocity_integral_m_s2;

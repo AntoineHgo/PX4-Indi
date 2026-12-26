@@ -300,11 +300,8 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	bool measured_any = false;
 	bool blend_complete[IndiAllocator::kNumMotors] {};
 	float weight[IndiAllocator::kNumMotors] {};
-	float weight_prev[IndiAllocator::kNumMotors] {};
 
 	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
-		weight_prev[i] = _measured_weight[i];
-
 		if (input.rpm_usable[i] && PX4_ISFINITE(input.u_meas(i))) {
 			_usable_time_s[i] += dt_s;
 
@@ -339,15 +336,11 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	for (int i = 0; i < IndiAllocator::kNumMotors; i++) {
 		const float u_model_state = _allocator.gain()(i) * _allocator.actuatorModelState()(i);
 
-		if (weight[i] > 0.f && weight_prev[i] <= 0.f) {
-			_blend_start_state[i] = u_model_state;
-		}
-
 		if (weight[i] >= 1.f) {
 			u_state(i) = input.u_meas(i);
 
 		} else if (weight[i] > 0.f) {
-			u_state(i) = _blend_start_state[i] + weight[i] * (input.u_meas(i) - _blend_start_state[i]);
+			u_state(i) = u_model_state + weight[i] * (input.u_meas(i) - u_model_state);
 
 		} else {
 			u_state(i) = u_model_state;
