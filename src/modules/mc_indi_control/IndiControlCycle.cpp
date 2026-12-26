@@ -453,9 +453,11 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 void IndiControlCycle::onAttitudeReset(const Quatf &delta_q, uint64_t attitude_timestamp_us)
 {
+	// the reference model of the attitude loop keeps its own state: it follows the new frame in any case
+	_rate_loop.adaptAttitudeSetpoint(delta_q);
+
+	// a position output computed after the reset is in the new frame already
 	if (attitude_timestamp_us > _position_output_time_us) {
-		// the reference of the attitude loop and the held setpoint both follow the new frame
-		_rate_loop.adaptAttitudeSetpoint(delta_q);
 		_position_output.q_d = (delta_q * _position_output.q_d).normalized();
 	}
 }
