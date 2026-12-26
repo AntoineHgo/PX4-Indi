@@ -327,6 +327,7 @@ void McIndiControl::updateRotorState(hrt_abstime now)
 	input.now_us = now;
 	input.armed = _armed;
 	input.esc_counter = _esc_status.counter;
+	input.dshot = (_esc_status.esc_connectiontype == esc_status_s::ESC_CONNECTION_TYPE_DSHOT);
 
 	for (int j = 0; j < math::min((int)_esc_status.esc_count, (int)esc_status_s::CONNECTED_ESC_MAX); j++) {
 		const esc_report_s &esc = _esc_status.esc[j];
