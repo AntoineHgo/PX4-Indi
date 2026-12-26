@@ -125,6 +125,8 @@ The parameter set is derived from the vehicle model and the entry checks of the 
 - Entry is refused while the vehicle is tilted by more than 20 degrees from level or rotating faster than 1 rad/s (reason code 6).
   Select the mode again once the vehicle is steady.
 - If the mode could not start within 100 ms of being selected, or its entry was refused, the arming check reports that the cycle is not running (reason code 8) and the commander leaves the mode.
+- After a fault in the mode or a refused entry, the mode stays unavailable with that reason until you select another mode.
+  The commander therefore does not return to it on its own once the cause has cleared.
 - Re-entering the mode within 10 seconds of leaving it keeps the motor gains and the rate offset that were learned during the previous run, and the horizontal velocity integral (see [Position Loop](#position-loop-behaviour)).
   A longer pause or a disarm starts from the defaults.
 - Missing or invalid rpm telemetry only prevents entering the mode (reason code 3), it does not prevent arming.
