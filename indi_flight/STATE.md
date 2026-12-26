@@ -26,8 +26,10 @@
    f9c0f35e04, d 86624aa1eb a575d01d61 5e4accb38c 3a460fd973 fe55de27b5 (notes design/pr4_check/group_{a,b,c,d}.md;
    diffs read by the orchestrator). Reflow the IndiAllocator.hpp header comment of a in the fix pass.
    For Q71: the 5 group d trailers say claude-sonnet-5-5, the agent was 5-6 (guard blocks history rewrite; fix on squash).
-1c. S513 in flight: second key a-d (key_abcd.md); build + flight driver agent (build_and_driver.md, build tree
-   /tmp/indi_upstream_c, branch p15c_tmp, driver bench/p15_fly/). Then e, f, g, h.
+1c. S513 in flight: second key a-d (key_abcd.md); groups e+f agent (group_ef.md, commits in /tmp/indi_upstream).
+   Then fix pass from the key, g, h, s1. SITL build + driver done (design/pr4_check/build_and_driver.md,
+   bench/p15_fly/, build tree /tmp/indi_upstream_c branch p15c_tmp); proof flight f9c0f35e04 OK (tilt peak 41.6 deg).
+   NuttX not built: px4-indi-sim has no arm gcc, the px4io/px4-dev image is not on this machine (P15.v).
 2. P15.a..h fix groups in directive order (item 3), commits on top of 20ef24f7a2 in /tmp/indi_upstream, no force push,
    no unit tests in PR #4 (checks in bench/pr4_review/), second keys per item 8. Choices: directive item 4.
 3. P15.s1, P15.v (<=30 flights gz_x500, driver kept in bench/), P15.r (review + PR4_REPLY_DRAFT.md), P15.q Q71 + WAIT_OWNER.
