@@ -874,3 +874,14 @@ and c as one review pass over the three commits (7 and 10 keyed separately, item
 sonnet/medium; one flight batch (<=30, S1 inside) after groups a-e; each commit's full SITL build is checked at P15.v
 (fix agents compile the changed sources through bench/pr4_review/build.sh). Overturn: a finding checked late
 changes a group's fix that is already committed (then a follow-up commit, no rewrite).
+
+## D-P15-TOUCHDOWN (S513, 2026-12-27): two-step touchdown in the INDI mode
+- Context: the second key on group b (design/pr4_check/key_abcd.md) shows that ground_contact plus descent evidence, used
+  alone, removes the attitude control on a false contact during a descent (light vehicle with roll trim 0.03: 85 deg after
+  0.2 s, host simulation, flag forced).
+- Decision: ground_contact with descent evidence keeps the rate loop closed at the minimum thrust; only maybe_landed on top
+  of it ramps the collective to 0 and cuts the increments. The thrust limits are scaled by the mean motor gain, so that the
+  land detector sees the minimum thrust it expects.
+- Alternatives: keep one step (rejected, N2); a longer evidence time (does not cover a real descent).
+- Status: decided, not implemented or run yet. Overturned if maybe_landed is not reached at minimum thrust in
+  law/touchdown or in Gazebo.

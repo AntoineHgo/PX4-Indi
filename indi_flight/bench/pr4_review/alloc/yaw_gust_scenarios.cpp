@@ -4,6 +4,7 @@
 #include <cmath>
 #include "IndiControlCycle.hpp"
 #include "MeasuredRotor.hpp"
+#include "../compat.hpp"
 bool g_nohold=false; bool g_fix=false;
 using namespace matrix; using V=IndiAllocator::Vector4f;
 struct Res{float max_tilt_err,max_tilt,max_pos,zero_ms,min_z,rp_err_int; float zero_run;};
@@ -14,7 +15,7 @@ Res run(const Scn&s){
   for(int i=0;i<4;i++){e(0,i)=-6.5f*py[i];e(1,i)=6.5f*px[i];e(2,i)=6.5f*km[i];e(5,i)=-6.5f;}
   if(!c.allocator().setEffectiveness(e,4,4,0)) {printf("geom\n");exit(1);}
   c.allocator().setGainTimeConstant(.2f); c.allocator().setActuatorModel(s.tau,0);
-  IndiRateLoop::Config rc; rc.attitude_p_gain=Vector3f(s.att,s.att,2.8f); rc.yaw_weight=.4f; rc.rate_bandwidth_rad_s=Vector3f(s.Kr,s.Kr,s.Ky); rc.g1=s.g1; rc.g2_yaw_rad_s=s.g2; rc.actuator_time_constant_s=s.tau; rc.actuator_blend_time_constant_s=1; rc.lead_scale=1; rc.measurement_delay_samples=0; rc.max_increment=800*dt; rc.gyro_cutoff_hz=40; rc.gyro_derivative_cutoff_hz=20;
+  IndiRateLoop::Config rc; rc.attitude_p_gain=Vector3f(s.att,s.att,2.8f); rc.yaw_weight=.4f; rc.rate_bandwidth_rad_s=Vector3f(s.Kr,s.Kr,s.Ky); rc.g1=s.g1; rc.g2_yaw_rad_s=s.g2; rc.actuator_time_constant_s=s.tau; rc.actuator_blend_time_constant_s=1; rc.lead_scale=1; rc.measurement_delay_samples=0; setIncMax(rc,800*dt,0); rc.gyro_cutoff_hz=40; rc.gyro_derivative_cutoff_hz=20;
   if(!c.setRateConfig(rc)){printf("rc\n");exit(1);}
   IndiPositionLoop::Config pc; pc.position_p_gain=Vector3f(1.2f,1.2f,1); pc.velocity_p_gain=Vector3f(2.4f,2.4f,4); pc.velocity_xy_integral_gain=.48f; pc.velocity_xy_max_m_s=12; pc.velocity_up_max_m_s=3; pc.velocity_down_max_m_s=1.5f; pc.tilt_max_rad=math::radians(45.f); pc.thrust_min=.12f*(s.hover>.12f/0.9f?1.f:.5f); pc.thrust_max=1; pc.thrust_xy_margin=.3f; pc.hover_thrust=s.hover; pc.measurement_delay_samples=1;
   if(!c.setPositionConfig(pc)){printf("pc\n");exit(1);}

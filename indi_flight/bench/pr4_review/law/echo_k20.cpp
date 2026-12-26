@@ -1,8 +1,9 @@
 #include "sim.hpp"
 #include <random>
+#include "../compat.hpp"
 // E9: stock x500 example: rpm telemetry = command echo, real motor lag 0.0125..0.025, 250 Hz IMU, defaults of the yaml
 struct SimE : Sim { using Sim::Sim; float tau_real; };
-static void echo(float tau_real,float act_tc,float K,bool echo){ Cfg c; c.fs=250; c.tau_a=tau_real; c.hover=.592f; Sim s(c); s.rc.actuator_time_constant_s=act_tc; s.rc.rate_bandwidth_rad_s=Vector3f(K,K,K); s.rc.max_increment=800/c.fs; s.rc.measurement_delay_samples=0; s.configure(); s.enter(); s.traj.timestamp_us=1; s.traj.position_m=Vector3f(3,0,-1); s.traj.velocity_m_s=Vector3f(NAN,NAN,NAN); s.traj.acceleration_m_s2=Vector3f(NAN,NAN,NAN); s.traj.yaw_rad=1.f; float mt=0, late=0; 
+static void echo(float tau_real,float act_tc,float K,bool echo){ Cfg c; c.fs=250; c.tau_a=tau_real; c.hover=.592f; Sim s(c); s.rc.actuator_time_constant_s=act_tc; s.rc.rate_bandwidth_rad_s=Vector3f(K,K,K); setIncMax(s.rc,800/c.fs,0); s.rc.measurement_delay_samples=0; s.configure(); s.enter(); s.traj.timestamp_us=1; s.traj.position_m=Vector3f(3,0,-1); s.traj.velocity_m_s=Vector3f(NAN,NAN,NAN); s.traj.acceleration_m_s2=Vector3f(NAN,NAN,NAN); s.traj.yaw_rad=1.f; float mt=0, late=0; 
   for(int i=0;i<250*15;i++){ V4 real=s.u; // measured state = last command
     float dt=1/c.fs; s.plant(dt); s.t+=dt; s.k++; for(int j=0;j<3;j++){ float f=s.lp[j].apply(s.w(j)); float d=(f-s.wprev[j])/dt; s.wprev[j]=f; s.wf(j)=f; s.af(j)=s.al[j].update(d);} s.cyc.sampleSpecificForce(s.f_b,dt);
     if(s.k%2==0){ IndiControlCycle::PositionInput pi; pi.now_us=s.now(); pi.position_m=s.p; pi.velocity_m_s=s.v; pi.q=s.q; pi.specific_force_body_m_s2=s.f_b; pi.dt_s=.008f; s.traj.timestamp_us=s.now(); pi.trajectory=s.traj; s.pout=s.cyc.updatePosition(pi);} 

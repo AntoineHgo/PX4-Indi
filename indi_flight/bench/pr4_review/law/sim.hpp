@@ -3,6 +3,7 @@
 #include <cmath>
 #include <vector>
 #include "IndiControlCycle.hpp"
+#include "../compat.hpp"
 #if __has_include("TouchdownState.hpp")
 #define NEW_TOUCHDOWN_API 1
 #endif
@@ -22,7 +23,7 @@ struct Sim {
     for(int i=0;i<4;i++){ E(0,i)=-py[i]*6.5f; E(1,i)=px[i]*6.5f; E(2,i)=km[i]*6.5f; E(5,i)=-6.5f; }
     bool ok=cyc.allocator().setEffectiveness(E,4,4,0); if(!ok) printf("geom fail %d\n",(int)cyc.allocator().geometryStatus());
     rc.attitude_p_gain=Vector3f(6.5f,6.5f,2.8f); rc.g1=c.G1; rc.g2_yaw_rad_s=c.G2; rc.actuator_time_constant_s=c.tau_a;
-    rc.measurement_delay_samples=delaySamples(0.0015f,1.f/c.fs,4); rc.max_increment=800.f/c.fs; rc.gyro_cutoff_hz=c.gyro_fc; rc.gyro_derivative_cutoff_hz=c.dgyro_fc;
+    rc.measurement_delay_samples=delaySamples(0.0015f,1.f/c.fs,4); setIncMax(rc,800.f/c.fs,0); rc.gyro_cutoff_hz=c.gyro_fc; rc.gyro_derivative_cutoff_hz=c.dgyro_fc;
     pc.hover_thrust=c.hover; pc.velocity_up_max_m_s=3; pc.velocity_down_max_m_s=1.5f;
     u.setAll(c.hover); u_cmd=u; q=Quatf(); f_b=Vector3f(0,0,-9.80665f);
     for(int i=0;i<3;i++){ lp[i].set_cutoff_frequency(c.fs,c.gyro_fc); al[i].setCutoffFreq(c.fs,c.dgyro_fc); al[i].reset(0); }

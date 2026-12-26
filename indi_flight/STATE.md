@@ -26,10 +26,18 @@
    f9c0f35e04, d 86624aa1eb a575d01d61 5e4accb38c 3a460fd973 fe55de27b5 (notes design/pr4_check/group_{a,b,c,d}.md;
    diffs read by the orchestrator). Reflow the IndiAllocator.hpp header comment of a in the fix pass.
    For Q71: the 5 group d trailers say claude-sonnet-5-5, the agent was 5-6 (guard blocks history rewrite; fix on squash).
-1c. S513 in flight: second key a-d (key_abcd.md); groups e+f agent (group_ef.md, commits in /tmp/indi_upstream).
-   Then fix pass from the key, g, h, s1. SITL build + driver done (design/pr4_check/build_and_driver.md,
-   bench/p15_fly/, build tree /tmp/indi_upstream_c branch p15c_tmp); proof flight f9c0f35e04 OK (tilt peak 41.6 deg).
-   NuttX not built: px4-indi-sim has no arm gcc, the px4io/px4-dev image is not on this machine (P15.v).
+1c. S513 key a-d done: design/pr4_check/key_abcd.md. FIX PASS OPEN (next session, one sonnet/high agent, on top of e+f):
+   - N1 BLOCKER: scale the position loop thrust_min AND thrust_max by the mean motor gain (touchdown missed at light hover).
+   - N2 MAJOR: in touchdown with ground_contact only, keep the rate loop closed at the minimum thrust; ramp the collective
+     to 0 and cut the torque increments only once maybe_landed is set too (narrower than the owner condition, D-P15-TOUCHDOWN).
+   - N3 MINOR + rest of 18: position loop silent (up to 1 s): zero the rate feedforward when its output is stale, and
+     evaluate the touchdown exit from the land flags in the rate cycle.
+   Checks: law/touchdown (gain 0.8, hover 0.137), ground_contact, false contact during a descent; then a targeted re-check.
+1d. S513 groups e+f agent (group_ef.md) commits in /tmp/indi_upstream on top of fe55de27b5; it may have been cut by the
+   budget: check `git log`/`git status` there against group_ef.md, finish the rest, read the diff, build.
+1e. SITL build + driver done (design/pr4_check/build_and_driver.md, bench/p15_fly/, build tree /tmp/indi_upstream_c
+   branch p15c_tmp); proof flight f9c0f35e04 OK (tilt peak 41.6 deg). NuttX not built: px4-indi-sim has no arm gcc,
+   the px4io/px4-dev image is not on this machine (P15.v). Then g, h, s1.
 2. P15.a..h fix groups in directive order (item 3), commits on top of 20ef24f7a2 in /tmp/indi_upstream, no force push,
    no unit tests in PR #4 (checks in bench/pr4_review/), second keys per item 8. Choices: directive item 4.
 3. P15.s1, P15.v (<=30 flights gz_x500, driver kept in bench/), P15.r (review + PR4_REPLY_DRAFT.md), P15.q Q71 + WAIT_OWNER.
