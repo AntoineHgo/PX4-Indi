@@ -56,7 +56,6 @@ void IndiRateLoop::setConfig(const Config &config)
 	_rate_control.setLeadScale(config.lead_scale);
 	_rate_control.setDelaySamples(config.delay_samples);
 	_rate_control.setMeasurementDelaySamples(config.measurement_delay_samples);
-	_rate_control.setMaxIncrement(config.max_increment);
 	_rate_control.setYawCutoff(config.yaw_cutoff_hz);
 	_rate_control.setFilterCutoffs(config.gyro_cutoff_hz, config.gyro_derivative_cutoff_hz);
 }

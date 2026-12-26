@@ -600,12 +600,12 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 		return faultOutput(true);
 	}
 
-	// bound the increment and the output
+	// bound the output
 	Vector3f t_cmd;
 
 	for (int i = 0; i < 3; i++) {
 		// no increment on ground: the rate error and the measured acceleration say nothing about the torque
-		torque_increment(i) = landed ? 0.f : math::constrain(torque_increment(i), -_max_increment, _max_increment);
+		torque_increment(i) = landed ? 0.f : torque_increment(i);
 		t_cmd(i) = math::constrain(t_fb(i) + torque_increment(i), -1.f, 1.f);
 	}
 

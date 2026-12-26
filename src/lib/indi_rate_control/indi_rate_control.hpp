@@ -253,17 +253,6 @@ public:
 	}
 
 	/**
-	 * Set the per axis limit of the torque increment. Non finite or <= 0 values are ignored and the last valid
-	 * limit is kept (1, the full torque range, until a valid value is set), so an invalid value never widens it.
-	 */
-	void setMaxIncrement(float max_increment)
-	{
-		if (math::isFinite(max_increment) && (max_increment > 0.f)) {
-			_max_increment = max_increment;
-		}
-	}
-
-	/**
 	 * Run one control loop cycle calculation
 	 * @param rate current vehicle angular rate (rad/s)
 	 * @param rate_sp desired vehicle angular rate (rad/s)
@@ -363,7 +352,6 @@ private:
 	float _gyro_cutoff_hz{30.f};
 	float _dgyro_cutoff_hz{30.f};
 	int _delay_samples_target{0};
-	float _max_increment{1.f};
 	float _landed_slew{5.f}; ///< feedback torque slew on the edges of landed (1/s)
 	matrix::Vector3f _t_fb_prev{}; ///< feedback torque applied in the previous cycle
 	bool _landed_prev{false}; ///< landed flag of the previous cycle (no edge at the first call in flight)

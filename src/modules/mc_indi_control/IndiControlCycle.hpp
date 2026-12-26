@@ -139,11 +139,6 @@ inline int delaySamples(float delay_s, float period_s, int max_samples)
 	return (int)lroundf(math::constrain(delay_s / period_s, 0.f, (float)max_samples));
 }
 
-inline float limitPerSample(float rate_per_s, float period_s)
-{
-	return rate_per_s * period_s;
-}
-
 /// Largest angle between the thrust vector and up that the acceleration loop uses, from a limit in degrees
 inline float tiltLimit(float tilt_max_deg)
 {

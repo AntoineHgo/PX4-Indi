@@ -253,7 +253,6 @@ private:
 		(ParamFloat<px4::params::MC_INDI_LEAD>) _param_mc_indi_lead,
 		(ParamFloat<px4::params::MC_INDI_DELAY>) _param_mc_indi_delay,
 		(ParamFloat<px4::params::MC_INDI_ERPM_DLY>) _param_mc_indi_erpm_dly,
-		(ParamFloat<px4::params::MC_INDI_INC_MAX>) _param_mc_indi_inc_max,
 		(ParamFloat<px4::params::MC_INDI_YAW_CUT>) _param_mc_indi_yaw_cut,
 		(ParamFloat<px4::params::MC_INDI_ROLL_P>) _param_mc_indi_roll_p,
 		(ParamFloat<px4::params::MC_INDI_PITCH_P>) _param_mc_indi_pitch_p,
