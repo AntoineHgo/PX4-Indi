@@ -230,7 +230,7 @@ private:
 	// rotor speed measurement
 	MeasuredRotor _measured_rotor;
 	MeasuredRotor::Result _rotor{};
-	uint64_t _last_rotor_valid_us{0};
+	RotorSpeedReadiness _rotor_readiness;
 
 	NotReady _not_ready{NotReady::AngularVelocityStale};
 	hrt_abstime _last_status_us{0};
