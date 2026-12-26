@@ -380,8 +380,12 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 		return false;
 	}
 
+	// the jerk feedforward belongs to the uncut demand: it is dropped when a limit changes t_c
+	bool t_c_cut = false;
+
 	if (t_c(2) > -kMinUpThrust) {
 		t_c(2) = -math::max(c_min, kMinUpThrust);
+		t_c_cut = true;
 	}
 
 	// tilt: angle between t_c and -e3 (up in NED), scale the horizontal part keeping t_c,z
@@ -389,6 +393,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	const float h = Vector2f(t_c(0), t_c(1)).norm();
 
 	if (h > h_max) {
+		t_c_cut = true;
 		const float s = (h > FLT_EPSILON) ? h_max / h : 0.f;
 		t_c(0) *= s;
 		t_c(1) *= s;
@@ -443,7 +448,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	// Rate feedforward
 	Vector3f omega_ff{};
 
-	if (_jerk_ff && (c >= kMinThrustForFf)) {
+	if (_jerk_ff && !t_c_cut && !clamped && (c >= kMinThrustForFf)) {
 		const Dcmf R_d(q_d);
 		const Vector3f x_b = R_d.col(0);
 		const Vector3f y_b = R_d.col(1);

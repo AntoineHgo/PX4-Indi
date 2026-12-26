@@ -45,6 +45,7 @@
  *   z_b,d = -t_c / |t_c|              q_d from z_b,d and the yaw reference
  *   c = -t_c . z_b                    collective: t_c projected on the measured body z axis, then limited
  *   omega_ff = (j.y_b, -j.x_b, 0) / |t_c|   rate feedforward from the jerk reference (optional)
+ *                                           zero while the tilt or thrust limit cuts t_c
  *
  * Library only: no uORB, no parameters. All memory is statically allocated, there are no loops of variable bound.
  */
