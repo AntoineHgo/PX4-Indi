@@ -319,14 +319,14 @@ void IndiAllocator::updateGain(const GainInput &input)
 	const float a = input.dt_s / (_gain_time_constant_s + input.dt_s);
 
 	for (int i = 0; i < kNumMotors; i++) {
-		if (!input.rpm_usable[i] || !PX4_ISFINITE(input.u_meas(i)) || !(_model_state(i) > kGainMinModelState)) {
+		if (!input.rpm_usable[i] || !PX4_ISFINITE(input.u_meas(i)) || !(_model_state(i) > _gain_min_model_state)) {
 			continue;
 		}
 
 		_measured_filtered(i) += (input.u_meas(i) - _measured_filtered(i)) * a;
 		_model_filtered(i) += (_model_state(i) - _model_filtered(i)) * a;
 
-		if (_model_filtered(i) > kGainMinModelState) {
+		if (_model_filtered(i) > _gain_min_model_state) {
 			_gain(i) = math::constrain(_measured_filtered(i) / _model_filtered(i), kGainMin, kGainMax);
 		}
 	}

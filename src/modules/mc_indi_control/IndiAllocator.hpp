@@ -71,7 +71,8 @@ public:
 	static constexpr int kMaxDelaySamples = 4;  ///< same as IndiRateControl::kMaxDelaySamples
 	static constexpr float kGainMin = 0.5f;
 	static constexpr float kGainMax = 1.2f;
-	static constexpr float kGainMinModelState = 0.15f;   ///< below this model state a motor's gain is held
+	/// below this share of the hover thrust in the model state a motor's gain is held
+	static constexpr float kGainMinStateHoverShare = 0.3f;
 	static constexpr float kGainSaturationHold_s = 0.2f; ///< gain held this long after a saturated allocation
 	static constexpr int kGainHistorySize = 16;
 	static constexpr float kGainHistoryPeriod_s = 0.05f; ///< spacing of the stored gains
@@ -148,6 +149,9 @@ public:
 	/** Actuator model state per motor, in command units (state = gain * model state). */
 	const Vector4f &actuatorModelState() const { return _model_state; }
 
+	/** Scales the model state below which the gain of a motor is held. */
+	void setHoverThrust(float hover_thrust) { _gain_min_model_state = kGainMinStateHoverShare * hover_thrust; }
+
 	/** Per-motor gain in [kGainMin, kGainMax]. */
 	const Vector4f &gain() const { return _gain; }
 
@@ -199,6 +203,7 @@ private:
 	Vector4f _measured_filtered;
 	Vector4f _model_filtered;
 	Vector4f _model_state;
+	float _gain_min_model_state{kGainMinStateHoverShare * 0.5f};
 	Vector4f _delay_line[kMaxDelaySamples + 1];
 	int _delay_index{0};
 	float _saturation_hold_s{0.f};
