@@ -43,6 +43,7 @@ void IndiRateLoop::setConfig(const Config &config)
 {
 	_attitude_control.setProportionalGain(config.attitude_p_gain, config.yaw_weight);
 	_attitude_control.setRateLimit(config.rate_limit_rad_s);
+	_rate_limit_rad_s = config.rate_limit_rad_s;
 	_attitude_control.setRefModelFrequency(config.ref_model_frequency_rad_s);
 	_attitude_control.setFeedForwardGain(config.ref_feedforward_gain);
 	_attitude_control.setFeedForwardLimit(config.ref_feedforward_limit_rad_s);
@@ -104,13 +105,18 @@ IndiRateLoop::Output IndiRateLoop::update(const Input &input)
 	const float dt_s = limitedDt(input.dt_s);
 
 	_attitude_control.setAttitudeSetpoint(input.q_d, input.yawspeed_setpoint_rad_s, dt_s);
-	Vector3f rate_setpoint = _attitude_control.update(input.q) + input.rate_feedforward_rad_s;
+	// the feedforward is given in the body frame of the setpoint, the rate control works in the current one
+	const Quatf q_setpoint_to_body = (input.q.inversed() * input.q_d).normalized();
+	Vector3f rate_setpoint = _attitude_control.update(input.q) + q_setpoint_to_body.rotateVector(
+					 input.rate_feedforward_rad_s);
 
 	for (int i = 0; i < 3; i++) {
 		if (!PX4_ISFINITE(rate_setpoint(i))) {
 			// zero rate error, or no rate setpoint at all when the angular rate is not finite either
 			rate_setpoint(i) = PX4_ISFINITE(input.omega_rad_s(i)) ? input.omega_rad_s(i) : 0.f;
 		}
+
+		rate_setpoint(i) = math::constrain(rate_setpoint(i), -_rate_limit_rad_s(i), _rate_limit_rad_s(i));
 	}
 
 	_rate_control.setMeasuredTorque(input.torque_meas, input.torque_meas_valid);

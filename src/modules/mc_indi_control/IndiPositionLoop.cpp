@@ -160,6 +160,9 @@ IndiPositionLoop::Output IndiPositionLoop::holdOutput()
 {
 	Output output = _output;
 	output.held = true;
+	// the jerk and the yaw rate of the last demand do not apply to a held setpoint
+	output.rate_feedforward_rad_s.zero();
+	output.yawspeed_rad_s = 0.f;
 	return output;
 }
 
