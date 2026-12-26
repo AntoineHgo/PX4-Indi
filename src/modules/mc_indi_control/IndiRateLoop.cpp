@@ -126,9 +126,7 @@ IndiRateLoop::Output IndiRateLoop::update(const Input &input)
 			    input.torque_allocated_prev, dt_s, input.landed, input.maybe_landed);
 	output.rate_setpoint_rad_s = rate_setpoint;
 	output.torque_increment = _rate_control.getTorqueIncrement();
-	output.torque_filtered = _rate_control.getFilteredTorque();
 	output.motor_state_filtered = _rate_control.getFilteredMotorState();
-	output.omega_dot_filtered_rad_s2 = _rate_control.getFilteredAngularAccel();
 	output.measurement_in_use = _rate_control.measurementInUse();
 	output.fault = _rate_control.getFault();
 	return output;
