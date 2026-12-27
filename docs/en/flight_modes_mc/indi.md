@@ -160,6 +160,8 @@ So does a motor that has not been measured for 150 ms, for example because its s
 The stale motors keep using the actuator model, which is driven by the commands sent and the [MC_INDI_ACT_TC](../advanced_config/parameter_reference.md#MC_INDI_ACT_TC) time constant, with the motor gain it had before the loss.
 The mode does not leave itself.
 The commander sees that the mode cannot run and engages its failsafe (see [Failsafe](../config/safety.md)).
+In Gazebo, with the rpm of one motor lost in hover and default failsafe settings, the vehicle switched to Return about 0.2 s after the loss.
+Once the rpm is back, the vehicle stays in Return, and the mode can be entered again only after another mode has been selected.
 The commander also engages its failsafe if the mode sends no motor command for 100 ms while the vehicle is armed and not landed.
 
 ### Position Loss
