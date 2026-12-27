@@ -300,9 +300,9 @@ P16.2.4	NuttX build, format, F-10 grep, zero stock diff on the new head; freeze	
 P16.3	G2 re-fly on the new freeze	DONE	file:results/p16_refly/SCORES_R4_G2RATE.md;file:results/p16_refly/SCORES_R2_G2ACCEL.md;file:results/p16_refly/SCORES_STEP_RP.md	S522 RATE 15/15, ACCEL 11/11 (at the limit, worst 45.31), YAW 3/3, STEP_RP NOT PASSED 0/6
 P16.4	G4 re-fly on the new freeze	DONE	file:results/p16_refly/SCORES_R3_G4.md	S522 18/18 both keys
 P16.5	G5 re-fly on the new freeze	DONE	file:results/p16_refly/SCORES_G5_R1.md;file:results/p16_refly/SCORES_R6.md;file:results/p16_refly/g3b/SCORES_N2L.md	S523 N2 L_s1-s3 re-flown 3/3. S522 R1 33/33, R6 computed rows pass, N4 latency max 233.8 ms
-P16.6	G3 re-fly if G2, G4 and G5 hold	ACTIVE		S523 batch 1 scored, no verdict (telemetry faults not injected, D-P16-ESCTYPE); re-fly 150 from results/p16_refly/g3b/
+P16.6	G3 re-fly if G2, G4 and G5 hold	DONE	file:results/p16_refly/g3b/SCORES_INDI.md;file:results/p16_refly/g3b/ITEM4_Q35C.md	S525 NOT PASSED on item 5 (6 INDI-only), items 1-4 0 counted; batch 1 had no verdict (D-P16-ESCTYPE)
 P16.7	G7 re-check on the new head	DONE		S523 v5.G7 PASSED
 P16.7.1	Removed-test review and new tests, each break-checked	DONE	file:results/p16_carry/TEST_REVIEW.md;commit:1c8c6f6661@pr/indi-control	S522 15 reviewed (5 not needed, 5 covered, 5 rewritten), 5 new, ctest 12/12; test-only commit, flown binary unchanged
 P16.7.2	F-10 delta review 03b1f01046..1c8c6f6661 by a second agent	DONE	file:results/p16_carry/F10_DELTA_1c8c6f66.md;commit:8051a3aede@pr/indi-control	S522 0 BLOCKER, 1 MAJOR (docs sentence) fixed, 3 of 5 MINOR + NIT fixed, token-identical code
 P16.7.3	Full mechanical check on the final head: format, zero diff, F-10 grep, full INDI ctest	DONE	file:results/p16_carry/G7_MECH_8051a3ae.md;commit:027fcd8a63@pr/indi-control	S523 all checks pass, one EOF blank line removed
-P16.8	Report and docs page state the v5 verdicts	TODO		after G3 and G7
+P16.8	Report and docs page state the v5 verdicts	ACTIVE		S525 chapters 02-06, 09, A-C done; report/v5/CHANGES_NEEDED.md

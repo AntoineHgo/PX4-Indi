@@ -1163,3 +1163,17 @@ Heads after the fix (S523): pr/indi-control 7e34cc404b, pr/indi-sim 2602241f76 (
 sources, so v5.G7 stands; `make check_format` on this one file is still to be run (no docker job while the batch flies).
 **v5.G5 PASSED** again (S523): n2_L_s1-s3 re-flown on be1ef261, 3/3, entry refused with reason "rotor speed missing, stale or frozen" (one code for
 the three, so the log does not say which detector refused), thrust change max 0.041 %, tilt 0.33 deg (results/p16_refly/g3b/SCORES_N2L.md).
+
+## G3 verdict, re-fly on freeze 4d47c8d3 (S525, 2026-12-27), binary be1ef261 (INDI sources of the freeze + simulator fix 7e34cc404b)
+Flown: INDI B150, master seed 20261207, same samples; PID reference reused from p98. Both keys agree on every draw and item
+(results/p16_refly/g3b/SCORES_INDI.md, SCORE_SUMMARY_INDI.md, ITEM4_Q35C.md, RC1.md). 147/150 scored on item 1, 119 on items 2-5
+(28 early exits, exactly the rpm-loss draws: item 1 only, as v4). Draw 93 was aborted by the harness in the final landing (the simulation
+stalled: 2.3 s of sim time in 120 s of wall time) = set-up fault, re-flown once, passes; it is not in the summary table (146/118 there).
+Fails INDI (84a82071 in brackets): item 1 0 LOC (0); **item 2 0 (9)**; item 3 0 (0); item 4 11, all shared with PID and INDI not worse, 0
+counted under the Q35 C guard (4); **item 5 7 (12), 6 INDI-only**: draws 46, 47, 108, 145, 146, 149 (147 shared), position error 0.303-0.430 m
+against 0.30 m in the window 5-10 s after the fault step. No draw fails item 5 that did not fail it on 84a82071.
+All 28 rpm losses detected (stale mask 35-54 ms, Return 0.17-0.53 s after the loss), no loss of control.
+**Verdict v5.G3: NOT PASSED** on item 5 (INDI-specific). Stands as flown, no redefinition (D-OWNER-Q62), no firmware change after the freeze.
+Limits: draws 75, 76, 143 not computed (INDI entry refused above the 1 rad/s bound, as v3 and v4). A 1 s frozen rpm was not flagged on
+the 28 frozen-only draws (command varies less than MC_INDI_FRZ_T, stated limit Q41); they show no loss of control. One flight per draw.
+**v5.G6: NOT PASSED**: it requires G3; the outlook on other airframes is not flown (Q64).
