@@ -21,7 +21,11 @@
 ## Next actions (open work only)
 1. Every session: `git ls-remote origin pr/indi-control-upstream`; when it is ba46c98254, GET the PR #4 comments and post
    design/PR4_REPLY_DRAFT.md if not already there (P16.1). Read new comments too.
-2. P16.2.2 (all gates): unit tests on the new head, results/p16_carry/TESTS.md.
+2. P16.2.2 (all gates), PARTIAL at 5a474f6ce5, results/p16_carry/TESTS.md: IndiControlCycle 3 of 71 cases fail. Two may be code defects
+   that PR #4 shares (attitude reset older than the setpoint 1.46 rad/s vs 0.05, 312b08256e; held thrust after position loss 0.895 vs
+   0.865, 2a22765d8a), cause open: settle them before the freeze. Third: tolerance 1.011e-3 vs 1e-3 (already widened: check why).
+   IndiRateControlTest not compiled (~90 uses of removed getters); 15 tests removed, review the list; new tests for findings 1, 2/3, 14 not
+   written; `bin/px4` does not link in px4_sitl_test (mavlink version symbol, submodules copied without .git?).
 3. P16.2.3 (G2, G4, G5): get the harness running on the new head (parameter MC_INDI_INC_MAX gone, IndiControlStatus fields
    changed, MC_REF_* read; rebase nothing, merge pr/indi-sim hooks as for v4, see results/p12_refly/r3f), 1-3 pre-test flights.
 4. P16.2.4: NuttX build, format, F-10 grep, zero stock diff; freeze. Then P16.3 to P16.6. Write the re-fly criteria (the v4 ones,
