@@ -37,3 +37,13 @@ tree rw, /home/ahugo/.ccache rw, REPO/.git ro; `make px4_sitl_indi`.
 ## Unverified
 - One flight only, no seed control; no PID comparison, no velocity/acceleration feedforward, no yaw step.
 - NuttX build, flash/RAM fit.
+
+## Head 65a0faf934
+
+- Worktree `/tmp/indi_upstream_c` detached at 65a0faf934 (style(mc_indi_control): tidy blank lines and a comment); no modified sources before checkout.
+- `indi_flight/bench/p15_fly/build.sh`: exit 0, 417/417 targets, 0 "warning:" lines, 0 compiler "error:" lines. Two "error:" lines are git submodule config locks on the read-only `.git` mount (noise, not build failures).
+- `CONFIG_MODULES_MC_INDI_CONTROL=y` in `build/px4_sitl_indi/boardconfig`.
+- `p15_fly/run.sh head_65a0faf934`: exit 0, stayed_in_indi true, end error 0.031 m.
+- nav_states [4, 17, 4, 23, 18, 4]; INDI 23 s total; max tilt 42.3 deg (proof_1: 41.6).
+- Hover std xyz 0.011 / 0.010 / 0.005 m (proof_1: 0.007 / 0.008 / 0.006).
+- Step rise and overshoot not computed by the script; read from `build/p15_fly/head_65a0faf934.ulg` if needed.

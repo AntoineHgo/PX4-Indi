@@ -278,10 +278,10 @@ P15.0.1	Check rows 1-4	DONE	file:design/PR4_REVIEW_CHECK.tsv	rows 1-4 CONFIRMED
 P15.0.2	Check rows 5-12	DONE	file:design/pr4_check/rows_05_12.md	5-12 CONFIRMED (7, 12 with caveats)
 P15.0.3	Check rows 13-24	DONE	file:design/pr4_check/rows_13_24.md	13-15, 17-24 CONFIRMED, 16 PARTLY
 P15.0.4	Check rows 25-32, S1-S4	DONE	file:design/pr4_check/rows_25_S4.md	25-30, 32, S1-S4 CONFIRMED, 31 PARTLY; S1 max K 16 in the program, Gazebo pending
-P15.a	Group a: findings 1 + 4, second key	ACTIVE		commit 9a852bf8b7 S511 (design/pr4_check/group_a.md); key with b+c pending
-P15.b	Group b: findings 2 + 3 + 30 (landed/ground contact narrowed), second key	ACTIVE		commit a129c19bef S513 (design/pr4_check/group_b.md); key with a+c
-P15.c	Group c: findings 5, 18, 19, 20, second key	ACTIVE		commits 41385fd48a 14c57a4311 f9c0f35e04 S513 (group_c.md); key with a+b
-P15.d	Group d: findings 7, 8, 10, 11, 12 (second key on 7 and 10)	ACTIVE		commits 86624aa1eb a575d01d61 5e4accb38c 3a460fd973 fe55de27b5 S513 (group_d.md); key done, fix pass N1-N3 open (key_abcd.md)
+P15.a	Group a: findings 1 + 4, second key	DONE	commit:9a852bf8b7@pr/indi-control-upstream	1 + 4, key key_abcd.md
+P15.b	Group b: findings 2 + 3 + 30 (landed/ground contact narrowed), second key	DONE	commit:e5af8e399f@pr/indi-control-upstream	a129c19bef, then fix pass e4724ecfb9 e5af8e399f; keys key_abcd.md, rekey_n1_n3.md; Gazebo touchdown in P15.v
+P15.c	Group c: findings 5, 18, 19, 20, second key	DONE	commit:dd4eb90006@pr/indi-control-upstream	41385fd48a 14c57a4311 f9c0f35e04, then dd4eb90006 (18); keys key_abcd.md, rekey_n1_n3.md
+P15.d	Group d: findings 7, 8, 10, 11, 12 (second key on 7 and 10)	DONE	commit:e4724ecfb9@pr/indi-control-upstream	86624aa1eb..fe55de27b5, then e4724ecfb9 (N1 from 7); keys key_abcd.md, rekey_n1_n3.md
 P15.e	Group e: findings 6, 13-17	DONE	commit:5d45bf0a26@pr/indi-control-upstream	f2b110b543..5d45bf0a26; whole diff read by the orchestrator S514, SITL built at 3017e388d2; latch and 100 ms timeout flown in P15.v
 P15.f	Group f: findings 21, 22, 24-26, 32	DONE	commit:60dadbe364@pr/indi-control-upstream	1f6f860cbd..495b5515d9 (group_ef.md); whole diff read S514
 P15.g	Group g: docs and board 9, 27-29, 31, S3, S4	DONE	commit:3e42e57758@pr/indi-control-upstream	826161bbf9..3e42e57758 S514 (group_g.md), diff read; commander commands and rpm-loss text to confirm in P15.v
