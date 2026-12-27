@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "report_figs_v2"))
 import matplotlib.pyplot as plt  # noqa: E402
 import style as S  # noqa: E402
 
-S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
+S.OUTDIR = os.environ.get("G3_OUTDIR", os.path.join(S.ROOT, "report", "pdf_v4", "figures"))
 CACHE = os.path.normpath(os.path.join(S.ROOT, "..", os.environ.get("G3_CACHE", os.path.join("build", "figcache_g3_q67"))))  # v3: G3_CACHE=build/figcache_g3
 AX = ("x", "y", "z")
 GRID_DT = 0.05
@@ -58,7 +58,7 @@ def paired(di, dp):
 
 def note(di, dp, m):
     n = len(di["idx"])
-    return f"{n} draws per stack; {int(m.sum())} paired and scored, {n - int(m.sum())} INDI draws without scored window (listed in FIGS_G3_S478.md)"
+    return f"{n} draws per stack; {int(m.sum())} paired and scored, {n - int(m.sum())} INDI draws without scored window (early exits and refused entries)"
 
 
 COL = {"indi": S.INDIBLUE, "pid": S.INDIGREY}

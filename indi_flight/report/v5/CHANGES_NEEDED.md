@@ -29,19 +29,19 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 ## 00_summary, 01, 02
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 00:5 | freeze 84a82071; G2, G3, G6 not passed | [ID]; G2.ACCEL/ATT/RATE/STEP_YAW passed, STEP_RP not passed; G3, G6 TBD | id, verdict |
-| 00:6 | accel not passed, 44.96; step 0/6 | accel PASSED, at the limit (45.31) [ACC]; step 0/6 stays | verdict |
-| 00:7 | G3 fails items 2 and 5 | TBD (g3b) | verdict |
-| 00:8 | G5 not passed, N4 8/9, 285 ms | N4 9/9, max 233.8 ms [R6]; G5 verdict TBD (N2 L) | verdict |
-| 00:19 | rate 49.47 / 7.82 / 37.6 | 48.24 / 8.37 / 37.0 [RATE] | number |
-| 00:20-21 | z >=58.46; xy 6/7, 44.96-47.94 | z >=60.31; xy 7/7, 45.31-47.34 [ACC] | number, verdict |
-| 00:23-24 | 0.076 RMS; 0.090 m, 5.226; 0.2468 / 0.1135 | 0.059; 0.083, 5.236; 0.2455 / 0.0593 [R1] | number |
-| 00:25 | 2.30 %, 1.23 deg; entry 1.26 %, 1.10 deg | 2.6 %, 1.17 deg; 1.44 %, 1.16 deg [R6] | number |
-| 00:27-28 | R6 rows other than N4 pass; G5 not passed | N4 passes; G5 TBD | verdict |
-| 00:31-35 | G3 counts and comparison | TBD | number |
-| 00:36 | overshoot 13.8-24.0 % | 14.1-23.7 % [STEP] | number |
-| 00:38 | no demonstrated behaviour after rpm fault | indi.md: one Gazebo rpm loss gave Return in 0.2 s; re-check wording (commit 041d77fb58) | design |
-| 01:46 | G3 and G6 not passed | TBD | verdict |
+| 00:5 | freeze 84a82071; G2, G3, G6 not passed | [ID]; G2.ACCEL/ATT/RATE/STEP_YAW passed, STEP_RP not passed; G3, G6 TBD | id, verdict DONE |
+| 00:6 | accel not passed, 44.96; step 0/6 | accel PASSED, at the limit (45.31) [ACC]; step 0/6 stays | verdict DONE |
+| 00:7 | G3 fails items 2 and 5 | TBD (g3b) | verdict DONE |
+| 00:8 | G5 not passed, N4 8/9, 285 ms | N4 9/9, max 233.8 ms [R6]; G5 verdict TBD (N2 L) | verdict DONE |
+| 00:19 | rate 49.47 / 7.82 / 37.6 | 48.24 / 8.37 / 37.0 [RATE] | number DONE |
+| 00:20-21 | z >=58.46; xy 6/7, 44.96-47.94 | z >=60.31; xy 7/7, 45.31-47.34 [ACC] | number, verdict DONE |
+| 00:23-24 | 0.076 RMS; 0.090 m, 5.226; 0.2468 / 0.1135 | 0.059; 0.083, 5.236; 0.2455 / 0.0593 [R1] | number DONE |
+| 00:25 | 2.30 %, 1.23 deg; entry 1.26 %, 1.10 deg | 2.6 %, 1.17 deg; 1.44 %, 1.16 deg [R6] | number DONE |
+| 00:27-28 | R6 rows other than N4 pass; G5 not passed | N4 passes; G5 TBD | verdict DONE |
+| 00:31-35 | G3 counts and comparison | TBD | number DONE |
+| 00:36 | overshoot 13.8-24.0 % | 14.1-23.7 % [STEP] | number DONE |
+| 00:38 | no demonstrated behaviour after rpm fault | indi.md: one Gazebo rpm loss gave Return in 0.2 s; re-check wording (commit 041d77fb58) | design DONE |
+| 01:46 | G3 and G6 not passed | TBD | verdict DONE |
 
 ## 03_architecture
 | file:line | present statement | new statement / value (source) | kind |
@@ -102,7 +102,7 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 | 07:52 | rate worst PM 49.47 | 48.24 [RATE] | number DONE |
 | 07:53-54 | G2 att / accel not passed, 6/7 | passed 7/7 and 4/4 [ACC] | verdict DONE |
 | 07:55-56 | step r/p and yaw numbers | [STEP] | number DONE |
-| 07:57 | G3 row | TBD | verdict |
+| 07:57 | G3 row | TBD | verdict DONE |
 | 07:58-59 | G4 R20 0.03211/0.03219; RMS 6.7-6.9e-4 | [G4] | number DONE |
 | 07:60-63 | G5.2, G5.3, G5.5 values | [R1] | number DONE |
 | 07:64-67 | G5.7-G5.9 values | [R6] | number DONE |
@@ -116,7 +116,7 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 | 07:133-137 | 17 bins, 15 explained + 2 (A-86) | 13 xy + 1 z (A-86) | number DONE |
 | 07:157-161 | yaw step numbers | [STEP] | number DONE |
 | 07:172-177 | step r/p numbers | [STEP] | number DONE |
-| 07:182-389 | G3 section, tables, figures | all TBD (p16/g3b) | number |
+| 07:182-389 | G3 section, tables, figures | all TBD (p16/g3b) | number DONE |
 | 07:396 | G4 on 84a82071 | [ID] | id DONE |
 | 07:406-408 | worst R20/R4/C20 | [G4] | number DONE |
 | 07:422 | cruise RMS 6.7-6.9e-4 (84a82071) | 6.76-6.96e-4 | number DONE |
@@ -135,25 +135,25 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 ## 08_limits
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 08:8-9 | accel/att not passed, 44.96 | passed, at the limit [ACC]; section becomes a limit of a passing row | verdict |
-| 08:12-13 | xy and z margins | [ACC] | number |
-| 08:30-31 | 0.04 below; lowest passing 45.69; GM >7.3 | 0.31 above; spread exceeds it (44.75 pre-test); GM >=8.04 [ACC] | number |
-| 08:32-33 | rate 49.47/7.82/37.6; re-flown pitch cell | [RATE] | number |
-| 08:36 | 17 bins, 2 unexplained | 14 bins, 1 unexplained (z) | number |
-| 08:41 | accel and attitude rows do not pass | they pass | verdict |
-| 08:53-55 | step numbers on 84a82071 | [STEP] | number |
-| 08:70-72 | p10_vstep on 688d81b6 | old-binary illustration; say so or regenerate | id |
-| 08:76-80, 85-87, 100 | G3 fails items 2, 5; draw lists | TBD | verdict, number |
-| 08:103-106, 112 | item 5 on 12/119; draws 46, 149, 100 | TBD | number |
-| 08:119-124, 128, 136 | item 4, item 3, refused draws, 28 of 150 | TBD | number |
-| 08:176 | RMS 6.7-6.9e-4 | 6.76-6.96e-4 [G4] | number |
-| 08:186 | x settle 0.08 s | 0.003 s [R1] | number |
-| 08:193 | vstep rms 0.104-0.120 | 0.124-0.139 [R1] | number |
-| 08:200 | hole report 8/15, 280-804 ms | 4/15, 331-542 ms [RATE] | number |
-| 08:204-208 | N4 285 ms, not passed, G5 not passed | passes, max 233.8, median 201.2; latency still a limit | verdict |
-| 08:215 | old ref 2/3 over at 1.012/1.016 | 0/3, 1.0125-1.0188 s [R6] | number |
-| 08:222 | moving entry 1.12-1.26 % | 1.06-1.44 % [R6] | number |
-| 08:240-241 | mode flies only in the air; landing in stock modes | touchdown in mode; take-off unchanged (indi.md) | design |
+| 08:8-9 | accel/att not passed, 44.96 | passed, at the limit [ACC]; section becomes a limit of a passing row | verdict DONE |
+| 08:12-13 | xy and z margins | [ACC] | number DONE |
+| 08:30-31 | 0.04 below; lowest passing 45.69; GM >7.3 | 0.31 above; spread exceeds it (44.75 pre-test); GM >=8.04 [ACC] | number DONE |
+| 08:32-33 | rate 49.47/7.82/37.6; re-flown pitch cell | [RATE] | number DONE |
+| 08:36 | 17 bins, 2 unexplained | 14 bins, 1 unexplained (z) | number DONE |
+| 08:41 | accel and attitude rows do not pass | they pass | verdict DONE |
+| 08:53-55 | step numbers on 84a82071 | [STEP] | number DONE |
+| 08:70-72 | p10_vstep on 688d81b6 | old-binary illustration; say so or regenerate | id DONE |
+| 08:76-80, 85-87, 100 | G3 fails items 2, 5; draw lists | TBD | verdict, number DONE |
+| 08:103-106, 112 | item 5 on 12/119; draws 46, 149, 100 | TBD | number DONE |
+| 08:119-124, 128, 136 | item 4, item 3, refused draws, 28 of 150 | TBD | number DONE |
+| 08:176 | RMS 6.7-6.9e-4 | 6.76-6.96e-4 [G4] | number DONE |
+| 08:186 | x settle 0.08 s | 0.003 s [R1] | number DONE |
+| 08:193 | vstep rms 0.104-0.120 | 0.124-0.139 [R1] | number DONE |
+| 08:200 | hole report 8/15, 280-804 ms | 4/15, 331-542 ms [RATE] | number DONE |
+| 08:204-208 | N4 285 ms, not passed, G5 not passed | passes, max 233.8, median 201.2; latency still a limit | verdict DONE |
+| 08:215 | old ref 2/3 over at 1.012/1.016 | 0/3, 1.0125-1.0188 s [R6] | number DONE |
+| 08:222 | moving entry 1.12-1.26 % | 1.06-1.44 % [R6] | number DONE |
+| 08:240-241 | mode flies only in the air; landing in stock modes | touchdown in mode; take-off unchanged (indi.md) | design DONE |
 
 ## 09_bringup, 10_conclusion
 | file:line | present statement | new statement / value (source) | kind |
@@ -162,13 +162,13 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 | 09:30 | loss <100 ms bridged, longer gives reason 3 | add: motor unmeasured for 150 ms also; ESC about 100 Hz (indi.md) | design DONE |
 | 09:92 | first status up to 285 ms | 233.8 ms [R6] | number DONE |
 | 09:94-95 | return to stock mode to land; no touchdown logic | two-stage touchdown; needs commanded descent >=1.1 LNDMC_Z_VEL_MAX (indi.md) | design DONE |
-| 10:13 | 84a82071; G2, G3, G6, G5 not passed | [ID]; G2: only step r/p not passed; G3, G5, G6 TBD | verdict, id |
-| 10:14-16 | 49.47; xy 6/7, 44.96, not passed | 48.24; xy 7/7, 45.31, passed at the limit | number, verdict |
-| 10:18-19 | N4 not passed, 285 ms | 9/9, 233.8 ms; G5 TBD | verdict |
-| 10:20-22 | G3, G6 results | TBD | verdict |
-| 10:23 | overshoot 13.8-24.0 | 14.1-23.7 | number |
-| 10:25, 32 | xy passed 7/7 on ba446c3a; margin "on the limit" | still on the limit; reword the 6/7 contrast | number |
-| 10:34-35, 45 | 28/150, draws 75/76/143, G3 item causes | TBD | number |
+| 10:13 | 84a82071; G2, G3, G6, G5 not passed | [ID]; G2: only step r/p not passed; G3, G5, G6 TBD | verdict, id DONE |
+| 10:14-16 | 49.47; xy 6/7, 44.96, not passed | 48.24; xy 7/7, 45.31, passed at the limit | number, verdict DONE |
+| 10:18-19 | N4 not passed, 285 ms | 9/9, 233.8 ms; G5 TBD | verdict DONE |
+| 10:20-22 | G3, G6 results | TBD | verdict DONE |
+| 10:23 | overshoot 13.8-24.0 | 14.1-23.7 | number DONE |
+| 10:25, 32 | xy passed 7/7 on ba446c3a; margin "on the limit" | still on the limit; reword the 6/7 contrast | number DONE |
+| 10:34-35, 45 | 28/150, draws 75/76/143, G3 item causes | TBD | number DONE |
 
 ## A, B, C
 | file:line | present statement | new statement / value (source) | kind |
@@ -180,7 +180,7 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 | C:28-31 | RATE 49.47; ACCEL/ATT NOT PASSED; yaw path | [RATE], [ACC]; p16/ paths | verdict, number, id DONE |
 | C:32-35 | STEP_RP 13.8-24.0; G4, G5 R1, R6 paths | [STEP]; p16/ paths | number, id DONE |
 | C:36-37 | N4 NOT PASSED; G5 NOT PASSED (v4.G5) | N4 passed; v5.G5 open (TBD) | verdict DONE |
-| C:38-39 | G3, G6 NOT PASSED | TBD | verdict DONE, G3/G6 as TBD-G3 |
+| C:38-39 | G3, G6 NOT PASSED | TBD | verdict DONE, G3/G6 filled (S525) DONE |
 | C:40-41 | G7 247 suites, +49.9 kB; freeze row | [G7], [ID] | number, id DONE |
 | C:122-123 | src/lib/indi_rate_control, src/lib/indi_accel_control | src/modules/mc_indi_control/IndiRateControl/, IndiAccelControl/ (d5134c8581) | design DONE |
 | C:143, 159-163 | current freeze D-FREEZE-84a82071; D-V4-G2ACCEL | D-FREEZE-4d47c8d3; older rows become history | id DONE |

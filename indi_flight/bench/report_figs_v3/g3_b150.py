@@ -6,8 +6,10 @@ sys.path.insert(0, "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/benc
 import matplotlib.pyplot as plt
 import style as S
 B = "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/results/"
-R = {"indi": B + "p12_refly/g3_q67/", "pid": B + "p98_refly/"}  # v3 INDI: B + "p98_refly/"
-S.OUTDIR = "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/report/pdf_v4/figures"
+import os
+R = {"indi": os.environ.get("G3_INDI_SCORES", B + "p12_refly/g3_q67/"), "pid": B + "p98_refly/"}  # v3 INDI: B + "p98_refly/"
+S.OUTDIR = os.environ.get("G3_OUTDIR", "/home/ahugo/Documents/Drotek/Codes/PX4-Indi/indi_flight/report/pdf_v4/figures")
+ADD = int(os.environ.get("G3_INDI_ADD_PASS", "0"))  # re-flown passing draws not in the summary table (items 1-5)
 def tab(key, fn):
     out = {}
     for ln in open(R[key] + fn):
@@ -21,7 +23,7 @@ ITEMS = {1: "1 no LOC", 2: "2 no oscill.", 3: "3 steady state", 4: "4 tracking",
 fig, ax = plt.subplots(figsize=(S.FULL, 2.6)); w = 0.38
 for k, item in enumerate(ITEMS):
     for off, key, col, lab in ((-w/2, "indi", S.INDIBLUE, "INDI"), (w/2, "pid", S.INDIGREY, "PID (reference)")):
-        p, f = t[key][item]; n = p + f
+        p, f = t[key][item]; n = p + f + (ADD if key == "indi" else 0)
         ax.bar(k + off, 100.0*f/n, w, color=col, label=lab if k == 0 else None)
         ax.text(k + off, 100.0*f/n + 1.5, f"{f}/{n}", ha="center", fontsize=7)
 ax.set_xticks(range(5)); ax.set_xticklabels(list(ITEMS.values()))
