@@ -516,6 +516,7 @@ void McIndiControl::runRate(hrt_abstime now, float dt_s)
 	input.dt_s = dt_s;
 	input.landed = _land_detected.landed;
 	input.maybe_landed = _land_detected.maybe_landed;
+	input.ground_contact = _land_detected.ground_contact;
 	input.now_us = now;
 
 	const IndiControlCycle::RateOutput output = _cycle.updateRate(input);

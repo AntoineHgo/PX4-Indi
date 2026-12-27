@@ -207,6 +207,8 @@ public:
 	static constexpr uint64_t kReentryKeepWindow_us = 10000000;
 	/// longest time the last attitude setpoint is held without an accepted position cycle
 	static constexpr uint64_t kPositionLossMax_us = 1000000;
+	/// a position loop output older than a few position periods is stale
+	static constexpr uint64_t kPositionStale_us = 50000;
 
 	struct EntryState {
 		uint64_t now_us{0};
@@ -228,6 +230,7 @@ public:
 		float dt_s{0.002f};
 		bool landed{false};                     ///< land detector flag, a touchdown of the mode is added by updateRate()
 		bool maybe_landed{false};
+		bool ground_contact{false};
 		uint64_t now_us{0};                     ///< time of the cycle, for the bound on a lost position estimate
 	};
 
