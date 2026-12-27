@@ -13,26 +13,16 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P15 ACTIVE (PLAN.tsv): owner directive 2026-12-26 in QUESTIONS.md, PR #4 review (31 findings + 32, S1-S4) on
-  `pr/indi-control-upstream` 20ef24f7a2 (pushed by owner; on origin). DONE removed by the owner. Worktree recreated
-  S510 at /tmp/indi_upstream (20ef24f7a2). PR #4 comments at S510: 4 general (ids 8104770345..8104771386), 0 inline.
+- Phase P15 finished, waiting for the owner (PLAN.tsv): owner directive 2026-12-26 in QUESTIONS.md, PR #4 review (31 findings + 32, S1-S4) on
+  `pr/indi-control-upstream` 20ef24f7a2 (pushed by owner; on origin). DONE removed by the owner. Worktree
+  /tmp/indi_upstream (ba46c98254), build tree /tmp/indi_upstream_c. PR #4 comments at S510: 4 general (ids 8104770345..8104771386), 0 inline.
 - The v4 verdicts stay with 03b1f01046 and do not describe the new head (say so wherever the new head is reported).
 
 ## Next actions (open work only)
-1. P15.0 DONE S511: design/PR4_REVIEW_CHECK.tsv 36 rows, 0 WRONG (16, 31 PARTLY), notes design/pr4_check/rows_*.md;
-   decision column = fix to apply; the commit and check columns are to be filled in P15.r.
-1b. Upstream branch tip 2b86a3d527 (local, /tmp/indi_upstream). /tmp/indi_upstream_c (build tree) is at 82bfd5e4bb; the two commits since are
-   docs only. P15.a-g, s1, v, r DONE. No further review except on P15.h.
-2. P15.h (next): finding 23, a pure move as its own last commit (droppable): lib/indi_accel_control and lib/indi_rate_control into
-   modules/mc_indi_control, and ControlMath::bodyzToAttitude instead of the copy (evidence: row 23 of design/PR4_REVIEW_CHECK.tsv).
-   Do it in two commits if the second changes .text. Compare .text before and after, SITL build, format hooks, 1 smoke flight
-   (bench/p15_fly/run.sh). Then fill row 23 and the reply for 23 in design/PR4_REPLY_DRAFT.md.
-3. P15.q: Q71 + WAIT_OWNER, per directive items 10 and 12. Inputs: PR4_REVIEW_CHECK.tsv, PR4_REPLY_DRAFT.md, results/p15_verify/.
-   Must say: the A/B table is on 65a0faf934, 82bfd5e4bb has one flight; finding 5 only partly closed (host peak 49.8 deg against a 45 deg
-   limit); R1 gap when the local position stops (D-P15-R1); S1 not reproduced in Gazebo, cause unknown; 9.7 kB flash free on v5x; group
-   d and g trailers name different sonnet versions (fix on squash). Read the PR description text yourself before Q71.
-4. At session start: GET PR #4 comments (S517: 4 general, 0 inline, none new).
-- No push, no GitHub write (Q66 rule). Ask only per directive item 10.
+1. BLOCKED on Q71 (WAIT_OWNER, S518). P15 is complete; branch tip ba46c98254, 37 commits on 20ef24f7a2, local only. On the
+   answer: push/replies (design/PR4_REPLY_DRAFT.md), squash or keep, carry-over to pr/indi-control, gate re-fly.
+2. At session start: GET PR #4 comments (S518: 4 general, 0 inline, none new).
+- No push of the PR branches, no GitHub write until Q71 is answered (Q66 rule).
 
 ## Notes (for a relaunch that needs to touch the PR branches)
 - Worktree /tmp/indi_pr_control (pr/indi-control); /tmp is wiped at reboot, rebuild if missing. Build and fly only

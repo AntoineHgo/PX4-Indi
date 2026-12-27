@@ -781,3 +781,159 @@ Re-fly plan after the new freeze: G3 B150 in full (master seed 20261207, 150 dra
 are on the rpm-loss and re-entry paths only, F5 touches every position-mode row and forces their re-fly).
 Recommendation: F1, F2, F5 yes; F3 investigation then decide; F4 stated limit; T1, T2, T3 yes; item 4 option A.
 About 4-6 sessions (fixes 2, freeze 1, re-fly 1-3). Meanwhile: nothing on G3; Q60/Q61 Part 1 stay open. Blocked: yes. [Answered 2026-12-12, see top of Q62.]
+
+# Moved (2026-12-27, S518 trim)
+
+## Q70 (S509, 2026-12-17): upstream candidate branch ready (directive 2026-12-17 item 6). NOT blocking.
+Branch `pr/indi-control-upstream`, local only in /tmp/indi_upstream (not pushed), tip a680ce5def on upstream/main 923020339e:
+f5f970d4aa..a680ce5def preceded by a0a8946c60. Commits: fix(gz_bridge) esc_status counter; fix(gz_bridge) esc_rpm in rpm (new,
+D-AUTO-C-P14-ESCRPM); feat(msg) IndiControlStatus + enum; feat(indi_rate_control); feat(indi_accel_control); feat(mc_indi_control);
+feat(boards) px4_sitl_indi; docs(indi) (with your Q70 A sentence on MAN_OVERRIDE_SPD). Backup of the previous tip: branch p14u_backup_f3ca58fc02.
+Forced changes vs 03b1f01046 (results/p14_upstream/EQUIV.md): gz_bridge counter fix rebased without the harness members; 30 param members
+renamed for upstream's param-names hook (neutral); stick override now applies (your answer A). Found by the smoke: stock gz_bridge writes
+rad/s into esc_rpm ([rpm]); on 03b1f01046 the conversion was inside the dropped sim-harness commit; INDI saw rotor speed 9.55x low (2 Hz
+collective oscillation, z std 0.068 m). Fixed as its own commit under rule C (precedent: the counter fix you kept).
+Checks: SITL build OK, unit tests 281/281 and hooks pass (before the rpm commit; the rpm commit only touches gz_bridge, rebuilt, astyle clean).
+Smoke A/B gz_x500 (results/p14_upstream/SMOKE_AB.md), 3 repeats each, no LOC, 0 takeover messages:
+| metric | A 03b1f01046 | A with B setup | B a680ce5def |
+| step overshoot % | 5.4 | 9.4 | 8.5 |  rise 90 % s | 1.04 | 1.16 | 1.18 |  settle 5 % s | 2.49 | 2.32 | 2.24 |  hold z std m | 0.007 | 0.010 | 0.008 |
+B is outside A's (narrow) repeat spread on most metrics; matching A's estimator/sim params to B (GNSS delay 110 -> 0, GNSS_CHECK,
+IMU_GYRO_FFT_SNR) moves A to B, so the gap is the setup, not the rebase (0.9 pp overshoot left, not separated). PID on B flies normally.
+Your next choices: (1) push pr/indi-control-upstream to origin; (2) open a draft upstream PR; (3) split the two gz_bridge fixes into their
+own upstream PR first (recommended: they are stock bugs, independent of INDI). Meanwhile: DONE created, nothing else pending.
+
+
+Owner 2026-12-18 (via Remote Control): "push the branch". Done from the owner's Remote Control session: pr/indi-control-upstream a680ce5def pushed to origin as a new branch (no force, no PR opened).
+
+## Owner directive (2026-12-17): standalone upstream candidate of the control PR (act on it at the next launch)
+Why: the owner wants a version of `pr/indi-control` that PX4 reviewers could take: on current upstream `main`, with
+no dependency on `pr/indi-sim`, in a few logical commits. Packaging only: no new feature, no tuning, no gate
+re-score. The v4 verdicts stay attached to 03b1f01046; this is not a new freeze.
+
+1. **Base.** Create the new branch `pr/indi-control-upstream` from `upstream/main` at 923020339e (fetched
+   2026-12-17; do not move to a newer base without asking). Work in a worktree outside the repo (/tmp). Leave
+   `pr/indi-control`, `pr/indi-sim` and PRs #2/#3 untouched.
+2. **Standalone content.** Take what `pr/indi-sim...pr/indi-control` (03b1f01046) adds, minus the sim harness:
+   - keep: `msg/IndiControlStatus.msg` and its msg/CMakeLists line, `src/lib/indi_rate_control`,
+     `src/lib/indi_accel_control`, `src/modules/mc_indi_control` (params, Kconfig, unit tests), events enums,
+     `rc.mc_apps` start, `logged_topics.cpp`, `test.px4board` line, docs/en (page, index, SUMMARY);
+   - keep the `gz_bridge` esc_status counter fix (2504b1d44a) as its own first commit, `fix(gz_bridge): ...`: it is a
+     stock bug fix the measured-rotor path needs in SITL;
+   - board: `indi.px4board` comes from the sim PR. Follow the upstream RAPTOR precedent
+     (`boards/px4/sitl/raptor.px4board`): a `boards/px4/sitl/indi.px4board` that is the upstream SITL board plus
+     `CONFIG_MODULES_MC_INDI_CONTROL=y`, with no sim-harness options (no scenario player);
+   - drop: everything else from `pr/indi-sim` (scenario player, SimGroundTruth / SimScheduleApplied, gz_bridge fault
+     and schedule params, server.config, the 4040 airframe and its MC_INDI_* lines, the rcS hook). Any docs text that
+     points to 4040, the scenario player or sim-only params is rewritten for `gz_x500` with the module defaults
+     (already x500 since f9875a4e85).
+3. **Commits.** About 5-8 conventional commits, ordered so each one builds, e.g. gz_bridge fix; msg + events;
+   indi_rate_control lib + tests; indi_accel_control lib + tests; mc_indi_control module + params + startup +
+   logging + tests; board; docs. No fix-up history. One consistent trailer on every commit:
+   `Assisted-by: Claude Code (claude-opus-5-5)` (AGENTS.md: no Co-Authored-By naming an AI).
+4. **Equivalence check (required).** `git diff 03b1f01046 pr/indi-control-upstream` restricted to the kept paths
+   must be empty except for changes the rebase forces (upstream API, build or style changes since 2026-11-13). List
+   each forced change with its reason. **If a forced change alters behaviour** (upstream changed the semantics of a
+   topic, a parameter or a library the module uses), stop: write Q70 with the options and create WAIT_OWNER.
+5. **Verification, in the px4-indi-sim Docker image:** build the INDI SITL board and the unit tests (all pass);
+   run upstream main's format/style check on the changed files (upstream moved its file checks to pre-commit hooks
+   on 2026-12-17, #30030: use whatever main now provides); then a small SITL smoke A/B on `gz_x500`, same few cells
+   on 03b1f01046 and on the new branch (INDI: arm, takeoff, hover, one position step, land; PID once as a sanity
+   check), no LOC, metrics within seed spread. Keep it bounded (about 10 flights), with one reviewer pass at most.
+6. **No push, no PR, no GitHub write** (Q66 rule still holds). At the end write Q70 (non-blocking): branch tip,
+   commit list, forced changes, smoke A/B table, and the owner's next choices (push the branch to origin, open a
+   draft upstream PR, split the gz_bridge fix into its own PR). Then create DONE.
+
+
+## Owner directive (2026-12-14, later): PR #3 review, act on it after P10 (act on it at the next launch)
+Why: the owner reviewed PR #3 (`pr/indi-control` at c797ef03d4) and posted it on GitHub: 35 inline comments plus a
+summary (2 BLOCKER, 15 MAJOR, 14 MINOR, 6 NIT): https://github.com/AntoineHgo/PX4-Indi/pull/3#pullrequestreview-6340432546
+Full text (path, line, body of each comment, plus the summary): design/PR3_REVIEW_2026-12-14.json. Read that file;
+`gh api repos/AntoineHgo/PX4-Indi/pulls/3/comments` gives the same comments.
+1. **Order.** Finish the figures directive below through P10.7 (Q65) as planned. Then do NOT create DONE: start
+   this directive. This directive lifts "do not rework PR branches" from STATE for the review work only.
+2. **Owner decisions already made** (they are in the comments; do not ask again):
+   - Base state: filter each motor's measured state through the same delay and H filter as a_f, and use that as the
+     base. This is the BLOCKER.
+   - Allocator: use the stock priority roll/pitch > thrust > yaw, and let the collective drop below the measured
+     value. Clamp the base into [0, gain] (the latch BLOCKER). Add a thrust ceiling (reuse MPC_THR_MAX) and an xy
+     margin.
+   - Takeover: send setpoint_config only after enterMode() succeeds, and check the entry bounds in enterMode().
+   - Configuration: latch the geometry and gains at entry. Never publish an invalid allocation.
+   - Refuse `stop` while armed and active.
+   - Landed: publish vehicle_thrust_setpoint while active, and zero the increments while landed or in ground
+     contact.
+   - Not-ready reporting: through the arming_check_reply events, with an events enum.
+   - Parameters: G1/G2 defaults for x500, with the 5-inch values moved into the 4040 airframe. Reuse the stock
+     vehicle limits, MPC_THR_MIN/MAX and hover_thrust_estimate. Keep the MC_INDI_* gains, including separate
+     attitude P.
+   - Docs: remove the parameter tables. Keep the px4_sitl_indi board and document the exact x500 parameters.
+   - Stale-rpm bridge: use the allocator's actuator model.
+   - Remove the dead API.
+   - indi_control_status stays in the debug log profile.
+   - Re-entry gains: no change.
+3. **Check first.** Verify every comment and every summary item against the code on the current `pr/indi-control`
+   head, by tracing the code (no rubber-stamping). Classify each as CONFIRMED, PARTLY or WRONG, with evidence
+   (file:line, and a unit test or a SITL probe where cheap). Record the result in design/PR3_REVIEW_CHECK.tsv.
+4. **Plan.** Group the confirmed fixes into commits on `pr/indi-control`, and say for each group which ones change
+   the control law or the defaults: the base-state sync, the allocator priority and collective, the landed
+   handling, and the defaults all invalidate freeze ba446c3a and the flight results. For each group give the
+   re-verification it needs: unit tests, the SITL pre-test, and which gates to re-fly. Estimate the cost against
+   USAGE_TARGETS.
+5. **Checkpoint.** Ask Q66 (blocking): the classification summary, every WRONG or PARTLY comment with its
+   evidence, the fix plan, the re-test plan and the cost. Then create WAIT_OWNER and stop. Write no code on the PR
+   branches before the owner answers.
+6. Do not reply on GitHub, resolve threads or push. Review economy as in the PDF directive item 8.
+
+## Owner directive (2026-12-14): more figures in report v3 (act on it at the next launch)
+Why: the report has too few figures to show the results. The owner is waiting for PR reviews; use that time for this.
+1. **Goal.** Add about 15 new figures that present the results clearly. Each figure must answer a question a reader
+   has about INDI vs PID; no filler figures.
+2. **Figures wanted (examples, not a closed list):**
+   - xyz trajectories over several seeds, INDI and PID on the same axes or side by side: the mean position over time
+     and the spread across seeds (e.g. a band of +/- 1 std or min-max), for each axis.
+   - nominal vs disturbed runs of the same scenario (e.g. no wind vs gust), for both stacks, so the reader sees how
+     much each stack degrades.
+   - more RMS comparisons: tracking error per axis and per scenario, INDI vs PID, with the seed spread shown.
+   - anything else that makes a gate result easier to understand (e.g. error distributions, attitude/rate tracking).
+3. **Data.** Reuse existing logs where they fit. You may run new simulations to get what is missing. Fly on the
+   final freeze ba446c3a (firmware and parameters unchanged, no tuning). Use the same scenarios, wind models and
+   seeds as the gates where possible, with enough seeds to show variability (state the count on each figure).
+   New flights are for figures only: they do not change any gate verdict. If a new flight contradicts a reported
+   result, record it in ANOMALIES and ask the owner; do not edit the verdict.
+4. **Report.** Put the figures into the v3 report where they belong (results chapters), each with a caption that
+   says what is plotted, the stack, the scenario, the seed count and the take-away in one sentence. Rebuild the
+   PDF. Keep the figure scripts under bench/ with a self-test, as for the earlier v3 figures.
+5. **Review economy** (same as the PDF directive item 8): one technical review of the new figures, one fix pass,
+   targeted re-check of BLOCKER/MAJOR only.
+6. **Budget.** Follow USAGE_TARGETS. If the simulation runs needed look larger than about 2 sessions, say so in a
+   short non-blocking note here and keep going with the most useful figures first.
+7. **When done.** Short Q65 checkpoint listing the new figures (one line each), then create DONE.
+
+## Owner directive (2026-12-13): owner approval before writing report v3 (act on it at the next launch)
+P9.9 (report v3) is gated on an explicit owner approval. Until that approval is written here:
+1. Do not write report v3: no chapter text, figures, tables or PDF under report/v3/ (report/v3/OUTLINE.md stays as is).
+2. Carry on with P9.8.R as planned (score R1, then R2-R4, R5 optional), plus anything else that is not v3 writing.
+3. When P9.8.R is done (or when v3 writing is the only work left), ask a blocking checkpoint question: the results
+   that go into v3 (G3 verdict, R1-R5 outcomes), the proposed v3 scope and chapter plan, and the estimated cost.
+   Then create indi_flight/WAIT_OWNER and stop. Start v3 only after the owner answers that question.
+
+## Q62 (S431, 2026-12-12): G3 checkpoint (directive 2026-12-12 item 3). BLOCKING G3 (amendments, fixes, re-fly).
+Owner answer 2026-12-12 (Q62 closed, coding unblocked): recommended set **plus F4**, item 4 **A**.
+- Fixes: **F1** yes (stale-rpm: stop using the measured path for that motor at once, no wait for the commander exit).
+  **F2** yes (re-entry shortly after an exit keeps last motor gains and rate trim; entry refused above a tilt/rate bound).
+  **F3** one bounded investigation session to trace the 2 Hz roll/pitch mode, then a structural fix with no K change, or
+  a stated limit if none is found (report the finding; no further owner question unless the fix needs a gain change).
+  **F4** yes: motor-gain learning-rate change for 5-1. Owner aware it may not be enough (ITEM25 points mainly to the
+  frozen rate gain K): measure its effect on the 5-1 draws; if 5-1 still fails, it is a stated limit, K stays frozen.
+  **F5** yes (slow xy offset estimate in the position loop); all position-mode rows re-flown as stated.
+  Set F gains unchanged in every fix. Each fix: break-checked unit tests, second key, then one new freeze for all.
+- Amendments: **T1**, **T2**, **T3** yes, same criterion both stacks, recorded in GATES/DECISIONS with the original
+  criterion and result beside the new one; re-score from logs.
+- Item 4: **A**, no amendment; fly the PID reference on the counted item-4 draws >= 60 in the re-fly and apply the Q35 C
+  guard as written; GNSS-delay sensitivity stated as a limit and a bring-up item.
+- Re-fly as proposed: G3 B150 in full (master seed 20261207) + PID60 + PID on the item-4 draws >= 60; directive re-fly rule
+  (three-part argument) for rows passed on 8bd32ce9. Owner aware G3 may stay NOT PASSED (5-1, 2 Hz mode): the verdict
+  stands as flown, no further redefinition.
+- Then report v3 (Q60 B).
+Context table and proposal (S431): QUESTIONS_ARCHIVE.md, "Moved (2026-12-13 trim)".
+
