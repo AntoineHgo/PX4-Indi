@@ -918,3 +918,5 @@ same INDI code built for v5x on ba46c98254 (S518). The flights start anyway, bec
 binary; the build must pass before P16.2.4 closes and before any G7 statement on this head.
 Alternative rejected: wait for the build (idle CPU, no effect on the flown code expected).
 Overturned by: a NuttX build error that needs a change in the INDI sources; the rows flown here are then invalidated and re-flown.
+Closed S522: the v5x build of 4d47c8d3b3 passes (rc 0, 0 warnings, INDI +51228 B, 22788 B free). The failure was local build state (generated
+Kconfig files copied from the main checkout with its absolute paths), no source change: the freeze and the rows flown on it stand.
