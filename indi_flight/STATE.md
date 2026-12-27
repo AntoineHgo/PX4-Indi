@@ -13,7 +13,7 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, then gate re-fly (G2, G4, G5, then G3 if they hold).
+- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, frozen, gate re-fly flying (G2, G4, G5, then G3 if they hold).
 - `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): 79c686503c + test commits, head 4d47c8d3b3; INDI code identical to PR #4 tip
   ba46c98254 (worktree /tmp/indi_upstream). origin/pr/indi-control-upstream still at 20ef24f7a2: the owner pushes it.
 - The v4 verdicts stay with 03b1f01046 and do not describe the new heads (say so wherever a new head is reported).
@@ -21,12 +21,16 @@
 ## Next actions (open work only)
 1. Every session: `git ls-remote origin pr/indi-control-upstream`; when it is ba46c98254, GET the PR #4 comments and post
    design/PR4_REPLY_DRAFT.md if not already there (P16.1). Read new comments too.
-2. P16.2.3 (G2, G4, G5), IN FLIGHT S521: build px4_sitl_indi of /tmp/indi_pr_control and 1-3 pre-test flights; output
-   results/p16_carry/PRETEST.md. Only sim commit missing on the head: a3764f9dab (esc_status counter).
-3. Before the G7 re-check, not before the freeze (scope cut S520/S521): review of the 15 removed tests, new tests for findings 1, 2/3, 14,
-   a landed/position-loss case with motor gain != 1, `bin/px4` link error in px4_sitl_test.
-4. P16.2.4: NuttX build, format, F-10 grep, zero stock diff; freeze. Then P16.3 to P16.6. Re-fly criteria: GATES.md section S521 (v4 limits
-   unchanged; add the freeze id and sha there).
+2. P16.3-P16.5 (G2, STEP_RP, G4, G5), IN FLIGHT since S521: 127 flights on freeze D-FREEZE-4d47c8d3 (binary cdb0d9c4), chain pid
+   1292942, progress results/p16_refly/chain_status.txt, raw build/p16_refly/. Resume and scoring notes: results/p16_refly/README.md.
+   When CHAIN DONE: score with copies of r3f/score_scripts (change the root only), verdicts per GATES.md section S521, `v5.*` rows.
+   Do not rebuild /tmp/indi_pr_control/build/px4_sitl_indi and do not edit that worktree's sources while the chain flies.
+3. P16.2.4 (G7): the v5x NuttX build of pr/indi-control fails at `olddefconfig` (tools/Unix.mk:726), cause not known, before INDI code
+   compiles (results/p16_carry/FREEZE_CHECKS.md, log /tmp/indi_pr_control/build/nuttx.log). Get its stderr, compare with the S518
+   build of ba46c98254 that passed. The other freeze checks passed. Run it when the chain is done.
+4. If G2, G4 and G5 hold (S521 definition): P16.6, G3 re-fly, 150 draws, after a pre-test.
+5. Before the G7 re-check (scope cut S520/S521): review of the 15 removed tests, new tests for findings 1, 2/3, 14, a landed/position-loss
+   case with motor gain != 1, `bin/px4` link error in px4_sitl_test.
 - No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)

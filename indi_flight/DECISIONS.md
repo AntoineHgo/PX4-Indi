@@ -908,3 +908,13 @@ of the other base). The library move is included, so that both PRs hold the same
 code versions to maintain, and the gates would not describe #4's code). Commits between the first fix and the test commit do not pass
 the old unit tests. No gate verdict transfers: v4 stays with 03b1f01046 until the new freeze is flown.
 Overturned by: a build or flight failure on this base that ba46c98254 does not show.
+
+## D-FREEZE-4d47c8d3 (S521, 2026-12-27): freeze for the P16 re-fly
+Freeze: `pr/indi-control` 4d47c8d3b3, flown binary cdb0d9c4 (built at 2b6258fd9d; the commit after it changes one unit test file only).
+Evidence: INDI code identical to PR #4 head ba46c98254, stock modules zero diff, format 41/41 clean, F-10 grep 0, 12/12 INDI test
+binaries, 3 pre-test flights (results/p16_carry/PRETEST.md, FREEZE_CHECKS.md).
+Open: the v5x NuttX build of this branch failed at the NuttX `olddefconfig` step, before any INDI file compiled, cause not known. The
+same INDI code built for v5x on ba46c98254 (S518). The flights start anyway, because a NuttX set-up fault does not change the SITL
+binary; the build must pass before P16.2.4 closes and before any G7 statement on this head.
+Alternative rejected: wait for the build (idle CPU, no effect on the flown code expected).
+Overturned by: a NuttX build error that needs a change in the INDI sources; the rows flown here are then invalidated and re-flown.

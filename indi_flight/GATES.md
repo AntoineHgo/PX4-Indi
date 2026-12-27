@@ -1105,8 +1105,8 @@ Same tests as "G7 verdict (S252)", on the head of freeze 84a82071 (PR #3 fixes C
 Verdict v4.G7: PASSED (limits: minors above; v6x not built).
 
 ## Re-fly criteria for the PR #4 fix head (S521, 2026-12-27), written before the first flight (P16.3-P16.6, D-OWNER-Q71)
-Firmware: `pr/indi-control` with the 36 PR #4 fix commits (INDI code identical to PR #4 head ba46c98254); the freeze id and
-binary sha are added here when P16.2.4 closes. Nothing below is a new limit or a changed test.
+Firmware: `pr/indi-control` with the 36 PR #4 fix commits (INDI code identical to PR #4 head ba46c98254); freeze id and
+binary sha: D-FREEZE-4d47c8d3, 4d47c8d3b3, sha256 cdb0d9c4. Nothing below is a new limit or a changed test.
 - **Order:** G2 (RATE 15 cells, ACCEL z 4 + xy 7, STEP_YAW 3, STEP_RP 6 gated + 2 reported), G4 (18 profiles + chatter), G5 (R1 33,
   R6 39), then G3 (same 150 draws, master seed 20261207, PID60 kept as reference) only if G2, G4 and G5 hold.
 - **Limits, cells, seeds, scorers:** those of "G2/G4/G5 re-fly on freeze 84a82071" and "G3 verdict, re-fly on freeze 84a82071",
