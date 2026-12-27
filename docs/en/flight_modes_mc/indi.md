@@ -268,7 +268,7 @@ For identification also enable the System identification bit (full-rate angular 
 - The mode is entered in flight only.
   It does not take off or land by itself, and it does not use the stock take-off and landing logic.
 - Touchdown: the mode detects ground contact only together with its own commanded descent.
-  When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode keeps attitude control active at low thrust.
+  When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode keeps attitude control active and lowers the collective thrust to the smaller of [MPC_MANTHR_MIN](../advanced_config/parameter_reference.md#MPC_MANTHR_MIN) and `MPC_THR_MIN`, which the land detector needs to go on.
   Once the land detector reaches "maybe landed", the mode lowers the collective thrust to zero over 0.5 s and stops the torque control, and the vehicle can disarm as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
   The touchdown ends when no land detector flag is set or when the vertical velocity setpoint is a climb of more than 0.1 m/s, and the thrust returns.
   A setpoint that gives only an acceleration is not a commanded descent: the mode then stays at its minimum thrust on the ground and the vehicle does not disarm.
