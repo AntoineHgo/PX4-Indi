@@ -21,14 +21,13 @@
 ## Next actions (open work only)
 1. Every session: `git ls-remote origin pr/indi-control-upstream`; when it is ba46c98254, GET the PR #4 comments and post
    design/PR4_REPLY_DRAFT.md if not already there (P16.1). Read new comments too.
-2. P16.2.2 (all gates), PARTIAL at 2b6258fd9d: IndiControlCycle 71/71, no code defect (results/p16_carry/FAILURES_CAUSE.md).
-   Before the freeze: port IndiRateControlTest (not compiled, ~90 uses of removed getters, TESTS.md), then run all INDI tests.
-   Scope cut S520, after the pre-test flights and before the G7 re-check: review of the 15 removed tests, new tests for findings 1, 2/3,
-   14, a landed/position-loss case with motor gains other than 1, `bin/px4` link error in px4_sitl_test (submodules without .git?).
-3. P16.2.3 (G2, G4, G5): get the harness running on the new head (parameter MC_INDI_INC_MAX gone, IndiControlStatus fields
-   changed, MC_REF_* read; rebase nothing, merge pr/indi-sim hooks as for v4, see results/p12_refly/r3f), 1-3 pre-test flights.
-4. P16.2.4: NuttX build, format, F-10 grep, zero stock diff; freeze. Then P16.3 to P16.6. Write the re-fly criteria (the v4 ones,
-   unchanged) as a dated GATES.md section before the first flight.
+2. P16.2.3 (G2, G4, G5), IN FLIGHT S521: build px4_sitl_indi of /tmp/indi_pr_control and 1-3 pre-test flights; output
+   results/p16_carry/PRETEST.md. Only sim commit missing on the head: a3764f9dab (esc_status counter).
+3. P16.2.2 (G7), IN FLIGHT S521: port IndiRateControlTest (uncommitted in /tmp/indi_pr_control, note results/p16_carry/TESTS_RATE.md),
+   then run all INDI tests. Scope cut S520/S521, to do before the G7 re-check, not before the freeze: review of the 15 removed tests, new
+   tests for findings 1, 2/3, 14, a landed/position-loss case with motor gain != 1, `bin/px4` link error in px4_sitl_test.
+4. P16.2.4: NuttX build, format, F-10 grep, zero stock diff; freeze. Then P16.3 to P16.6. Re-fly criteria: GATES.md section S521 (v4 limits
+   unchanged; add the freeze id and sha there).
 - No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
