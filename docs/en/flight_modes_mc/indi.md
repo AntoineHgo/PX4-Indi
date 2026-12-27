@@ -34,7 +34,7 @@ It is not a replacement for the stock flight modes: take-off, landing and all ot
   Other geometries are not supported, and the mode cannot be entered with them.
 - Rotor-speed (rpm) telemetry from every motor, for example bidirectional DShot eRPM.
   The mode is not available if the rpm of any motor is missing, stale, or frozen (it does not change while the motor command changes, see [MC_INDI_FRZ_T](../advanced_config/parameter_reference.md#MC_INDI_FRZ_T)).
-  Every ESC has to report at least about 100 times per second, because a motor only counts as measured after 50 ms without a sample older than 20 ms.
+  A motor only counts as measured after 50 ms without a sample older than 20 ms, so every ESC should report about 100 times per second or more.
   The ESC driver also has to set `actuator_function` in `esc_status`.
   The `voxl_esc`, `vertiq_io` and Cyphal drivers do not, so with them the rotor speed is reported as missing and the mode is not available.
 - [MC_INDI_W_MAX](../advanced_config/parameter_reference.md#MC_INDI_W_MAX) set to the rotor speed at full motor command.
@@ -273,7 +273,7 @@ For identification also enable the System identification bit (full-rate angular 
   It does not take off or land by itself, and it does not use the stock take-off and landing logic.
 - Touchdown: the mode detects ground contact only together with its own commanded descent.
   When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode keeps attitude control active and lowers the collective thrust to the smaller of [MPC_MANTHR_MIN](../advanced_config/parameter_reference.md#MPC_MANTHR_MIN) and `MPC_THR_MIN`, which the land detector needs to go on.
-  Once the land detector reaches "maybe landed", the mode lowers the collective thrust to zero over 0.5 s and stops the torque control, and the vehicle can disarm as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
+  Once the land detector reaches "maybe landed", the mode lowers the collective thrust to zero (at a rate that takes 0.5 s from the full position loop thrust) and stops the torque control, and the vehicle can disarm as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
   The touchdown ends when no land detector flag is set or when the vertical velocity setpoint is a climb of more than 0.1 m/s, and the thrust returns.
   A setpoint that gives only an acceleration, or a descent slower than 1.1 times LNDMC_Z_VEL_MAX, is not a commanded descent: the mode then stays at its minimum thrust on the ground and the vehicle does not disarm.
   A false "maybe landed" flag during a commanded descent lowers the thrust and stops the torque control for as long as the flag lasts.
