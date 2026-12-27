@@ -13,25 +13,27 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, frozen, gate re-fly: G2, G4, G5 scored (v5.* rows), G3 flying.
-- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): freeze 4d47c8d3b3 (binary cdb0d9c4), head 8051a3aede (tests, docs and
-  comments only after the freeze, D-P16-HEAD); INDI code identical to PR #4 tip ba46c98254 (worktree /tmp/indi_upstream). origin/pr/indi-control-upstream still at 20ef24f7a2: the owner pushes it.
+- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, frozen, gate re-fly. v5.* rows: G2, G4, G5, G7 scored;
+  G3 flying again (batch 1 had no visible telemetry faults, simulator defect, D-P16-ESCTYPE).
+- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): head 7e34cc404b = freeze 4d47c8d3b3 + tests, docs, comments + one simulator
+  line. Flown binary now be1ef261 (the earlier one is kept as build/px4_flown_cdb0d9c4 there). `pr/indi-sim` 2602241f76 (local) has the same line.
+  INDI code identical to PR #4 tip ba46c98254 (worktree /tmp/indi_upstream). origin/pr/indi-control-upstream still at 20ef24f7a2: the owner pushes it.
 - The v4 verdicts stay with 03b1f01046 and do not describe the new heads (say so wherever a new head is reported).
 
 ## Next actions (open work only)
 1. Every session: `git ls-remote origin pr/indi-control-upstream`; when it is ba46c98254, GET the PR #4 comments and post
    design/PR4_REPLY_DRAFT.md if not already there (P16.1). Read new comments too.
-2. P16.6 (G3), IN FLIGHT: 150 draws, results/p16_refly/g3/ (README: resume command; status.txt is dirty while it flies), raw build/p16_refly/g3/,
-   about 6 h. When DONE: score as p12_refly/g3_q67 (SCORES_INDI.md, ITEM4_Q35C.md) with paths changed, verdict per GATES S521, `v5.G3` row.
-   Do not touch /tmp/indi_pr_control/build/px4_sitl_indi and do not build anything on the host while it flies: a build caused logger
-   dropouts (draw 3 pre-test). Before scoring, check max_dt_s of the key 2 JSONs (v4: all under 4 ms).
-3. P16.7 (G7), after the batch: P16.7.3 mechanical check on the final head 8051a3aede (format, zero diff, F-10 grep, INDI ctest), optional
-   IndiAllocator input rename first (F10_DELTA_1c8c6f66.md, Resolution), then `v5.G7` row and GATES text. v5x build: FREEZE_CHECKS.md.
-   After the owner's push of ba46c98254: carry d910f1b3a4 and 8051a3aede to the PR #4 branch (local commit, the owner pushes).
-4. A-86: per-bin coherence of z_amp1.0_s2 at 0.30 Hz (build/p16_refly/g2g4) and the v4 z_amp1.0_s3 at 0.40 Hz (one short agent).
-5. P16.8: report and docs page state the v5 verdicts, after G3 and G7. Say that the accel xy margin is at the limit (45.31, and 44.75 on the
+2. P16.6 (G3), IN FLIGHT: 150 draws, results/p16_refly/g3b/ (README: resume command; status.txt is dirty while it flies), raw build/p16_refly/g3b/,
+   about 7 h, pid in WAIT_BATCH. When DONE: score as results/p16_refly/g3/ (SCORES_INDI.md, ITEM4_Q35C.md, RC1.md) with paths changed. Early-exit
+   draws (rpm loss) get no key JSON from the loop: g3p6_final_score.sh scores them (PRETEST.md). Then the verdict per GATES S521 and "G3 on freeze
+   4d47c8d3, first batch", and the `v5.G3` row. Batch 1 is information only. No docker job, no build on the host while it flies; do not touch
+   /tmp/indi_pr_control/build/px4_sitl_indi.
+3. P16.7 (G7) is PASSED. After the batch: `make check_format` on 7e34cc404b (one simulator file); optional IndiAllocator input rename
+   (F10_DELTA_1c8c6f66.md, Resolution). After the owner's push of ba46c98254: carry d910f1b3a4, 8051a3aede and 027fcd8a63 to the PR #4 branch
+   as far as the files exist there (local commit, the owner pushes).
+4. P16.8: change list in report/v5/CHANGES_NEEDED.md (G3 rows TBD). Report and docs page state the v5 verdicts, after G3 and G7. Say that the accel xy margin is at the limit (45.31, and 44.75 on the
    pre-test flight of the same binary) and that N4 latency is near its limit (233.8 of 250 ms).
-6. After the G3 verdict: disk is 95 % full; delete raw output of finished sweeps whose summaries are committed.
+5. After the G3 verdict: disk is 95 % full; delete raw output of finished sweeps whose summaries are committed.
 - No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)

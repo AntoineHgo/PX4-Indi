@@ -1159,3 +1159,7 @@ Re-fly: all 150 draws on the new binary, same samples, limits, scorers and PID r
 batch, whatever it gives. All 150 and not only the 76 affected draws, so that one binary carries the row.
 G5 N2 rpm-loss cells (n2_L_s1-s3) have the same defect (results/p16_refly/ESC_ERRORCOUNT.md): their 3/3 does not show that a lost frame refuses the
 entry. v5.G5 is reopened for these 3 cells only; the other 124 flights of the chain have no rise of the error count and stand.
+Heads after the fix (S523): pr/indi-control 7e34cc404b, pr/indi-sim 2602241f76 (same change), both local. The change is outside the INDI
+sources, so v5.G7 stands; `make check_format` on this one file is still to be run (no docker job while the batch flies).
+**v5.G5 PASSED** again (S523): n2_L_s1-s3 re-flown on be1ef261, 3/3, entry refused with reason "rotor speed missing, stale or frozen" (one code for
+the three, so the log does not say which detector refused), thrust change max 0.041 %, tilt 0.33 deg (results/p16_refly/g3b/SCORES_N2L.md).
