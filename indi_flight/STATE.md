@@ -21,7 +21,7 @@
 ## Next actions (open work only)
 1. P15.0 DONE S511: design/PR4_REVIEW_CHECK.tsv 36 rows, 0 WRONG (16, 31 PARTLY), notes design/pr4_check/rows_*.md;
    decision column = fix to apply; the commit and check columns are to be filled in P15.r.
-1b. Upstream branch tip 9703aa4821 (local, /tmp/indi_upstream). /tmp/indi_upstream_c (build tree) is at 82bfd5e4bb; the two commits since are
+1b. Upstream branch tip 2b86a3d527 (local, /tmp/indi_upstream). /tmp/indi_upstream_c (build tree) is at 82bfd5e4bb; the two commits since are
    docs only. P15.a-g, s1, v, r DONE. No further review except on P15.h.
 2. P15.h (next): finding 23, a pure move as its own last commit (droppable): lib/indi_accel_control and lib/indi_rate_control into
    modules/mc_indi_control, and ControlMath::bodyzToAttitude instead of the copy (evidence: row 23 of design/PR4_REVIEW_CHECK.tsv).

@@ -74,7 +74,7 @@
 
 ## Other points
 
-**S1 (K = 20).** Not reproduced in Gazebo: one flight at `MC_INDI_K_R/P/Y` = 20 with a 120 deg yaw step and a 3 m step ended 0.02 m from the setpoint, with a max tilt of 37 deg. The simulated rpm rate in that flight was not measured. The review's simulation still fails at 18 and above and the cause is unknown, so the page now names 16 rad/s as the highest value that was stable there and advises small steps with a yaw step at each value (9703aa4821).
+**S1 (K = 20).** Not reproduced in Gazebo: one flight at `MC_INDI_K_R/P/Y` = 20 with a 120 deg yaw step and a 3 m step ended 0.02 m from the setpoint, with a max tilt of 37 deg. The simulated rpm rate in that flight was not measured. The review's simulation still fails at 18 and above and the cause is unknown, so the page now names 16 rad/s as the highest value that was stable there and advises small steps with a yaw step at each value (2b86a3d527).
 
 **S2 (PR description).** Corrected text below.
 
