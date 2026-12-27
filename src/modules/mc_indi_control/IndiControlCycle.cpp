@@ -370,6 +370,10 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	_mean_u = (u_state(0) + u_state(1) + u_state(2) + u_state(3)) * 0.25f;
 	_mean_u_valid = measured_any;
 
+	// the position loop stops with the position estimate, the flags must still end a touchdown
+	_touchdown.updateLandDetector(input.ground_contact, input.maybe_landed, input.landed);
+	const bool position_stale = input.now_us > _position_output_time_us + kPositionStale_us;
+
 	// a lost position estimate is not held for ever: level at the current heading, hover thrust
 	const bool position_lost = positionLost(input.now_us);
 
@@ -385,6 +389,10 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 
 	} else {
 		rate_input.q_d = _position_output.q_d;
+	}
+
+	// the feedforward of an old demand does not apply any more
+	if (!position_lost && !position_stale) {
 		rate_input.yawspeed_setpoint_rad_s = _position_output.yawspeed_rad_s;
 		rate_input.rate_feedforward_rad_s = _position_output.rate_feedforward_rad_s;
 	}
