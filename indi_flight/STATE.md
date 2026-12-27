@@ -29,9 +29,8 @@
 1c. S514 route check design/route_check_514.md: cut = no second key on e+f (P15.r covers it), S1 inside the P15.v batch.
    Fix pass N1-N3 (key_abcd.md, D-P15-TOUCHDOWN) IN FLIGHT S514 in /tmp/indi_upstream -> design/pr4_check/fix_n1_n3.md; then
    a re-check of N1-N3 only, then a-d DONE. Group g IN FLIGHT in /tmp/indi_upstream_g (detached) -> group_g.md, then cherry-pick.
-1d. Groups e+f committed S513: fe55de27b5..495b5515d9 (12 commits, local; group_ef.md). SITL built at 3017e388d2; the two later
-   commits (blank line, doc) not rebuilt. Diff read by the orchestrator for 14, 16, 17 only: read the rest (6, 13, 15,
-   21, 22-26, 24). Untested: the "not ready" latch and the 100 ms timeout against a real commander (add to P15.v flights).
+1d. Groups e+f DONE S514 (fe55de27b5..495b5515d9, whole diff read). For P15.v flights: the "not ready" latch and the 100 ms timeout
+   against a real commander. Leftover: double blank lines in indi_rate_control.hpp (~l. 162, 291) and the IndiAllocator.hpp reflow.
 1e. SITL build + driver done (design/pr4_check/build_and_driver.md, bench/p15_fly/, build tree /tmp/indi_upstream_c
    branch p15c_tmp); proof flight f9c0f35e04 OK (tilt peak 41.6 deg). NuttX not built: px4-indi-sim has no arm gcc,
    the px4io/px4-dev image is not on this machine (P15.v). Then g, h, s1.
