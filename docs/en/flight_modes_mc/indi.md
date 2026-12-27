@@ -78,7 +78,7 @@ The reason is one of the following:
 
 | Code | Reason |
 | --- | --- |
-| 1 | Parameters invalid (`MC_INDI_W_MAX` is 0, `THR_MDL_FAC` outside (0, 1], or a rate or position gain configuration that is not finite or not positive, before the first valid one) |
+| 1 | Parameters invalid (`MC_INDI_W_MAX` is 0, `THR_MDL_FAC` outside (0, 1], `MPC_THR_HOVER` not between `MPC_THR_MIN` and `MPC_THR_MAX`, or an invalid rate or position loop parameter before the first valid set: a value that is not finite, negative, or zero where it has to be positive, such as a rate bandwidth or G1) |
 | 2 | Geometry not supported (not a quadrotor in X configuration) |
 | 3 | Rotor speed missing, stale or frozen on at least one motor |
 | 4 | Vehicle is landed or in ground contact (checked while the mode is not active or the vehicle is disarmed) |
@@ -91,7 +91,7 @@ The reason is one of the following:
 
 The stock Gazebo x500 reports rpm telemetry on every motor (the motor speed command is echoed as rpm, without motor dynamics).
 The G1 and G2 defaults of the mode are derived for this model with a motor command that is linear in rotor speed.
-Set the following parameters, for example in the PX4 shell, and reboot:
+Set the following parameters, for example in the PX4 shell, and restart the simulation:
 
 ```sh
 param set MC_INDI_EN 1
@@ -111,8 +111,14 @@ param save
   They also change the thrust curve of the stock modes, so `MPC_THR_HOVER` is set to the matching hover thrust ((rotor speed at hover / `MC_INDI_W_MAX`)^2).
 - The stock x500 model has no joint state publisher, so the reported rotor speed is exactly the command and `MC_INDI_ACT_TC` does not describe the simulated motors.
 
-Take off in a stock mode, switch to INDI, and publish `trajectory_setpoint` (for example with the [ROS 2 Offboard Control Example](../ros2/offboard_control.md)) to move.
-The parameter set is derived from the vehicle model and the entry checks of the module, it has not been flown in a simulation for this page.
+Then take off in a stock mode and switch to INDI from the PX4 shell (`ext1` is the first registered external mode, which is INDI if no other external mode is running):
+
+```sh
+commander takeoff
+commander mode ext1
+```
+
+To move the vehicle, publish `trajectory_setpoint` without commanding another mode: send the MAVLink `SET_POSITION_TARGET_LOCAL_NED` message, or run a ROS 2 node that only publishes `trajectory_setpoint`.
 
 ## Behaviour
 
@@ -139,7 +145,7 @@ The parameter set is derived from the vehicle model and the entry checks of the 
 ### Setpoints
 
 The mode follows the `trajectory_setpoint` topic (position, velocity, acceleration, yaw and yaw rate).
-The topic has to be published by an external source, for example a companion computer or ROS 2 application, because no stock flight mode publishes it for an external mode.
+The topic has to be published by an external source, for example a companion computer sending the MAVLink `SET_POSITION_TARGET_LOCAL_NED` message or a ROS 2 application, because no stock flight mode publishes it for an external mode.
 
 If no trajectory setpoint newer than 200 ms is available (none received yet, or the publisher stopped), the mode holds the position and yaw at the point where the setpoint became stale.
 When fresh setpoints arrive again, the mode follows them.
@@ -153,7 +159,7 @@ A longer loss makes the mode unavailable (reason code 3).
 So does a motor that has not been measured for 150 ms, for example because its samples keep dropping out.
 The stale motors keep using the actuator model, which is driven by the commands sent and the [MC_INDI_ACT_TC](../advanced_config/parameter_reference.md#MC_INDI_ACT_TC) time constant, with the motor gain it had before the loss.
 The mode does not leave itself.
-The commander sees that the mode cannot run and engages its failsafe, which for an external mode is Return mode (see [Failsafe](../config/safety.md)); the fallback was read from the commander code and has not been tested with this mode.
+The commander sees that the mode cannot run and engages its failsafe (see [Failsafe](../config/safety.md)).
 The commander also engages its failsafe if the mode sends no motor command for 100 ms while the vehicle is armed and not landed.
 
 ### Position Loss
@@ -167,7 +173,7 @@ If valid estimates return before the commander has switched, the mode follows th
 
 The actuator geometry (`CA_*` parameters) and the INDI gains are read when the mode is entered.
 A change made while the mode is active takes effect at the next entry.
-A rate or position gain set that is not finite or not positive is refused, and the previous gains stay in use (the first set after boot must be valid, reason code 1).
+A rate or position gain set with a value that is not finite, negative, or zero where it has to be positive (such as a rate bandwidth or G1) is refused, and the previous gains stay in use (the first set after boot must be valid, reason code 1).
 The motor commands are never replaced by an invalid allocation: if the allocation cannot be computed, the commands of the previous cycle are repeated.
 
 ### Stopping the Module
@@ -263,9 +269,9 @@ For identification also enable the System identification bit (full-rate angular 
 - The mode is entered in flight only.
   It does not take off or land by itself, and it does not use the stock take-off and landing logic.
 - Touchdown: the mode detects ground contact only together with its own commanded descent.
-  When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode lowers the collective thrust to zero over 0.5 s and stops the torque control.
-  The land detector can then reach landed, and the vehicle disarms as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
-  The touchdown ends when no land detector flag is set or when the vertical velocity setpoint is a climb of more than 0.1 m/s, and the thrust returns at once.
+  When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode keeps attitude control active at low thrust.
+  Once the land detector reaches "maybe landed", the motors go to idle, and the vehicle can disarm as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
+  The touchdown ends when no land detector flag is set or when the vertical velocity setpoint is a climb of more than 0.1 m/s, and the thrust returns.
   A setpoint that gives only an acceleration is not a commanded descent: the mode then stays at its minimum thrust on the ground and the vehicle does not disarm.
   A false ground contact flag during a commanded descent lowers the thrust for as long as the flag lasts.
 - The mode needs an external source of `trajectory_setpoint`, otherwise it only holds position.
