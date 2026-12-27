@@ -267,7 +267,8 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 	loop_input.mean_u_valid = _mean_u_valid;
 	loop_input.allocator_saturated = _allocator_saturated;
 	// the touchdown of the previous cycle: the setpoint of this one is not known yet
-	loop_input.landed = input.landed || _touchdown.active();
+	loop_input.landed = input.landed || _touchdown.landed();
+	loop_input.hold_velocity_integral = _touchdown.active();
 	loop_input.setpoint = _setpoint_hold.select(input.now_us, input.trajectory, input.position_m,
 			      Eulerf(input.q).psi());
 	loop_input.dt_s = input.dt_s;
@@ -275,6 +276,7 @@ IndiPositionLoop::Output IndiControlCycle::updatePosition(const PositionInput &i
 	_position_loop.setMotorGain(meanGain());
 	_position_output = _position_loop.update(loop_input);
 	_position_output_time_us = input.now_us;
+	_contact_thrust = input.landing_contact_thrust;
 
 	TouchdownState::Input touchdown_input;
 	touchdown_input.ground_contact = input.ground_contact;
@@ -394,7 +396,7 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	rate_input.motor_state = u_state_clamped;
 	rate_input.torque_allocated_prev = torqueOf(_u_state_prev);
 	rate_input.dt_s = input.dt_s;
-	rate_input.landed = input.landed || _touchdown.active();
+	rate_input.landed = input.landed || _touchdown.landed();
 	rate_input.maybe_landed = input.maybe_landed;
 	output.rate = _rate_loop.update(rate_input);
 
@@ -409,9 +411,9 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	}
 
 	// the thrust of the position loop is a magnitude, thrust z is negative up
-	// and lowered to zero during a touchdown
-	const float thrust_z_target = -(position_lost ? _hover_thrust * meanGain() : _position_output.thrust)
-				      * _touchdown.collectiveFactor(input.dt_s);
+	// and lowered during a touchdown
+	const float thrust = position_lost ? _hover_thrust * meanGain() : _position_output.thrust;
+	const float thrust_z_target = -_touchdown.collective(thrust, _contact_thrust * meanGain(), input.dt_s);
 	allocator_input.thrust_z_increment = thrust_z_target;
 
 	// reported against the filtered motor state

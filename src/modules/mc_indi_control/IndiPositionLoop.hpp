@@ -117,6 +117,8 @@ public:
 		bool allocator_saturated{false};                                    ///< holds the collective blend
 		/// clears the horizontal velocity error integral
 		bool landed{false};
+		/// keeps the horizontal velocity error integral as it is
+		bool hold_velocity_integral{false};
 		Setpoint setpoint;
 		float dt_s{0.f};                                                    ///< time since the previous update()
 	};
