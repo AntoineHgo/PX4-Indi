@@ -65,3 +65,4 @@ a new build directory used instead.
 
 ## Follow-up (orchestrator, S523)
 The EOF blank line in ModeActivationTest.cpp is removed in 027fcd8a63 (test file, one empty line); `git diff --check <base> HEAD` is then empty.
+- 2026-12-27 astyle check (Tools/astyle/astylerc, dry-run, Docker): src/modules/simulation/gz_bridge/GZMixingInterfaceESC.cpp on pr/indi-control 7e34cc404b clean (no Formatted output, exit 0). pr/indi-sim blob identical (af49190b06), not re-run.

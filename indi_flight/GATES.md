@@ -1175,5 +1175,6 @@ against 0.30 m in the window 5-10 s after the fault step. No draw fails item 5 t
 All 28 rpm losses detected (stale mask 35-54 ms, Return 0.17-0.53 s after the loss), no loss of control.
 **Verdict v5.G3: NOT PASSED** on item 5 (INDI-specific). Stands as flown, no redefinition (D-OWNER-Q62), no firmware change after the freeze.
 Limits: draws 75, 76, 143 not computed (INDI entry refused above the 1 rad/s bound, as v3 and v4). A 1 s frozen rpm was not flagged on
-the 28 frozen-only draws (command varies less than MC_INDI_FRZ_T, stated limit Q41); they show no loss of control. One flight per draw.
+the 28 frozen-only draws (not observable when the command varies less than MC_INDI_FRZ_T, stated limit Q41; command range not read);
+they show no loss of control. One flight per draw.
 **v5.G6: NOT PASSED**: it requires G3; the outlook on other airframes is not flown (Q64).

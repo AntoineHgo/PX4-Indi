@@ -13,8 +13,9 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, frozen, gate re-fly. v5.* rows: G2, G4, G5, G7 scored;
-  G3 batch 2 flown (150/150), scoring (action 1).
+- Phase P16 done (S525): PR #4 fixes on `pr/indi-control`, frozen, all gates re-flown and scored, report v5 built and reviewed. v5.* rows: G1 (v1), G2
+  RATE/ACCEL/ATT/STEP_YAW, G4, G5, G7, REPORT PASSED; G2.STEP_RP, G3 (item 5 only, 6 INDI-only draws), G6 (needs G3) NOT PASSED.
+- **Waiting for the owner: Q72** (close or item-5 cause search, pushes, raw logs). WAIT_OWNER is set. Nothing is flying.
 - `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): head 7e34cc404b = freeze 4d47c8d3b3 + tests, docs, comments + one simulator
   line. Flown binaries be1ef261 (G3 batch 2, N2 rpm-loss cells) and cdb0d9c4 (the rest). `pr/indi-sim` 2602241f76 (local) has the same line.
 - PR #4: origin at ba46c98254, four replies posted (design/PR4_REPLIES_POSTED.md). Local `pr/indi-control-upstream` 93c73f3c55 has two docs/comment
@@ -22,16 +23,10 @@
 - The v4 verdicts stay with 03b1f01046 and do not describe the new heads (say so wherever a new head is reported).
 
 ## Next actions (open work only)
-1. P16.6 (G3): scoring of g3b: bench/g3p6_final_score.sh, output build/p16_refly/g3b_score, log build/p16_g3b_score.out, results in
-   results/p16_refly/g3b/ (SCORES_INDI.md, SCORE_SUMMARY_INDI.md, ITEM4_Q35C.md, RC1.md; layout of ../g3/). If those files are missing, relaunch
-   an agent for it. Then the verdict per GATES S521 and "G3 on freeze 4d47c8d3, first batch", the `v5.G3` row, G6 row, PLAN P16.6.
-2. P16.8: report v5 = report/pdf_v5 (copy of v4). Work list with DONE marks: report/v5/CHANGES_NEEDED.md. Done: 03, 04, 05, 09, A. In progress:
-   06, 07 without G3. Open: 00, 01, 02 (design text not read), 07 G3, 08, 10, B, C, build, one review (chapters against results). At most 2 chapter
-   agents per session. Each result chapter cost about $1.
-3. indi.md (docs page): state the v5 verdicts where it quotes results; lines 171 and 274 omit the mean-motor-gain scaling of the thrust.
-4. Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; they are issue comments).
-5. Disk: the owner's script cleans the old sweeps (QUESTIONS.md, owner note 2026-12-27). After the report, delete raw output of build/p16_refly/g3.
-- No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
+1. Act on the Q72 answer. A: write the v5 final summary at the top of this file, create DONE. B: item-5 cause search (G3 row), one session, draws
+   46 47 108 145 146 149 in build/p16_refly/g3b.
+2. Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; they are issue comments; none new at S525).
+- Until Q72 item 2 is answered: no push of `pr/indi-control` / `pr/indi-sim`. No thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
 - /tmp is wiped at reboot: rebuild the worktrees if missing (`git worktree prune` first; the branches are in .git). Build and fly only

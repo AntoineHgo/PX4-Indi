@@ -290,7 +290,7 @@ P15.s1	S1: K=20 echoed rpm 250 Hz reproduce in Gazebo, one session on cause, els
 P15.v	Verification: builds (SITL + NuttX), format hooks, <=30 flights gz_x500 old vs new head	DONE	file:indi_flight/results/p15_verify/README.md	S516 flights on 65a0faf934; builds and hooks in BUILDS.md
 P15.r	Final technical review 20ef24f7a2..HEAD, fix pass, BLOCKER/MAJOR re-check; reply draft PR4_REPLY_DRAFT.md	DONE	file:indi_flight/design/PR4_REPLY_DRAFT.md	S517 R1 re-check recheck_r1.md (host program; gap when the local position stops: stated limit D-P15-R1); reply draft written
 P15.q	Q71 blocking report, then WAIT_OWNER	DONE	file:indi_flight/QUESTIONS.md	S518 Q71 asked, WAIT_OWNER created
-P16	Owner answer Q71 (1A 2A 3A 4A): replies on PR #4, carry-over to pr/indi-control (#3), gate re-fly	ACTIVE		no push of pr/indi-control or pr/indi-sim
+P16	Owner answer Q71 (1A 2A 3A 4A): replies on PR #4, carry-over to pr/indi-control (#3), gate re-fly	DONE		no push of pr/indi-control or pr/indi-sim
 P16.1	Replies posted on PR #4 (after the owner's branch push)	DONE	file:design/PR4_REPLIES_POSTED.md	S524 four replies posted
 P16.2	Carry-over to pr/indi-control	DONE		
 P16.2.1	Fix commits on pr/indi-control, INDI code identical to ba46c98254	DONE	commit:79c686503c@pr/indi-control	S519, 36 cherry-picks + member rename, board commit left out
@@ -305,4 +305,4 @@ P16.7	G7 re-check on the new head	DONE		S523 v5.G7 PASSED
 P16.7.1	Removed-test review and new tests, each break-checked	DONE	file:results/p16_carry/TEST_REVIEW.md;commit:1c8c6f6661@pr/indi-control	S522 15 reviewed (5 not needed, 5 covered, 5 rewritten), 5 new, ctest 12/12; test-only commit, flown binary unchanged
 P16.7.2	F-10 delta review 03b1f01046..1c8c6f6661 by a second agent	DONE	file:results/p16_carry/F10_DELTA_1c8c6f66.md;commit:8051a3aede@pr/indi-control	S522 0 BLOCKER, 1 MAJOR (docs sentence) fixed, 3 of 5 MINOR + NIT fixed, token-identical code
 P16.7.3	Full mechanical check on the final head: format, zero diff, F-10 grep, full INDI ctest	DONE	file:results/p16_carry/G7_MECH_8051a3ae.md;commit:027fcd8a63@pr/indi-control	S523 all checks pass, one EOF blank line removed
-P16.8	Report and docs page state the v5 verdicts	ACTIVE		S525 chapters 02-06, 09, A-C done; report/v5/CHANGES_NEEDED.md
+P16.8	Report and docs page state the v5 verdicts	DONE	file:report/pdf_v5/indi_report_v5.pdf;file:report/v5/REVIEW_S525.md	S525 98 pp, reviewed against the result files, all findings fixed; indi.md quotes no verdict, no change needed

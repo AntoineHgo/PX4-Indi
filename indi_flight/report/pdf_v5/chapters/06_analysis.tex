@@ -74,7 +74,7 @@ Yaw   & 800 & 57.85 & 14.05 & 38.2 \\
 \end{tabular}
 \end{table}
 
-Worst-case phase margin over all 9 cells: \textbf{48.24\textdegree{}} (roll, 267~Hz).
+Worst-case phase margin over all 15 cells: \textbf{48.24\textdegree{}} (roll, 267~Hz).
 The worst gain margin is 8.37~dB (the same cell) and the worst delay margin 37.0~ms (pitch, 800~Hz).
 Number of cells meeting the limits: \textbf{15} of 15.
 
@@ -134,7 +134,7 @@ Final-freeze summary: $z$ cells \textbf{4 of 4 pass} (phase margin at least 60.3
 \subsection{The roll and pitch acceleration response}
 
 The acceleration response of the roll and pitch axes has a resonant peak.
-A dedicated sine injection measured the response of the measured acceleration $a$ to the command $c$.
+A dedicated sine injection (on an earlier freeze, not repeated on 4d47c8d3) measured the response of the measured acceleration $a$ to the command $c$.
 The gain $|a/c|$ is 1.0 to 1.4 up to 4~Hz, then rises to 5.5 to 7.6 at 8~Hz and to 9.0 at 8.5~Hz.
 The peak is real.
 The acceleration reconstructed from the simulator truth equals the firmware estimate within 1\% at 8~Hz (6.32 against 6.32).

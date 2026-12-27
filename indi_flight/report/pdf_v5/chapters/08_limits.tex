@@ -119,8 +119,8 @@ These draws were not re-classified, and no matched flight tests the link.
 The stock stack fails the same item on all 150 draws, and it is stated here as the stock reference and not as evidence for INDI.
 
 \paragraph{Draws refused at entry.}
-On three draws (75, 76 and 143), the mode refused entry because the stock mode left the body rate above the 1~rad/s entry limit (peaks of 3.1, 6.3 and 4.4~rad/s).
-The guard acted as designed.
+On three draws (75, 76 and 143), the mode refused entry.
+The body rate left by the stock mode exceeded the 1~rad/s entry limit (peaks of 3.1, 6.3 and 4.4~rad/s), which would explain the refusal; the reason in the reply was not decoded.
 The mode has no behaviour to report on these draws, and how the stock stack comes to oscillate on them is not analysed.
 
 \paragraph{Rotor-speed loss and the exit to the stock stack.}
@@ -135,8 +135,11 @@ In the current design only the stale motor takes the model state (\cref{ch:04_in
 
 \paragraph{Frozen rotor speed and dropped frames.}
 On the 28 draws with a rotor speed frozen for 1~s and no total loss, the frozen value was not flagged.
-A frozen value is not observable when the motor command varies less than \param{MC_INDI_FRZ_T}; these draws show no loss of control.
+A frozen value is not observable when the motor command varies less than \param{MC_INDI_FRZ_T}; the command range on these draws was not read, so this is the likely reason and not a shown one.
+These draws show no loss of control.
 On the draws with dropped frames only, the log does not show that each dropped frame was rejected.
+The second scorer reports a longest sample step of 5~ms on draws 19, 46, 48 and 123, against 4~ms or less on the others; draw 46 fails item 5, and it also failed it in the first batch without such a step.
+Draw 93 was aborted by a stall of the simulation in the final landing and re-flown once; the cause of the stall is not known.
 A first batch of this campaign was not used: a simulator defect kept the telemetry faults from reaching the firmware.
 
 \paragraph{Weak-motor case.}
@@ -165,7 +168,7 @@ In use, an estimator reset moves the vehicle by about the size of the reset, and
 \section{Saturation step (G5.10)}\label{sec:lim_g510}
 
 The saturation step did not run as a valid test.
-The row requires all motors at or above 0.99 for at least 1~s, and the vehicle reached 0.054~s in INDI and 0~s in PID.
+The row requires all motors at or above 0.99 for at least 1~s, and the vehicle reached 0.054~s in INDI and 0~s in PID (flown on an earlier freeze, not repeated on 4d47c8d3).
 The scorers also report no recovery time, because they read the position error to the end of the log, which includes the landing.
 The robustness campaign covers the saturation behaviour instead, so no row score exists.
 The mode therefore has no dedicated test of a sustained full-thrust saturation.
@@ -177,7 +180,7 @@ The campaign draws that saturate (for example draw 70 of the earlier campaign) s
 The strict detector flags all 9 cruise cells on a 33.3~Hz line with an RMS of $6.76\times10^{-4}$ to $6.96\times10^{-4}$, against a limit of $5\times10^{-4}$. The stock PID stack flown with the same 33~Hz stream shows a line there too, with an RMS of $4.96\times10^{-4}$, below the threshold and not flagged.
 The row passes with this limit stated.
 The line follows the setpoint stream of the test harness, which publishes at about 33~Hz.
-A probe at 50~Hz reduced the line from $5.8\times10^{-4}$ to $8\times10^{-5}$ and left a 50~Hz component of $2.7\times10^{-4}$ below the flag.
+A probe at 50~Hz, flown on an earlier freeze, reduced the line from $5.8\times10^{-4}$ to $8\times10^{-5}$ and left a 50~Hz component of $2.7\times10^{-4}$ below the flag.
 The probe used one seed.
 The impact is that a low-rate offboard setpoint stream appears in the motor commands of the INDI mode.
 Interpolating setpoints inside the mode when the offboard stream is slower than the control rate was not tested.
@@ -212,8 +215,11 @@ The latency stays a limit of this report until it is measured on the bench (\cre
 \paragraph{Rows with a single scorer pair.}
 The kill and re-arm rows pass on one scorer pair, because the second scorer could not be computed.
 Some derived re-arm values are not computed for the same reason.
+The rows N1 to N5 have one scorer each.
+For the refused entry with a lost rotor speed (N2), the reason is the last report of the mode about 6~s before the request, not the reply to the request.
+The format check of G7 does not cover the contents of the submodules.
 The acceleration margins rest on one scorer, and the second review of it covers the code and not the data.
-Fourteen of eighteen chatter cells differ by more than 2\% between the two scorers at the noise floor; both pass on the limits.
+On the RMS of the worst line, 9 of 18 chatter cells (8 hover, 1 cruise) differ by more than 2\% between the two scorers; both scorers give the same verdict.
 The G5.8 link-loss result depends on the reference chosen: on the last heartbeat (old reference, key 1) the exit takes 1.0125 to 1.0188~s in all three runs, over the limit at 1~Hz status sampling (0 of 3); on the rise of the lost-link flag (key 2) the exit takes 0.010~s in 3 of 3.
 
 \paragraph{Wind and fault references.}

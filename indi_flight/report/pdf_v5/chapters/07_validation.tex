@@ -19,7 +19,7 @@ It tells the reader whether a failed limit is specific to INDI or shared by both
 
 Both must agree on the verdict.
 The scorers also agree on the numbers within the tolerance stated per gate.
-Four rows have only one scorer, and the text says so: the acceleration-input margin cells, kill in flight, re-arm and the stock regression row.
+Four rows have only one scorer, and the text says so: the acceleration-input margin cells, kill in flight, re-arm and the rows N1 to N5.
 Each row was flown with several seeds; the seed count is given with the row.
 
 \section{Summary of all gate rows}\label{sec:val_summary}
@@ -125,7 +125,7 @@ G2 att is scored by the same horizontal cells and is passed, at the limit (\path
 The cross-check breaches in 8 of the 11 cells, with 14 breached bins in total.
 Of these, 13 are horizontal bins from 0.20 to 0.35~Hz with a phase difference of $-10$ to $-17$\textdegree{}, the explained class: the velocity integral of the outer loop is in the measured path and not in the scorer model.
 The other bin is vertical and is not explained; it is recorded as anomaly A-86.
-The phase margin of 31\textdegree{} on that freeze was shown to be real and not a measurement artefact; see \cref{ch:08_limits}.
+The phase margin of 31\textdegree{} on the first freeze 0986b4b7 was shown to be real and not a measurement artefact; see \cref{ch:08_limits}.
 
 The tuned PID reference (freeze 8bd32ce9 era) has horizontal phase margins of 46.56 to 50.60\textdegree{}, gain margins of 15.92 to 16.13~dB and delay margins of 435.8 to 467.6~ms on 6 cells.
 INDI has the lower gain margin and the shorter delay margin in the horizontal axes.
@@ -307,7 +307,7 @@ The cause of the failures is not investigated.
 \paragraph{Rotor-speed faults.}
 The 28 early exits are exactly the draws with a total rotor-speed loss on one motor.
 All 28 losses were detected, 35 to 54~ms after the loss, and the mode handed over to Return 0.17 to 0.53~s after it, with no loss of control.
-A 1~s frozen rotor speed was not flagged on the 28 draws that have only that fault; the command varies less than the MC\_INDI\_FRZ\_T threshold there (stated limit, Q41).
+A 1~s frozen rotor speed was not flagged on the 28 draws that have only that fault; a frozen value is not observable when the command varies less than MC\_INDI\_FRZ\_T (stated limit, Q41), and the command range on these draws was not read.
 These draws show no loss of control; item 4 fails on 22, 114, 135 and 138 and item 5 on 145 and 147.
 
 \paragraph{Draws refused at entry (75, 76 and 143).}
@@ -353,7 +353,7 @@ INDI is lower than PID on all 119 paired draws in x, y and horizontally, and on 
 \Cref{fig:g3_err_ecdf} gives the pooled horizontal error distribution.
 \Cref{fig:g3_rms_scatter} gives one point per draw; no paired draw lies on or above the line of equal RMS.
 
-\indifigure{g3_err_ecdf}{Empirical distribution of the horizontal error (top) and the vertical error (tail panel), INDI and stock PID, G3 robustness campaign, 119 paired draws, samples pooled. Take-away: the INDI distribution sits far left of the PID one, whose error is not a tail effect; the vertical errors are nearly identical.}{fig:g3_err_ecdf}
+\indifigure{g3_err_ecdf}{Empirical distribution (left) and exceedance on a log scale (right) of the horizontal error (solid) and the vertical error (dashed), INDI and stock PID, G3 robustness campaign, 119 paired draws, samples pooled. Take-away: the INDI distribution sits far left of the PID one, whose error is not a tail effect; the vertical errors are nearly identical.}{fig:g3_err_ecdf}
 
 \indifigure{g3_rms_scatter}{Horizontal RMS error of each draw, INDI against stock PID, G3 robustness campaign, 119 paired draws; the 31 unscored INDI draws are marked apart. Take-away: all 119 points are below the line y = x; INDI ranges from 0.12 to 0.58~m and PID from 0.71 to 0.94~m.}{fig:g3_rms_scatter}
 
@@ -466,7 +466,7 @@ Both keys pass 3 of 3 runs.
 The PID reference misses a waypoint by at most 0.193~m.
 
 \paragraph{Offboard-style trajectories (G5.5).}
-Six trajectories (o2 to o7), the lem6 trajectory and a velocity step pass in 24 of 24 checks on both keys; trajectory o1 was not part of this set.
+Six trajectories (o2 to o7), the lem6 trajectory (scenario o1\_lemniscate) and a velocity step pass in 24 of 24 checks on both keys.
 The horizontal error on o2, o3, o4, o7 and lem6 is at most 0.2455~m.
 On o5 and o6 it is at most 0.0520~m.
 The limit is 0.5~m (0.5685~m on o2, as the scorer sets it).
@@ -502,7 +502,7 @@ The sub-checks for the re-arm states (G5.9b) and the takeoff (G5.9d) are not com
 \subsection{Row not tested}
 
 The saturation step requires all motors to stay at or above 0.99 for at least 1~s.
-The vehicle held all four motors saturated for 0.054~s in INDI and 0~s on the PID stack, so the test did not produce a valid saturation.
+The vehicle held all four motors saturated for 0.054~s in INDI and 0~s on the PID stack (flown on an earlier freeze, not repeated on 4d47c8d3), so the test did not produce a valid saturation.
 The saturation behaviour is covered by a G3 item instead, and this row was not scored.
 
 \section{N rows: the mode itself}\label{sec:val_n}

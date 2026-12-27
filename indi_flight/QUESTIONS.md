@@ -11,6 +11,25 @@ Q71 closed S519 (owner 2026-12-27: 1 A, 2 A, 3 A, 4 A; D-OWNER-Q71; full text an
   them). The branch push and the PR description edit are the owner's (the guard refuses both; do not work around it, do not ask again).
 - Not allowed: resolving threads, force push, a push of `pr/indi-control` or `pr/indi-sim`. No squash now. PR #4 has no unit tests, #3 keeps its tests.
 
+## Q72 (S525, 2026-12-27): close the v5 round, or work on G3 item 5? BLOCKING (nothing else is open on the plan)
+Result on freeze 4d47c8d3 (the PR #4 fixes on `pr/indi-control`): G1, G2 rate / acceleration / attitude / yaw step, G4, G5, G7 passed.
+Not passed: G2 roll/pitch step (0/6, overshoot 14-24 % vs 5 %), G3, and G6 because it requires G3.
+G3: no loss of control (0 of 147), no sustained oscillation (0 of 119; 9 on the v4 freeze). It fails on item 5 only: 6 draws that PID passes still have
+0.303-0.430 m of position error against 0.30 m, 5 to 10 s after a plant fault. The cause is not known. Four of the seven failing draws are the
+corner with a motor time constant 3 times nominal and 5 ms added delay.
+The horizontal acceleration margin passes at the limit (45.31 deg vs 45; a pre-test flight gave 44.75), so a re-fly could fail it.
+Report: report/pdf_v5/indi_report_v5.pdf (98 pages).
+1. Next step:
+   - **A (recommended): close as it is**, like Q69 B. I create DONE; G3, G6 and the roll/pitch step stay NOT PASSED with their data.
+   - B: one session of cause search on item 5 (existing logs, at most 3 probe flights). A fix would need a new freeze and a re-fly of the gates
+     it touches; if no cause is shown, close as in A.
+2. Push: `pr/indi-control` 7e34cc404b (PR #3) and `pr/indi-sim` 2602241f76 (PR #2) are local. May I push them (fast-forward only)? `pr/indi-control-upstream`
+   93c73f3c55 (PR #4, two docs/comment commits) is yours to push.
+3. Raw logs of the first G3 batch, not used for the verdict (build/p16_refly/g3, 5.1 GB): may I delete them? The scores stay. I keep them until you answer.
+Meanwhile: nothing runs, the supervisor waits (WAIT_OWNER).
+
+**Answer:**
+
 ## Owner note (2026-12-27): disk cleaning approved by the owner, and PR #4 branch pushed
 - `origin/pr/indi-control-upstream` is at ba46c98254 (pushed 2026-12-27 from the owner session).
 - A script of the owner session cleans raw logs after the G3 batch g3b ends (it pauses while a px4-indi-* container runs). List: build/CLEANUP_2026-12-27.tsv.
