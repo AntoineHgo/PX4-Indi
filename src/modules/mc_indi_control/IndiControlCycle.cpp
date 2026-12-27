@@ -420,7 +420,6 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	}
 
 	// the thrust of the position loop is a magnitude, thrust z is negative up
-	// and lowered during a touchdown
 	const float thrust = position_lost ? _hover_thrust * meanGain() : _position_output.thrust;
 	const float thrust_z_target = -_touchdown.collective(thrust, _contact_thrust * meanGain(), input.dt_s);
 	allocator_input.thrust_z_increment = thrust_z_target;
