@@ -70,8 +70,11 @@ void IndiPositionLoop::setConfig(const Config &config)
 	// only the velocity and acceleration setpoints of the stock controller are used; its thrust vector is not
 
 	_hover_thrust = config.hover_thrust;
+	_tilt_max_rad = config.tilt_max_rad;
+	_thrust_min = config.thrust_min;
+	_thrust_max = config.thrust_max;
+	_thrust_xy_margin = config.thrust_xy_margin;
 	updateThrustModel();
-	_accel_control.setLimits(config.tilt_max_rad, config.thrust_min, config.thrust_max, config.thrust_xy_margin);
 	_accel_control.setFilter(config.sample_rate_hz, config.measurement_cutoff_hz);
 	_measurement_cutoff_hz = config.measurement_cutoff_hz;
 	_designed_sample_rate_hz = config.sample_rate_hz;
@@ -80,9 +83,6 @@ void IndiPositionLoop::setConfig(const Config &config)
 	_accel_control.setFeedforward(config.jerk_feedforward);
 	_entry_jerk_limit_m_s3 = config.entry_jerk_limit_m_s3;
 	_velocity_xy_integral_gain = config.velocity_xy_integral_gain;
-	_tilt_max_rad = config.tilt_max_rad;
-	_thrust_min = config.thrust_min;
-	_thrust_max = config.thrust_max;
 }
 
 bool IndiPositionLoop::setSampleRate(float sample_rate_hz)
@@ -137,6 +137,8 @@ void IndiPositionLoop::updateThrustModel()
 	// Specific force per unit of delivered normalised thrust, the thrust that holds the hover is 1 g
 	const float hover_delivered = math::max(_hover_thrust * _motor_gain, kMinHoverThrust);
 	_accel_control.setThrustModel(IndiAccelControl::kGravity / hover_delivered, 1.f);
+	// the limits are on the motor command, the acceleration loop works on the delivered thrust
+	_accel_control.setLimits(_tilt_max_rad, thrustMinDelivered(), thrustMaxDelivered(), _thrust_xy_margin);
 }
 
 IndiPositionLoop::Output IndiPositionLoop::reset(const MeasuredState &state)
@@ -268,8 +270,8 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	const bool tilt_limited = tilt_horizontal_m_s2.norm()
 				  >= -accel_output.t_c(2) * tanf(_tilt_max_rad) * (1.f - kLimitMargin);
 	const bool thrust_limited = accel_output.thrust_limited
-				    || (accel_output.thrust <= _thrust_min * (1.f + kLimitMargin))
-				    || (accel_output.thrust >= _thrust_max * (1.f - kLimitMargin));
+				    || (accel_output.thrust <= thrustMinDelivered() * (1.f + kLimitMargin))
+				    || (accel_output.thrust >= thrustMaxDelivered() * (1.f - kLimitMargin));
 	const bool limited = still_limited || input.allocator_saturated || tilt_limited || thrust_limited;
 
 	const Vector2f velocity_error_m_s(local_setpoint.vx - input.velocity_m_s(0),

@@ -209,6 +209,9 @@ public:
 private:
 	void updateThrustModel();
 
+	float thrustMinDelivered() const { return _thrust_min * _motor_gain; }
+	float thrustMaxDelivered() const { return math::min(_thrust_max * _motor_gain, 1.f); }
+
 	Output holdOutput();
 
 	/// Limits the change of the demand since the previous cycle; true while the limit is still active
@@ -237,6 +240,7 @@ private:
 	float _tilt_max_rad{Config().tilt_max_rad};
 	float _thrust_min{Config().thrust_min};
 	float _thrust_max{Config().thrust_max};
+	float _thrust_xy_margin{Config().thrust_xy_margin};
 	/// added to the horizontal acceleration setpoint
 	matrix::Vector2f _velocity_integral_m_s2;
 };
