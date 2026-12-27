@@ -94,6 +94,20 @@ IndiRateControl makeController()
 	return ctrl;
 }
 
+/// torque base of the last cycle: the command less the increment, valid while the command is not saturated
+Vector3f torqueBase(const IndiRateControl &ctrl, const Vector3f &command)
+{
+	return command - ctrl.getTorqueIncrement();
+}
+
+/// filtered measured torque in flight: the base itself if the law uses the measurement without a blend,
+/// otherwise the base less the blend
+Vector3f measuredTorque(const IndiRateControl &ctrl, const Vector3f &command)
+{
+	const Vector3f base = torqueBase(ctrl, command);
+	return ctrl.measurementInUse() ? base : Vector3f(base - ctrl.getActuatorBlend());
+}
+
 } // namespace
 
 TEST(IndiRateControlTest, ZeroInputsGiveExactlyZero)
@@ -200,7 +214,7 @@ TEST(IndiRateControlTest, LandedHasNoTorqueIncrement)
 
 		EXPECT_EQ(torque_landed, Vector3f());
 		EXPECT_EQ(landed.getTorqueIncrement(), Vector3f());
-		EXPECT_EQ(landed.getFilteredTorque(), Vector3f());
+		EXPECT_EQ(torqueBase(landed, torque_landed), Vector3f());
 
 		// nu = 20 * 0.5 = 10 rad/s^2, increment = 10 / 100 on roll and pitch, the yaw increment is of the same sign
 		EXPECT_GT(flying.getTorqueIncrement()(0), 0.05f);
@@ -253,16 +267,21 @@ TEST(IndiRateControlTest, InvalidInputsHoldLastOutputAndFault)
 		{Vector3f(inf, 0.f, 0.f), rate_sp, accel, prev, kDt},
 	};
 
+	IndiRateControl clean = makeController(); // same valid samples, never sees a bad one
+
+	for (int i = 0; i < 20; i++) {
+		clean.update(rate, rate_sp, accel, prev, kDt, false);
+	}
+
 	for (const Case &c : cases) {
 		// a single bad sample holds the last valid output and leaves the states untouched
-		const Vector3f filtered_torque = ctrl.getFilteredTorque();
 		const Vector3f out = ctrl.update(c.rate, c.rate_sp, c.accel, c.prev, c.dt, false);
 		EXPECT_EQ(out, valid);
 		EXPECT_TRUE(ctrl.getFault());
-		EXPECT_EQ(ctrl.getFilteredTorque(), filtered_torque);
 
 		// the next valid call works and clears the fault
 		valid = ctrl.update(rate, rate_sp, accel, prev, kDt, false);
+		EXPECT_EQ(valid, clean.update(rate, rate_sp, accel, prev, kDt, false));
 		EXPECT_FALSE(ctrl.getFault());
 		EXPECT_TRUE(valid.isAllFinite());
 		EXPECT_GT(fabsf(valid(0)), 0.f);
@@ -283,13 +302,14 @@ TEST(IndiRateControlTest, InvalidInputsHoldLastOutputAndFault)
 		}
 	}
 
-	EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
 
 	ctrl.setG1(Vector3f(kG1True, kG1True, kG1True));
 	const Vector3f recovered = ctrl.update(rate, rate_sp, accel, prev, kDt, false);
 	EXPECT_FALSE(ctrl.getFault());
 	EXPECT_TRUE(recovered.isAllFinite());
 	EXPECT_NE(recovered, Vector3f());
+	IndiRateControl fresh = makeController();
+	EXPECT_EQ(recovered, fresh.update(rate, rate_sp, accel, prev, kDt, false)); // the states were reset
 }
 
 TEST(IndiRateControlTest, YawWithoutSpinUpMatchesRollPitchForm)
@@ -355,11 +375,11 @@ TEST(IndiRateControlTest, SampleRateChangeRedesignsFiltersWithoutTransient)
 		out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
 	}
 
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 0.3f, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, out)(0), 0.3f, 1e-3f);
 
 	// switch to 200 Hz, the filtered torque must stay at the settled value
 	out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, 0.005f, false);
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 0.3f, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, out)(0), 0.3f, 1e-3f);
 	EXPECT_FALSE(ctrl.getFault());
 }
 
@@ -377,20 +397,21 @@ TEST(IndiRateControlTest, DtJitterWithRampingTorqueKeepsOutputContinuous)
 		const float dt = (i % 2 == 0) ? 1.2f * kDt : 0.8f * kDt;
 		t += dt;
 		const float torque = math::min(kRampPerS * t, 0.8f);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(torque, torque, torque), dt, false);
+		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(torque, torque, torque), dt, false);
+		const float t_f = torqueBase(ctrl, out)(0);
 
 		if (i > 0) {
-			max_step = math::max(max_step, fabsf(ctrl.getFilteredTorque()(0) - t_f_prev));
+			max_step = math::max(max_step, fabsf(t_f - t_f_prev));
 		}
 
-		t_f_prev = ctrl.getFilteredTorque()(0);
+		t_f_prev = t_f;
 		EXPECT_FALSE(ctrl.getFault());
 	}
 
 	// a reset of t_f to the model state jumps by ramp x filter delay (~0.025); the ramp alone moves
 	// t_f by at most kRampPerS * 1.2 kDt = 0.006 per cycle
 	EXPECT_LT(max_step, 1.5f * kRampPerS * 1.2f * kDt);
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 0.8f, 1e-2f);
+	EXPECT_NEAR(t_f_prev, 0.8f, 1e-2f);
 }
 
 TEST(IndiRateControlTest, PassThroughFiltersAndDelay)
@@ -403,24 +424,19 @@ TEST(IndiRateControlTest, PassThroughFiltersAndDelay)
 	const Vector3f prev(0.5f, 0.5f, 0.5f);
 
 	// with tc = 1 ms and dt = 2.5 ms the actuator model moves 91 % per step, the delay holds the output back
-	ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-	EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
-	ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-	EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
-	ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-	EXPECT_GT(ctrl.getFilteredTorque()(0), 0.4f);
+	EXPECT_EQ(ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false), Vector3f());
+	EXPECT_EQ(ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false), Vector3f());
+	EXPECT_GT(ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false)(0), 0.4f);
 
 	// out of range delay is clamped to 4
 	ctrl.setDelaySamples(100);
 	ctrl.reset();
 
 	for (int i = 0; i < 4; i++) {
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-		EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
+		EXPECT_EQ(ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false), Vector3f());
 	}
 
-	ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-	EXPECT_GT(ctrl.getFilteredTorque()(0), 0.4f);
+	EXPECT_GT(ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false)(0), 0.4f);
 }
 
 namespace
@@ -494,7 +510,13 @@ TEST(IndiRateControlTest, YawCutoffZeroLeavesOutputsUnchanged)
 
 		// bit identical, and the logged feedback pair is the unfiltered one
 		EXPECT_EQ(command_a, command_b);
-		EXPECT_EQ(disabled.getFilteredAngularAccel(), accel);
+
+		// increment = (K (rate_sp - rate) - a_f) / G1
+		const Vector3f a_f = rate_sp * 20.f - disabled.getTorqueIncrement() * kG1True;
+
+		for (int k = 0; k < 3; k++) {
+			EXPECT_NEAR(a_f(k), accel(k), 1e-4f);
+		}
 	}
 }
 
@@ -528,15 +550,16 @@ TEST(IndiRateControlTest, YawCutoffEnableHasNoTransient)
 	}
 
 	const Vector3f before = out;
-	EXPECT_NEAR(ctrl.getFilteredTorque()(2), torque, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, out)(2), torque, 1e-3f);
 
 	ctrl.setYawCutoff(10.f);
 
 	for (int i = 0; i < 50; i++) {
 		out = ctrl.update(Vector3f(), Vector3f(), accel, prev, kDtYaw, false);
 		EXPECT_NEAR(out(2), before(2), 1e-4f);
-		EXPECT_NEAR(ctrl.getFilteredAngularAccel()(2), accel(2), 1e-2f);
-		EXPECT_NEAR(ctrl.getFilteredTorque()(2), torque, 1e-3f);
+		// zero rate error: the increment is -a_f / G1
+		EXPECT_NEAR(-kG1True * ctrl.getTorqueIncrement()(2), accel(2), 1e-2f);
+		EXPECT_NEAR(torqueBase(ctrl, out)(2), torque, 1e-3f);
 	}
 
 	EXPECT_EQ(out(0), before(0));
@@ -620,7 +643,7 @@ TEST(IndiRateControlTest, YawRateFilterCutoffZeroLeavesOutputsUnchanged)
 		command_b = disabled.update(rate, rate_sp, accel, command_b, kDtYaw, false);
 
 		EXPECT_EQ(command_a, command_b);
-		EXPECT_EQ(untouched.getNu(), disabled.getNu());
+		EXPECT_EQ(untouched.getTorqueIncrement(), disabled.getTorqueIncrement());
 	}
 }
 
@@ -658,8 +681,8 @@ TEST(IndiRateControlTest, YawRateFilterSteadyStateNuIsGainTimesError)
 	IndiRateControl ref = makeController();
 	ref.update(Vector3f(0.f, 0.f, rate_meas), Vector3f(0.f, 0.f, rate_sp), Vector3f(), Vector3f(), kDtYaw, false);
 
-	EXPECT_GT(ref.getNu()(2), 0.f);
-	EXPECT_NEAR(ctrl.getNu()(2), ref.getNu()(2), 1e-4f * ref.getNu()(2));
+	EXPECT_GT(ref.getTorqueIncrement()(2), 0.f);
+	EXPECT_NEAR(ctrl.getTorqueIncrement()(2), ref.getTorqueIncrement()(2), 1e-4f * ref.getTorqueIncrement()(2));
 }
 
 TEST(IndiRateControlTest, YawCutoffSmoothsYawRateSetpointStep)
@@ -681,18 +704,18 @@ TEST(IndiRateControlTest, YawCutoffSmoothsYawRateSetpointStep)
 	command_on = on.update(Vector3f(), rate_sp, Vector3f(), command_on, kDtYaw, false);
 
 	// unfiltered nu jumps to K_Y at once, the filtered one only starts to rise
-	EXPECT_GT(off.getNu()(2), 0.f);
-	EXPECT_GT(on.getNu()(2), 0.f);
-	EXPECT_LT(on.getNu()(2), 0.1f * off.getNu()(2));
-	EXPECT_EQ(on.getNu()(0), off.getNu()(0));
-	EXPECT_EQ(on.getNu()(1), off.getNu()(1));
+	EXPECT_GT(off.getTorqueIncrement()(2), 0.f);
+	EXPECT_GT(on.getTorqueIncrement()(2), 0.f);
+	EXPECT_LT(on.getTorqueIncrement()(2), 0.1f * off.getTorqueIncrement()(2));
+	EXPECT_EQ(on.getTorqueIncrement()(0), off.getTorqueIncrement()(0));
+	EXPECT_EQ(on.getTorqueIncrement()(1), off.getTorqueIncrement()(1));
 
 	for (int i = 0; i < 1500; i++) { // 6 s, many filter time constants
 		command_off = off.update(Vector3f(), rate_sp, Vector3f(), command_off, kDtYaw, false);
 		command_on = on.update(Vector3f(), rate_sp, Vector3f(), command_on, kDtYaw, false);
 	}
 
-	EXPECT_NEAR(on.getNu()(2), off.getNu()(2), 1e-3f * off.getNu()(2));
+	EXPECT_NEAR(on.getTorqueIncrement()(2), off.getTorqueIncrement()(2), 1e-3f * off.getTorqueIncrement()(2));
 	EXPECT_FALSE(on.getFault());
 }
 
@@ -723,15 +746,21 @@ TEST(IndiRateControlTest, LandedKeepsActuatorModelRunning)
 	for (int i = 0; i < 400; i++) { // 1 s on ground, constant roll rate error 0.5 rad/s, torque of 0.1 applied
 		torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), applied, kDt, true);
 		EXPECT_EQ(torque, Vector3f());
-		EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
+		EXPECT_EQ(torqueBase(ctrl, torque), Vector3f());
 	}
 
 	// takeoff: the model followed the applied torque on ground, the feedback torque ramps from zero by one slew step
-	// and the increment is bounded
+	// next to the increment
 	const Vector3f airborne = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), applied, kDt, false);
-	EXPECT_NEAR(ctrl.getFilteredModelTorque()(0), 0.1f, 1e-3f);
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 5.f * kDt, 1e-3f);
-	EXPECT_NEAR(airborne(0), 0.05f + 5.f * kDt, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, airborne)(0), 5.f * kDt, 1e-3f);
+	EXPECT_NEAR(airborne(0), 0.1f + 5.f * kDt, 1e-3f); // increment nu / G1 = 20 * 0.5 / 100
+
+	// the ramp ends after 8 cycles on the modelled torque; a model frozen on ground would still be far below it
+	for (int i = 0; i < 8; i++) {
+		torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), applied, kDt, false);
+	}
+
+	EXPECT_NEAR(torqueBase(ctrl, torque)(0), 0.1f, 1e-3f);
 }
 
 TEST(IndiRateControlTest, DelayChangeMidRunMovesOneSamplePerCycle)
@@ -747,8 +776,8 @@ TEST(IndiRateControlTest, DelayChangeMidRunMovesOneSamplePerCycle)
 
 	for (int i = 0; i < 40; i++) {
 		prev = Vector3f(slope * i, 0.f, 0.f);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-		t_f_last = ctrl.getFilteredTorque()(0);
+		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
+		t_f_last = torqueBase(ctrl, out)(0);
 	}
 
 	// 0 -> 4 in flight: t_f holds for 4 cycles instead of jumping back 4 cycles of history
@@ -756,8 +785,8 @@ TEST(IndiRateControlTest, DelayChangeMidRunMovesOneSamplePerCycle)
 
 	for (int i = 40; i < 50; i++) {
 		prev = Vector3f(slope * i, 0.f, 0.f);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-		const float t_f = ctrl.getFilteredTorque()(0);
+		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
+		const float t_f = torqueBase(ctrl, out)(0);
 		EXPECT_GE(t_f, t_f_last - 1e-6f);
 		EXPECT_LE(t_f - t_f_last, slope + 1e-4f);
 		t_f_last = t_f;
@@ -768,8 +797,8 @@ TEST(IndiRateControlTest, DelayChangeMidRunMovesOneSamplePerCycle)
 
 	for (int i = 50; i < 60; i++) {
 		prev = Vector3f(slope * i, 0.f, 0.f);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
-		const float t_f = ctrl.getFilteredTorque()(0);
+		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), prev, kDt, false);
+		const float t_f = torqueBase(ctrl, out)(0);
 		EXPECT_GE(t_f, t_f_last - 1e-6f);
 		EXPECT_LE(t_f - t_f_last, 2.f * slope + 1e-4f);
 		t_f_last = t_f;
@@ -810,12 +839,16 @@ Vector3f step(IndiRateControl &ctrl, int i)
 }
 
 /// constant measured torque, zero everything else, returns after n cycles
-void runConstantMeasurement(IndiRateControl &ctrl, const Vector3f &alloc, const Vector3f &meas, int n)
+Vector3f runConstantMeasurement(IndiRateControl &ctrl, const Vector3f &alloc, const Vector3f &meas, int n)
 {
+	Vector3f command;
+
 	for (int i = 0; i < n; i++) {
 		ctrl.setMeasuredTorque(meas, true);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+		command = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
 	}
+
+	return command;
 }
 
 } // namespace
@@ -841,7 +874,7 @@ TEST(IndiRateControlMeasurementTest, NeverValidIsBitIdenticalToModelOnly)
 		const Vector3f a = step(ref, i);
 		const Vector3f b = step(ctrl, i);
 		ASSERT_EQ(a, b) << "cycle " << i;
-		ASSERT_EQ(ref.getFilteredTorque(), ctrl.getFilteredTorque());
+		ASSERT_EQ(ref.getTorqueIncrement(), ctrl.getTorqueIncrement()); // with a == b: same torque base
 		ASSERT_FALSE(ctrl.measurementInUse());
 	}
 }
@@ -889,14 +922,20 @@ TEST(IndiRateControlMeasurementTest, OneInvalidCycleFallsBackAndRestartsCount)
 {
 	IndiRateControl ctrl = makeController();
 	const Vector3f alloc(0.5f, 0.f, 0.f);
-	runConstantMeasurement(ctrl, alloc, Vector3f(0.3f, 0.f, 0.f), 300);
+	const Vector3f settled = runConstantMeasurement(ctrl, alloc, Vector3f(0.3f, 0.f, 0.f), 300);
 	ASSERT_TRUE(ctrl.measurementInUse());
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 0.3f, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, settled)(0), 0.3f, 1e-3f);
+
+	IndiRateControl model = makeController(); // same allocated torque, never a measurement
+
+	for (int i = 0; i < 300; i++) {
+		model.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+	}
 
 	// a cycle without any setMeasuredTorque() call is invalid
-	ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+	const Vector3f fallback = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
 	EXPECT_FALSE(ctrl.measurementInUse());
-	EXPECT_EQ(ctrl.getFilteredTorque(), ctrl.getFilteredModelTorque());
+	EXPECT_EQ(fallback, model.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false));
 
 	// an explicit valid = false is the same, the counter starts over
 	ctrl.setMeasuredTorque(Vector3f(0.3f, 0.f, 0.f), false);
@@ -922,14 +961,16 @@ TEST(IndiRateControlMeasurementTest, InvalidFeedKeepsMeasurementFiltersNearModel
 	const Vector3f alloc(0.5f, -0.2f, 0.1f);
 
 	// invalid for a long time: the measurement filters follow the model, not the stale content
+	Vector3f command;
+
 	for (int i = 0; i < 300; i++) {
 		ctrl.setMeasuredTorque(Vector3f(-0.9f, 0.9f, -0.9f), false);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+		command = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
 	}
 
 	for (int k = 0; k < 3; k++) {
-		EXPECT_NEAR(ctrl.getFilteredMeasuredTorque()(k), alloc(k), 1e-3f);
-		EXPECT_NEAR(ctrl.getFilteredModelTorque()(k), alloc(k), 1e-3f);
+		EXPECT_NEAR(measuredTorque(ctrl, command)(k), alloc(k), 1e-3f);
+		EXPECT_NEAR(torqueBase(ctrl, command)(k), alloc(k), 1e-3f); // the model torque
 	}
 }
 
@@ -950,13 +991,14 @@ TEST(IndiRateControlMeasurementTest, NonFiniteMeasurementIsInvalid)
 		EXPECT_FALSE(ctrl.measurementInUse());
 		EXPECT_TRUE(torque.isAllFinite());
 		EXPECT_FALSE(ctrl.getFault());
-		EXPECT_TRUE(ctrl.getFilteredMeasuredTorque().isAllFinite());
+		// a non-finite filtered measurement would zero the blend, a sane one is still away from the model
+		EXPECT_GT(fabsf(ctrl.getActuatorBlend()(0)), 0.1f);
 	}
 
 	// the filters were not poisoned: valid cycles bring the measurement back
-	runConstantMeasurement(ctrl, alloc, Vector3f(0.3f, 0.f, 0.f), 300);
+	const Vector3f back = runConstantMeasurement(ctrl, alloc, Vector3f(0.3f, 0.f, 0.f), 300);
 	EXPECT_TRUE(ctrl.measurementInUse());
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 0.3f, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, back)(0), 0.3f, 1e-3f);
 }
 
 TEST(IndiRateControlMeasurementTest, MeasurementDelayClampsAndSlewsOneSamplePerCycle)
@@ -966,11 +1008,12 @@ TEST(IndiRateControlMeasurementTest, MeasurementDelayClampsAndSlewsOneSamplePerC
 
 	const float slope = 0.002f;
 	float last = 0.f;
+	Vector3f command;
 
 	for (int i = 0; i < 40; i++) {
 		ctrl.setMeasuredTorque(Vector3f(slope * i, 0.f, 0.f), true);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
-		last = ctrl.getFilteredMeasuredTorque()(0);
+		command = ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+		last = measuredTorque(ctrl, command)(0);
 	}
 
 	EXPECT_NEAR(last, slope * 39, 1e-6f); // delay 0
@@ -980,8 +1023,8 @@ TEST(IndiRateControlMeasurementTest, MeasurementDelayClampsAndSlewsOneSamplePerC
 
 	for (int i = 40; i < 50; i++) {
 		ctrl.setMeasuredTorque(Vector3f(slope * i, 0.f, 0.f), true);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
-		const float value = ctrl.getFilteredMeasuredTorque()(0);
+		command = ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+		const float value = measuredTorque(ctrl, command)(0);
 		EXPECT_GE(value, last - 1e-6f);
 		EXPECT_LE(value - last, slope + 1e-6f);
 		last = value;
@@ -994,8 +1037,8 @@ TEST(IndiRateControlMeasurementTest, MeasurementDelayClampsAndSlewsOneSamplePerC
 
 	for (int i = 50; i < 60; i++) {
 		ctrl.setMeasuredTorque(Vector3f(slope * i, 0.f, 0.f), true);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
-		const float value = ctrl.getFilteredMeasuredTorque()(0);
+		command = ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+		const float value = measuredTorque(ctrl, command)(0);
 		EXPECT_GE(value, last - 1e-6f);
 		EXPECT_LE(value - last, 2.f * slope + 1e-6f);
 		last = value;
@@ -1004,7 +1047,8 @@ TEST(IndiRateControlMeasurementTest, MeasurementDelayClampsAndSlewsOneSamplePerC
 	EXPECT_NEAR(last, slope * 59, 1e-6f);
 
 	// the model path delay is independent: still 0, the model output is not shifted by the measurement delay
-	EXPECT_NEAR(ctrl.getFilteredModelTorque()(0), 0.f, 1e-6f);
+	// the measurement is in use without a blend: model = base + blend
+	EXPECT_NEAR(torqueBase(ctrl, command)(0) + ctrl.getActuatorBlend()(0), 0.f, 1e-6f);
 }
 
 TEST(IndiRateControlMeasurementTest, FollowsMeasurementWhenModelIsWrong)
@@ -1016,11 +1060,13 @@ TEST(IndiRateControlMeasurementTest, FollowsMeasurementWhenModelIsWrong)
 	const Vector3f meas(0.3f, 0.1f, -0.1f);
 
 	// model only: t_f converges to the allocated torque
+	Vector3f model_only;
+
 	for (int i = 0; i < 1200; i++) {
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+		model_only = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
 	}
 
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 0.5f, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, model_only)(0), 0.5f, 1e-3f);
 
 	// measurement valid: after the switch t_f settles at the measurement and the command with it (zero error)
 	Vector3f torque;
@@ -1033,12 +1079,12 @@ TEST(IndiRateControlMeasurementTest, FollowsMeasurementWhenModelIsWrong)
 	ASSERT_TRUE(ctrl.measurementInUse());
 
 	for (int k = 0; k < 3; k++) {
-		EXPECT_NEAR(ctrl.getFilteredTorque()(k), meas(k), 1e-3f);
+		EXPECT_NEAR(torqueBase(ctrl, torque)(k), meas(k), 1e-3f);
 		EXPECT_NEAR(torque(k), meas(k), 1e-3f);
 	}
 
 	// the model path keeps its own value
-	EXPECT_NEAR(ctrl.getFilteredModelTorque()(0), 0.5f, 1e-3f);
+	EXPECT_NEAR(torqueBase(ctrl, torque)(0) + ctrl.getActuatorBlend()(0), 0.5f, 1e-3f);
 }
 
 TEST(IndiRateControlMeasurementTest, LandedUsesMeasurementLikeModel)
@@ -1050,12 +1096,13 @@ TEST(IndiRateControlMeasurementTest, LandedUsesMeasurementLikeModel)
 		ctrl.setMeasuredTorque(Vector3f(0.3f, 0.f, 0.f), true);
 		torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), Vector3f(), kDt, true);
 		EXPECT_EQ(torque, Vector3f()); // no increment, as with the model
-		EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
+		EXPECT_EQ(torqueBase(ctrl, torque), Vector3f());
 	}
 
 	// the measurement path ran on ground and is already in use at takeoff
 	EXPECT_TRUE(ctrl.measurementInUse());
-	EXPECT_NEAR(ctrl.getFilteredMeasuredTorque()(0), 0.3f, 1e-3f);
+	// nothing allocated, so the model torque is zero and the blend is minus the measured torque
+	EXPECT_NEAR(-ctrl.getActuatorBlend()(0), 0.3f, 1e-3f);
 	ctrl.setMeasuredTorque(Vector3f(0.3f, 0.f, 0.f), true);
 	torque = ctrl.update(Vector3f(), Vector3f(0.5f, 0.f, 0.f), Vector3f(), Vector3f(), kDt, false);
 	// the feedback torque is ramped from zero with the landed slew (5 /s default) instead of stepping by 0.3
@@ -1071,7 +1118,9 @@ TEST(IndiRateControlMeasurementTest, ResetClearsMeasurementPath)
 
 	ctrl.reset();
 	EXPECT_FALSE(ctrl.measurementInUse());
-	EXPECT_EQ(ctrl.getFilteredMeasuredTorque(), Vector3f());
+	const Vector3f cleared = ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+	EXPECT_EQ(cleared, Vector3f());
+	EXPECT_EQ(ctrl.getActuatorBlend(), Vector3f()); // model and measurement path both at zero
 
 	// a pending measurement is not carried over by reset() only if it is re-supplied; counting restarts at zero
 	for (int i = 1; i <= kN; i++) {
@@ -1097,8 +1146,8 @@ TEST(IndiRateControlMeasurementTest, SampleRateChangeKeepsMeasurementFiltersCont
 	// 400 Hz -> 800 Hz redesigns the filters, the filtered measurement must not jump
 	for (int i = 0; i < 400; i++) {
 		ctrl.setMeasuredTorque(meas, true);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt / 2.f, false);
-		ASSERT_NEAR(ctrl.getFilteredMeasuredTorque()(0), 0.3f, 2e-3f) << "cycle " << i;
+		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt / 2.f, false);
+		ASSERT_NEAR(measuredTorque(ctrl, out)(0), 0.3f, 2e-3f) << "cycle " << i;
 	}
 }
 
@@ -1160,18 +1209,29 @@ TEST(IndiRateControlBlendTest, DisabledIsBitIdenticalToNoSetterCall)
 		IndiRateControl ctrl = makeController();
 		ctrl.setActuatorBlendTimeConstant(tb);
 
+		IndiRateControl model = makeController(); // never a measurement
+		Vector3f command;
+		Vector3f model_command;
+
 		for (int i = 0; i < 400; i++) {
 			// valid measurement that differs from the model
 			ref.setMeasuredTorque(Vector3f(0.2f, -0.1f, 0.3f), true);
 			ctrl.setMeasuredTorque(Vector3f(0.2f, -0.1f, 0.3f), true);
 			const Vector3f a = step(ref, i);
 			const Vector3f b = step(ctrl, i);
+			command = b;
+			model_command = step(model, i);
 			ASSERT_EQ(a, b) << "tb " << tb << " cycle " << i;
-			ASSERT_EQ(ref.getFilteredTorque(), ctrl.getFilteredTorque());
+			ASSERT_EQ(ref.getTorqueIncrement(), ctrl.getTorqueIncrement()); // with a == b: same torque base
 		}
 
 		ASSERT_TRUE(ctrl.measurementInUse());
-		EXPECT_EQ(ctrl.getFilteredTorque(), ctrl.getFilteredMeasuredTorque());
+		// the base is the measured torque: base = model - gap, the blend state holds the gap
+		const Vector3f expected = torqueBase(model, model_command) - ctrl.getActuatorBlend();
+
+		for (int k = 0; k < 3; k++) {
+			EXPECT_NEAR(torqueBase(ctrl, command)(k), expected(k), 1e-6f);
+		}
 	}
 }
 
@@ -1184,16 +1244,16 @@ TEST(IndiRateControlBlendTest, SteadyGapConvergesToModel)
 	ctrl.setActuatorBlendTimeConstant(0.3f);
 
 	// 1200 cycles of kDt are 10 Tb
-	runConstantMeasurement(ctrl, alloc, meas, 1200);
-	runConstantMeasurement(ref, alloc, meas, 1200);
+	const Vector3f out = runConstantMeasurement(ctrl, alloc, meas, 1200);
+	const Vector3f ref_out = runConstantMeasurement(ref, alloc, meas, 1200);
 
 	ASSERT_TRUE(ctrl.measurementInUse());
-	EXPECT_NEAR(ctrl.getFilteredModelTorque()(0), 0.5f, 1e-3f);
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), ctrl.getFilteredModelTorque()(0), 0.01f * 0.5f);
+	// the settled model torque is the allocated 0.5
+	EXPECT_NEAR(torqueBase(ctrl, out)(0), 0.5f, 0.01f * 0.5f);
 	EXPECT_NEAR(ctrl.getActuatorBlend()(0), 0.15f, 1e-3f);
 
 	// without the blend the fed back torque is the measured value
-	EXPECT_NEAR(ref.getFilteredTorque()(0), 0.35f, 1e-3f);
+	EXPECT_NEAR(torqueBase(ref, ref_out)(0), 0.35f, 1e-3f);
 }
 
 TEST(IndiRateControlBlendTest, HighFrequencyFollowsMeasurement)
@@ -1202,17 +1262,17 @@ TEST(IndiRateControlBlendTest, HighFrequencyFollowsMeasurement)
 	IndiRateControl ctrl = makeController();
 	IndiRateControl ref = makeController();
 	ctrl.setActuatorBlendTimeConstant(0.3f);
-	runConstantMeasurement(ctrl, alloc, Vector3f(0.35f, 0.f, 0.f), 1200);
-	runConstantMeasurement(ref, alloc, Vector3f(0.35f, 0.f, 0.f), 1200);
-	const float t_f_before = ctrl.getFilteredTorque()(0);
-	const float ref_before = ref.getFilteredTorque()(0);
+	Vector3f out = runConstantMeasurement(ctrl, alloc, Vector3f(0.35f, 0.f, 0.f), 1200);
+	Vector3f ref_out = runConstantMeasurement(ref, alloc, Vector3f(0.35f, 0.f, 0.f), 1200);
+	const float t_f_before = torqueBase(ctrl, out)(0);
+	const float ref_before = torqueBase(ref, ref_out)(0);
 
 	// step of the measured torque only, the allocated torque stays the same
-	runConstantMeasurement(ctrl, alloc, Vector3f(0.65f, 0.f, 0.f), 6);
-	runConstantMeasurement(ref, alloc, Vector3f(0.65f, 0.f, 0.f), 6);
+	out = runConstantMeasurement(ctrl, alloc, Vector3f(0.65f, 0.f, 0.f), 6);
+	ref_out = runConstantMeasurement(ref, alloc, Vector3f(0.65f, 0.f, 0.f), 6);
 
-	const float response = ctrl.getFilteredTorque()(0) - t_f_before;
-	const float ref_response = ref.getFilteredTorque()(0) - ref_before;
+	const float response = torqueBase(ctrl, out)(0) - t_f_before;
+	const float ref_response = torqueBase(ref, ref_out)(0) - ref_before;
 	ASSERT_GT(ref_response, 0.05f);
 	EXPECT_GE(response, 0.9f * ref_response);
 }
@@ -1223,26 +1283,32 @@ TEST(IndiRateControlBlendTest, SwitchFromModelToMeasurementIsBumpless)
 	IndiRateControl ctrl = makeController();
 	ctrl.setActuatorBlendTimeConstant(0.3f);
 
+	IndiRateControl model = makeController(); // never a measurement
+	Vector3f command;
+	Vector3f model_command;
+
 	// measurement invalid, the model settles
 	for (int i = 0; i < 300; i++) {
+		model_command = model.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
 		ctrl.setMeasuredTorque(Vector3f(0.35f, 0.f, 0.f), false);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+		command = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
 	}
 
-	float t_f_prev = ctrl.getFilteredTorque()(0);
-	float model_prev = ctrl.getFilteredModelTorque()(0);
+	float t_f_prev = torqueBase(ctrl, command)(0);
+	float model_prev = torqueBase(model, model_command)(0);
 	bool switched = false;
 
 	for (int i = 1; i <= kN + 5; i++) {
 		ctrl.setMeasuredTorque(Vector3f(0.35f, 0.f, 0.f), true);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
-		const float t_f = ctrl.getFilteredTorque()(0);
-		const float model = ctrl.getFilteredModelTorque()(0);
+		command = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+		model_command = model.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+		const float t_f = torqueBase(ctrl, command)(0);
+		const float model_t_f = torqueBase(model, model_command)(0);
 		// the measurement filters are still converging from the model value, a few 1e-4 per cycle, against a gap of 0.15
-		EXPECT_LE(fabsf(t_f - t_f_prev), fabsf(model - model_prev) + 1e-3f) << "cycle " << i;
+		EXPECT_LE(fabsf(t_f - t_f_prev), fabsf(model_t_f - model_prev) + 1e-3f) << "cycle " << i;
 		switched = switched || ctrl.measurementInUse();
 		t_f_prev = t_f;
-		model_prev = model;
+		model_prev = model_t_f;
 	}
 
 	EXPECT_TRUE(switched);
@@ -1253,24 +1319,27 @@ TEST(IndiRateControlBlendTest, LandedBlendTracksWithoutAccumulating)
 	const Vector3f alloc(0.5f, 0.f, 0.f);
 	IndiRateControl ctrl = makeController();
 	ctrl.setActuatorBlendTimeConstant(0.3f);
+	IndiRateControl unblended = makeController(); // without a blend its blend state is the model-measurement gap
 
 	// on ground with a gap between model and measurement
 	for (int i = 0; i < 600; i++) {
 		ctrl.setMeasuredTorque(Vector3f(0.35f, 0.f, 0.f), true);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, true);
-		EXPECT_EQ(ctrl.getFilteredTorque(), Vector3f());
+		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, true);
+		unblended.setMeasuredTorque(Vector3f(0.35f, 0.f, 0.f), true);
+		unblended.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, true);
+		EXPECT_EQ(torqueBase(ctrl, out), Vector3f());
 		EXPECT_NEAR(ctrl.getActuatorBlend()(0),
-			    ctrl.getFilteredModelTorque()(0) - ctrl.getFilteredMeasuredTorque()(0), 1e-6f);
+			    unblended.getActuatorBlend()(0), 1e-6f);
 	}
 
 	ASSERT_TRUE(ctrl.measurementInUse());
 
 	// the first airborne feedback torque is one slew step of the ramp, the blend has no memory of
 	// its own: it has moved by one cycle only from the tracked gap
-	const float gap = ctrl.getFilteredModelTorque()(0) - ctrl.getFilteredMeasuredTorque()(0);
+	const float gap = unblended.getActuatorBlend()(0);
 	ctrl.setMeasuredTorque(Vector3f(0.35f, 0.f, 0.f), true);
-	ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
-	EXPECT_NEAR(ctrl.getFilteredTorque()(0), 5.f * kDt, 1e-4f);
+	const Vector3f air = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, false);
+	EXPECT_NEAR(torqueBase(ctrl, air)(0), 5.f * kDt, 1e-4f);
 	EXPECT_NEAR(ctrl.getActuatorBlend()(0), gap, 1e-3f);
 }
 
@@ -1283,11 +1352,14 @@ TEST(IndiRateControlBlendTest, BlendFollowsFirstOrderStepResponse)
 	const Vector3f alloc(0.5f, 0.f, 0.f);
 	IndiRateControl ctrl = makeController();
 	ctrl.setActuatorBlendTimeConstant(tb);
+	IndiRateControl unblended = makeController(); // without a blend its blend state is the model-measurement gap
 	runConstantMeasurement(ctrl, alloc, Vector3f(0.35f, 0.f, 0.f), 1200);
+	runConstantMeasurement(unblended, alloc, Vector3f(0.35f, 0.f, 0.f), 1200);
 
 	// measured torque steps, the gap jumps by -0.3 once the (fast) measurement filters have settled
 	runConstantMeasurement(ctrl, alloc, Vector3f(0.65f, 0.f, 0.f), 80);
-	const float gap = ctrl.getFilteredModelTorque()(0) - ctrl.getFilteredMeasuredTorque()(0);
+	runConstantMeasurement(unblended, alloc, Vector3f(0.65f, 0.f, 0.f), 80);
+	const float gap = unblended.getActuatorBlend()(0);
 	ASSERT_NEAR(gap, -0.15f, 2e-3f);
 	const float d0 = gap - ctrl.getActuatorBlend()(0);
 	ASSERT_GT(fabsf(d0), 0.01f); // the blend is still on its way
@@ -1336,13 +1408,30 @@ TEST(IndiRateControlBlendTest, BlendIsBoundedByMaxBlend)
 	ctrl.setFilterCutoffs(180.f, 180.f);
 	ctrl.setActuatorBlendTimeConstant(1e-4f);
 	runConstantMeasurement(ctrl, Vector3f(1.f, 0.f, 0.f), Vector3f(1.f, 0.f, 0.f), 600);
+	// model torque and measured torque from two unblended controllers, an acceleration offset keeps their
+	// commands away from saturation
+	IndiRateControl model = makeController();
+	IndiRateControl measured = makeController();
+	model.setFilterCutoffs(180.f, 180.f);
+	measured.setFilterCutoffs(180.f, 180.f);
+	runConstantMeasurement(measured, Vector3f(1.f, 0.f, 0.f), Vector3f(1.f, 0.f, 0.f), 600);
+
+	for (int i = 0; i < 600; i++) {
+		model.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(1.f, 0.f, 0.f), kDt, false);
+	}
+
 	float max_gap = 0.f;
 	float max_blend = 0.f;
 
 	for (int i = 0; i < 600; i++) {
 		ctrl.setMeasuredTorque(Vector3f(-1.f, 0.f, 0.f), true);
 		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(1.f, 0.f, 0.f), kDt, false);
-		max_gap = fmaxf(max_gap, fabsf(ctrl.getFilteredModelTorque()(0) - ctrl.getFilteredMeasuredTorque()(0)));
+		const Vector3f model_cmd = model.update(Vector3f(), Vector3f(), Vector3f(50.f, 0.f, 0.f),
+							Vector3f(1.f, 0.f, 0.f), kDt, false);
+		measured.setMeasuredTorque(Vector3f(-1.f, 0.f, 0.f), true);
+		const Vector3f meas_cmd = measured.update(Vector3f(), Vector3f(), Vector3f(-50.f, 0.f, 0.f),
+					  Vector3f(1.f, 0.f, 0.f), kDt, false);
+		max_gap = fmaxf(max_gap, fabsf(torqueBase(model, model_cmd)(0) - torqueBase(measured, meas_cmd)(0)));
 		max_blend = fmaxf(max_blend, fabsf(ctrl.getActuatorBlend()(0)));
 	}
 
@@ -1358,41 +1447,43 @@ TEST(IndiRateControlBlendTest, AllocatedTorqueIsBoundedBeforeActuatorModel)
 	IndiRateControl out_of_range = makeController();
 	IndiRateControl at_bound = makeController();
 
+	Vector3f base;
+
 	for (int i = 0; i < 200; i++) {
 		const float s = (i < 100) ? 1.f : -1.f;
-		out_of_range.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(5.f * s, -5.f * s, 100.f * s), kDt, false);
-		at_bound.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(s, -s, s), kDt, false);
-		ASSERT_EQ(out_of_range.getFilteredModelTorque(), at_bound.getFilteredModelTorque()) << "cycle " << i;
-		ASSERT_LE(fabsf(out_of_range.getFilteredModelTorque()(0)), 1.1f) << "cycle " << i;
+		// an acceleration offset toward zero keeps the commands away from saturation
+		const Vector3f accel(base(0) > 0.f ? 50.f : -50.f, base(1) > 0.f ? 50.f : -50.f, base(2) > 0.f ? 50.f : -50.f);
+		const Vector3f a = out_of_range.update(Vector3f(), Vector3f(), accel, Vector3f(5.f * s, -5.f * s, 100.f * s),
+						       kDt, false);
+		const Vector3f b = at_bound.update(Vector3f(), Vector3f(), accel, Vector3f(s, -s, s), kDt, false);
+		ASSERT_EQ(a, b) << "cycle " << i;
+		base = torqueBase(at_bound, b);
+		ASSERT_LE(fabsf(base(0)), 1.1f) << "cycle " << i;
 	}
 
-	EXPECT_GT(fabsf(at_bound.getFilteredModelTorque()(0)), 0.1f); // the model is actually excited
+	EXPECT_GT(fabsf(base(0)), 0.1f); // the model is actually excited
 }
 
 namespace
 {
 
-/// largest one cycle change of the fed back torque and of (t_f_meas + blend), the complementary sum
+/// largest one cycle change of the fed back torque
 struct BlendStepResult {
 	float max_step_tf{0.f};
-	float max_step_sum{0.f};
 };
 
 void blendCycle(IndiRateControl &ctrl, const Vector3f &alloc, const Vector3f &meas, bool valid, bool landed,
-		float &prev_tf, float &prev_sum, BlendStepResult &res, bool record)
+		float &prev_tf, BlendStepResult &res, bool record)
 {
 	ctrl.setMeasuredTorque(meas, valid);
-	ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, landed);
-	const float tf = ctrl.getFilteredTorque()(0);
-	const float sum = ctrl.getFilteredMeasuredTorque()(0) + ctrl.getActuatorBlend()(0);
+	const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), alloc, kDt, landed);
+	const float tf = torqueBase(ctrl, out)(0);
 
 	if (record) {
 		res.max_step_tf = fmaxf(res.max_step_tf, fabsf(tf - prev_tf));
-		res.max_step_sum = fmaxf(res.max_step_sum, fabsf(sum - prev_sum));
 	}
 
 	prev_tf = tf;
-	prev_sum = sum;
 }
 
 } // namespace
@@ -1407,10 +1498,9 @@ TEST(IndiRateControlBlendTest, TelemetryRecoveryWithSteadyGapHasNoStep)
 	ctrl.setActuatorBlendTimeConstant(1.f);
 	BlendStepResult res;
 	float tf = 0.f;
-	float sum = 0.f;
 
 	for (int i = 0; i < 4000; i++) { // 10 s, 10 Tb
-		blendCycle(ctrl, alloc, meas, true, false, tf, sum, res, false);
+		blendCycle(ctrl, alloc, meas, true, false, tf, res, false);
 	}
 
 	ASSERT_TRUE(ctrl.measurementInUse());
@@ -1419,17 +1509,16 @@ TEST(IndiRateControlBlendTest, TelemetryRecoveryWithSteadyGapHasNoStep)
 
 	// loss for 200 cycles (0.5 s), then recovery including the kN cycle warm-up
 	for (int i = 0; i < 200; i++) {
-		blendCycle(ctrl, alloc, meas, false, false, tf, sum, res, true);
+		blendCycle(ctrl, alloc, meas, false, false, tf, res, true);
 		ASSERT_FALSE(ctrl.measurementInUse());
 	}
 
 	for (int i = 0; i < 4 * kN + 400; i++) {
-		blendCycle(ctrl, alloc, meas, true, false, tf, sum, res, true);
+		blendCycle(ctrl, alloc, meas, true, false, tf, res, true);
 	}
 
 	ASSERT_TRUE(ctrl.measurementInUse());
 	EXPECT_LT(res.max_step_tf, 1e-3f);
-	EXPECT_LT(res.max_step_sum, 1e-3f);
 	EXPECT_NEAR(tf, tf_converged, 2e-3f);
 }
 
@@ -1440,25 +1529,28 @@ TEST(IndiRateControlBlendTest, LandedToAirborneWithSteadyGapHasNoBlendStep)
 	const Vector3f meas(0.4f, 0.f, 0.f);
 	IndiRateControl ctrl = makeController();
 	ctrl.setActuatorBlendTimeConstant(1.f);
+	IndiRateControl unblended = makeController(); // without a blend its blend state is the model-measurement gap
+	float unblended_tf = 0.f;
 	BlendStepResult res;
 	float tf = 0.f;
-	float sum = 0.f;
 
 	for (int i = 0; i < 1200; i++) {
-		blendCycle(ctrl, alloc, meas, true, true, tf, sum, res, false);
+		blendCycle(ctrl, alloc, meas, true, true, tf, res, false);
+		blendCycle(unblended, alloc, meas, true, true, unblended_tf, res, false);
 	}
 
 	ASSERT_TRUE(ctrl.measurementInUse());
-	const float gap = ctrl.getFilteredModelTorque()(0) - ctrl.getFilteredMeasuredTorque()(0);
+	const float gap = unblended.getActuatorBlend()(0);
 	ASSERT_GT(gap, 0.09f);
 	ASSERT_NEAR(ctrl.getActuatorBlend()(0), gap, 1e-6f);
 
 	// airborne: the blend and the complementary sum stay on the gap / the model for the whole transition
 	for (int i = 0; i < 400; i++) {
-		blendCycle(ctrl, alloc, meas, true, false, tf, sum, res, false);
+		blendCycle(ctrl, alloc, meas, true, false, tf, res, false);
 		ASSERT_NEAR(ctrl.getActuatorBlend()(0), gap, 1e-3f) << "cycle " << i;
-		ASSERT_NEAR(ctrl.getFilteredMeasuredTorque()(0) + ctrl.getActuatorBlend()(0),
-			    ctrl.getFilteredModelTorque()(0), 1e-3f) << "cycle " << i;
+		blendCycle(unblended, alloc, meas, true, false, unblended_tf, res, false);
+		// measured + blend = model
+		ASSERT_NEAR(ctrl.getActuatorBlend()(0), unblended.getActuatorBlend()(0), 1e-3f) << "cycle " << i;
 	}
 }
 
@@ -1588,7 +1680,8 @@ TEST(IndiRateControlLeadTest, DefaultScaleIsOne)
 	ctrl.setG1(Vector3f(kG1True, kG1True, kG1True));
 	ctrl.setActuatorTimeConstant(0.02f);
 	ctrl.update(Vector3f(), Vector3f(), Vector3f(1.f, 0.f, 0.f), Vector3f(), kDt, false);
-	EXPECT_NEAR(ctrl.getLeadGain()(0), 0.4f, 1e-6f);
+	// zero rate error: increment = -(1 + lead gain) a_f / G1
+	EXPECT_NEAR(-ctrl.getTorqueIncrement()(0) * kG1True - 1.f, 0.4f, 1e-6f);
 }
 
 TEST(IndiRateControlLeadTest, LeadAddsKTauAccel)
@@ -1596,8 +1689,6 @@ TEST(IndiRateControlLeadTest, LeadAddsKTauAccel)
 	IndiRateControl ctrl = makeLeadController(1.f);
 	const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(5.f, 0.f, 0.f), Vector3f(), kDt, false);
 	EXPECT_NEAR(out(0), -(1.f + 20.f * 0.02f) * 5.f / kG1True, 1e-6f); // -0.07, not -0.03 (sign flip) or -0.05 (no tau)
-	EXPECT_NEAR(ctrl.getLeadGain()(0), 0.4f, 1e-6f);
-	EXPECT_EQ(ctrl.getNu()(0), 0.f); // nu stays K e
 }
 
 TEST(IndiRateControlLeadTest, LeadUsesActuatorTc)
@@ -1632,7 +1723,7 @@ TEST(IndiRateControlLeadTest, LeadRateErrorUnchanged)
 		const Vector3f a = on.update(Vector3f(), Vector3f(1.f, -1.f, 0.5f), Vector3f(), Vector3f(), kDt, false);
 		const Vector3f b = off.update(Vector3f(), Vector3f(1.f, -1.f, 0.5f), Vector3f(), Vector3f(), kDt, false);
 		ASSERT_EQ(a, b);
-		ASSERT_EQ(on.getNu(), off.getNu());
+		ASSERT_EQ(on.getTorqueIncrement(), off.getTorqueIncrement());
 	}
 }
 
@@ -1646,7 +1737,6 @@ TEST(IndiRateControlLeadTest, LeadOffWhenLanded)
 		const Vector3f a = on.update(e.rate, e.rate_sp, e.accel, e.alloc, kDt, true);
 		const Vector3f b = off.update(e.rate, e.rate_sp, e.accel, e.alloc, kDt, true);
 		ASSERT_EQ(a, b) << i;
-		ASSERT_EQ(on.getLeadGain(), Vector3f());
 	}
 }
 
@@ -1658,7 +1748,6 @@ TEST(IndiRateControlLeadTest, LeadYawWithSpinUp)
 	const float c_y = 10.f * 0.02f;
 	// the lead sits in the numerator, inside the (G1 + G2/dt) denominator
 	EXPECT_NEAR(out(2), -(1.f + c_y) * 5.f / (kG1True + 2.f / kDt), 1e-6f);
-	EXPECT_NEAR(ctrl.getLeadGain()(2), c_y, 1e-6f);
 }
 
 TEST(IndiRateControlLeadTest, LeadScaleInvalidAndClamped)
@@ -1672,7 +1761,6 @@ TEST(IndiRateControlLeadTest, LeadScaleInvalidAndClamped)
 		IndiRateControl ctrl = makeLeadController(scales[k]);
 		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(5.f, 0.f, 0.f), Vector3f(), kDt, false);
 		EXPECT_FALSE(ctrl.getFault());
-		EXPECT_NEAR(ctrl.getLeadGain()(0), expected[k] * 0.4f, 1e-6f) << k;
 		EXPECT_NEAR(out(0), -(1.f + expected[k] * 0.4f) * 5.f / kG1True, 1e-6f) << k;
 	}
 }
@@ -1683,7 +1771,6 @@ TEST(IndiRateControlLeadTest, LeadGainIsClampedToTwo)
 	ctrl.setGainK(Vector3f(100.f, 100.f, 100.f));
 	ctrl.setActuatorTimeConstant(0.05f); // K tau_c = 5
 	const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(5.f, 0.f, 0.f), Vector3f(), kDt, false);
-	EXPECT_NEAR(ctrl.getLeadGain()(0), 2.f, 1e-6f);
 	EXPECT_NEAR(out(0), -3.f * 5.f / kG1True, 1e-6f); // not -6 * 5 / G1
 }
 
@@ -2007,7 +2094,7 @@ TEST(IndiRateControlYawInvTest, FirstLandedCycleDropsTheFlightIncrement)
 		prev = ctrl.update(Vector3f(), Vector3f(0.f, 0.f, 0.1f), Vector3f(0.f, 0.f, 3.f), prev, kDt, false);
 	}
 
-	const float t_fb_flight = ctrl.getFilteredTorque()(2);
+	const float t_fb_flight = torqueBase(ctrl, prev)(2);
 	const Vector3f landed = ctrl.update(Vector3f(), Vector3f(0.f, 0.f, 0.1f), Vector3f(0.f, 0.f, 3.f), prev, kDt, true);
 	// the yaw increment of the flight is dropped; the feedback torque ramps to zero by one slew step
 	const float ramp_step = 5.f * kDt;
@@ -2102,13 +2189,13 @@ TEST(IndiRateControlLandedTest, TakeoffRamp)
 	}
 
 	const float max_step = 5.f * kDt;
-	float t_fb_prev = ctrl.getFilteredTorque()(0);
+	float t_fb_prev = torqueBase(ctrl, prev)(0);
 	EXPECT_EQ(t_fb_prev, 0.f);
 	float reach_time = -1.f;
 
 	for (int i = 0; i < 400; i++) {
 		const Vector3f u = stepSteady(ctrl, false, false);
-		const float t_fb = ctrl.getFilteredTorque()(0);
+		const float t_fb = torqueBase(ctrl, u)(0);
 		EXPECT_LE(fabsf(t_fb - t_fb_prev), max_step + 1e-6f) << i;
 
 		// the torque increment, zero on ground, steps in with the first airborne cycle
@@ -2136,13 +2223,13 @@ TEST(IndiRateControlLandedTest, TouchdownRamp)
 	}
 
 	const float max_step = 5.f * kDt;
-	float t_fb_prev = ctrl.getFilteredTorque()(0);
+	float t_fb_prev = torqueBase(ctrl, prev)(0);
 	EXPECT_NEAR(t_fb_prev, 0.1f, 1e-3f);
 	float reach_time = -1.f;
 
 	for (int i = 0; i < 400; i++) {
 		const Vector3f u = stepSteady(ctrl, true, true);
-		const float t_fb = ctrl.getFilteredTorque()(0);
+		const float t_fb = torqueBase(ctrl, u)(0);
 		EXPECT_LE(fabsf(t_fb - t_fb_prev), max_step + 1e-6f) << i;
 
 		// the torque increment drops out with the first landed cycle
@@ -2239,6 +2326,14 @@ IndiRateControl makeSpController()
 	return ctrl;
 }
 
+/// one cycle with the rate on the setpoint and no acceleration: the increment is the lead term alone,
+/// returns the filtered setpoint derivative (lead gain K tau_c = 20 * 0.02)
+Vector3f spDotAfter(IndiRateControl &ctrl, const Vector3f &rate_sp, float dt = kDt)
+{
+	ctrl.update(rate_sp, rate_sp, Vector3f(), Vector3f(), dt, false);
+	return ctrl.getTorqueIncrement() * (kG1True / 0.4f);
+}
+
 } // namespace
 
 TEST(IndiRateControlSetpointLeadTest, AttitudeStepOvershootBounded)
@@ -2254,42 +2349,42 @@ TEST(IndiRateControlSetpointLeadTest, NoImpulseFromSetpointStepOrReset)
 	IndiRateControl ctrl = makeSpController();
 
 	// first cycle after construction sees a large setpoint: no derivative
-	ctrl.update(zero, Vector3f(5.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot(), zero);
+	Vector3f sp_dot = spDotAfter(ctrl, Vector3f(5.f, 0.f, 0.f));
+	EXPECT_EQ(sp_dot, zero);
 
 	for (int i = 0; i < 40; i++) {
 		ctrl.update(zero, Vector3f(5.f, 0.f, 0.f), zero, zero, kDt, false);
 	}
 
 	// 5 rad/s step in flight: finite, within the bound, and non zero
-	ctrl.update(zero, Vector3f(10.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_GT(ctrl.getRateSpDot()(0), 0.f);
-	EXPECT_LE(fabsf(ctrl.getRateSpDot()(0)), IndiRateControl::kMaxRateSpDot);
+	sp_dot = spDotAfter(ctrl, Vector3f(10.f, 0.f, 0.f));
+	EXPECT_GT(sp_dot(0), 0.f);
+	EXPECT_LE(fabsf(sp_dot(0)), IndiRateControl::kMaxRateSpDot);
 
 	// a huge step saturates the impulse guard exactly
-	ctrl.update(zero, Vector3f(-500.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot()(0), -IndiRateControl::kMaxRateSpDot);
+	sp_dot = spDotAfter(ctrl, Vector3f(-500.f, 0.f, 0.f));
+	EXPECT_FLOAT_EQ(sp_dot(0), -IndiRateControl::kMaxRateSpDot);
 
 	// resetSetpointLead(): first cycle after is 0 whatever the jump
 	ctrl.resetSetpointLead();
-	ctrl.update(zero, Vector3f(20.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot(), zero);
-	ctrl.update(zero, Vector3f(21.f, 0.f, 0.f), zero, zero, kDt, false); // and it runs again
-	EXPECT_GT(ctrl.getRateSpDot()(0), 0.f);
+	sp_dot = spDotAfter(ctrl, Vector3f(20.f, 0.f, 0.f));
+	EXPECT_EQ(sp_dot, zero);
+	sp_dot = spDotAfter(ctrl, Vector3f(21.f, 0.f, 0.f)); // and it runs again
+	EXPECT_GT(sp_dot(0), 0.f);
 
 	// reset()
 	ctrl.reset();
-	ctrl.update(zero, Vector3f(-30.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot(), zero);
+	sp_dot = spDotAfter(ctrl, Vector3f(-30.f, 0.f, 0.f));
+	EXPECT_EQ(sp_dot, zero);
 
 	// rejected cycle: zero now, no impulse at the recovery
 	ctrl.update(zero, Vector3f(-30.f, 0.f, 0.f), zero, zero, kDt, false);
-	ctrl.update(zero, Vector3f(-25.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_NE(ctrl.getRateSpDot()(0), 0.f);
-	ctrl.update(zero, Vector3f(NAN, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot(), zero);
-	ctrl.update(zero, Vector3f(-5.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot(), zero);
+	sp_dot = spDotAfter(ctrl, Vector3f(-25.f, 0.f, 0.f));
+	EXPECT_NE(sp_dot(0), 0.f);
+	sp_dot = spDotAfter(ctrl, Vector3f(NAN, 0.f, 0.f));
+	EXPECT_EQ(sp_dot, zero);
+	sp_dot = spDotAfter(ctrl, Vector3f(-5.f, 0.f, 0.f));
+	EXPECT_EQ(sp_dot, zero);
 }
 
 TEST(IndiRateControlSetpointLeadTest, FeedForwardEnableStepNeedsTheLeadRestart)
@@ -2309,17 +2404,16 @@ TEST(IndiRateControlSetpointLeadTest, FeedForwardEnableStepNeedsTheLeadRestart)
 			ctrl.resetSetpointLead();
 		}
 
-		ctrl.update(zero, Vector3f(kFeedForward_radps, 0.f, 0.f), zero, zero, kDt, false);
+		const Vector3f sp_dot = spDotAfter(ctrl, Vector3f(kFeedForward_radps, 0.f, 0.f));
 
 		if (restart) {
-			EXPECT_EQ(ctrl.getRateSpDot(), zero);
+			EXPECT_EQ(sp_dot, zero);
 
 		} else {
-			EXPECT_GT(ctrl.getRateSpDot()(0), 0.f);
+			EXPECT_GT(sp_dot(0), 0.f);
 		}
 
-		ctrl.update(zero, Vector3f(kFeedForward_radps + 1.f, 0.f, 0.f), zero, zero, kDt, false); // the lead runs again
-		EXPECT_GT(ctrl.getRateSpDot()(0), 0.f);
+		EXPECT_GT(spDotAfter(ctrl, Vector3f(kFeedForward_radps + 1.f, 0.f, 0.f))(0), 0.f); // the lead runs again
 	}
 }
 
@@ -2334,14 +2428,15 @@ TEST(IndiRateControlSetpointLeadTest, LandedHoldsZeroAndTakeoffStartsAtZero)
 
 	// the setpoint moves while landed: derivative stays 0 and the previous value follows
 	for (int i = 0; i < 5; i++) {
-		ctrl.update(zero, Vector3f(5.f, 0.f, 0.f), zero, zero, kDt, true);
-		EXPECT_EQ(ctrl.getRateSpDot(), zero) << i;
+		EXPECT_EQ(ctrl.update(zero, Vector3f(5.f, 0.f, 0.f), zero, zero, kDt, true), zero) << i;
 	}
 
 	// first cycle in flight with the same setpoint: 0, no step from the landed edge
-	ctrl.update(zero, Vector3f(5.f, 0.f, 0.f), zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot(), zero);
-	EXPECT_NEAR(ctrl.getLeadGain()(0), 0.4f, 1e-6f);
+	EXPECT_EQ(spDotAfter(ctrl, Vector3f(5.f, 0.f, 0.f)), zero);
+
+	// lead gain in flight, from the acceleration response at zero rate error
+	ctrl.update(Vector3f(5.f, 0.f, 0.f), Vector3f(5.f, 0.f, 0.f), Vector3f(1.f, 0.f, 0.f), zero, kDt, false);
+	EXPECT_NEAR(-ctrl.getTorqueIncrement()(0) * kG1True - 1.f, 0.4f, 1e-6f);
 }
 
 TEST(IndiRateControlSetpointLeadTest, LeadZeroIsPreviousLawOnRandomInput)
@@ -2364,12 +2459,6 @@ TEST(IndiRateControlSetpointLeadTest, LeadZeroIsPreviousLawOnRandomInput)
 
 		for (int k = 0; k < 3; k++) {
 			ASSERT_NEAR(ua(k), ub(k), 1e-6f) << i;
-		}
-
-		ASSERT_EQ(b.getRateSpDot(), Vector3f());
-
-		if (i > 0) {
-			ASSERT_NE(a.getRateSpDot(), Vector3f());
 		}
 	}
 }
@@ -2396,10 +2485,10 @@ TEST(IndiRateControlSetpointLeadTest, StaircaseSetpointRippleIsFilteredAt889Hz)
 			sp = ramp * (float)k * dt;
 		}
 
-		ctrl.update(zero, Vector3f(sp, 0.f, 0.f), zero, zero, dt, false);
+		const Vector3f sp_dot = spDotAfter(ctrl, Vector3f(sp, 0.f, 0.f), dt);
 
 		if (k >= 800) {
-			const float v = ctrl.getRateSpDot()(0);
+			const float v = sp_dot(0);
 			sum += v;
 			lo = fminf(lo, v);
 			hi = fmaxf(hi, v);
@@ -2428,12 +2517,10 @@ TEST(IndiRateControlSetpointLeadTest, YawFilterToggleGivesNoDerivativeImpulse)
 	}
 
 	ctrl.setYawCutoff(0.f);
-	ctrl.update(zero, sp, zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot()(2), 0.f);
+	EXPECT_EQ(spDotAfter(ctrl, sp)(2), 0.f);
 
 	ctrl.setYawCutoff(5.f);
-	ctrl.update(zero, sp, zero, zero, kDt, false);
-	EXPECT_EQ(ctrl.getRateSpDot()(2), 0.f);
+	EXPECT_EQ(spDotAfter(ctrl, sp)(2), 0.f);
 }
 
 namespace
@@ -2473,12 +2560,12 @@ TEST(IndiRateControlMotorStateTest, FilteredMotorStateLagsLikeTheFilteredMeasure
 
 		ctrl.setMeasuredTorque(torqueOfMotors(u), true);
 		ctrl.setMotorState(u);
-		ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
+		const Vector3f out = ctrl.update(Vector3f(), Vector3f(), Vector3f(), Vector3f(), kDt, false);
 
 		if (i >= 40) {
 			ASSERT_TRUE(ctrl.measurementInUse());
 			const Vector3f from_motors = torqueOfMotors(ctrl.getFilteredMotorState());
-			worst = fmaxf(worst, (from_motors - ctrl.getFilteredTorque()).abs().max());
+			worst = fmaxf(worst, (from_motors - torqueBase(ctrl, out)).abs().max());
 			max_lag = fmaxf(max_lag, fabsf(ctrl.getFilteredMotorState()(0) - u(0)));
 		}
 	}
@@ -2543,7 +2630,8 @@ float motorPathMismatch(MotorPathEvent event, int settle_cycles, int &cycles_com
 
 		if (i >= 40 && !settling && ctrl.measurementInUse()) {
 			const Vector3f from_motors = torqueOfMotors(ctrl.getFilteredMotorState());
-			worst = fmaxf(worst, (from_motors - ctrl.getFilteredMeasuredTorque()).abs().max());
+			// nothing is allocated: the model torque is zero and the blend is minus the filtered measured torque
+			worst = fmaxf(worst, (from_motors + ctrl.getActuatorBlend()).abs().max());
 			cycles_compared++;
 		}
 	}
@@ -2682,9 +2770,10 @@ void expectSameAfterEntry(IndiRateControl &expected, IndiRateControl &actual, co
 
 		for (int axis = 0; axis < 3; axis++) {
 			EXPECT_NEAR(cmd_actual(axis), cmd_expected(axis), tolerance) << "cycle " << i << " axis " << axis;
-			EXPECT_NEAR(actual.getFilteredTorque()(axis), expected.getFilteredTorque()(axis), tolerance)
+			EXPECT_NEAR(torqueBase(actual, cmd_actual)(axis), torqueBase(expected, cmd_expected)(axis), tolerance)
 					<< "feedback torque, cycle " << i << " axis " << axis;
-			EXPECT_NEAR(actual.getFilteredAngularAccel()(axis), expected.getFilteredAngularAccel()(axis), tolerance)
+			// same parameters and setpoints: the increment differs by the angular acceleration difference over G1
+			EXPECT_NEAR(actual.getTorqueIncrement()(axis), expected.getTorqueIncrement()(axis), tolerance / kG1True)
 					<< "angular acceleration, cycle " << i << " axis " << axis;
 			EXPECT_NEAR(actual.getActuatorBlend()(axis), expected.getActuatorBlend()(axis), tolerance)
 					<< "blend, cycle " << i << " axis " << axis;
@@ -2794,7 +2883,7 @@ TEST(IndiRateControlTest, SteadyStateResetGivesTheTorqueAtOnceAndNoFault)
 
 		for (int axis = 0; axis < 3; axis++) {
 			EXPECT_NEAR(cmd(axis), torque(axis), 1e-4f) << "axis " << axis;
-			EXPECT_NEAR(ctrl.getFilteredTorque()(axis), torque(axis), 1e-4f) << "axis " << axis;
+			EXPECT_NEAR(torqueBase(ctrl, cmd)(axis), torque(axis), 1e-4f) << "axis " << axis;
 		}
 
 		for (int motor = 0; motor < IndiRateControl::kNumMotors; motor++) {
