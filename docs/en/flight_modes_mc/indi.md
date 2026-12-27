@@ -224,7 +224,8 @@ Procedure:
 The actuator model is a first order lag with the time constant `MC_INDI_ACT_TC`, discretised exactly (`1 - exp(-dt / tau)`) in both the rate loop and the control allocator.
 Under-estimating `MC_INDI_G2_Y` is benign, over-estimating it is the weak side of the margin.
 The rate bandwidth defaults (`MC_INDI_K_R`, `MC_INDI_K_P`, `MC_INDI_K_Y`, 10 rad/s) are conservative, and are intended for a vehicle whose G1 values are not yet identified.
-Raise them gradually after the G1 values are identified.
+Raise them in small steps after the G1 values are identified, and repeat a large yaw step at each value.
+In a simplified simulation with the rpm echoed from the motor command at 250 Hz and `MC_INDI_ACT_TC` at twice the real motor time constant, a 3 m position step combined with a 1 rad yaw step was stable up to 16 rad/s and led to a loss of control at 18 rad/s and above.
 
 ## Parameters
 
