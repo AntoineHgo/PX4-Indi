@@ -14,7 +14,7 @@
 
 ## Status
 - Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, then gate re-fly (G2, G4, G5, then G3 if they hold).
-- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): 79c686503c + test commits, head 2b6258fd9d; INDI code identical to PR #4 tip
+- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): 79c686503c + test commits, head 4d47c8d3b3; INDI code identical to PR #4 tip
   ba46c98254 (worktree /tmp/indi_upstream). origin/pr/indi-control-upstream still at 20ef24f7a2: the owner pushes it.
 - The v4 verdicts stay with 03b1f01046 and do not describe the new heads (say so wherever a new head is reported).
 
@@ -23,9 +23,8 @@
    design/PR4_REPLY_DRAFT.md if not already there (P16.1). Read new comments too.
 2. P16.2.3 (G2, G4, G5), IN FLIGHT S521: build px4_sitl_indi of /tmp/indi_pr_control and 1-3 pre-test flights; output
    results/p16_carry/PRETEST.md. Only sim commit missing on the head: a3764f9dab (esc_status counter).
-3. P16.2.2 (G7), IN FLIGHT S521: port IndiRateControlTest (uncommitted in /tmp/indi_pr_control, note results/p16_carry/TESTS_RATE.md),
-   then run all INDI tests. Scope cut S520/S521, to do before the G7 re-check, not before the freeze: review of the 15 removed tests, new
-   tests for findings 1, 2/3, 14, a landed/position-loss case with motor gain != 1, `bin/px4` link error in px4_sitl_test.
+3. Before the G7 re-check, not before the freeze (scope cut S520/S521): review of the 15 removed tests, new tests for findings 1, 2/3, 14,
+   a landed/position-loss case with motor gain != 1, `bin/px4` link error in px4_sitl_test.
 4. P16.2.4: NuttX build, format, F-10 grep, zero stock diff; freeze. Then P16.3 to P16.6. Re-fly criteria: GATES.md section S521 (v4 limits
    unchanged; add the freeze id and sha there).
 - No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
