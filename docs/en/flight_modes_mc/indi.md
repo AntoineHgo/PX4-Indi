@@ -78,7 +78,7 @@ The reason is one of the following:
 
 | Code | Reason |
 | --- | --- |
-| 1 | Parameters invalid (`MC_INDI_W_MAX` is 0, `THR_MDL_FAC` outside (0, 1], `MPC_THR_HOVER` not between `MPC_THR_MIN` and `MPC_THR_MAX`, or an invalid rate or position loop parameter before the first valid set: a value that is not finite, negative, or zero where it has to be positive, such as a rate bandwidth or G1) |
+| 1 | Parameters invalid (`MC_INDI_W_MAX` is 0, `THR_MDL_FAC` outside (0, 1], `MPC_THR_HOVER` not between `MPC_THR_MIN` and `MPC_THR_MAX`, or an invalid rate or position loop parameter: a value that is not finite, negative, or zero where it has to be positive, such as a rate bandwidth or G1) |
 | 2 | Geometry not supported (not a quadrotor in X configuration) |
 | 3 | Rotor speed missing, stale or frozen on at least one motor |
 | 4 | Vehicle is landed or in ground contact (checked while the mode is not active or the vehicle is disarmed) |
@@ -173,7 +173,7 @@ If valid estimates return before the commander has switched, the mode follows th
 
 The actuator geometry (`CA_*` parameters) and the INDI gains are read when the mode is entered.
 A change made while the mode is active takes effect at the next entry.
-A rate or position gain set with a value that is not finite, negative, or zero where it has to be positive (such as a rate bandwidth or G1) is refused, and the previous gains stay in use (the first set after boot must be valid, reason code 1).
+A rate or position gain set with a value that is not finite, negative, or zero where it has to be positive (such as a rate bandwidth or G1) makes the mode unavailable (reason code 1). If it is set while the mode is active, it is refused and the previous gains stay in use.
 The motor commands are never replaced by an invalid allocation: if the allocation cannot be computed, the commands of the previous cycle are repeated.
 
 ### Stopping the Module
@@ -270,10 +270,10 @@ For identification also enable the System identification bit (full-rate angular 
   It does not take off or land by itself, and it does not use the stock take-off and landing logic.
 - Touchdown: the mode detects ground contact only together with its own commanded descent.
   When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode keeps attitude control active at low thrust.
-  Once the land detector reaches "maybe landed", the motors go to idle, and the vehicle can disarm as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
+  Once the land detector reaches "maybe landed", the mode lowers the collective thrust to zero over 0.5 s and stops the torque control, and the vehicle can disarm as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
   The touchdown ends when no land detector flag is set or when the vertical velocity setpoint is a climb of more than 0.1 m/s, and the thrust returns.
   A setpoint that gives only an acceleration is not a commanded descent: the mode then stays at its minimum thrust on the ground and the vehicle does not disarm.
-  A false ground contact flag during a commanded descent lowers the thrust for as long as the flag lasts.
+  A false "maybe landed" flag during a commanded descent lowers the thrust and stops the torque control for as long as the flag lasts.
 - The mode needs an external source of `trajectory_setpoint`, otherwise it only holds position.
 - Default controller gains and the G1 and G2 defaults are for the stock Gazebo x500 with the [Simulation Example](#simulation-example) parameters; identify them for other vehicles.
 - The mode does not run the PID autotune, and its parameters are separate from the stock PID parameters.
