@@ -32,7 +32,7 @@
  ****************************************************************************/
 
 /**
- * @file indi_accel_control.hpp
+ * @file IndiAccelControl.hpp
  *
  * Outer-loop (acceleration) INDI with jerk feedforward.
  *

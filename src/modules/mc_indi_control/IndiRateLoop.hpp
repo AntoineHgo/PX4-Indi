@@ -49,7 +49,7 @@
 #include <mathlib/mathlib.h>
 
 #include <AttitudeControl.hpp>
-#include <indi_rate_control.hpp>
+#include <IndiRateControl.hpp>
 
 class IndiRateLoop
 {

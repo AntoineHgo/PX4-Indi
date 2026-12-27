@@ -54,7 +54,7 @@
 #include <mathlib/mathlib.h>
 
 #include <PositionControl.hpp>
-#include <indi_accel_control.hpp>
+#include <IndiAccelControl.hpp>
 
 class IndiPositionLoop
 {

@@ -32,10 +32,10 @@
  ****************************************************************************/
 
 /**
- * @file indi_accel_control.cpp
+ * @file IndiAccelControl.cpp
  */
 
-#include "indi_accel_control.hpp"
+#include "IndiAccelControl.hpp"
 
 #include <float.h>
 #include <px4_platform_common/defines.h>

@@ -31,10 +31,10 @@
 #
 ############################################################################
 
-px4_add_library(IndiAccelControl
-	indi_accel_control.cpp
-	indi_accel_control.hpp
+px4_add_library(IndiRateControl
+	IndiRateControl.cpp
+	IndiRateControl.hpp
 )
-target_compile_options(IndiAccelControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
-target_include_directories(IndiAccelControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(IndiAccelControl PRIVATE mathlib)
+target_compile_options(IndiRateControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
+target_include_directories(IndiRateControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(IndiRateControl PRIVATE mathlib)

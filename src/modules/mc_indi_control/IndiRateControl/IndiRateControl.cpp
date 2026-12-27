@@ -32,10 +32,10 @@
  ****************************************************************************/
 
 /**
- * @file indi_rate_control.cpp
+ * @file IndiRateControl.cpp
  */
 
-#include "indi_rate_control.hpp"
+#include "IndiRateControl.hpp"
 
 #include <float.h>
 
