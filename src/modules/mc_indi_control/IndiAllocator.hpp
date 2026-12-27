@@ -41,8 +41,7 @@
  * absolute torque and thrust. The priority is the one of the stock sequential desaturation with airmode off:
  * roll, pitch and thrust are mixed together and only the collective is reduced to fit, which may take it below
  * the collective of the base. If that does not suffice roll and pitch are scaled down. Yaw is mixed last, with a
- * margin above the limit that the collective gives back,
- * and is scaled down if it still does not fit.
+ * margin above the limit that the collective gives back, and is scaled down if it still does not fit.
  *
  * A per-motor command gain g (measured state over the state the actuator model predicts from the sent command)
  * is estimated for a motor that delivers less than commanded. The allocation is done in the space of the

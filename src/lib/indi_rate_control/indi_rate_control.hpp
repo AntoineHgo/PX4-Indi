@@ -159,8 +159,6 @@ public:
 				const MotorVector &motor_state,
 				bool measurement_usable, float dt);
 
-
-
 	/**
 	 * Set the cutoffs of the synchronisation filter H, mirroring IMU_GYRO_CUTOFF (second order
 	 * low pass) and IMU_DGYRO_CUTOFF (first order low pass). A value <= 0 or non finite
@@ -287,7 +285,6 @@ public:
 
 	/// Start the blend state at a previous value, bounded per axis; a non-finite axis becomes zero
 	void setActuatorBlend(const matrix::Vector3f &blend);
-
 
 	/// Time constant of the first order low pass on the rate setpoint derivative, s
 	static constexpr float kSetpointLeadTc = 0.03f;
