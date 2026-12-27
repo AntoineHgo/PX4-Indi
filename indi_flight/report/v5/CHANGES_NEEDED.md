@@ -80,57 +80,57 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 ## 06_analysis
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 06:52, 64 | values from 688d81b6 / 84a82071 | [ID] | id |
-| 06:54 | pitch 400 Hz s1 invalid, re-flown | no invalid cell, no re-fly [RATE] | number |
-| 06:58 | shifts vs ba446c3a (PM +4..9, DM +12..14, GM -1.0..1.9) | recompute from p16/SCORES_R4_G2RATE.md | number |
-| 06:66-83 | rate margin table | all 15 cells changed [RATE] | number |
-| 06:84-85 | worst 49.47, 7.82, 37.6 | 48.24 (roll), 8.37, 37.0 (pitch) | number |
-| 06:89 | worst roll/pitch 49.75 / 49.47, 4.5 above | 48.24 / 48.31, about 3.2 above | number |
-| 06:107-108 | accel row not passed, 6/7, 44.96 | PASSED 11/11, at the limit [ACC] | verdict |
-| 06:110 | xy 44.96-47.94 | 45.31-47.34 | number |
-| 06:114 | breach 8 of 11, as on 95a59131 | 8/11; new bin split [ACC] | number |
-| 06:118-139 | accel table and summary (z >=58.46, GM >=16.05) | z >=60.31, GM >=14.42; xy >=45.31 [ACC] | number |
-| 06:143 | figure g2_margins from old data | regenerate | number |
-| 06:157-165 | step results, keys differ on 5 of 8 rows | current values [STEP]; 06:160 quotes 95a59131, recheck which freeze is meant | number |
-| 06:170 | yaw OS 0.15 %, settle 1040 ms | 0.27 %, 1035 ms [STEP] | number |
+| 06:52, 64 | values from 688d81b6 / 84a82071 | [ID] | id DONE |
+| 06:54 | pitch 400 Hz s1 invalid, re-flown | no invalid cell, no re-fly [RATE] | number DONE |
+| 06:58 | shifts vs ba446c3a (PM +4..9, DM +12..14, GM -1.0..1.9) | recompute from p16/SCORES_R4_G2RATE.md | number DONE |
+| 06:66-83 | rate margin table | all 15 cells changed [RATE] | number DONE |
+| 06:84-85 | worst 49.47, 7.82, 37.6 | 48.24 (roll), 8.37, 37.0 (pitch) | number DONE |
+| 06:89 | worst roll/pitch 49.75 / 49.47, 4.5 above | 48.24 / 48.31, about 3.2 above | number DONE |
+| 06:107-108 | accel row not passed, 6/7, 44.96 | PASSED 11/11, at the limit [ACC] | verdict DONE |
+| 06:110 | xy 44.96-47.94 | 45.31-47.34 | number DONE |
+| 06:114 | breach 8 of 11, as on 95a59131 | 8/11; new bin split [ACC] | number DONE |
+| 06:118-139 | accel table and summary (z >=58.46, GM >=16.05) | z >=60.31, GM >=14.42; xy >=45.31 [ACC] | number DONE |
+| 06:143 | figure g2_margins from old data | regenerate | number DONE |
+| 06:157-165 | step results, keys differ on 5 of 8 rows | current values [STEP]; 06:160 quotes 95a59131, recheck which freeze is meant | number DONE |
+| 06:170 | yaw OS 0.15 %, settle 1040 ms | 0.27 %, 1035 ms [STEP] | number DONE |
 
 ## 07_validation
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 07:4 | 84a82071 verdict list | [ID]; only G2 step r/p not passed so far; G3, G5, G6 TBD | verdict |
-| 07:5 | 247 suites, +49.9 kB, G7_MECH_84a82 | [G7] | number, id |
-| 07:52 | rate worst PM 49.47 | 48.24 [RATE] | number |
-| 07:53-54 | G2 att / accel not passed, 6/7 | passed 7/7 and 4/4 [ACC] | verdict |
-| 07:55-56 | step r/p and yaw numbers | [STEP] | number |
+| 07:4 | 84a82071 verdict list | [ID]; only G2 step r/p not passed so far; G3, G5, G6 TBD | verdict DONE |
+| 07:5 | 247 suites, +49.9 kB, G7_MECH_84a82 | [G7] | number, id DONE |
+| 07:52 | rate worst PM 49.47 | 48.24 [RATE] | number DONE |
+| 07:53-54 | G2 att / accel not passed, 6/7 | passed 7/7 and 4/4 [ACC] | verdict DONE |
+| 07:55-56 | step r/p and yaw numbers | [STEP] | number DONE |
 | 07:57 | G3 row | TBD | verdict |
-| 07:58-59 | G4 R20 0.03211/0.03219; RMS 6.7-6.9e-4 | [G4] | number |
-| 07:60-63 | G5.2, G5.3, G5.5 values | [R1] | number |
-| 07:64-67 | G5.7-G5.9 values | [R6] | number |
-| 07:69, 71 | N1 1.12-1.26; N3 0.027-0.127 | [R6] | number |
-| 07:70 | N2 9/9 | L cells TBD; F/G cells pass | verdict |
-| 07:72 | N4 8/9, 285 ms, not passed | 9/9, 233.8 ms, passed | verdict |
-| 07:81-85 | accel margins do not pass | passes, at the limit [ACC] | verdict |
-| 07:94-101 | rate: re-flown cell, per-axis ranges | [RATE] | number |
-| 07:105 | 49.75 / 49.47 | 48.24 / 48.31 | number |
-| 07:120-131 | accel not passed, values, D-V4-G2ACCEL, att not passed | [ACC] | verdict, number |
-| 07:133-137 | 17 bins, 15 explained + 2 (A-86) | 13 xy + 1 z (A-86) | number |
-| 07:157-161 | yaw step numbers | [STEP] | number |
-| 07:172-177 | step r/p numbers | [STEP] | number |
+| 07:58-59 | G4 R20 0.03211/0.03219; RMS 6.7-6.9e-4 | [G4] | number DONE |
+| 07:60-63 | G5.2, G5.3, G5.5 values | [R1] | number DONE |
+| 07:64-67 | G5.7-G5.9 values | [R6] | number DONE |
+| 07:69, 71 | N1 1.12-1.26; N3 0.027-0.127 | [R6] | number DONE |
+| 07:70 | N2 9/9 | L cells TBD; F/G cells pass | verdict DONE |
+| 07:72 | N4 8/9, 285 ms, not passed | 9/9, 233.8 ms, passed | verdict DONE |
+| 07:81-85 | accel margins do not pass | passes, at the limit [ACC] | verdict DONE |
+| 07:94-101 | rate: re-flown cell, per-axis ranges | [RATE] | number DONE |
+| 07:105 | 49.75 / 49.47 | 48.24 / 48.31 | number DONE |
+| 07:120-131 | accel not passed, values, D-V4-G2ACCEL, att not passed | [ACC] | verdict, number DONE |
+| 07:133-137 | 17 bins, 15 explained + 2 (A-86) | 13 xy + 1 z (A-86) | number DONE |
+| 07:157-161 | yaw step numbers | [STEP] | number DONE |
+| 07:172-177 | step r/p numbers | [STEP] | number DONE |
 | 07:182-389 | G3 section, tables, figures | all TBD (p16/g3b) | number |
-| 07:396 | G4 on 84a82071 | [ID] | id |
-| 07:406-408 | worst R20/R4/C20 | [G4] | number |
-| 07:422 | cruise RMS 6.7-6.9e-4 (84a82071) | 6.76-6.96e-4 | number |
-| 07:412, 435 | G4 figures | regenerate | number |
-| 07:442-445 | 84a82071; G5 not passed (N4) | [ID]; N4 passes; G5 TBD | verdict, id |
-| 07:456-467 | velocity, hold, mission numbers | [R1] | number |
-| 07:473-481 | offboard and vstep numbers | [R1] | number |
-| 07:485-497 | G5.7, G5.8 numbers; old ref 1/3 | [R6]; old ref 0/3 | number |
-| 07:516-524 | re-flown on 84a82071; N4 not passed | [ID]; N4 passed | verdict, id |
-| 07:529-532 | N1 numbers | [R6] | number |
-| 07:536 | N2 9/9, thrust <=0.059, tilt <=0.49 | TBD (L cells) | number |
-| 07:541-542 | N3 numbers | [R6] | number |
-| 07:546-550 | N4 8/9, 285/137.5 ms, stated limit | 9/9, 233.8/201.2 ms; cause still not shown; close to the limit | verdict, number |
-| 07:555 | N5 numbers | [R6] | number |
+| 07:396 | G4 on 84a82071 | [ID] | id DONE |
+| 07:406-408 | worst R20/R4/C20 | [G4] | number DONE |
+| 07:422 | cruise RMS 6.7-6.9e-4 (84a82071) | 6.76-6.96e-4 | number DONE |
+| 07:412, 435 | G4 figures | regenerate | number DONE |
+| 07:442-445 | 84a82071; G5 not passed (N4) | [ID]; N4 passes; G5 TBD | verdict, id DONE |
+| 07:456-467 | velocity, hold, mission numbers | [R1] | number DONE |
+| 07:473-481 | offboard and vstep numbers | [R1] | number DONE |
+| 07:485-497 | G5.7, G5.8 numbers; old ref 1/3 | [R6]; old ref 0/3 | number DONE |
+| 07:516-524 | re-flown on 84a82071; N4 not passed | [ID]; N4 passed | verdict, id DONE |
+| 07:529-532 | N1 numbers | [R6] | number DONE |
+| 07:536 | N2 9/9, thrust <=0.059, tilt <=0.49 | TBD (L cells) | number DONE |
+| 07:541-542 | N3 numbers | [R6] | number DONE |
+| 07:546-550 | N4 8/9, 285/137.5 ms, stated limit | 9/9, 233.8/201.2 ms; cause still not shown; close to the limit | verdict, number DONE |
+| 07:555 | N5 numbers | [R6] | number DONE |
 
 ## 08_limits
 | file:line | present statement | new statement / value (source) | kind |
