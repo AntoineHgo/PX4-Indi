@@ -929,3 +929,15 @@ ba46c98254, because Q71 names that commit. Overturned by: a code token differenc
 ## D-P16-G3-D3 (S522): G3 draw 3 is flown by the batch, the pre-test flight is not counted
 The pre-test log has a 0.336 s logger gap, flown during a host build. Every pass/fail item of both keys equalled v4, so the re-fly does not pick a result; it was
 decided for the data quality. The batch result of draw 3 counts, whatever it is.
+
+## D-P16-ESCTYPE (S523, 2026-12-27): simulated eRPM telemetry reports DShot, G3 flown again
+Fact: G3 batch 1 on cdb0d9c4 injected telemetry loss that the firmware could not see (GATES "G3 on freeze 4d47c8d3, first batch"). v4 is not
+concerned: its firmware counted errors for every ESC type.
+Decision: one line in gz_bridge sets esc_connectiontype to DShot when SIM_GZ_ESC_FB = 2, as the DShot driver does. Re-fly the 150 draws. G2, G4 and
+G5 rows stand if their logs show no rise of esc_errorcount (the field is read nowhere else in the module); a row that has one is re-flown.
+Alternatives: (a) drop the DShot condition in the firmware: rejected, it fixes a real DroneCAN case and the defect is in the simulator;
+(b) re-fly only the 76 affected draws: rejected, mixes two binaries to save CPU time only; (c) keep batch 1 with a note: rejected,
+19 % of the draws did not test what the gate names.
+Missed because the pre-test was draw 3, without telemetry loss. A pre-test of a campaign must include one draw per injector class whose
+code path changed since the last campaign.
+Overturned by: a real DShot log that shows another connection type or another meaning of the counter.

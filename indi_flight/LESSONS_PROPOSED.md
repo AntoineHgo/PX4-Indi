@@ -98,3 +98,4 @@ Moved out of STATE.md on 2026-11-17 (token economy, owner).
 
 - S243: a committed scorer change stopped a running chain (its chain_freeze.sha256 pins bench scripts). Rule: before editing any file under bench/, check no chain is running whose freeze file lists it; otherwise wait, or re-pin and resume deliberately. Cost: one stop and a resume agent.
 - S260 cost: sonnet-high report-writing agents (LaTeX template + 2 chapters, 48 calls, 7 min) ~$1 each; three in parallel spent ~$3 of a $6 cap. Size PDF chapter agents at 2 per session.
+- S523: a campaign pre-test needs one draw per injector class whose firmware path changed since the last campaign. The P16 G3 pre-test was one draw without telemetry loss; the batch (6 h) flew with a loss the new firmware could not see (simulated ESC type unset after a "DShot only" condition was added).

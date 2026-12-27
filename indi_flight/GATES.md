@@ -1145,3 +1145,15 @@ Same tests as "G7 verdict (S252)". 027fcd8a63 = 8051a3aede + removal of one blan
 - (e) NuttX px4_fmu-v5x_default with INDI, on the frozen head (later commits are comments, docs and tests): +51.2 kB
   flash, 22.8 kB flash left (FREEZE_CHECKS.md).
 Verdict v5.G7: PASSED (limits: 2 MINOR recorded, v6x not built, submodule contents not checked).
+
+## G3 on freeze 4d47c8d3, first batch (S523, 2026-12-27): no verdict, test defect; batch re-flown
+Flown 150/150 on binary cdb0d9c4, scored, both keys agree (results/p16_refly/g3/SCORES_INDI.md). The simulated telemetry faults did not reach
+the firmware: since b15502d1e1 a rising esc_errorcount is a failed frame only when the ESC reports DShot, and the simulated DShot
+telemetry left the connection type at 0. All 28 rpm-loss draws and 48 draws with dropped frames flew on a held rpm taken as fresh.
+Scores as flown, information only: item 1 0, item 2 0, item 3 0, item 4 13 all shared with PID (0 counted, Q35 C), item 5 9 of which 8
+INDI-only (12, 46, 47, 108, 145, 146, 148, 149). This would be NOT PASSED on item 5; it is not used because the test did not inject what
+it claims (MISSION G1, injectors verified), not because of the result. The defect made the test easier or different, not harder, in
+the loss draws: the early exit of v4 is missing.
+Fix: simulator only, 7e34cc404b (connection type DShot for the simulated eRPM telemetry). The INDI sources are those of the freeze.
+Re-fly: all 150 draws on the new binary, same samples, limits, scorers and PID reference (results/p16_refly/g3b/). The verdict comes from this
+batch, whatever it gives. All 150 and not only the 76 affected draws, so that one binary carries the row.
