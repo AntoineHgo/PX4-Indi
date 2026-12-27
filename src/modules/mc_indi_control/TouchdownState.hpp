@@ -35,9 +35,10 @@
 /**
  * @file TouchdownState.hpp
  *
- * Touchdown of the INDI control mode: the ground is reached while the position loop commands a descent. The mode then
- * lowers the collective to zero, so that the land detector can reach landed and the vehicle can be disarmed, and treats
- * the vehicle as landed in its rate loop and in the horizontal velocity error integral.
+ * Touchdown of the INDI control mode, in two stages. On ground contact while the position loop commands a descent, the
+ * mode lowers the collective to a minimum and holds the horizontal velocity error integral, the rate loop stays closed.
+ * Once the land detector also reports maybe_landed, the collective goes to zero and the vehicle counts as landed in the
+ * rate loop, so that the land detector can reach landed and the vehicle can be disarmed.
  *
  * No uORB: the caller passes plain values.
  */
@@ -53,7 +54,7 @@ class TouchdownState
 public:
 	/// A commanded descent must last this long before the ground contact flag counts as a touchdown
 	static constexpr float kDescentEvidence_s = 0.5f;
-	/// Time the collective takes to go from the position loop thrust to zero
+	/// Time the collective takes to go from the position loop thrust to zero, lowering to a minimum is at the same rate
 	static constexpr float kCollectiveRamp_s = 0.5f;
 	/// A climb faster than this ends the touchdown
 	static constexpr float kClimbExit_m_s = 0.1f;
@@ -83,35 +84,48 @@ public:
 
 		_descent_time_s = descending ? (_descent_time_s + input.dt_s) : 0.f;
 
-		const bool contact = input.ground_contact || input.maybe_landed || input.landed;
 		const bool climbing = setpoint_usable && (input.velocity_setpoint_down_m_s < -kClimbExit_m_s);
 
-		if (!contact || climbing) {
+		if (climbing) {
 			_active = false;
 
 		} else if (input.ground_contact && (_descent_time_s >= kDescentEvidence_s)) {
 			_active = true;
 		}
+
+		updateLandDetector(input.ground_contact, input.maybe_landed, input.landed);
 	}
 
-	/** Factor on the collective thrust of the position loop, ramped down while a touchdown lasts. */
-	float collectiveFactor(float dt_s)
+	/** Ends the touchdown once the contact is lost, and enters or leaves its landed stage. Does not start one. */
+	void updateLandDetector(bool ground_contact, bool maybe_landed, bool landed)
 	{
-		_collective_factor = _active ? math::max(_collective_factor - dt_s / kCollectiveRamp_s, 0.f) : 1.f;
-		return _collective_factor;
+		_active = _active && (ground_contact || maybe_landed || landed);
+		_landed = _active && (maybe_landed || landed);
+	}
+
+	/** Collective thrust of the position loop, lowered to contact_thrust during a touchdown and to zero once landed. */
+	float collective(float thrust, float contact_thrust, float dt_s)
+	{
+		const float contact_factor = (thrust > contact_thrust) ? (contact_thrust / thrust) : 1.f;
+		const float target = _landed ? 0.f : contact_factor;
+		_collective_factor = _active ? math::max(_collective_factor - dt_s / kCollectiveRamp_s, target) : 1.f;
+		return thrust * _collective_factor;
 	}
 
 	bool active() const { return _active; }
+	bool landed() const { return _landed; }
 
 	void reset()
 	{
 		_active = false;
+		_landed = false;
 		_descent_time_s = 0.f;
 		_collective_factor = 1.f;
 	}
 
 private:
 	bool _active{false};
+	bool _landed{false};
 	float _descent_time_s{0.f};
 	float _collective_factor{1.f};
 };

@@ -440,6 +440,8 @@ void McIndiControl::runPosition(hrt_abstime now)
 	input.ground_contact = _land_detected.ground_contact;
 	// the threshold of the land detector for a commanded descent
 	input.landing_descent_speed_m_s = 1.1f * _param_lndmc_z_vel_max.get();
+	// without climb rate control the land detector needs a thrust this low for maybe_landed
+	input.landing_contact_thrust = math::min(_param_mpc_manthr_min.get(), _param_mpc_thr_min.get());
 	input.dt_s = dt_s;
 
 	input.trajectory.timestamp_us = _trajectory_setpoint.timestamp;

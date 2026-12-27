@@ -251,6 +251,7 @@ public:
 		bool ground_contact{false};
 		/// a vertical velocity setpoint at or above this speed is a commanded descent, see TouchdownState
 		float landing_descent_speed_m_s{TouchdownState::Input().descent_speed_m_s};
+		float landing_contact_thrust{0.08f};    ///< motor command collective on ground contact, at most that of maybe_landed
 		float dt_s{0.01f};
 		SetpointHold::Trajectory trajectory;
 	};
@@ -345,6 +346,7 @@ private:
 	IndiPositionLoop _position_loop;
 	SetpointHold _setpoint_hold;
 	TouchdownState _touchdown;
+	float _contact_thrust{0.f};
 
 	IndiAllocator::Vector4f _u_prev;        ///< command sent in the previous cycle
 	IndiAllocator::Vector4f _u_state_prev;  ///< motor state that command is expected to deliver

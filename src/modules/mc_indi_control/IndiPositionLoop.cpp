@@ -277,7 +277,7 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	const Vector2f velocity_error_m_s(local_setpoint.vx - input.velocity_m_s(0),
 					  local_setpoint.vy - input.velocity_m_s(1));
 
-	if (!limited && !input.landed && velocity_error_m_s.isAllFinite()) {
+	if (!limited && !input.landed && !input.hold_velocity_integral && velocity_error_m_s.isAllFinite()) {
 		setVelocityIntegral(_velocity_integral_m_s2 + velocity_error_m_s * (_velocity_xy_integral_gain * input.dt_s));
 	}
 
