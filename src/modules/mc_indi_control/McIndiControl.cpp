@@ -85,20 +85,20 @@ bool McIndiControl::init()
 IndiRateLoop::Config McIndiControl::rateConfig(float dt_s)
 {
 	IndiRateLoop::Config config;
-	config.attitude_p_gain = Vector3f(_param_roll_p.get(), _param_pitch_p.get(), _param_yaw_p.get());
-	config.yaw_weight = _param_yaw_wt.get();
+	config.attitude_p_gain = Vector3f(_param_mc_indi_roll_p.get(), _param_mc_indi_pitch_p.get(), _param_mc_indi_yaw_p.get());
+	config.yaw_weight = _param_mc_indi_yaw_wt.get();
 	config.rate_limit_rad_s = rateLimit(_param_mc_rollrate_max.get(), _param_mc_pitchrate_max.get(),
 					    _param_mc_yawrate_max.get());
-	config.rate_bandwidth_rad_s = Vector3f(_param_k_r.get(), _param_k_p.get(), _param_k_y.get());
-	config.g1 = Vector3f(_param_g1_r.get(), _param_g1_p.get(), _param_g1_y.get());
-	config.g2_yaw_rad_s = _param_g2_y.get();
-	config.actuator_time_constant_s = _param_act_tc.get();
-	config.actuator_blend_time_constant_s = _param_act_bld.get();
-	config.lead_scale = _param_lead.get();
+	config.rate_bandwidth_rad_s = Vector3f(_param_mc_indi_k_r.get(), _param_mc_indi_k_p.get(), _param_mc_indi_k_y.get());
+	config.g1 = Vector3f(_param_mc_indi_g1_r.get(), _param_mc_indi_g1_p.get(), _param_mc_indi_g1_y.get());
+	config.g2_yaw_rad_s = _param_mc_indi_g2_y.get();
+	config.actuator_time_constant_s = _param_mc_indi_act_tc.get();
+	config.actuator_blend_time_constant_s = _param_mc_indi_act_bld.get();
+	config.lead_scale = _param_mc_indi_lead.get();
 	config.delay_samples = modelDelaySamples(dt_s);
-	config.measurement_delay_samples = delaySamples(_param_erpm_dly.get(), dt_s, IndiRateControl::kMaxDelaySamples);
-	config.max_increment = limitPerSample(_param_inc_max.get(), dt_s);
-	config.yaw_cutoff_hz = _param_yaw_cut.get();
+	config.measurement_delay_samples = delaySamples(_param_mc_indi_erpm_dly.get(), dt_s, IndiRateControl::kMaxDelaySamples);
+	config.max_increment = limitPerSample(_param_mc_indi_inc_max.get(), dt_s);
+	config.yaw_cutoff_hz = _param_mc_indi_yaw_cut.get();
 	config.gyro_cutoff_hz = _param_imu_gyro_cutoff.get();
 	config.gyro_derivative_cutoff_hz = _param_imu_dgyro_cutoff.get();
 	return config;
@@ -106,15 +106,15 @@ IndiRateLoop::Config McIndiControl::rateConfig(float dt_s)
 
 int McIndiControl::modelDelaySamples(float dt_s)
 {
-	return delaySamples(_param_delay.get(), dt_s, IndiRateControl::kMaxDelaySamples);
+	return delaySamples(_param_mc_indi_delay.get(), dt_s, IndiRateControl::kMaxDelaySamples);
 }
 
 IndiPositionLoop::Config McIndiControl::positionConfig()
 {
 	IndiPositionLoop::Config config;
-	config.position_p_gain = Vector3f(_param_xy_p.get(), _param_xy_p.get(), _param_z_p.get());
-	config.velocity_p_gain = Vector3f(_param_xy_vp.get(), _param_xy_vp.get(), _param_z_vp.get());
-	config.velocity_xy_integral_gain = _param_xy_vi_z.get() * _param_xy_vp.get();
+	config.position_p_gain = Vector3f(_param_mc_indi_xy_p.get(), _param_mc_indi_xy_p.get(), _param_mc_indi_z_p.get());
+	config.velocity_p_gain = Vector3f(_param_mc_indi_xy_vp.get(), _param_mc_indi_xy_vp.get(), _param_mc_indi_z_vp.get());
+	config.velocity_xy_integral_gain = _param_mc_indi_xy_vi_z.get() * _param_mc_indi_xy_vp.get();
 	config.velocity_xy_max_m_s = _param_mpc_xy_vel_max.get();
 	config.velocity_up_max_m_s = _param_mpc_z_vel_max_up.get();
 	config.velocity_down_max_m_s = _param_mpc_z_vel_max_dn.get();
@@ -124,11 +124,11 @@ IndiPositionLoop::Config McIndiControl::positionConfig()
 	config.thrust_xy_margin = _param_mpc_thr_xy_marg.get();
 	config.hover_thrust = _hover_thrust.value();
 	config.sample_rate_hz = 1.f / _position_period_s;
-	config.measurement_cutoff_hz = _param_pos_lpf.get();
-	config.measurement_delay_samples = delaySamples(_param_pos_dly.get(), kPositionPeriod_s,
+	config.measurement_cutoff_hz = _param_mc_indi_pos_lpf.get();
+	config.measurement_delay_samples = delaySamples(_param_mc_indi_pos_dly.get(), kPositionPeriod_s,
 					   IndiAccelControl::kMaxDelaySamples);
-	config.blend_time_constant_s = _param_pos_tb.get();
-	config.entry_jerk_limit_m_s3 = _param_ent_jerk.get();
+	config.blend_time_constant_s = _param_mc_indi_pos_tb.get();
+	config.entry_jerk_limit_m_s3 = _param_mc_indi_ent_jerk.get();
 	return config;
 }
 
@@ -157,10 +157,10 @@ void McIndiControl::updateConfiguration()
 	}
 
 	_rate_config_valid = rate_config_valid || _rate_config_valid;
-	_parameters_valid = (_param_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f
+	_parameters_valid = (_param_mc_indi_w_max.get() > 0.f) && (_param_thr_mdl_fac.get() > 0.f
 			    && _param_thr_mdl_fac.get() <= 1.f);
-	_cycle.allocator().setGainTimeConstant(_param_gain_tc.get());
-	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
+	_cycle.allocator().setGainTimeConstant(_param_mc_indi_gain_tc.get());
+	_cycle.allocator().setActuatorModel(_param_mc_indi_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
 
 	const bool position_config_valid = _cycle.setPositionConfig(positionConfig());
 
@@ -177,8 +177,8 @@ void McIndiControl::updateConfiguration()
 
 	_position_config_valid = position_config_valid || _position_config_valid;
 
-	_measured_rotor.setOmegaMax(_param_w_max.get());
-	_measured_rotor.setFrozenWindow(_param_rpm_frz_t.get());
+	_measured_rotor.setOmegaMax(_param_mc_indi_w_max.get());
+	_measured_rotor.setFrozenWindow(_param_mc_indi_frz_t.get());
 
 	_geometry_valid = _cycle.allocator().configure(_effectiveness, (uint32_t)_param_ca_r_rev.get());
 }
@@ -383,7 +383,7 @@ bool McIndiControl::enterMode(hrt_abstime now, float dt_s)
 
 	// delays and the increment limit are converted with the mean gyro period and kept while active
 	_cycle.setRateConfig(rateConfig(_gyro_mean_period.value()));
-	_cycle.allocator().setActuatorModel(_param_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
+	_cycle.allocator().setActuatorModel(_param_mc_indi_act_tc.get(), modelDelaySamples(_gyro_mean_period.value()));
 
 	IndiControlCycle::EntryState state;
 	state.now_us = now;
