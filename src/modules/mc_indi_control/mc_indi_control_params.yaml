@@ -181,7 +181,8 @@ parameters:
         short: INDI measured torque delay
         long: >-
           Pure delay applied to the torque measured from the ESC rpm. Set it so that the latency matches that
-          of the filtered angular acceleration. Converted to controller cycles when the mode is entered, at
+          of the filtered angular acceleration. Enabled gyro notch filters add about 1 to 2 ms of latency, add it
+          to this value. Converted to controller cycles when the mode is entered, at
           most 4.
       type: float
       default: 0.0015
