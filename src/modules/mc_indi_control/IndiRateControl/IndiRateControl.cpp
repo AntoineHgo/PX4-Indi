@@ -594,7 +594,6 @@ Vector3f IndiRateControl::update(const Vector3f &rate, const Vector3f &rate_sp, 
 		return faultOutput(true);
 	}
 
-	// bound the output
 	Vector3f t_cmd;
 
 	for (int i = 0; i < 3; i++) {
