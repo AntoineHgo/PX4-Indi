@@ -22,7 +22,7 @@ fi
 PROMPT_FILE=indi_flight/MISSION.md
 GUARD=indi_flight/guard.sh
 LOG_DIR=indi_flight/logs
-MODEL="${MODEL:-claude-opus-5-5}"
+MODEL="${MODEL:-claude-opus-5-6}"
 EFFORT="${EFFORT:-medium}"   # owner, 2026-11-28: medium (USAGE_TARGETS effort= overrides it live)
 BRANCH="${BRANCH:-feat/indi-flight}"
 EXPECTED_ORIGIN="${EXPECTED_ORIGIN:-AntoineHgo/PX4-Indi}"

@@ -11,6 +11,16 @@ Q71 closed S519 (owner 2026-12-27: 1 A, 2 A, 3 A, 4 A; D-OWNER-Q71; full text an
   them). The branch push and the PR description edit are the owner's (the guard refuses both; do not work around it, do not ask again).
 - Not allowed: resolving threads, force push, a push of `pr/indi-control` or `pr/indi-sim`. No squash now. PR #4 has no unit tests, #3 keeps its tests.
 
+## Owner note (2026-12-27): disk cleaning approved by the owner, and PR #4 branch pushed
+- `origin/pr/indi-control-upstream` is at ba46c98254 (pushed 2026-12-27 from the owner session).
+- A script of the owner session cleans raw logs after the G3 batch g3b ends (it pauses while a px4-indi-* container runs). List: build/CLEANUP_2026-12-27.tsv.
+  - Deleted: `.ulg` of build/figsrc_q67_b150 (unpacked copy of build/q67_b150, each file compared first), build/p6_*, build/g2_*,
+    indi_flight/results/p6_* and the v2 folders of build/g3p6 (b150, pid60, pid_ref, pidref, pre, probe007, probe017, a70_probe, telloss_probe).
+  - Compressed to `.ulg.zst` (unpack with `zstd -d` before scoring): build/p8*, build/p91*, build/p98_g2g4, build/p98_r5_step_rp, build/p98_r6_g5b,
+    build/g3p6/p98_b150, p98_pre and f*probe.
+  - Not touched: build/g3p6/p98_pid (PID reference), b150_samples, build/p98_g5, build/p10_figflights, build/p12_*, r3*, q67_*, p15_*, p16_*, indi_project.
+- This replaces the disk item in STATE.md ("After the G3 verdict: disk is 95 % full") for these folders.
+
 ## Owner directive (2026-12-05): more orchestrator autonomy on recurring issue types (act on it at the next launch)
 Why: P6 asks about twice as many questions per session as v1, mostly of the same few kinds (both stacks fail the
 same limit; a v1 scorer that does not fit the INDI mode). Those kinds now have standing answers. This directive
