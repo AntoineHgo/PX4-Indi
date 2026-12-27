@@ -32,7 +32,7 @@
  ****************************************************************************/
 
 #include <gtest/gtest.h>
-#include <lib/indi_accel_control/indi_accel_control.hpp>
+#include <IndiAccelControl.hpp>
 
 #include <cmath>
 #include <limits>

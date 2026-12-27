@@ -31,6 +31,9 @@
 #
 ############################################################################
 
+add_subdirectory(IndiAccelControl)
+add_subdirectory(IndiRateControl)
+
 px4_add_library(IndiControlLogic
 	EstimatorResets.hpp
 	IndiAllocator.cpp

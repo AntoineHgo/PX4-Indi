@@ -40,7 +40,7 @@
 #include <math.h>
 #include <string.h>
 
-#include <indi_rate_control.hpp>
+#include <IndiRateControl.hpp>
 #include <mathlib/math/Functions.hpp>
 #include <px4_platform_common/defines.h>
 

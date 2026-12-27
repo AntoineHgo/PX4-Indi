@@ -32,7 +32,7 @@
  ****************************************************************************/
 
 /**
- * @file indi_rate_control.hpp
+ * @file IndiRateControl.hpp
  *
  * INDI (Incremental Nonlinear Dynamic Inversion) 3 axis angular rate control.
  *

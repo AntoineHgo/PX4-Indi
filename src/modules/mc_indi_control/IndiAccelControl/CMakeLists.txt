@@ -32,8 +32,8 @@
 ############################################################################
 
 px4_add_library(IndiAccelControl
-	indi_accel_control.cpp
-	indi_accel_control.hpp
+	IndiAccelControl.cpp
+	IndiAccelControl.hpp
 )
 target_compile_options(IndiAccelControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
 target_include_directories(IndiAccelControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

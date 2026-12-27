@@ -32,7 +32,7 @@
  ****************************************************************************/
 
 #include <gtest/gtest.h>
-#include <lib/indi_rate_control/indi_rate_control.hpp>
+#include <IndiRateControl.hpp>
 
 #include <cmath>
 #include <complex>

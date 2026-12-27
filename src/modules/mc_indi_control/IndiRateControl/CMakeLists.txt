@@ -32,8 +32,8 @@
 ############################################################################
 
 px4_add_library(IndiRateControl
-	indi_rate_control.cpp
-	indi_rate_control.hpp
+	IndiRateControl.cpp
+	IndiRateControl.hpp
 )
 target_compile_options(IndiRateControl PRIVATE ${MAX_CUSTOM_OPT_LEVEL})
 target_include_directories(IndiRateControl PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
