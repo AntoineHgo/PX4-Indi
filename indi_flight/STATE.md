@@ -13,24 +13,23 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, frozen, gate re-fly flying (G2, G4, G5, then G3 if they hold).
-- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): 79c686503c + test commits, head 4d47c8d3b3; INDI code identical to PR #4 tip
-  ba46c98254 (worktree /tmp/indi_upstream). origin/pr/indi-control-upstream still at 20ef24f7a2: the owner pushes it.
+- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, frozen, gate re-fly: G2, G4, G5 scored (v5.* rows), G3 flying.
+- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): freeze 4d47c8d3b3 (binary cdb0d9c4), head 1c8c6f6661 (unit tests only after the
+  freeze); INDI code identical to PR #4 tip ba46c98254 (worktree /tmp/indi_upstream). origin/pr/indi-control-upstream still at 20ef24f7a2: the owner pushes it.
 - The v4 verdicts stay with 03b1f01046 and do not describe the new heads (say so wherever a new head is reported).
 
 ## Next actions (open work only)
 1. Every session: `git ls-remote origin pr/indi-control-upstream`; when it is ba46c98254, GET the PR #4 comments and post
    design/PR4_REPLY_DRAFT.md if not already there (P16.1). Read new comments too.
-2. P16.3-P16.5 (G2, STEP_RP, G4, G5), IN FLIGHT since S521: 127 flights on freeze D-FREEZE-4d47c8d3 (binary cdb0d9c4), chain pid
-   1292942, progress results/p16_refly/chain_status.txt, raw build/p16_refly/. Resume and scoring notes: results/p16_refly/README.md.
-   When CHAIN DONE: score with copies of r3f/score_scripts (change the root only), verdicts per GATES.md section S521, `v5.*` rows.
-   Do not rebuild /tmp/indi_pr_control/build/px4_sitl_indi and do not edit that worktree's sources while the chain flies.
-3. P16.2.4 (G7): the v5x NuttX build of pr/indi-control fails at `olddefconfig` (tools/Unix.mk:726), cause not known, before INDI code
-   compiles (results/p16_carry/FREEZE_CHECKS.md, log /tmp/indi_pr_control/build/nuttx.log). Get its stderr, compare with the S518
-   build of ba46c98254 that passed. The other freeze checks passed. Run it when the chain is done.
-4. If G2, G4 and G5 hold (S521 definition): P16.6, G3 re-fly, 150 draws, after a pre-test.
-5. Before the G7 re-check (scope cut S520/S521): review of the 15 removed tests, new tests for findings 1, 2/3, 14, a landed/position-loss
-   case with motor gain != 1, `bin/px4` link error in px4_sitl_test.
+2. P16.6 (G3), IN FLIGHT: 150 draws, results/p16_refly/g3/ (README: resume command; status.txt is dirty while it flies), raw build/p16_refly/g3/,
+   about 6 h. When DONE: score as p12_refly/g3_q67 (SCORES_INDI.md, ITEM4_Q35C.md) with paths changed, verdict per GATES S521, `v5.G3` row.
+   Do not rebuild or touch /tmp/indi_pr_control/build/px4_sitl_indi while it flies; keep other builds at 4 CPUs.
+3. P16.7 (G7): act on results/p16_carry/F10_DELTA_1c8c6f66.md. A comment or doc fix is behaviour-neutral, show it per F-10. Then P16.7.3
+   mechanical check on the final head, `v5.G7` row and GATES text. v5x build is done: +51228 B flash, 22788 B free (FREEZE_CHECKS.md).
+4. A-86: per-bin coherence of z_amp1.0_s2 at 0.30 Hz (build/p16_refly/g2g4) and the v4 z_amp1.0_s3 at 0.40 Hz (one short agent).
+5. P16.8: report and docs page state the v5 verdicts, after G3 and G7. Say that the accel xy margin is at the limit (45.31, and 44.75 on the
+   pre-test flight of the same binary) and that N4 latency is near its limit (233.8 of 250 ms).
+6. After the G3 verdict: disk is 95 % full; delete raw output of finished sweeps whose summaries are committed.
 - No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
