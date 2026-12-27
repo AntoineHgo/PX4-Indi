@@ -13,19 +13,23 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P15 finished, waiting for the owner (PLAN.tsv): owner directive 2026-12-26 in QUESTIONS.md, PR #4 review (31 findings + 32, S1-S4) on
-  `pr/indi-control-upstream` 20ef24f7a2 (pushed by owner; on origin). DONE removed by the owner. Worktree
-  /tmp/indi_upstream (ba46c98254), build tree /tmp/indi_upstream_c. PR #4 comments at S510: 4 general (ids 8104770345..8104771386), 0 inline.
-- The v4 verdicts stay with 03b1f01046 and do not describe the new head (say so wherever the new head is reported).
+- Phase P16 (PLAN.tsv, D-OWNER-Q71): PR #4 fixes carried over to `pr/indi-control`, then gate re-fly (G2, G4, G5, then G3 if they hold).
+- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): 79c686503c + the test commit; INDI code identical to PR #4 tip
+  ba46c98254 (worktree /tmp/indi_upstream). origin/pr/indi-control-upstream still at 20ef24f7a2: the owner pushes it.
+- The v4 verdicts stay with 03b1f01046 and do not describe the new heads (say so wherever a new head is reported).
 
 ## Next actions (open work only)
-1. BLOCKED on Q71 (WAIT_OWNER, S518). P15 is complete; branch tip ba46c98254, 37 commits on 20ef24f7a2, local only. On the
-   answer: push/replies (design/PR4_REPLY_DRAFT.md), squash or keep, carry-over to pr/indi-control, gate re-fly.
-2. At session start: GET PR #4 comments (S518: 4 general, 0 inline, none new).
-- No push of the PR branches, no GitHub write until Q71 is answered (Q66 rule).
+1. Every session: `git ls-remote origin pr/indi-control-upstream`; when it is ba46c98254, GET the PR #4 comments and post
+   design/PR4_REPLY_DRAFT.md if not already there (P16.1). Read new comments too.
+2. P16.2.2 (all gates): unit tests on the new head, results/p16_carry/TESTS.md.
+3. P16.2.3 (G2, G4, G5): get the harness running on the new head (parameter MC_INDI_INC_MAX gone, IndiControlStatus fields
+   changed, MC_REF_* read; rebase nothing, merge pr/indi-sim hooks as for v4, see results/p12_refly/r3f), 1-3 pre-test flights.
+4. P16.2.4: NuttX build, format, F-10 grep, zero stock diff; freeze. Then P16.3 to P16.6. Write the re-fly criteria (the v4 ones,
+   unchanged) as a dated GATES.md section before the first flight.
+- No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
-- Worktree /tmp/indi_pr_control (pr/indi-control); /tmp is wiped at reboot, rebuild if missing. Build and fly only
+- /tmp is wiped at reboot: rebuild the worktrees if missing (`git worktree prune` first; the branches are in .git). Build and fly only
   inside Docker image px4-indi-sim; the guard blocks indi_project/docker/run.sh for agents, use a /tmp wrapper.
 - Use /usr/bin/python3 (venv python3 lacks pyulog); scipy needs a /tmp PYTHONPATH (rebuild deps if wiped).
 - Guard blocks long `git commit -m`: use `-F <file>`. Worktrees and big builds go outside the repo.

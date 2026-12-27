@@ -899,3 +899,12 @@ Re-check S517 (design/pr4_check/recheck_r1.md, host program bench/pr4_review/law
 65a0faf934, passes on 82bfd5e4bb; a false landed flag gives the thrust back at once when it clears. The limit above is confirmed by code
 reading (vehicle_local_position gone -> flags clear -> hover thrust on the ground). No second fix: the reviewer's variant has the same gap,
 and holding zero thrust without a land detector would cut a false landing in flight. Stated in the reply draft and in Q71.
+
+## D-OWNER-Q71 (S519, 2026-12-27): carry-over of the PR #4 fixes to pr/indi-control
+Owner: push + replies (PR #4), keep the 37 commits for now, carry over to #3, re-fly G2/G4/G5 then G3 if they hold.
+Chosen: one neutral commit that renames the parameter members, then 36 of the 37 commits cherry-picked in order on 03b1f01046; result
+79c686503c, INDI code and message identical to ba46c98254 (`git diff`, test files and their CMake lines excepted). Left out: 1e6285f0d7 (board file
+of the other base). The library move is included, so that both PRs hold the same files. Rejected: re-applying only findings 1 to 5 (two
+code versions to maintain, and the gates would not describe #4's code). Commits between the first fix and the test commit do not pass
+the old unit tests. No gate verdict transfers: v4 stays with 03b1f01046 until the new freeze is flown.
+Overturned by: a build or flight failure on this base that ba46c98254 does not show.
