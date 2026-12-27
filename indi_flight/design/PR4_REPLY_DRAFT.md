@@ -74,7 +74,7 @@
 
 ## Other points
 
-**S1 (K = 20).** One Gazebo flight at `MC_INDI_K_R/P/Y` = 20 stayed stable, but without the 1 rad yaw step of the reported case, and the rpm rate in that setup was not verified. The problem is neither reproduced nor refuted, and no code or tuning advice was changed for it.
+**S1 (K = 20).** Not reproduced in Gazebo: one flight at `MC_INDI_K_R/P/Y` = 20 with a 120 deg yaw step and a 3 m step ended 0.02 m from the setpoint, with a max tilt of 37 deg. The simulated rpm rate in that flight was not measured. The review's simulation still fails at 18 and above and the cause is unknown, so the page now names 16 rad/s as the highest value that was stable there and advises small steps with a yaw step at each value (9703aa4821).
 
 **S2 (PR description).** Corrected text below.
 
@@ -104,7 +104,7 @@ All flights are headless SITL on `gz_x500` (flat ground, no wind), on 65a0faf934
 
 - Smoke, 3 runs on the new head and 3 on 20ef24f7a2: take off and land in stock modes, INDI flies the hover and one position step. All passed; step rise 1.15 s on both, overshoot 9.5 % (new) and 9.9 % (old).
 - Touchdown in INDI: landed and disarmed (2 runs, and 1 on the head 82bfd5e4bb). The old head did not disarm.
-- Once each: 120 deg yaw step with a 3 m step; loss of one motor's rpm (Return); setpoint stream stopped for 3 s; entry at about 31 deg tilt (refused); `K_R/P/Y` = 20.
+- Once each: 120 deg yaw step with a 3 m step; loss of one motor's rpm (Return); setpoint stream stopped for 3 s; entry at about 31 deg tilt (refused); `K_R/P/Y` = 20, with and without the yaw step (one flight each).
 
 Not flown: an accepted entry at high tilt, a false ground contact in flight, rpm loss during a manoeuvre, position loss after landing. Nothing was flown on hardware.
 

@@ -91,3 +91,15 @@ shows a cause. `--entry cli` (n=1) is close to the group: overshoot 9.44 %, sett
 
 `./run.sh td3 new --scenario touchdown`: maybe_landed 0.48 s, landed 0.82 s, auto disarm 2.84 s after contact, max tilt 0.05 deg, no
 upward motion, same as td1 and td2. The fixed case (position lost after landing) was not flown. All other rows are on 65a0faf934.
+
+## K = 20 with a yaw step (S1)
+
+Command: `cd bench/p15_fly && ./run.sh s1k20yaw new --scenario yaw_step --param MC_INDI_K_R=20 --param MC_INDI_K_P=20 --param MC_INDI_K_Y=20` (ulg: build/p15_fly/s1k20yaw.ulg)
+- Driver: stayed_in_indi true, end_error_m 0.019, end_yaw_error_deg 0.007, max tilt 37.0 deg, nav_states [4, 17, 4, 23, 18, 4]
+- INDI window (nav_state 23): 17.04 s; final position 2.99 m from INDI-entry position, max deviation 3.16 m (pyulog; driver reference differs)
+- z (NED) range -2.54 to -2.13 m, end z -2.53 m (vehicle_local_position)
+- Max tilt 36.96 deg from vehicle_attitude over the INDI window
+- Max |body rate| in last 3 s of INDI window: 0.018 rad/s (roll 0.013, pitch 0.018, yaw 0.002)
+- actuator_motors any motor >= 0.99 or <= 0.01: 5.8% of INDI samples (10 of 171)
+- Sample rates by timestamp: esc_status 10 Hz (logged rate, 450 samples), actuator_motors 10 Hz (logged), vehicle_local_position 125 Hz
+- Outcome: stayed in INDI through the step with no saturated descent; z stayed within 0.4 m of hover. Last 3 s is the end of the INDI window, not a landing touchdown.
