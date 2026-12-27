@@ -26,13 +26,9 @@
    f9c0f35e04, d 86624aa1eb a575d01d61 5e4accb38c 3a460fd973 fe55de27b5 (notes design/pr4_check/group_{a,b,c,d}.md;
    diffs read by the orchestrator). Reflow the IndiAllocator.hpp header comment of a in the fix pass.
    For Q71: the 5 group d trailers say claude-sonnet-5-5, the agent was 5-6 (guard blocks history rewrite; fix on squash).
-1c. S513 key a-d done: design/pr4_check/key_abcd.md. FIX PASS OPEN (next session, first item, one sonnet/high agent, on top of 495b5515d9):
-   - N1 BLOCKER: scale the position loop thrust_min AND thrust_max by the mean motor gain (touchdown missed at light hover).
-   - N2 MAJOR: in touchdown with ground_contact only, keep the rate loop closed at the minimum thrust; ramp the collective
-     to 0 and cut the torque increments only once maybe_landed is set too (narrower than the owner condition, D-P15-TOUCHDOWN).
-   - N3 MINOR + rest of 18: position loop silent (up to 1 s): zero the rate feedforward when its output is stale, and
-     evaluate the touchdown exit from the land flags in the rate cycle.
-   Checks: law/touchdown (gain 0.8, hover 0.137), ground_contact, false contact during a descent; then a targeted re-check.
+1c. S514 route check design/route_check_514.md: cut = no second key on e+f (P15.r covers it), S1 inside the P15.v batch.
+   Fix pass N1-N3 (key_abcd.md, D-P15-TOUCHDOWN) IN FLIGHT S514 in /tmp/indi_upstream -> design/pr4_check/fix_n1_n3.md; then
+   a re-check of N1-N3 only, then a-d DONE. Group g IN FLIGHT in /tmp/indi_upstream_g (detached) -> group_g.md, then cherry-pick.
 1d. Groups e+f committed S513: fe55de27b5..495b5515d9 (12 commits, local; group_ef.md). SITL built at 3017e388d2; the two later
    commits (blank line, doc) not rebuilt. Diff read by the orchestrator for 14, 16, 17 only: read the rest (6, 13, 15,
    21, 22-26, 24). Untested: the "not ready" latch and the 100 ms timeout against a real commander (add to P15.v flights).
