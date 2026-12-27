@@ -6,7 +6,7 @@
 
 **1.** A saturated yaw demand kept priority over roll and pitch because the allocator worked from the filtered motor state. Fixed in 9a852bf8b7: it now allocates the absolute torque and thrust from a zero base. Checked with host programs (yaw gust, random upsets, unchanged unsaturated command); no saturating case was flown.
 
-**2.** Ground contact made the active mode report itself unavailable and stopped the increments, so Return was flown from the ground. Fixed in a129c19bef, e5af8e399f and e4724ecfb9: ground contact counts only after a commanded descent, and the mode stays available while active and armed. In Gazebo the old head did not disarm and the new one lands and disarms (3 runs); 0330cb9a88 (position lost after landing) was only read, and a descent slower than 1.1 x `LNDMC_Z_VEL_MAX` is not treated as a touchdown.
+**2.** Ground contact made the active mode report itself unavailable and stopped the increments, so Return was flown from the ground. Fixed in a129c19bef, e5af8e399f and e4724ecfb9: ground contact counts only after a commanded descent, and the mode stays available while active and armed. In Gazebo the old head did not disarm and the new one lands and disarms (3 runs); 0330cb9a88 keeps the thrust at zero when the position is lost after landing (host program only). If the local position stops completely, the land detector clears its own state and the hover thrust can come back on the ground before the failsafe acts. Also, a descent slower than 1.1 x `LNDMC_Z_VEL_MAX` is not treated as a touchdown.
 
 ## Comment 8104770660 (MAJOR, findings 3 to 9)
 
@@ -64,7 +64,7 @@
 
 **27.** The simulation steps were outdated or missing; they are updated (826161bbf9). Entry with `commander mode ext1` was flown once; the rest is read only.
 
-**28.** The developer note is removed (826161bbf9). In Gazebo, losing one motor's rpm led to Return; the page only says the failsafe engages.
+**28.** The developer note is removed (826161bbf9). Losing one motor's rpm in a Gazebo hover led to Return after about 0.2 s; the page now states this result and that another mode has to be selected before INDI can be entered again (1ac5d6fd7c).
 
 **29.** The rule for refused gains is corrected (826161bbf9, 0264db6b2a). Read against the code.
 

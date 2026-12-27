@@ -895,3 +895,7 @@ Chosen: skip that reset only while the land detector reports landed (0330cb9a88)
 also drop the immediate thrust recovery for a false contact in flight. Limit: if vehicle_local_position stops altogether, the land detector
 clears its flags too (lpos_available, 1 s) and the hover thrust still comes back on the ground. By code reading; build and one normal
 touchdown flight only. Overturned by: a host or SITL case where a false landed flag in flight holds the thrust at zero after a position loss.
+Re-check S517 (design/pr4_check/recheck_r1.md, host program bench/pr4_review/law/touchdown_position_lost.cpp): landed + position lost fails on
+65a0faf934, passes on 82bfd5e4bb; a false landed flag gives the thrust back at once when it clears. The limit above is confirmed by code
+reading (vehicle_local_position gone -> flags clear -> hover thrust on the ground). No second fix: the reviewer's variant has the same gap,
+and holding zero thrust without a land detector would cut a false landing in flight. Stated in the reply draft and in Q71.

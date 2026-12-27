@@ -33,4 +33,6 @@ and run, about 25 s in parallel for the whole set, `random_upsets` is the longes
 motor gain below 1 and a stalled position topic. It prints PASS/FAIL and exits non-zero on a failure: 10 fail at
 495b5515d9, none at dd4eb90006. `Cfg::gain` in `sim.hpp` is the delivered thrust per command.
 
+`law/touchdown_position_lost` (R1 recheck, scripted land detector flags) prints PASS/FAIL: 4 fail at 65a0faf934, none at 82bfd5e4bb.
+
 Findings 2, 9, 13 to 17 and 21 to 31 were found by reading the code and docs, without a program.

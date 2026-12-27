@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build one review program against a PR source tree. Host g++, no simulator.
 #   PR_TREE=/tmp/<worktree> build.sh law/t3.cpp /tmp/out/t3
+#   PR_TREE=/tmp/<worktree> build.sh law/touchdown_position_lost.cpp /tmp/out/tpl   (R1 recheck)
 # CYCLE=zero_base   link the reviewer's trial of the zero-base change instead of the tree's IndiControlCycle.cpp
 # ACCEL=ff_zeroed   link the reviewer's trial of the zeroed jerk feedforward instead of the tree's library
 # GEN=<build dir>   generated uORB/parameter headers (default: the main checkout's px4_sitl_test build)
