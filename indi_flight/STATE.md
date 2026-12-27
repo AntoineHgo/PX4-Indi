@@ -21,8 +21,8 @@
 ## Next actions (open work only)
 1. P15.0 DONE S511: design/PR4_REVIEW_CHECK.tsv 36 rows, 0 WRONG (16, 31 PARTLY), notes design/pr4_check/rows_*.md;
    decision column = fix to apply; the commit and check columns are to be filled in P15.r.
-1b. Upstream branch tip 65a0faf934 (local, /tmp/indi_upstream; build tree /tmp/indi_upstream_c is at the same commit, SITL built,
-   1 flight OK). Groups a-g DONE (S514). Route check S514: design/route_check_514.md (cuts: no second key on e+f, S1 inside the
+1b. Upstream branch tip 82bfd5e4bb (local, /tmp/indi_upstream; build tree /tmp/indi_upstream_c is at the same commit; SITL built one
+   docs-only commit wording earlier, touchdown flight td3 OK). Groups a-g DONE (S514). Route check S514: design/route_check_514.md (cuts: no second key on e+f, S1 inside the
    P15.v batch, P15.r is the only further review).
    For Q71: the group d and g trailers name different sonnet versions (cannot rewrite; fix on squash).
 2. P15.v DONE S516: results/p15_verify/README.md (flights old 20ef24f7a2 vs new 65a0faf934, 0 LOC, about 6 flights left of 30),
@@ -30,11 +30,13 @@
 2b. Finding 28: put the observed rpm-loss result in indi.md (Return 0.22 s after the loss; same mode refused after rpm is back until
    another mode is selected). S1: the K = 20 smoke passed in Gazebo but has no 1 rad yaw step and the rpm rate was not checked, so it
    neither reproduces nor refutes the review case; one yaw_step flight at K = 20 closes it, else indi.md keeps the K = 16 limit.
-3. P15.h: finding 23, pure move, its own last commit (droppable); byte-compare .text before and after.
-4. P15.r (S516: reviewer in flight, output design/pr4_check/final_review.md): review 20ef24f7a2..HEAD, incl. the 2 MINOR of design/pr4_check/rekey_n1_n3.md (thrust step when a touchdown stage ends;
-   contact command near the maybe_landed threshold with very unequal motor gains), and the stated limit: a false maybe_landed
-   in a descent passes 30 deg after 0.17-0.28 s. Then PR4_REPLY_DRAFT.md, P15.q Q71 + WAIT_OWNER. At session start: GET PR #4
-   comments (S514: none new). Directive items 3-8 and 10 in QUESTIONS.md hold.
+3. P15.r, rest: review done S516 (design/pr4_check/final_review.md: 0 BLOCKER, R1 MAJOR, R2 MINOR docs, the 2 older MINOR need no fix).
+   R1 fixed in 0330cb9a88 with a narrower guard than the reviewer's (D-P15-R1), R2 in 82bfd5e4bb. Open: targeted re-check of R1 by an
+   agent that did not write it, with a host program (landed + position lost > 1 s: fails at 65a0faf934, passes after; false contact in
+   flight + position lost: thrust returns once landed clears). Then PR4_REPLY_DRAFT.md + commit/check columns of PR4_REVIEW_CHECK.tsv.
+4. P15.h: finding 23, pure move, its own last commit (droppable); byte-compare .text before and after.
+5. P15.q: Q71 (state: 82bfd5e4bb has only one flight, the A/B table is on 65a0faf934) + WAIT_OWNER. At session start: GET PR #4
+   comments (S516: none new). Directive items 3-8 and 10 in QUESTIONS.md hold.
 - No push, no GitHub write (Q66 rule). Ask only per directive item 10.
 
 ## Notes (for a relaunch that needs to touch the PR branches)

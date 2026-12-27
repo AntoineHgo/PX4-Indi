@@ -86,3 +86,8 @@ shows a cause. `--entry cli` (n=1) is close to the group: overshoot 9.44 %, sett
 - The reason for the fast-entry refusal is not printed; it rests on the tilt value (31 deg against a 20 deg limit).
 - K = 20 with a yaw step.
 - A 3 m step tilts 39 to 42 deg on both heads; not compared with the stock controller.
+
+## After the review fix (82bfd5e4bb)
+
+`./run.sh td3 new --scenario touchdown`: maybe_landed 0.48 s, landed 0.82 s, auto disarm 2.84 s after contact, max tilt 0.05 deg, no
+upward motion, same as td1 and td2. The fixed case (position lost after landing) was not flown. All other rows are on 65a0faf934.

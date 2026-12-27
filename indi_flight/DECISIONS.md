@@ -888,3 +888,10 @@ changes a group's fix that is already committed (then a follow-up commit, no rew
   then needs MPC_MANTHR_MIN + 0.01. The ground contact stage therefore lowers the command to min(MPC_MANTHR_MIN,
   MPC_THR_MIN) = 0.08 at defaults, rate loop closed. Landed in 12 of 12 gain x hover cases (9 of 12 before). Still
   overturned if a Gazebo touchdown does not reach landed.
+
+## D-P15-R1 (S516, 2026-12-27): position lost after landing
+Review R1: a lost position estimate reset the touchdown, so a landed, still armed vehicle got hover thrust.
+Chosen: skip that reset only while the land detector reports landed (0330cb9a88). Rejected: deleting the reset (reviewer's fix), which would
+also drop the immediate thrust recovery for a false contact in flight. Limit: if vehicle_local_position stops altogether, the land detector
+clears its flags too (lpos_available, 1 s) and the hover thrust still comes back on the ground. By code reading; build and one normal
+touchdown flight only. Overturned by: a host or SITL case where a false landed flag in flight holds the thrust at zero after a position loss.
