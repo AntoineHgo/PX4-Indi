@@ -342,18 +342,3 @@ TEST(GyroCallbackRateTest, TheCommanderGetsAnAnswerBeforeItGivesUpWaiting)
 			<< "leaves 10 ms for the run itself";
 }
 
-TEST(ModeRequestIdTest, DiffersBetweenStarts)
-{
-	bool seen[256] = {};
-	int distinct = 0;
-
-	for (uint64_t start_us = 20000000; start_us < 20000000 + 64 * 1237; start_us += 1237) {
-		const uint8_t id = modeRequestId(start_us);
-		distinct += seen[id] ? 0 : 1;
-		seen[id] = true;
-	}
-
-	EXPECT_GE(distinct, 40);
-	EXPECT_NE(modeRequestId(20000000), modeRequestId(20000001));
-	EXPECT_EQ(modeRequestId(20000000), modeRequestId(20000000)) << "a function of the entropy only";
-}

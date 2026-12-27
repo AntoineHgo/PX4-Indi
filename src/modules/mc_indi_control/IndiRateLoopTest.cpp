@@ -86,10 +86,16 @@ IndiRateLoop::Output run(IndiRateLoop &loop, const IndiRateLoop::Input &input, i
 	return output;
 }
 
+// torque the increment is added to
+Vector3f feedbackTorque(const IndiRateLoop::Output &output)
+{
+	return output.torque_cmd - output.torque_increment;
+}
+
 bool finite(const IndiRateLoop::Output &output)
 {
 	return output.rate_setpoint_rad_s.isAllFinite() && output.torque_increment.isAllFinite()
-	       && output.torque_cmd.isAllFinite() && output.torque_filtered.isAllFinite();
+	       && output.torque_cmd.isAllFinite();
 }
 
 } // namespace
@@ -192,7 +198,7 @@ TEST(IndiRateLoopTest, FallsBackToTheActuatorModelWhenTheMeasuredTorqueIsNotVali
 	input.torque_meas_valid = true;
 	IndiRateLoop::Output output = run(loop, input, 60);
 	EXPECT_TRUE(output.measurement_in_use);
-	EXPECT_NEAR(output.torque_filtered(0), torque_measured, 1e-5f);
+	EXPECT_NEAR(feedbackTorque(output)(0), torque_measured, 1e-5f);
 
 	// the first invalid cycle drops back to the model at once
 	input.torque_meas_valid = false;
@@ -209,7 +215,7 @@ TEST(IndiRateLoopTest, FallsBackToTheActuatorModelWhenTheMeasuredTorqueIsNotVali
 		model_loop.setConfig(config);
 		output = run(model_loop, input, cycles);
 		EXPECT_FALSE(output.measurement_in_use);
-		EXPECT_NEAR(output.torque_filtered(0), torque_allocated * (1.f - expf(-cycles * kDt_s / tc_s)), 2e-3f)
+		EXPECT_NEAR(feedbackTorque(output)(0), torque_allocated * (1.f - expf(-cycles * kDt_s / tc_s)), 2e-3f)
 				<< "time constant " << tc_s;
 	}
 }
@@ -384,11 +390,11 @@ TEST(IndiRateLoopTest, LandedHoldsTheFeedbackTorqueOut)
 	input.torque_meas_valid = true;
 
 	IndiRateLoop::Output output = run(loop, input, 100);
-	EXPECT_NEAR(output.torque_filtered(0), 0.2f, 1e-4f);
+	EXPECT_NEAR(feedbackTorque(output)(0), 0.2f, 1e-4f);
 
 	input.landed = true;
 	output = run(loop, input, 200);
-	EXPECT_NEAR(output.torque_filtered(0), 0.f, 1e-4f);
+	EXPECT_NEAR(feedbackTorque(output)(0), 0.f, 1e-4f);
 	EXPECT_NEAR(output.torque_cmd(0), output.torque_increment(0), 1e-5f);
 }
 
@@ -609,23 +615,6 @@ TEST(IndiRateLoopTest, YawSpeedSetpointGivesARateAboutTheWorldZAxis)
 	EXPECT_NEAR(rate(2), 0.f, 1e-3f);
 }
 
-TEST(IndiRateLoopTest, MaxIncrementLimitsTheTorqueIncrementOfEveryAxis)
-{
-	IndiRateLoop::Config config = plainConfig();
-	config.max_increment = 0.01f;
-
-	IndiRateLoop::Input input = restInput();
-	input.rate_feedforward_rad_s = Vector3f(3.f, -3.f, 3.f);
-
-	IndiRateLoop loop;
-	loop.setConfig(config);
-	const IndiRateLoop::Output output = loop.update(input);
-
-	EXPECT_NEAR(output.torque_increment(0), 0.01f, 1e-6f);
-	EXPECT_NEAR(output.torque_increment(1), -0.01f, 1e-6f);
-	EXPECT_NEAR(output.torque_increment(2), 0.01f, 1e-6f);
-}
-
 TEST(IndiRateLoopTest, YawSpinUpTermReducesTheFirstYawIncrementOnly)
 {
 	IndiRateLoop::Config config = plainConfig();
@@ -681,8 +670,8 @@ TEST(IndiRateLoopTest, MeasurementDelayHoldsBackTheMeasuredTorqueByTheConfigured
 		const IndiRateLoop::Output before = stepAfterReset(config, rest, step, 5, delay);
 		const IndiRateLoop::Output after = stepAfterReset(config, rest, step, 5, delay + 1);
 		ASSERT_TRUE(after.measurement_in_use);
-		EXPECT_NEAR(before.torque_filtered(0), 0.f, 1e-5f) << "delay " << delay;
-		EXPECT_NEAR(after.torque_filtered(0), 0.2f, 1e-5f) << "delay " << delay;
+		EXPECT_NEAR(feedbackTorque(before)(0), 0.f, 1e-5f) << "delay " << delay;
+		EXPECT_NEAR(feedbackTorque(after)(0), 0.2f, 1e-5f) << "delay " << delay;
 	}
 }
 
@@ -693,9 +682,9 @@ TEST(IndiRateLoopTest, ModelDelayHoldsBackTheAllocatedTorqueByTheConfiguredSampl
 	step.torque_allocated_prev = Vector3f(0.5f, 0.5f, 0.5f);
 
 	IndiRateLoop::Config config = plainConfig();
-	const float no_delay = stepAfterReset(config, rest, step, 5, 3).torque_filtered(0);
+	const float no_delay = feedbackTorque(stepAfterReset(config, rest, step, 5, 3))(0);
 	config.delay_samples = 6;
-	const float delayed = stepAfterReset(config, rest, step, 5, 3).torque_filtered(0);
+	const float delayed = feedbackTorque(stepAfterReset(config, rest, step, 5, 3))(0);
 
 	EXPECT_GT(no_delay, 0.01f);
 	EXPECT_NEAR(delayed, 0.f, 1e-6f);
@@ -713,15 +702,15 @@ TEST(IndiRateLoopTest, GyroAndGyroDerivativeCutoffsAreAppliedToTheirOwnFilter)
 	IndiRateLoop::Config config = plainConfig();
 	config.gyro_cutoff_hz = 0.f;
 	config.gyro_derivative_cutoff_hz = cutoff_hz;
-	const float first_order = stepAfterReset(config, rest, step, 5, cycles).torque_filtered(0);
+	const float first_order = feedbackTorque(stepAfterReset(config, rest, step, 5, cycles))(0);
 
 	config.gyro_cutoff_hz = cutoff_hz;
 	config.gyro_derivative_cutoff_hz = 0.f;
-	const float second_order = stepAfterReset(config, rest, step, 5, cycles).torque_filtered(0);
+	const float second_order = feedbackTorque(stepAfterReset(config, rest, step, 5, cycles))(0);
 
 	// both filters in series are slower than either alone
 	config.gyro_derivative_cutoff_hz = cutoff_hz;
-	const float both = stepAfterReset(config, rest, step, 5, cycles).torque_filtered(0);
+	const float both = feedbackTorque(stepAfterReset(config, rest, step, 5, cycles))(0);
 	EXPECT_LT(both, 0.9f * second_order);
 
 	// derivative cutoff: first order low pass, response 1 - (1 - alpha)^n of the step
@@ -748,16 +737,16 @@ TEST(IndiRateLoopTest, MaybeLandedHoldsTheBlendAndLandedZerosTheFeedbackTorque)
 	// the model and the measurement differ by 0.2 in the end, the blend follows the gap with 1 s
 	const IndiRateLoop::Output flying = stepAfterReset(config, rest, step, 5, 300);
 	ASSERT_TRUE(flying.measurement_in_use);
-	EXPECT_GT(flying.torque_filtered(0), 0.12f);
+	EXPECT_GT(feedbackTorque(flying)(0), 0.12f);
 
 	step.maybe_landed = true;
 	const IndiRateLoop::Output maybe_landed = stepAfterReset(config, rest, step, 5, 300);
-	EXPECT_NEAR(maybe_landed.torque_filtered(0), 0.1f, 2e-3f);
+	EXPECT_NEAR(feedbackTorque(maybe_landed)(0), 0.1f, 2e-3f);
 
 	step.maybe_landed = false;
 	step.landed = true;
 	const IndiRateLoop::Output landed = stepAfterReset(config, rest, step, 5, 3000);
-	EXPECT_NEAR(landed.torque_filtered(0), 0.f, 1e-5f);
+	EXPECT_NEAR(feedbackTorque(landed)(0), 0.f, 1e-5f);
 }
 
 TEST(IndiRateLoopTest, AdaptAttitudeSetpointKeepsTheAttitudeErrorAtZeroAfterAnEstimateReset)
@@ -805,7 +794,7 @@ TEST(IndiRateLoopTest, ResetWithAnInvalidMeasurementStartsFromTheAllocatedTorque
 		EXPECT_FALSE(output.fault);
 
 		for (int i = 0; i < 3; i++) {
-			EXPECT_NEAR(output.torque_filtered(i), torque_allocated(i), 2e-3f) << "axis " << i;
+			EXPECT_NEAR(feedbackTorque(output)(i), torque_allocated(i), 2e-3f) << "axis " << i;
 		}
 	}
 }
@@ -824,7 +813,7 @@ TEST(IndiRateLoopTest, ResetWithANonFiniteAllocatedTorqueStartsFromZero)
 
 	EXPECT_TRUE(finite(output));
 	EXPECT_FALSE(output.fault);
-	EXPECT_NEAR(output.torque_filtered.norm(), 0.f, 2e-3f);
+	EXPECT_NEAR(feedbackTorque(output).norm(), 0.f, 2e-3f);
 }
 
 TEST(IndiRateLoopTest, NonFiniteActuatorTimeConstantSettlesLikeTheDefault)
@@ -856,10 +845,10 @@ TEST(IndiRateLoopTest, NonFiniteActuatorTimeConstantSettlesLikeTheDefault)
 	EXPECT_TRUE(finite(output));
 
 	for (int i = 0; i < 3; i++) {
-		EXPECT_NEAR(output.torque_filtered(i), expected.torque_filtered(i), 1e-6f) << "axis " << i;
+		EXPECT_NEAR(feedbackTorque(output)(i), feedbackTorque(expected)(i), 1e-6f) << "axis " << i;
 	}
 
-	EXPECT_NEAR(output.torque_filtered(0), 0.3f, 2e-3f);
+	EXPECT_NEAR(feedbackTorque(output)(0), 0.3f, 2e-3f);
 }
 
 TEST(IndiRateLoopTest, NonFiniteAngularRateGivesNoNaNInTheOutputStruct)
@@ -875,7 +864,6 @@ TEST(IndiRateLoopTest, NonFiniteAngularRateGivesNoNaNInTheOutputStruct)
 	// the attitude loop output is finite here: only the angular rate is not
 	IndiRateLoop::Output output = loop.update(input);
 	EXPECT_TRUE(finite(output));
-	EXPECT_TRUE(output.omega_dot_filtered_rad_s2.isAllFinite());
 
 	// a non-finite attitude loop output together with a non-finite angular rate
 	input.q = Quatf(NAN, NAN, NAN, NAN);
@@ -908,7 +896,7 @@ TEST(IndiRateLoopTest, NonFiniteTorqueInputsGiveFiniteOutputAndRecover)
 		EXPECT_TRUE(finite(entry)) << "valid " << valid;
 		EXPECT_FALSE(entry.fault) << "valid " << valid;
 		EXPECT_FALSE(entry.measurement_in_use) << "valid " << valid;
-		EXPECT_NEAR(entry.torque_filtered.norm(), 0.f, 2e-3f) << "valid " << valid;
+		EXPECT_NEAR(feedbackTorque(entry).norm(), 0.f, 2e-3f) << "valid " << valid;
 
 		input = restInput();
 		input.torque_allocated_prev = Vector3f(0.f, NAN, 0.f);

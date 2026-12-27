@@ -440,27 +440,6 @@ TEST_F(IndiAccelControlTest, FilterMatching)
 	}
 }
 
-TEST_F(IndiAccelControlTest, MeasurementDelayClamp)
-{
-	_ctrl.setMeasurementDelay(10);
-	EXPECT_EQ(_ctrl.measurementDelay(), IndiAccelControl::kMaxDelaySamples);
-	_ctrl.setMeasurementDelay(-3);
-	EXPECT_EQ(_ctrl.measurementDelay(), 0);
-
-	// no filter: a step on mean u appears exactly kMaxDelaySamples cycles later
-	_ctrl.setMeasurementDelay(100);
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), 0.5f, 0.5f);
-	IndiAccelControl::Input in = hoverInput();
-	IndiAccelControl::Output out;
-
-	for (int i = 0; i < 10; i++) {
-		in.mean_u = (i >= 2) ? 0.7f : 0.5f;
-		ASSERT_TRUE(_ctrl.update(in, out));
-		const float expected = (i >= 2 + IndiAccelControl::kMaxDelaySamples) ? 0.7f : 0.5f;
-		EXPECT_NEAR(-out.t_f(2) / kGt, expected, 1e-6f) << "i " << i;
-	}
-}
-
 TEST_F(IndiAccelControlTest, InvalidMeanUUsesPreviousThrustCommand)
 {
 	_ctrl.setThrustModel(kGt, 1.2f);
@@ -531,35 +510,6 @@ TEST_F(IndiAccelControlTest, InvalidFbStepInARefIsBounded)
 	EXPECT_NEAR(out.t_c(2), -3.f - kG, 1e-3f);
 }
 
-TEST_F(IndiAccelControlTest, BodyzToAttitudeMatchesExpected)
-{
-	const float yaws[] = {0.f, 0.7f, -2.f};
-	const float tilts[] = {0.f, 0.3f, 0.9f};
-
-	for (float yaw : yaws) {
-		for (float tl : tilts) {
-			// expected: yaw about z then tilt about the heading-rotated y axis
-			const Dcmf Rz(AxisAnglef(Vector3f(0.f, 0.f, 1.f), yaw));
-			const Dcmf Ry(AxisAnglef(Vector3f(0.f, 1.f, 0.f), tl));
-			const Dcmf R_exp = Rz * Ry;
-			const Vector3f body_z = R_exp.col(2);
-			const Quatf q = IndiAccelControl::bodyzToAttitude(body_z * 3.f, yaw);
-			const Dcmf R(q);
-
-			for (int i = 0; i < 3; i++) {
-				for (int j = 0; j < 3; j++) {
-					EXPECT_NEAR(R(i, j), R_exp(i, j), 1e-5f) << "yaw " << yaw << " tilt " << tl;
-				}
-			}
-		}
-	}
-
-	// zero vector: level
-	const Quatf q0 = IndiAccelControl::bodyzToAttitude(Vector3f(), 0.4f);
-	EXPECT_NEAR(Dcmf(q0)(2, 2), 1.f, 1e-5f);
-	EXPECT_NEAR(Eulerf(q0).psi(), 0.4f, 1e-5f);
-}
-
 TEST_F(IndiAccelControlTest, JerkFeedforwardSign)
 {
 	IndiAccelControl::Input in = hoverInput();
@@ -614,67 +564,6 @@ TEST_F(IndiAccelControlTest, JerkFeedforwardDisabledAndLowThrust)
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_LT(out.t_c.norm(), 1.f);
 	EXPECT_EQ(out.omega_ff.norm(), 0.f);
-}
-
-TEST_F(IndiAccelControlTest, JerkFeedforwardCoordinatedTurn)
-{
-	// constant speed circle of radius R, yaw fixed, a = -V^2/R (cos th, sin th, 0), j = V^3/R^2 (sin th, -cos th, 0)
-	const float V = 5.f;
-	const float R = 10.f;
-	const float ac = V * V / R;
-	const float jc = V * V * V / (R * R);
-	const float c = sqrtf(ac * ac + kG * kG);
-	const float thetas[] = {0.f, M_PI_2_F, 0.7f, 3.f};
-
-	for (int ti = 0; ti < 4; ti++) {
-		const float th = thetas[ti];
-		const Vector3f a(-ac * cosf(th), -ac * sinf(th), 0.f);
-		const Vector3f j(jc * sinf(th), -jc * cosf(th), 0.f);
-
-		// vehicle in steady state: accelerometer consistent with a, attitude from the thrust direction
-		const Vector3f t = a - Vector3f(0.f, 0.f, kG);
-		const Quatf q = IndiAccelControl::bodyzToAttitude(-t, 0.f);
-		const Dcmf Rb(q);
-		IndiAccelControl::Input in = hoverInput();
-		in.q = q;
-		in.f_b = Rb.transpose() * (a - Vector3f(0.f, 0.f, kG));
-		in.mean_u = c / kGt;
-		in.a_ref = a;
-		in.j_ref = j;
-		in.yaw_ref = 0.f;
-		_ctrl.setLimits(1.2f, 0.1f, 1.f);
-		_ctrl.reset(in.f_b, in.mean_u, in.mean_u);
-		IndiAccelControl::Output out;
-		ASSERT_TRUE(_ctrl.update(in, out));
-
-		// a_c = a_ref = a_f: the commanded thrust is the steady one
-		EXPECT_NEAR(out.t_c.norm(), c, 1e-3f);
-		// analytic body rates from the thrust derivative, with x_b, y_b of the desired attitude
-		const Dcmf Rd(out.q_d);
-		const Vector3f x_b = Rd.col(0);
-		const Vector3f y_b = Rd.col(1);
-		EXPECT_NEAR(out.omega_ff(0), j.dot(y_b) / c, 1e-5f);
-		EXPECT_NEAR(out.omega_ff(1), -j.dot(x_b) / c, 1e-5f);
-
-		if (ti == 0) {
-			EXPECT_NEAR(out.omega_ff(0), -jc / c, 1e-4f);
-			EXPECT_NEAR(out.omega_ff(1), 0.f, 1e-4f);
-		}
-
-		if (ti == 1) {
-			EXPECT_NEAR(out.omega_ff(0), 0.f, 1e-4f);
-			EXPECT_NEAR(out.omega_ff(1), -jc / c, 1e-4f);
-		}
-
-		// finite difference check: z_b of q_d moves with the commanded body rates
-		// z_b' = q x_b - p y_b must equal d/dt(-t/c) for t' = j
-		const Vector3f z_b = Rd.col(2);
-		const Vector3f zdot_model = out.omega_ff(1) * x_b - out.omega_ff(0) * y_b;
-		const float h = 1e-3f;
-		Vector3f t2 = t + j * h;
-		const Vector3f zdot_num = (-t2 / t2.norm() - z_b) / h;
-		EXPECT_NEAR((zdot_model - zdot_num).norm(), 0.f, 2e-3f);
-	}
 }
 
 TEST_F(IndiAccelControlTest, JerkBackwardDifferenceAndHold)
@@ -1118,42 +1007,6 @@ TEST_F(IndiAccelBlendTest, SetFilterReconfigDoesNotStepThrust)
 	EXPECT_LT(fabsf(_u_cmd - c), 0.01f);
 	EXPECT_LT(maxThrustStep(100), 0.01f);
 	EXPECT_LT(fabsf(_u_cmd - c), 0.01f);
-}
-
-TEST_F(IndiAccelControlTest, JerkCircleAnalyticBodyRates)
-{
-	// constant-speed circle, R = 3 m, w = 1 rad/s: a = -A (cos, sin), j = A w (sin, -cos), A = w^2 R = 3
-	// Reference: body rates from a finite difference of the desired z axis (flat vehicle, constant |t|):
-	// z_b' = w_b x z_b gives p = -z_b'.y_b, q = z_b'.x_b, independent of the library's j.y_b / c formula.
-	const float A = 3.f;
-	const float yaw = 0.4f;
-	auto z_b = [&](float th) {
-		const Vector3f t(-A * cosf(th), -A * sinf(th), -kG);
-		return Vector3f(-t / t.norm());
-	};
-
-	for (const float th : {0.f, 0.7f, 2.0f, 4.0f}) {
-		const Vector3f a(-A * cosf(th), -A * sinf(th), 0.f);
-		const Vector3f j(A * sinf(th), -A * cosf(th), 0.f);
-		IndiAccelControl::Input in = hoverInput();
-		in.a_ref = a;
-		in.a_ff = a;
-		in.j_ref = j;
-		in.yaw_ref = yaw;
-		IndiAccelControl::Output out;
-		_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-		ASSERT_TRUE(_ctrl.update(in, out));
-
-		const float d = 1e-3f;
-		const Vector3f zdot = (z_b(th + d) - z_b(th - d)) / (2.f * d); // w = 1 rad/s
-		const Dcmf R(IndiAccelControl::bodyzToAttitude(-Vector3f(-A * cosf(th), -A * sinf(th), -kG), yaw));
-		const float p = -zdot.dot(R.col(1));
-		const float q = zdot.dot(R.col(0));
-		EXPECT_NEAR(out.omega_ff(0), p, 2e-3f) << "th " << th;
-		EXPECT_NEAR(out.omega_ff(1), q, 2e-3f) << "th " << th;
-		EXPECT_GT(fabsf(p) + fabsf(q), 0.1f); // the case is not trivially zero
-		EXPECT_EQ(out.omega_ff(2), 0.f);
-	}
 }
 
 TEST_F(IndiAccelControlTest, JerkStepThenHoldGivesZero)

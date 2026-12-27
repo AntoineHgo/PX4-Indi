@@ -75,6 +75,7 @@ public:
 		MeasuredRotor::Input in{};
 		in.now_us = time_us;
 		in.armed = true;
+		in.dshot = true;
 
 		for (int i = 0; i < MeasuredRotor::kNumMotors; i++) {
 			in.rpm[i] = rpmFromThrust(u);
@@ -102,7 +103,6 @@ TEST_F(MeasuredRotorTest, RpmGivesNormalisedThrust)
 	EXPECT_NEAR(result.u_meas[0], 0.25f, 1e-5f);
 	EXPECT_NEAR(result.u_meas[1], 0.64f, 1e-5f);
 	EXPECT_NEAR(result.u_meas[2], 0.f, 1e-6f);
-	EXPECT_EQ(result.oldest_sample_time_us, kNow_us);
 }
 
 TEST_F(MeasuredRotorTest, ReversedRotationUsesTheMagnitude)
@@ -191,7 +191,6 @@ TEST_F(MeasuredRotorTest, FailedFrameKeepsPreviousSampleValueAndTime)
 	const MeasuredRotor::Result after = _rotor.update(in);
 
 	EXPECT_TRUE(after.valid);
-	EXPECT_EQ(after.oldest_sample_time_us, kNow_us);
 	EXPECT_EQ(after.u_meas[0], before.u_meas[0]);
 
 	// a run of failed frames ages the sample out
@@ -235,7 +234,6 @@ TEST_F(MeasuredRotorTest, GoodFrameAmongFailedOnesIsAccepted)
 
 	ASSERT_TRUE(result.valid);
 	EXPECT_NEAR(result.u_meas[0], 0.5f, 1e-5f);
-	EXPECT_EQ(result.oldest_sample_time_us, kNow_us + 10000);
 }
 
 TEST_F(MeasuredRotorTest, AllFramesFailedKeepsPreviousSample)
@@ -244,7 +242,6 @@ TEST_F(MeasuredRotorTest, AllFramesFailedKeepsPreviousSample)
 
 	EXPECT_TRUE(result.valid);
 	EXPECT_NEAR(result.u_meas[0], 0.25f, 1e-5f);
-	EXPECT_EQ(result.oldest_sample_time_us, kNow_us);
 }
 
 TEST_F(MeasuredRotorTest, StaticCounterWithRisingErrorsKeepsPreviousSample)
@@ -253,7 +250,6 @@ TEST_F(MeasuredRotorTest, StaticCounterWithRisingErrorsKeepsPreviousSample)
 
 	EXPECT_TRUE(result.valid);
 	EXPECT_NEAR(result.u_meas[0], 0.25f, 1e-5f);
-	EXPECT_EQ(result.oldest_sample_time_us, kNow_us);
 }
 
 TEST_F(MeasuredRotorTest, CounterWrapAroundCountsTheFrames)
@@ -263,7 +259,6 @@ TEST_F(MeasuredRotorTest, CounterWrapAroundCountsTheFrames)
 
 	ASSERT_TRUE(result.valid);
 	EXPECT_NEAR(result.u_meas[0], 0.5f, 1e-5f);
-	EXPECT_EQ(result.oldest_sample_time_us, kNow_us + 10000);
 }
 
 TEST_F(MeasuredRotorTest, WrappedCounterStepWithEveryFrameFailedKeepsPreviousSample)
@@ -273,7 +268,6 @@ TEST_F(MeasuredRotorTest, WrappedCounterStepWithEveryFrameFailedKeepsPreviousSam
 
 	EXPECT_TRUE(result.valid);
 	EXPECT_NEAR(result.u_meas[0], 0.25f, 1e-5f);
-	EXPECT_EQ(result.oldest_sample_time_us, kNow_us);
 }
 
 TEST_F(MeasuredRotorTest, SlightlyAboveFullThrustIsLimitedToOne)

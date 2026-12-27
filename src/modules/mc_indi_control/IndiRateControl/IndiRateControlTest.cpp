@@ -90,7 +90,6 @@ IndiRateControl makeController()
 	ctrl.setActuatorTimeConstant(kActuatorTc);
 	ctrl.setFilterCutoffs(40.f, 20.f);
 	ctrl.setDelaySamples(0);
-	ctrl.setMaxIncrement(1.f);
 	ctrl.setLeadScale(0.f); // the rate lead has dedicated tests
 	return ctrl;
 }
@@ -717,7 +716,6 @@ TEST(IndiRateControlTest, LandedYawIncrementIsZeroWithYawCutoff)
 TEST(IndiRateControlTest, LandedKeepsActuatorModelRunning)
 {
 	IndiRateControl ctrl = makeController();
-	ctrl.setMaxIncrement(0.05f);
 	Vector3f torque;
 
 	const Vector3f applied(0.1f, 0.f, 0.f);
@@ -779,19 +777,6 @@ TEST(IndiRateControlTest, DelayChangeMidRunMovesOneSamplePerCycle)
 
 	// settled at delay 0: the model output trails the applied torque by less than one ramp step
 	EXPECT_NEAR(t_f_last, slope * 59, slope);
-}
-
-TEST(IndiRateControlTest, InvalidMaxIncrementKeepsLastValidLimit)
-{
-	IndiRateControl ctrl = makeController();
-	ctrl.setMaxIncrement(0.05f);
-	ctrl.setMaxIncrement(0.f);
-	ctrl.setMaxIncrement(-1.f);
-	ctrl.setMaxIncrement(NAN);
-
-	// a large rate error asks for far more than 0.05, the limit set before the invalid values still applies
-	const Vector3f torque = ctrl.update(Vector3f(), Vector3f(1.f, 0.f, 0.f), Vector3f(), Vector3f(), kDt, false);
-	EXPECT_NEAR(torque(0), 0.05f, 1e-6f);
 }
 
 namespace
@@ -2036,8 +2021,6 @@ TEST(IndiRateControlYawInvTest, FaultHoldThenRecoveryHasNoStep)
 	const float nan = std::numeric_limits<float>::quiet_NaN();
 	IndiRateControl ctrl = makeYawSpinUpController(27.f);
 	IndiRateControl fresh = makeYawSpinUpController(27.f);
-	ctrl.setMaxIncrement(0.3f);
-	fresh.setMaxIncrement(0.3f);
 	const Vector3f sp(0.f, 0.f, 2.f); // nu = 40
 	Vector3f prev;
 
