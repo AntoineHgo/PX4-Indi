@@ -174,16 +174,16 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
 | A:40 | MC_INDI_INC_MAX row | removed (yaml) | design DONE |
-| B:61-118 | freeze history ends at 84a82071 | add PR #4 fixes, D-FREEZE-4d47c8d3, D-OWNER-Q71, re-fly, DShot sim fix | id |
-| B:88 | freeze that this report describes | [ID] | id |
-| C:9, 14 | R3F / 84a82071 as final freeze | p16/ and [ID] | id |
-| C:28-31 | RATE 49.47; ACCEL/ATT NOT PASSED; yaw path | [RATE], [ACC]; p16/ paths | verdict, number, id |
-| C:32-35 | STEP_RP 13.8-24.0; G4, G5 R1, R6 paths | [STEP]; p16/ paths | number, id |
-| C:36-37 | N4 NOT PASSED; G5 NOT PASSED (v4.G5) | N4 passed; v5.G5 open (TBD) | verdict |
-| C:38-39 | G3, G6 NOT PASSED | TBD | verdict |
-| C:40-41 | G7 247 suites, +49.9 kB; freeze row | [G7], [ID] | number, id |
-| C:122-123 | src/lib/indi_rate_control, src/lib/indi_accel_control | src/modules/mc_indi_control/IndiRateControl/, IndiAccelControl/ (d5134c8581) | design |
-| C:143, 159-163 | current freeze D-FREEZE-84a82071; D-V4-G2ACCEL | D-FREEZE-4d47c8d3; older rows become history | id |
+| B:61-118 | freeze history ends at 84a82071 | add PR #4 fixes, D-FREEZE-4d47c8d3, D-OWNER-Q71, re-fly, DShot sim fix | id DONE |
+| B:88 | freeze that this report describes | [ID] | id DONE |
+| C:9, 14 | R3F / 84a82071 as final freeze | p16/ and [ID] | id DONE |
+| C:28-31 | RATE 49.47; ACCEL/ATT NOT PASSED; yaw path | [RATE], [ACC]; p16/ paths | verdict, number, id DONE |
+| C:32-35 | STEP_RP 13.8-24.0; G4, G5 R1, R6 paths | [STEP]; p16/ paths | number, id DONE |
+| C:36-37 | N4 NOT PASSED; G5 NOT PASSED (v4.G5) | N4 passed; v5.G5 open (TBD) | verdict DONE |
+| C:38-39 | G3, G6 NOT PASSED | TBD | verdict DONE, G3/G6 as TBD-G3 |
+| C:40-41 | G7 247 suites, +49.9 kB; freeze row | [G7], [ID] | number, id DONE |
+| C:122-123 | src/lib/indi_rate_control, src/lib/indi_accel_control | src/modules/mc_indi_control/IndiRateControl/, IndiAccelControl/ (d5134c8581) | design DONE |
+| C:143, 159-163 | current freeze D-FREEZE-84a82071; D-V4-G2ACCEL | D-FREEZE-4d47c8d3; older rows become history | id DONE |
 
 ## Design statements to check by reading the code
 - 03:170-180 entry seeding and latching: order of attitude reference after heading reset (312b08256e), MC_REF_* now read (140a032a47). DONE
@@ -196,7 +196,7 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 - 09:69-72 stock parameter list the mode reads: add MPC_MANTHR_MIN, LNDMC_Z_VEL_MAX, COM_DISARM_LAND, MC_REF_*. DONE
 - Any description of IndiControlStatus fields: new `fault`, `measurement_in_use` (9c0d9c80ba); status also published on exit (6db8683afc). DONE
 - K / rate bandwidth statements (04, 06:88): indi.md now says stable to 16 rad/s, loss of control at 18+ in a host model (2dd8c60f47). DONE
-- 02 and appendix B design text: not read line by line.
+- 02 and appendix B design text: read against 03-05; one sentence on u_0 without measurement corrected in 02. DONE
 
 ## Design rows: corrections to this list
 Code: /tmp/indi_pr_control at 7e34cc404b.
@@ -205,5 +205,5 @@ Code: /tmp/indi_pr_control at 7e34cc404b.
 - 04:247-264: the filtered base still exists in the rate loop, only for the logged thrust_increment (IndiControlCycle.cpp updateRate).
 - Not in the list: the acceleration loop keeps using the motor state while at least one motor is measured (IndiControlCycle.cpp, _mean_u_valid = measured_any); 03 said it stopped.
 - indi.md omits that the position-loss hover thrust and the touchdown contact thrust are scaled by the mean motor gain (IndiControlCycle.cpp updateRate).
-- Still out of date, not edited here: 06_analysis.tex:59 and :96 describe the "synchronised base state of C1", which no longer reaches the motor commands.
+- Still out of date, not edited here: 06_analysis.tex:59 and :96 describe the "synchronised base state of C1", which no longer reaches the motor commands. Checked later: the text is no longer in 06. DONE
 

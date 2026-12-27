@@ -83,9 +83,10 @@ Each line names its source file.
   \item The G2 and G4 rows were re-flown on \texttt{ba446c3a}, 47 cells (\path{results/p98_refly/g2g4_refly/README.md}); this configuration was then superseded by the freezes below.
 \end{itemize}
 
-\section{From the owner review to the final freeze}
+\section{From the owner review to the freeze \texttt{84a82071}}
 
-This section follows the chain from \texttt{ba446c3a} to the freeze that this report describes.
+This section follows the chain from \texttt{ba446c3a} to the freeze \texttt{84a82071}, the freeze of the previous report version.
+All its results are history of \texttt{84a82071}. They do not describe the current firmware.
 Each item names its source file.
 \begin{itemize}
   \item \emph{Review check.}
@@ -122,4 +123,43 @@ Each item names its source file.
     G4 passed 18 of 18, chatter 18 of 18 (cruise at the 33.3~Hz harness line with the stated limit).
     G5 R1 passed 33 of 33 on both keys.
     G5 R6: all computed rows other than N4 pass; N4 row 8 of 9 and G5 verdict not passed (first status sample 285~ms after entry against 250~ms; cause search inconclusive, no amendment; \path{results/p12_refly/r3f/N4_CAUSE_Q68.md}; \path{results/p12_refly/r3f/SCORES_R6.md}).
+\end{itemize}
+
+\section{After the freeze \texttt{84a82071}}
+
+This section leads to the freeze that this report describes.
+\begin{itemize}
+  \item \emph{Review of pull request \#4.}
+    Pull request \#4 holds the same module on a newer upstream base.
+    Four review agents reviewed it at \texttt{20ef24f7a2} and reported 31 findings (\path{design/PR4_REVIEW_2026-12-26.md}).
+    The two to fix before merge were: a saturated yaw demand removed all roll and pitch authority, and a touchdown in the INDI mode triggered Return mode, which climbed away.
+    A check against the code found none of the findings wrong, and two only partly right (\path{design/PR4_REVIEW_CHECK.tsv}).
+  \item \emph{Carry-over.}
+    The owner decided to carry the fixes to \texttt{pr/indi-control} and to fly the gates again (\texttt{D-OWNER-Q71}, \path{DECISIONS.md}).
+    One commit renames the parameter members. Then 36 of the 37 fix commits were cherry-picked in order.
+    The one left out changes a board file of the other base.
+    The two INDI libraries moved into the module directory.
+    No verdict of \texttt{84a82071} transfers to the new code.
+  \item \emph{Freeze \texttt{4d47c8d3}.}
+    \texttt{pr/indi-control} \texttt{4d47c8d3b3}, flown SITL binary SHA-256 prefix \texttt{cdb0d9c4} (\texttt{D-FREEZE-4d47c8d3}).
+    The INDI code is identical to the reviewed and fixed head \texttt{ba46c98254} of pull request \#4, and the stock modules are at zero diff.
+  \item \emph{Re-fly of G2, G4 and G5.}
+    127 INDI flights with the limits, cells, seeds and scorers of \texttt{84a82071} (\path{results/p16_refly/}).
+    G2.RATE, G2.ACCEL, G2.ATT, G2.STEP\_YAW, G4 and G5 passed. The horizontal acceleration cells are at the phase margin limit: 45.31 degrees against 45.
+    G2.STEP\_RP is not passed (0 of 6) (\path{GATES.md}, \path{GATE_STATUS.tsv} rows v5.*).
+  \item \emph{First G3 batch, no verdict.}
+    150 draws were flown on \texttt{cdb0d9c4} and scored (\path{results/p16_refly/g3/SCORES_INDI.md}).
+    The simulated DShot telemetry did not declare its type.
+    The new code counts a rising ESC error count as a failed frame only for DShot.
+    So the firmware could not see the injected losses: 28 rotor-speed-loss draws and 48 draws with dropped frames flew on a held speed taken as fresh.
+    As flown, item 5 had 9 failing draws, 8 of them INDI only, and the score would have been NOT PASSED.
+    The batch was not used because the test did not inject what it claims, not because of the result.
+  \item \emph{Simulator fix and second G3 batch.}
+    Commit \texttt{7e34cc404b} declares the DShot type in the simulator bridge. It changes no INDI source (\texttt{D-P16-ESCTYPE}).
+    All 150 draws were flown again with the same samples, limits, scorers and PID reference (\path{results/p16_refly/g3b/}).
+    The verdict comes from this batch: TBD-G3.
+  \item \emph{G5 rotor-speed-loss cells.}
+    Three cells of the re-fly had the same defect.
+    They were flown again on binary \texttt{be1ef261}: entry was refused in 3 of 3, and G5 is passed.
+    The other 124 flights show no rise of the error count and stand (\path{results/p16_refly/ESC_ERRORCOUNT.md}, \path{results/p16_refly/g3b/SCORES_N2L.md}).
 \end{itemize}

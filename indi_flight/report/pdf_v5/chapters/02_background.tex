@@ -42,7 +42,8 @@ The model used here takes the thrust of a rotor as proportional to the square of
 \end{equation}
 with $\omega_i$ the rotor speed and $\omega_{\max}$ the speed at full command.
 When the rotor speed is measured, $u_{0}$ in the incremental law is computed from it.
-Without the measurement, $u_0$ is the last command, and the law then assumes that the rotor has reached it.
+Without a measurement, a basic INDI law takes the last command as $u_0$ and so assumes that the rotor has reached it.
+This module instead takes $u_0$ for a motor without a usable rotor speed from a first-order model of the actuator (\cref{sec:inner_motorloss}).
 The difference is the rotor lag, which is the reason this work uses the telemetry.
 
 \section{The PX4 multicopter control chain}\label{sec:bg_chain}
