@@ -445,3 +445,18 @@ TEST_F(MeasuredRotorFrozenTest, SmallCommandVariationIsNotProof)
 		ASSERT_FALSE(result.frozen[1]) << i;
 	}
 }
+
+TEST_F(MeasuredRotorTest, ErrorCountWithoutDshotDoesNotRejectTheSample)
+{
+	MeasuredRotor::Input in = input(0.25f);
+	in.dshot = false;
+	ASSERT_TRUE(_rotor.update(in).valid);
+
+	// other telemetry counts errors that say nothing about the report: it is used
+	in = input(0.5f, kNow_us + 10000);
+	in.dshot = false;
+	in.error_count[0] = 5;
+	const MeasuredRotor::Result result = _rotor.update(in);
+	EXPECT_TRUE(result.valid);
+	EXPECT_NEAR(result.u_meas[0], 0.5f, 1e-5f);
+}

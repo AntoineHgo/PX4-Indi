@@ -1242,3 +1242,23 @@ TEST_F(IndiAccelControlTest, DtOutsideValidRangeReturnsFalseAndLeavesOutputUntou
 		EXPECT_TRUE(_ctrl.update(in, out)) << "dt " << dt;
 	}
 }
+
+TEST_F(IndiAccelControlTest, MeasurementDelayClamp)
+{
+	const int max_delay = IndiAccelControl::kMaxDelaySamples;
+
+	for (const int delay : {-3, 100}) {
+		const int applied = (delay < 0) ? 0 : max_delay;
+		_ctrl.setMeasurementDelay(delay);
+		_ctrl.reset(Vector3f(0.f, 0.f, -kG), 0.5f, 0.5f);
+		IndiAccelControl::Input in = hoverInput();
+		IndiAccelControl::Output out;
+
+		for (int i = 0; i < 10; i++) {
+			in.mean_u = (i >= 2) ? 0.7f : 0.5f;
+			ASSERT_TRUE(_ctrl.update(in, out));
+			const float expected = (i >= 2 + applied) ? 0.7f : 0.5f;
+			EXPECT_NEAR(-out.t_f(2) / kGt, expected, 1e-6f) << "delay " << delay << " i " << i;
+		}
+	}
+}

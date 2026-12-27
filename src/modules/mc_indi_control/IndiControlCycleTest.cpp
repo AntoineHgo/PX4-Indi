@@ -1180,6 +1180,96 @@ TEST_F(IndiControlCycleRotorTest, MotorsWithUsableRpmKeepLearningWhileAnotherOne
 }
 
 // a motor state step at the hover state, the rate loop on the measured torque alone
+TEST_F(IndiControlCycleRotorTest, StaleMotorStateFollowsACommandStepWithTheModelTimeConstant)
+{
+	const bool all[4] {true, true, true, true};
+	const bool one_stale[4] {true, true, false, true};
+	step(measured, all);
+	IndiAllocator::Vector4f u_meas = measured;
+	u_meas(2) = 0.f;
+	const float command_before = command_prev(2);
+
+	// a position error raises the command while the telemetry of motor 2 is lost
+	cycle.updatePosition(positionInput(kStart_us + 2000, q, Vector3f(1.f, 2.f, -2.f)));
+
+	for (int k = 0; k < 100; k++) {
+		const IndiControlCycle::RateOutput output = step(u_meas, one_stale);
+		IndiAllocator::Vector4f expected = u_meas;
+		expected(2) = model_state(2);
+		expectControl(output, expected, 1e-5f);
+	}
+
+	ASSERT_GT(fabsf(model_state(2) - command_before), 0.02f);
+}
+
+TEST_F(IndiControlCycleRotorTest, StaleMotorStateIsTheModelTimesTheGainOfThatMotor)
+{
+	// motor 1 delivers 70 % of the command it was sent in the cycle before
+	IndiAllocator::Vector4f command = measured;
+
+	for (int k = 0; k < 1500; k++) {
+		if (k % 5 == 0) {
+			cycle.updatePosition(positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q));
+		}
+
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.u_meas = command;
+		input.u_meas(1) *= 0.7f;
+		command = cycle.updateRate(input).allocation.u_cmd;
+	}
+
+	const float gain = cycle.gain()(1);
+	ASSERT_LT(gain, 0.9f);
+	cycle.allocator().setGainTimeConstant(1e9f);
+
+	IndiControlCycle::RateInput input = rateInput(q);
+	input.u_meas(1) = 0.f;
+	input.rpm_usable[1] = false;
+	const IndiControlCycle::RateOutput output = cycle.updateRate(input);
+
+	IndiAllocator::Vector4f expected = hover_u;
+	// the gain after the cycle: it falls back to an older value when the rpm is lost
+	expected(1) = cycle.gain()(1) * cycle.allocator().actuatorModelState()(1);
+	ASSERT_GT(expected(1), 0.1f);
+	const IndiAllocator::Vector4f control = controlOf(cycle, expected);
+
+	for (int i = 0; i < 3; i++) {
+		EXPECT_NEAR(output.allocation.torque_meas[i], control(i), 1e-5f) << "axis " << i;
+	}
+
+	EXPECT_NEAR(output.allocation.thrust_z_meas, control(3), 1e-5f);
+}
+
+TEST_F(IndiControlCycleRotorTest, RecoveredRpmIsBlendedInWithoutAStep)
+{
+	const bool all[4] {true, true, true, true};
+	const bool one_stale[4] {true, true, true, false};
+	step(measured, all);
+
+	for (int k = 0; k < 100; k++) {
+		step(measured, one_stale);
+	}
+
+	IndiAllocator::Vector4f u_meas = measured;
+	u_meas(3) += 0.08f;
+	const int hold_cycles = (int)(IndiControlCycle::kRecoveryHold_s / kRateDt_s);
+	const int blend_cycles = (int)(IndiControlCycle::kRecoveryBlend_s / kRateDt_s);
+	float weight_prev = 0.f;
+
+	for (int k = 0; k < hold_cycles + blend_cycles + 5; k++) {
+		const IndiControlCycle::RateOutput output = step(u_meas, all);
+		// share of the measurement in the state of motor 3, read back from the collective
+		IndiAllocator::Vector4f modelled = u_meas;
+		modelled(3) = model_state(3);
+		const float z_modelled = controlOf(cycle, modelled)(3);
+		const float weight = (output.allocation.thrust_z_meas - z_modelled) / (controlOf(cycle, u_meas)(3) - z_modelled);
+		EXPECT_LT(weight - weight_prev, 1.5f / blend_cycles) << "cycle " << k;
+		weight_prev = weight;
+	}
+
+	EXPECT_NEAR(weight_prev, 1.f, 1e-3f);
+}
+
 class IndiControlCycleBaseTest : public IndiControlCycleTest
 {
 protected:
@@ -1459,6 +1549,48 @@ public:
 };
 
 } // namespace
+
+TEST_F(IndiControlCycleBaseTest, MeasuredYawTorqueDoesNotSaturateRollAndPitch)
+{
+	cycle.allocator().setGainTimeConstant(1e9f);
+
+	// the measured rotors give full yaw torque, one diagonal at full thrust and the other one stopped
+	IndiAllocator::Vector4f u_yaw;
+	u_yaw(0) = u_yaw(1) = 1.f;
+	u_yaw(2) = u_yaw(3) = 0.f;
+
+	for (int k = 0; k < 300; k++) {
+		const IndiControlCycle::RateOutput output = cycleAt(k, u_yaw, Vector3f(2.f, -2.f, 0.f));
+
+		if (k >= 40) {
+			const IndiAllocator::Vector4f control = controlOf(cycle, output.allocation.u_state);
+			EXPECT_NEAR(control(0), output.rate.torque_cmd(0), 1e-4f) << "cycle " << k;
+			EXPECT_NEAR(control(1), output.rate.torque_cmd(1), 1e-4f) << "cycle " << k;
+		}
+	}
+}
+
+TEST_F(IndiControlCycleBaseTest, GroundContactWithoutACommandedDescentKeepsTheThrust)
+{
+	cycle.allocator().setGainTimeConstant(1e9f);
+
+	// the land detector reports a contact while the vehicle holds its position
+	for (int k = 0; k < 600; k++) {
+		if (k % 5 == 0) {
+			IndiControlCycle::PositionInput input = positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q);
+			input.ground_contact = true;
+			position = cycle.updatePosition(input);
+		}
+
+		IndiControlCycle::RateInput input = rateInput(q);
+		input.ground_contact = true;
+		const IndiControlCycle::RateOutput output = cycle.updateRate(input);
+
+		if (k >= 40) {
+			EXPECT_NEAR(-output.thrust_setpoint(2), position.thrust, 1e-4f) << "cycle " << k;
+		}
+	}
+}
 
 TEST(RateConfigTest, DefaultsAreValidAndNonFiniteOrNonPositiveGainsAreNot)
 {
@@ -1880,4 +2012,42 @@ TEST_F(PositionLossTest, ConfigurationWithHoverThrustOutsideTheThrustLimitsIsRef
 	EXPECT_FALSE(cycle.setPositionConfig(position_config));
 	position_config.hover_thrust = position_config.thrust_max;
 	EXPECT_FALSE(cycle.setPositionConfig(position_config));
+}
+
+TEST_F(PositionLossTest, LevelHoverThrustFollowsTheMotorGain)
+{
+	cycle.enter(entryState(q));
+	IndiAllocator::Vector4f gain;
+	gain.setAll(0.8f);
+	cycle.allocator().resetGain(hover_u, gain);
+	cycle.allocator().setGainTimeConstant(1e9f);
+
+	const IndiControlCycle::RateOutput output = fly(2.f, offset_position_m, false);
+	ASSERT_TRUE(cycle.positionLost(time_us));
+
+	// the motors deliver 80 % of the command: the same command as with nominal motors gives 80 % of the hover state
+	EXPECT_NEAR(-output.thrust_setpoint(2), 0.5f, 1e-3f);
+	EXPECT_NEAR(-controlOf(cycle, output.allocation.u_state)(3), 0.8f * 0.5f, 1e-3f);
+}
+
+TEST(RotorSpeedReadinessTest, ALostRotorSpeedMakesTheActiveModeNotReadyAfterTheBound)
+{
+	const uint64_t loss_max_us = 100000;
+	const bool all[4] {true, true, true, true};
+	const bool one_lost[4] {true, true, false, true};
+	RotorSpeedReadiness readiness;
+	uint64_t now_us = 1000000;
+
+	for (int k = 0; k < 100; k++) {
+		readiness.update(now_us += 2000, all);
+	}
+
+	ASSERT_TRUE(readiness.ready(now_us, true, loss_max_us));
+	const uint64_t lost_us = now_us;
+
+	while (now_us < lost_us + 300000) {
+		readiness.update(now_us += 2000, one_lost);
+		EXPECT_EQ(readiness.ready(now_us, true, loss_max_us), now_us - lost_us < loss_max_us) << now_us - lost_us;
+		EXPECT_FALSE(readiness.ready(now_us, false, loss_max_us));
+	}
 }
