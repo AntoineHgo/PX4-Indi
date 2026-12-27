@@ -402,7 +402,7 @@ The design has limits.
 A setpoint that gives only an acceleration, or a descent slower than the threshold, is not a commanded descent: the vehicle then stays at minimum thrust on the ground and does not disarm.
 A false maybe-landed flag during a commanded descent lowers the thrust and stops the torque control for as long as the flag lasts.
 
-The touchdown logic was checked in host programs and in one simulator landing on an intermediate commit.
+The touchdown logic was checked in host programs and in three simulator landings on intermediate commits.
 No campaign of \cref{ch:07_validation} lands in the mode, and it has not been flown on hardware.
 
 \section{Parameters}\label{sec:outer_params}
