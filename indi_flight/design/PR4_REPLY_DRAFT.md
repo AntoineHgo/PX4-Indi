@@ -1,6 +1,6 @@
 # PR #4 reply draft (not posted)
 
-"Gazebo" means a headless `gz_x500` flight. "Host program" means a small program with a rigid-body model and no noise; these are not part of the PR. Flights ran on 65a0faf934; only the touchdown was repeated on 82bfd5e4bb. Before posting: finding 23 is still open.
+"Gazebo" means a headless `gz_x500` flight. "Host program" means a small program with a rigid-body model and no noise; these are not part of the PR. Flights ran on 65a0faf934; only a touchdown (82bfd5e4bb) and a smoke flight (ba46c98254) were made on later heads.
 
 ## Comment 8104770345 (BLOCKER, findings 1 and 2)
 
@@ -52,7 +52,7 @@
 
 **22.** `fault` and `measurement_in_use` had no reader. Both are now logged in `indi_control_status`, and unused members are removed (113bff0999, 3017e388d2); build only.
 
-**23.** Not done yet.
+**23.** Both libraries now live in `src/modules/mc_indi_control` (05bb8d05b3, a pure move with identical object code), and the copied function is replaced by `ControlMath::bodyzToAttitude` (ba46c98254). One Gazebo smoke flight passed on the result.
 
 ## Comment 8104771386 (MINOR in docs, message, parameters and board, findings 24 to 32)
 
@@ -88,7 +88,7 @@ Title: `feat(mc_indi_control): INDI multicopter flight mode`
 
 ## Summary
 
-Adds INDI, an experimental multicopter flight mode for quad X. It is implemented in the new `mc_indi_control` module, which is off by default (`CONFIG_MODULES_MC_INDI_CONTROL`) and enabled in the new `px4_sitl_indi` board. This is the standalone version of #3, rebased on current PX4 `main` without the sim harness from #2. The docs are in `docs/en/flight_modes_mc/indi.md`.
+Adds INDI, an experimental multicopter flight mode for quad X. It is implemented in the new `mc_indi_control` module, which is off by default (`CONFIG_MODULES_MC_INDI_CONTROL`) and enabled in the new `px4_sitl_indi` board. This is the standalone version of #3, based on PX4 `main` at 923020339e, without the sim harness from #2. The docs are in `docs/en/flight_modes_mc/indi.md`.
 
 ## Problem
 
@@ -103,6 +103,7 @@ The stock cascade turns setpoints into motor commands through a full vehicle mod
 All flights are headless SITL on `gz_x500` (flat ground, no wind), on 65a0faf934 unless noted. The simulated rpm is an echo of the motor speed command.
 
 - Smoke, 3 runs on the new head and 3 on 20ef24f7a2: take off and land in stock modes, INDI flies the hover and one position step. All passed; step rise 1.15 s on both, overshoot 9.5 % (new) and 9.9 % (old).
+- One more smoke flight on ba46c98254, the current head: passed, overshoot 10.4 %.
 - Touchdown in INDI: landed and disarmed (2 runs, and 1 on the head 82bfd5e4bb). The old head did not disarm.
 - Once each: 120 deg yaw step with a 3 m step; loss of one motor's rpm (Return); setpoint stream stopped for 3 s; entry at about 31 deg tilt (refused); `K_R/P/Y` = 20, with and without the yaw step (one flight each).
 

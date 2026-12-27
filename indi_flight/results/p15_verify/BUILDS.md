@@ -33,3 +33,10 @@ Command: `indi_flight/bench/p15_verify/build_nuttx.sh <target>` (px4-dev:v1.16.0
 - `# CONFIG_MODULES_MC_INDI_CONTROL is not set`; no mc_indi_control object; no mc_indi_control_main symbol in bin/px4.
 - First attempt failed at configure: the nested submodule PX4-OpticalFlow/external/klt_feature_tracker was missing
   from the scratch clone (set-up only).
+
+## Head ba46c98254 (S518)
+- Tree /tmp/indi_upstream_c, detached at ba46c98254; submodules initialised (`git submodule update --init --recursive`).
+- px4_fmu-v5x_indi: `docker run px4io/px4-dev:v1.16.0-rc1-258-g0369abd556 make px4_fmu-v5x_indi` (as build_nuttx.sh, 6 cpus, 1800 s), temp `boards/px4/fmu-v5x/indi.px4board` (`CONFIG_MODULES_MC_INDI_CONTROL=y`, removed after). rc 0, 0 warnings, 1355 steps.
+- FLASH_AXIM 2053928 B of 2016 KB (99.49 %), 10456 B free; earlier 2054704 B (99.53 %), 9680 B free (-776 B).
+- px4_sitl_default: `docker run px4-indi-sim make px4_sitl_default` (6 cpus): rc 0, 278 steps, bin/px4 linked; warning count not kept.
+- px4-indi-sim has no arm-none-eabi toolchain (cmake fails), so the v5x build used px4-dev, as in section 1.
