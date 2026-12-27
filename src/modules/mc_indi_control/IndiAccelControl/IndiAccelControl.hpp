@@ -189,13 +189,6 @@ public:
 	 */
 	bool update(const Input &in, Output &out);
 
-	/**
-	 * Same attitude construction as ControlMath::bodyzToAttitude() in
-	 * src/modules/mc_pos_control/PositionControl/ControlMath.cpp (reimplemented to avoid linking a module
-	 * target into a library): body z axis and yaw reference to quaternion.
-	 */
-	static matrix::Quatf bodyzToAttitude(matrix::Vector3f body_z, float yaw_sp);
-
 private:
 	/// Forget the jerk difference history (the filters and delay buffers are kept)
 	void resetJerkHistory();

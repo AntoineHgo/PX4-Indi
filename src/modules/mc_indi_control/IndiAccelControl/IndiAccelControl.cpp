@@ -37,6 +37,8 @@
 
 #include "IndiAccelControl.hpp"
 
+#include <ControlMath.hpp>
+
 #include <float.h>
 #include <px4_platform_common/defines.h>
 
@@ -220,48 +222,6 @@ void IndiAccelControl::updateJerkDifference(const Vector3f &a_ff, const bool a_v
 	_jerk_difference_filtered = _lpf_j.apply(_jerk_difference);
 }
 
-Quatf IndiAccelControl::bodyzToAttitude(Vector3f body_z, const float yaw_sp)
-{
-	// zero vector, no direction, set safe level value
-	if (body_z.norm_squared() < FLT_EPSILON) {
-		body_z(2) = 1.f;
-	}
-
-	body_z.normalize();
-
-	// vector of desired yaw direction in XY plane, rotated by PI/2
-	const Vector3f y_C{-sinf(yaw_sp), cosf(yaw_sp), 0.f};
-
-	// desired body_x axis, orthogonal to body_z
-	Vector3f body_x = y_C % body_z;
-
-	// keep nose to front while inverted upside down
-	if (body_z(2) < 0.f) {
-		body_x = -body_x;
-	}
-
-	if (fabsf(body_z(2)) < 0.000001f) {
-		// desired thrust is in XY plane, set X downside to construct correct matrix
-		body_x.zero();
-		body_x(2) = 1.f;
-	}
-
-	body_x.normalize();
-
-	// desired body_y axis
-	const Vector3f body_y = body_z % body_x;
-
-	Dcmf R_sp;
-
-	for (int i = 0; i < 3; i++) {
-		R_sp(i, 0) = body_x(i);
-		R_sp(i, 1) = body_y(i);
-		R_sp(i, 2) = body_z(i);
-	}
-
-	return Quatf(R_sp);
-}
-
 bool IndiAccelControl::update(const Input &in, Output &out)
 {
 	// Required inputs: this early check rejects before any state is touched; the late finiteness checks (jerk
@@ -443,7 +403,9 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 	// Attitude
 	const float yaw = PX4_ISFINITE(in.yaw_ref) ? in.yaw_ref : Eulerf(q).psi();
 	const Vector3f body_z_d = -t_c / c;
-	const Quatf q_d = bodyzToAttitude(body_z_d, yaw);
+	vehicle_attitude_setpoint_s att_sp{};
+	ControlMath::bodyzToAttitude(body_z_d, yaw, att_sp);
+	const Quatf q_d(att_sp.q_d);
 
 	// Rate feedforward
 	Vector3f omega_ff{};
