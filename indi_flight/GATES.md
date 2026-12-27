@@ -1132,3 +1132,16 @@ results/p16_refly/SCORES_*.md. v4 = 84a82071.
   not computed, G5.10 not tested, as v4. Link loss by the flag reference (verdict, D-OWNER-Q48) 3/3; the old reference is 0/3
   (v4 1/3, misses 13-19 ms, information only).
 - **"Hold" is met** (no row PASSED on 84a82071 fails): G3 is flown next (P16.6).
+
+## G7 re-check on the final head pr/indi-control 027fcd8a63 (S523, 2026-12-27), local, not pushed
+Same tests as "G7 verdict (S252)". 027fcd8a63 = 8051a3aede + removal of one blank line at the end of a test file.
+- (a) stock modules zero diff vs main: PASS. (d) astyle: PASS; `make check_format` itself ends rc 2 in this worktree
+  because the local mavlink submodule has no valid HEAD (local copy defect), the whitespace check without submodules is clean.
+- Unit tests: 12/12 binaries, 408/408 cases (rate control included). F-10 grep: 0 project ids/paths.
+  Results: results/p16_carry/G7_MECH_8051a3ae.md.
+- (b) the 15 tests removed by the PR #4 fixes reviewed, 5 rewritten, 5 new, each break-checked (TEST_REVIEW.md).
+- F-10 delta review 03b1f01046..1c8c6f6661 by a non-author agent: 0 BLOCKER, 1 MAJOR (docs sentence) fixed
+  (F10_DELTA_1c8c6f66.md).
+- (e) NuttX px4_fmu-v5x_default with INDI, on the frozen head (later commits are comments, docs and tests): +51.2 kB
+  flash, 22.8 kB flash left (FREEZE_CHECKS.md).
+Verdict v5.G7: PASSED (limits: 2 MINOR recorded, v6x not built, submodule contents not checked).
