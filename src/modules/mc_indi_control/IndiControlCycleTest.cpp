@@ -534,20 +534,28 @@ TEST_F(IndiControlCycleTest, ZResetDoesNotMoveTheHoldAtTheNextPositionCycle)
 	EXPECT_LT(settled.max_acceleration_setpoint_m_s2, 0.05f);
 }
 
-TEST_F(IndiControlCycleTest, AttitudeResetOlderThanTheSetpointIsNotApplied)
+TEST_F(IndiControlCycleTest, AttitudeResetOlderThanTheSetpointDoesNotMoveItAgain)
 {
 	const Quatf q(Eulerf(0.f, 0.f, 0.3f));
 	cycle.enter(entryState(q));
-	cycle.updatePosition(positionInput(kStart_us + 100000, q));
 
-	// the setpoint was generated after the estimate that carries the reset: it is already in the new frame
+	// the setpoint is generated after the estimate that carries the reset: it is already in the new frame,
+	// only the attitude reference model is still in the old one
 	const Quatf delta_q(Eulerf(0.f, 0.f, math::radians(30.f)));
+	const Quatf q_reset = delta_q * q;
+	SetpointHold::Reset reset;
+	reset.heading_changed = true;
+	reset.delta_heading_rad = math::radians(30.f);
+	reset.local_position_timestamp_us = kStart_us + 50000;
+	cycle.onLocalPositionReset(reset);
+	cycle.updatePosition(positionInput(kStart_us + 100000, q_reset));
 	cycle.onAttitudeReset(delta_q, kStart_us + 50000);
 
 	float max_rate_setpoint = 0.f;
 
 	for (int i = 0; i < 20; i++) {
-		max_rate_setpoint = fmaxf(max_rate_setpoint, cycle.updateRate(rateInput(q)).rate.rate_setpoint_rad_s.norm());
+		max_rate_setpoint = fmaxf(max_rate_setpoint,
+					  cycle.updateRate(rateInput(q_reset)).rate.rate_setpoint_rad_s.norm());
 	}
 
 	EXPECT_LT(max_rate_setpoint, 0.05f);
@@ -1410,6 +1418,10 @@ TEST_F(IndiControlCycleBaseTest, ThrustSetpointFollowsTheCommandedCollectiveWhen
 
 TEST_F(IndiControlCycleBaseTest, LandedHasNoTorqueIncrementAndTheCollectiveStillFollowsTheThrustCommand)
 {
+	// the measured rotors do not follow the command here: freeze the motor gain at one, where the commanded
+	// collective and the thrust of the position loop are the same quantity
+	cycle.allocator().setGainTimeConstant(1e9f);
+
 	for (int k = 0; k < 300; k++) {
 		if (k % 5 == 0) {
 			position = cycle.updatePosition(positionInput(kStart_us + (uint64_t)((k + 1) * kRateDt_s * 1e6f), q));
@@ -1432,7 +1444,7 @@ TEST_F(IndiControlCycleBaseTest, LandedHasNoTorqueIncrementAndTheCollectiveStill
 			EXPECT_GT(output.rate.torque_increment.abs().max(), 0.005f) << "cycle " << k;
 		}
 
-		EXPECT_NEAR(-output.thrust_setpoint(2), position.thrust, 1e-3f) << "cycle " << k;
+		EXPECT_NEAR(-output.thrust_setpoint(2), position.thrust, 1e-4f) << "cycle " << k;
 	}
 }
 
@@ -1592,6 +1604,9 @@ public:
 TEST_F(PositionLossTest, TheLastSetpointIsHeldForAtMostTheBoundThenLevelAtHoverThrust)
 {
 	cycle.enter(entryState(q));
+	// the measured rotors do not follow the command here: freeze the motor gain at one, where the commanded
+	// collective and the thrust of the position loop are the same quantity
+	cycle.allocator().setGainTimeConstant(1e9f);
 
 	const IndiControlCycle::RateOutput following = fly(0.5, offset_position_m, true);
 	ASSERT_GT(following.rate.rate_setpoint_rad_s.norm(), 0.05f);
