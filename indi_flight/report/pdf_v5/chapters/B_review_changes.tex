@@ -1,0 +1,125 @@
+\chapter{Why the architecture changed}\label{ch:B_review_changes}
+
+The first version of this work had a different architecture from the one this report describes.
+This appendix states what it was, why it was replaced, and what the owner review of the code changed.
+It is the only place where the first version is described.
+
+\section{The first version}
+
+The first version replaced the stock controllers instead of running next to them.
+Two modules, one for the rate loop and one for the position loop, took the place of \module{mc_rate_control} and \module{mc_pos_control}.
+A parameter selected which controller flew.
+The INDI laws therefore applied in every flight mode, including take-off, landing, stabilised and acro flight, and there was no PID fallback in the controller itself.
+Rotor-speed feedback needed the motor allocation to work around the measured motor state, so the first version also changed the stock control allocator.
+After the first review comments, the code was refactored in the same direction: INDI code went into the stock position controller behind compile-time switches, the scheduling of that module changed, and the control allocator changed heavily.
+
+\section{Why it was replaced}
+
+The owner review of the pull request asked for a different structure, and the reasons were these.
+
+\begin{itemize}
+  \item \emph{Stock modules were being changed.}
+    The position controller and the control allocator are shared by every multicopter in PX4.
+    Edits there change the behaviour of airframes that never use INDI and put the burden of proof on every change.
+  \item \emph{The review burden was too high.}
+    A change that touches the scheduling of the position controller and the allocator cannot be reviewed against the INDI work alone.
+    Reviewers would have had to reason about all stock modes.
+  \item \emph{Take-off and landing were in the INDI path.}
+    The first version had to handle take-off, landing and the land detector with the INDI laws.
+    These phases depend on the stock logic for ground contact, thrust ramps and the land detector, and they raised the most open questions.
+    They had no benefit for the purpose of the work, which is flight control in the air.
+  \item \emph{Allocation needed its own treatment.}
+    Incremental allocation around the measured motor state, with its own saturation priority, does not belong in the shared allocator.
+    A separate allocator inside the module keeps the model for allocation and for the torque feedback in one place.
+\end{itemize}
+
+\section{The decision}
+
+The refactor was stopped, and the work moved to the structure that the neural-network control module \module{mc_nn_control} and the module \module{mc_raptor} already use.
+INDI became one self-contained module, \module{mc_indi_control}, with its own flight mode.
+The main points of the new design were these.
+\begin{itemize}
+  \item Every stock module is at zero diff against the main branch, including the position controller, the control allocator and the control allocation library.
+  \item The module starts next to the stock stack and does not select controllers.
+        It registers the mode and an arming check, and it publishes direct actuator setpoints while its mode is active.
+  \item The stock modes are the fallback.
+        The failsafe of the commander leaves the INDI mode and gives the vehicle back to the stock stack.
+        A PID fallback inside the controller is no longer needed.
+  \item The mode is entered in flight only.
+        Take-off and landing use the stock modes.
+        Entry starts every INDI state from the measured state, so that it is bumpless.
+  \item A dedicated allocator inside the module does the incremental allocation around the measured rotor state, with roll and pitch before yaw before thrust.
+  \item The code is split into one class per loop, each pure logic without uORB access and with its own test file, and a module shell that owns the mode registration, the activation and the only motor publication.
+  \item The code is delivered as two stacked pull requests, one with the simulation support and one with the control module, and the first pull request was closed.
+\end{itemize}
+The gates that assumed take-off, landing, all modes or the old modules were amended, and the amended gates are those of \cref{tab:intro_gates}.
+No threshold was lowered by the amendment.
+The old verdicts stand as history and no number of the first version appears in this report.
+
+\section{Changes from the owner code review}
+
+The review also changed the parameter set.
+The first version had a flag that marked the effectiveness values as identified and silently halved the gains when it was not set.
+The review asked for it to be removed.
+The module now ships conservative default gains instead, and the descriptions of the effectiveness defaults say that they belong to the simulated 5-inch quadrotor.
+The user documentation describes how a user identifies the effectiveness values for another airframe.
+The module also refuses to enter the mode when the reference rotor speed is not set, instead of using a default that is wrong for most airframes.
+The tuning parameters of the module are its own and never change the PID behaviour of the stock stack.
+
+\section{Freeze history and amended rows}
+
+This section lists, in time order, the freezes and the amendments of the gate rows.
+Each line names its source file.
+\begin{itemize}
+  \item The freeze \texttt{0986b4b7} was declared after the re-fly of the frozen configuration (\texttt{DECISIONS.md}, \texttt{D-FREEZE-0986b4b7}).
+  \item The freeze \texttt{8bd32ce9} fixed gain set F: attitude P 9, position P 0.6, velocity P 2.4 (\path{results/p82f3_freeze/README.md}, \texttt{D-FREEZE-8bd32ce9}).
+  \item The freeze \texttt{ba446c3a} added the G3 fixes F1, F2, M1, F5 and F5b on top of \texttt{8bd32ce9}; the F4 parameter was handled as a stated limit and F3 had no confirmed path (\path{results/p97_freeze/README.md}, \texttt{D-FREEZE-ba446c3a}).
+  \item Row G5.11 was removed by owner amendment on 2026-12-12 (\path{GATES.md}, \texttt{D-OWNER-G511-REMOVED}).
+  \item Row G2.STEP\_RP was redefined as a shaped step by owner amendment on 2026-12-12 after the raw-step result was known; it is NOT PASSED on the shaped step (\path{GATES.md}, \path{results/p91_step_rp_shaped/SCORES.md}).
+  \item Row G2.ACCEL z was amended on 2026-12-12 and then passed 4/4 on the old logs (\path{results/p94_g2accelz/SCORES.md}).
+  \item G3 scoring was amended by T1 to T3 on 2026-12-12 and the earlier draws were re-scored (\path{results/p96_g3_amend/SPEC.md}, \path{results/p96_g3_amend/RS_SUMMARY.md}).
+  \item G3 was re-flown in full on \texttt{ba446c3a} with verdict NOT PASSED on items 2, 3 and 5 (\path{GATES.md}, \path{results/p98_refly/SCORES_INDI.md}).
+  \item G5.2, G5.3M, G5.3H and G5.5 were re-flown on \texttt{ba446c3a}: 33/33 PASS in both keys (\path{results/p98_refly/g5_refly/SCORES_G52_G53.md}, \path{results/p98_refly/g5_refly/SCORES_G55.md}).
+  \item The G2 and G4 rows were re-flown on \texttt{ba446c3a}, 47 cells (\path{results/p98_refly/g2g4_refly/README.md}); this configuration was then superseded by the freezes below.
+\end{itemize}
+
+\section{From the owner review to the final freeze}
+
+This section follows the chain from \texttt{ba446c3a} to the freeze that this report describes.
+Each item names its source file.
+\begin{itemize}
+  \item \emph{Review check.}
+    Every comment of the owner review of pull request \#3 was checked against the code on \texttt{ba446c3a} plus documentation: 39 items, 31 confirmed, 8 partly confirmed, none wrong; by severity 2 blockers, 13 major, 19 minor, 1 minor on safety and 4 nits (\path{design/PR3_REVIEW_CHECK.tsv}, \path{design/PR3_FIX_PLAN.md}).
+    The two blockers are the base of the increment (the raw motor state, not synchronised with the filtered acceleration) and a roll and pitch authority that can latch at zero.
+  \item \emph{Fix plan.}
+    Nine commit groups C1 to C9: C1 rate-loop base state, C2 allocator, C3 landed state, C4 stale-rotor-speed bridge, C5 position-loop acceleration, C6 mode shell, C7 parameter defaults, C8 build and clean-up, C9 documentation (\path{design/PR3_FIX_PLAN.md}; implementation notes \path{results/p12_pr3/C*_IMPL.md}).
+    The owner approved the plan with two adjustments (keep the last valid allocation; re-entry after a kill release) and with the rule that the G2 rate margins are measured right after C1 and C2 (\texttt{D-OWNER-Q66}, \path{DECISIONS.md}).
+    The same decision allows one gain re-tune if set F fails G2, and replaces report v3 by this report after the re-fly.
+  \item \emph{Freeze \texttt{95a59131}.}
+    It is \texttt{ba446c3a} plus C1 to C9, every group second-keyed.
+    At the freeze the stock modules were at zero diff against main, the G2 rate margins after C1 and C2 were 15 of 15 with a worst phase margin of 49.1 degrees, and every INDI flight result on \texttt{ba446c3a} was invalidated (\path{results/p12_pr3/FREEZE_95a59131.md}).
+    G5 passed on freeze \texttt{95a59131} (not the final freeze), with the N2 rule-B scorer change recorded in \texttt{D-AUTO-B-N2DUP} (a repeated simulator IMU stamp had been counted as a second publisher; limits unchanged; N2 8/9 became 9/9) (\path{DECISIONS.md}; verdict only from the commit message of S494).
+  \item \emph{Entry refusal under rotor-speed dropout.}
+    G3 draws were refused at INDI entry.
+    The cause was that the 100 Hz inactive poll spans about 8 ESC frames and the rotor-speed reader dropped the newest report whenever the error count had risen, so all four motors were rarely valid together.
+    The owner decided to fix it, with the amendment that the simulator bridge had to increment the ESC counter, because otherwise the new rule would never act in simulation (\texttt{D-OWNER-Q67}, \path{results/p12_refly/g3/RC1_CAUSE.md}).
+  \item \emph{Freeze \texttt{84a82071}.}
+    It is \texttt{95a59131} plus three commits: the bridge counter, the reader rule and a test for a wrapped counter.
+    The bridge fix was committed on the simulation branch and cherry-picked onto the control branch, not rebased, so that the commits cited as evidence keep their identifiers (\texttt{D-Q67-IMPL}).
+    SITL binary SHA-256 prefix \texttt{688d81b6}; parameters and start-up files unchanged from \texttt{95a59131}; G3 draw 3 enters INDI (\path{results/p12_pr3/FREEZE_84a82071.md}, \texttt{D-FREEZE-84a82071}).
+    Two bounded minors of the second key were left unfixed: a counter reset on a driver restart may accept one held report, and stale baselines after a long disabled run affect the first look only.
+  \item \emph{G3 on \texttt{84a82071}.}
+    NOT PASSED on items 2 and 5, the verdict standing as flown (\path{GATES.md}).
+  \item \emph{Spot cells.}
+    Nine spot cells were flown on \texttt{688d81b6}.
+    The rule of the owner directive of 2026-12-12 (one spot cell within the old seed spread) was not met on any row: G2.RATE roll 400 Hz seed 1 was invalid on key 1 with a failed hole report, and G2.ACCEL z, STEP\_YAW, G4 harsh, G5 R1 and R6 N2 F each had a value outside the three-seed spread, all within their limits.
+    The nine flights overlapped in time, so the G2.RATE finding may be a load artefact (\textit{Unverified}) (\path{results/p12_refly/r3p/R3P_SPOT.md}).
+    The decision was to re-fly G2 and G4 (47 cells), G5 R1 (33) and G5 R6 (39) in full on \texttt{688d81b6}, strictly sequential; the N2 L result (3 of 3) is kept (\texttt{D-R3P-PART3}).
+  \item \emph{Re-fly result on \texttt{688d81b6}.}
+    G2.RATE passed 15 of 15 (worst phase margin 49.47 degrees); the invalid pitch 400~Hz seed 1 flight was re-flown alone and that cell counted (\texttt{D-AUTO-C-G2RATE-P400S1}).
+    G2.ACCEL is \textbf{not passed}: $z$ 4 of 4, $xy$ 6 of 7, with $x$ amplitude 1.0 seed 3 at a phase margin of 44.96 degrees against the limit of 45 (\texttt{D-V4-G2ACCEL}).
+    G2.STEP\_YAW passed 3 of 3 and G2.STEP\_RP stayed not passed (0 of 6).
+    G4 passed 18 of 18, chatter 18 of 18 (cruise at the 33.3~Hz harness line with the stated limit).
+    G5 R1 passed 33 of 33 on both keys.
+    G5 R6: all computed rows other than N4 pass; N4 row 8 of 9 and G5 verdict not passed (first status sample 285~ms after entry against 250~ms; cause search inconclusive, no amendment; \path{results/p12_refly/r3f/N4_CAUSE_Q68.md}; \path{results/p12_refly/r3f/SCORES_R6.md}).
+\end{itemize}
