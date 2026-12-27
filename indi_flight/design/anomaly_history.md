@@ -25,3 +25,6 @@ Rate-loop probe at harsh s3 (results/a56_rate_s174): lead 0 keeps the line, blen
 the same window 82. Land detector clean in flight (no edges). Trace: window 82 spans AUTO_LAND entry; trajectory
 setpoint jump there drives q in both stacks (PID s2/s3 16/30.5 deg/s). Cause = stock land-entry setpoint transient, not
 an INDI oscillation; G4 item 2 consequence asked as Q15. IMU_DGYRO_CUTOFF probe not flown (runner fixes cutoffs).
+
+## A-86 row before S523
+| A-86 | S502 R3F G2.ACCEL (freeze 84a82071) two per-bin xcheck breaches outside the F5 class of EXPLAIN_R2_XCHECK.md: y_amp1.0_s3 2.55 Hz (-0.17 dB / -10.3 deg, A-79 bin, 0.3 deg over) and z_amp1.0_s3 0.40 Hz (+1.84 dB / +9.2 deg, coh min 0.923; other 3 z cells clean, dPM 0.4). Bound: cells valid, margins unaffected (y PM 46.83, z PM 61.46). Cause not identified; noise at a low bin is plausible, unverified. Closing test: per-bin coherence from z.ulg re-score; reopen if either recurs on a re-fly. S522 (4d47c8d3): z recurs in another cell and bin, z_amp1.0_s2 0.30 Hz (-1.65 dB / -20.0 deg, opposite sign, PM 61.34); 2.55 Hz does not recur. Coherence test due. results/p12_refly/r3f/EXPLAIN_XCHECK_R3F.md |
