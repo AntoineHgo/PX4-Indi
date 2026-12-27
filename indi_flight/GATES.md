@@ -1157,3 +1157,5 @@ the loss draws: the early exit of v4 is missing.
 Fix: simulator only, 7e34cc404b (connection type DShot for the simulated eRPM telemetry). The INDI sources are those of the freeze.
 Re-fly: all 150 draws on the new binary, same samples, limits, scorers and PID reference (results/p16_refly/g3b/). The verdict comes from this
 batch, whatever it gives. All 150 and not only the 76 affected draws, so that one binary carries the row.
+G5 N2 rpm-loss cells (n2_L_s1-s3) have the same defect (results/p16_refly/ESC_ERRORCOUNT.md): their 3/3 does not show that a lost frame refuses the
+entry. v5.G5 is reopened for these 3 cells only; the other 124 flights of the chain have no rise of the error count and stand.
