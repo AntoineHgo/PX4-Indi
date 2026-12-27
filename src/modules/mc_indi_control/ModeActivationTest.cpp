@@ -341,4 +341,3 @@ TEST(GyroCallbackRateTest, TheCommanderGetsAnAnswerBeforeItGivesUpWaiting)
 	EXPECT_LE(GyroCallbackRate::kFallbackDelay_us + 10000u, GyroCallbackRate::kReplyTimeout_us)
 			<< "leaves 10 ms for the run itself";
 }
-
