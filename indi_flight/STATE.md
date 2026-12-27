@@ -28,9 +28,9 @@
 2. P15.v (S516 in flight): results/p15_verify/README.md. Flown new head 65a0faf934 in /tmp/indi_upstream_c and old head
    20ef24f7a2 in /tmp/indi_upstream_old: smoke 3+3, touchdown 2 new + 1 old, yaw_step 1+1, fast_entry 1 new (about 15 of 30 used).
    Agent F: fast_entry old, rpm_loss, sp_stop, `commander mode ext1` entry, K = 20 (S1), then the before/after table in that README.
-   Agent N: NuttX link (px4_mavlink_lib_version_binary undefined, FLASH fits 97 %) + format hooks -> results/p15_verify/BUILDS.md.
+   Builds DONE: results/p15_verify/BUILDS.md (v5x links, +50.7 kB flash with INDI, hooks pass, SITL default OK).
 3. P15.h: finding 23, pure move, its own last commit (droppable); byte-compare .text before and after.
-4. P15.r: review 20ef24f7a2..HEAD, incl. the 2 MINOR of design/pr4_check/rekey_n1_n3.md (thrust step when a touchdown stage ends;
+4. P15.r (S516: reviewer in flight, output design/pr4_check/final_review.md): review 20ef24f7a2..HEAD, incl. the 2 MINOR of design/pr4_check/rekey_n1_n3.md (thrust step when a touchdown stage ends;
    contact command near the maybe_landed threshold with very unequal motor gains), and the stated limit: a false maybe_landed
    in a descent passes 30 deg after 0.17-0.28 s. Then PR4_REPLY_DRAFT.md, P15.q Q71 + WAIT_OWNER. At session start: GET PR #4
    comments (S514: none new). Directive items 3-8 and 10 in QUESTIONS.md hold.

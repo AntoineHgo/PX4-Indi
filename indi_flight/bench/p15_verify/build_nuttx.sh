@@ -3,7 +3,10 @@
 set -euo pipefail
 T="${1:?target}"
 mkdir -p /tmp/indi_upstream/build
-exec docker run --rm --init --cpus=10 --name "px4-indi-p15v5x-$T" --workdir /tmp/indi_upstream --user 1001:1001 \
+# The version header only depends on the superproject HEAD/index: one generated before the mavlink submodule was
+# initialised stays without MAVLINK_LIB_GIT_VERSION_* and the link fails. Force it to be regenerated.
+rm -f "/tmp/indi_upstream/build/$T/src/lib/version/build_git_version.h"
+exec docker run --rm --init --cpus=6 --name "px4-indi-p15v5x-$T" --workdir /tmp/indi_upstream --user 1001:1001 \
 	--env HOME=/tmp --env GIT_SUBMODULES_ARE_EVIL=1 \
 	--volume /tmp/indi_upstream:/tmp/indi_upstream:rw \
 	--volume /home/ahugo/Documents/Drotek/Codes/PX4-Indi/.git:/home/ahugo/Documents/Drotek/Codes/PX4-Indi/.git:ro \
