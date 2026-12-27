@@ -271,7 +271,7 @@ For identification also enable the System identification bit (full-rate angular 
   When the land detector reports ground contact after the position loop has commanded a vertical velocity of at least 1.1 times [LNDMC_Z_VEL_MAX](../advanced_config/parameter_reference.md#LNDMC_Z_VEL_MAX) for 0.5 s, the mode keeps attitude control active and lowers the collective thrust to the smaller of [MPC_MANTHR_MIN](../advanced_config/parameter_reference.md#MPC_MANTHR_MIN) and `MPC_THR_MIN`, which the land detector needs to go on.
   Once the land detector reaches "maybe landed", the mode lowers the collective thrust to zero over 0.5 s and stops the torque control, and the vehicle can disarm as set by [COM_DISARM_LAND](../advanced_config/parameter_reference.md#COM_DISARM_LAND).
   The touchdown ends when no land detector flag is set or when the vertical velocity setpoint is a climb of more than 0.1 m/s, and the thrust returns.
-  A setpoint that gives only an acceleration is not a commanded descent: the mode then stays at its minimum thrust on the ground and the vehicle does not disarm.
+  A setpoint that gives only an acceleration, or a descent slower than 1.1 times LNDMC_Z_VEL_MAX, is not a commanded descent: the mode then stays at its minimum thrust on the ground and the vehicle does not disarm.
   A false "maybe landed" flag during a commanded descent lowers the thrust and stops the torque control for as long as the flag lasts.
 - The mode needs an external source of `trajectory_setpoint`, otherwise it only holds position.
 - Default controller gains and the G1 and G2 defaults are for the stock Gazebo x500 with the [Simulation Example](#simulation-example) parameters; identify them for other vehicles.
