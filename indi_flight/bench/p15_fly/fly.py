@@ -94,7 +94,67 @@ def fast_entry(f):
     return res["armed_after_10s"], res
 
 
-SCENARIOS = {"smoke": smoke, "touchdown": touchdown, "yaw_step": yaw_step, "fast_entry": fast_entry}
+def watch_modes(f, dur, sp):
+    """run for dur s of sim time, return [[t, custom_mode, armed], ...] on change"""
+    seen, t0 = [], f.st["t"]
+
+    def tick():
+        cur = [hex(f.st["mode"]), f.st["armed"]]
+        if not seen or seen[-1][1:] != cur:
+            seen.append([round(f.st["t"] - t0, 1), *cur])
+        if sp:
+            sp()
+
+    if sp:
+        f.run(dur=dur, sp=tick)
+    else:
+        f.run(dur=dur, until=lambda: tick())
+    return seen
+
+
+def request_indi(f):
+    """one INDI request, True if the mode is INDI 3 s later"""
+    f.cli("commander", "mode", "ext1")
+    f.run(dur=3, sp=f.sp)
+    return f.st["mode"] == f.indi
+
+
+def rpm_loss(f):
+    """`failure esc off -i 1` (needs SYS_FAILURE_EN=1): motor 1 rpm is blanked in esc_status, the motor keeps turning"""
+    f.run(dur=5, sp=f.sp)
+    f.cli("failure", "esc", "off", "-i", "1")
+    res = {"modes_after_failure": watch_modes(f, 10, f.sp)}
+    if f.st["armed"]:
+        res["reentry_rpm_lost"] = None if f.st["mode"] == f.indi else request_indi(f)
+        f.cli("failure", "esc", "ok", "-i", "1")
+        f.run(dur=3, sp=f.sp)
+        if f.st["mode"] != f.indi:
+            res["reentry_rpm_back_same_selection"] = request_indi(f)
+            if f.st["mode"] != f.indi:
+                f.cli("commander", "mode", "auto:loiter")
+                f.run(dur=3, sp=f.sp)
+                res["other_mode"] = hex(f.st["mode"])
+                res["reentry_after_other_mode"] = request_indi(f)
+        res["mode_before_land"] = hex(f.st["mode"])
+        f.land()
+    return True, res
+
+
+def sp_stop(f):
+    f.run(dur=5, sp=f.sp)
+    f.tgt["p"] = (f.p0[0] + 3.0, f.p0[1], f.p0[2])
+    f.run(dur=1, sp=f.sp)
+    at_stop = f.st["pos"]
+    modes = watch_modes(f, 3, None)
+    after = f.st["pos"]
+    f.run(dur=8, sp=f.sp)
+    end = f.st["pos"]
+    f.land()
+    return True, {"pos_at_stop": at_stop, "pos_after_3s_silence": after, "modes_during_silence": modes,
+                  "end_error_after_resume_m": math.dist(end, f.tgt["p"])}
+
+
+SCENARIOS = {"rpm_loss": rpm_loss, "sp_stop": sp_stop, "smoke": smoke, "touchdown": touchdown, "yaw_step": yaw_step, "fast_entry": fast_entry}
 
 
 def main():
@@ -105,6 +165,7 @@ def main():
     ap.add_argument("--step", type=float, default=3.0)
     ap.add_argument("--scenario", default="smoke", choices=list(SCENARIOS))
     ap.add_argument("--param", action="append", default=[], metavar="NAME=VALUE", help="extra PX4 parameter, repeatable")
+    ap.add_argument("--entry", default="mavlink", choices=["mavlink", "cli"], help="cli: `commander mode ext1`")
     a = ap.parse_args()
     build = f"{a.tree}/build/px4_sitl_indi"
     work = tempfile.mkdtemp(prefix="p15_")
@@ -216,7 +277,10 @@ def main():
                 raise RuntimeError("no disarm after land")
 
         def enter_indi():
-            mav.mav.command_long_send(sysid, 1, 176, 0, 1, INDI_MAIN, INDI_SUB, 0, 0, 0, 0)
+            if a.entry == "cli":
+                cli("commander", "mode", "ext1")
+            else:
+                mav.mav.command_long_send(sysid, 1, 176, 0, 1, INDI_MAIN, INDI_SUB, 0, 0, 0, 0)
             if not run(until=lambda: st["mode"] == indi, sp=sp, wall=15):
                 raise RuntimeError(f"INDI mode not entered, custom_mode {st['mode']:#x}")
 
@@ -274,6 +338,30 @@ def summarize(path, scenario):
         res["hover_std_xyz_m"] = [round(float(np.std(lp[k][hold])), 3) for k in ("x", "y", "z")]
     if scenario == "touchdown" and ti.size:
         res["touchdown"] = touchdown_summary(d, tilt, ti[0])
+    if scenario in ("rpm_loss", "sp_stop"):
+        t0 = float(att["timestamp"][0])
+        res["messages"] = [[round((m.timestamp - ti[0]) * 1e-6, 1), m.message.split("\t")[0][:90]]
+                           for m in u.logged_messages if ti.size and m.timestamp >= ti[0]][:25]
+        res["nav_changes_s_after_indi"] = [[round((int(t) - int(ti[0])) * 1e-6, 2), int(n)] for p, t, n in
+                                           zip(nav, vs["timestamp"][1:], nav[1:]) if p != n and ti.size]
+        fs = vs["timestamp"][vs["failsafe"] > 0]
+        res["failsafe_s_after_indi"] = round((int(fs[0]) - int(ti[0])) * 1e-6, 2) if fs.size else None
+    if scenario == "rpm_loss" and ti.size:
+        c = d["vehicle_command"]
+        inj = c["timestamp"][c["command"] == 420]
+        if inj.size:
+            lp = d["vehicle_local_position"]
+            tf = int(inj[0])
+            w = (lp["timestamp"] >= tf) & (lp["timestamp"] <= tf + 10000000)
+            ta = att["timestamp"]
+            z0 = float(np.interp(tf, lp["timestamp"].astype(float), lp["z"]))
+            fs = vs["timestamp"][(vs["failsafe"] > 0) & (vs["timestamp"] >= tf)]
+            res["after_failure"] = {
+                "t_failure_s_after_indi": round((tf - int(ti[0])) * 1e-6, 2),
+                "max_tilt_10s_deg": round(float(tilt[(ta >= tf) & (ta <= tf + 10000000)].max()), 1),
+                "max_altitude_loss_m": round(float(lp["z"][w].max() - z0), 2),
+                "max_altitude_gain_m": round(float(z0 - lp["z"][w].min()), 2),
+                "failsafe_s": round((int(fs[0]) - tf) * 1e-6, 2) if fs.size else None}
     if scenario == "fast_entry":
         c = d["vehicle_command"]
         req = c["timestamp"][(c["command"] == 176) & (c["param2"] == INDI_MAIN) & (c["param3"] == INDI_SUB)]

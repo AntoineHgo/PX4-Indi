@@ -25,12 +25,10 @@
    1 flight OK). Groups a-g DONE (S514). Route check S514: design/route_check_514.md (cuts: no second key on e+f, S1 inside the
    P15.v batch, P15.r is the only further review).
    For Q71: the group d and g trailers name different sonnet versions (cannot rewrite; fix on squash).
-2. P15.v (next, first item): one Gazebo touchdown pre-test FIRST (D-P15-TOUCHDOWN overturn test: descend in INDI, stay, expect
-   maybe_landed, landed, disarm; also log the vehicle_local_position rate, the 50 ms stale limit assumes ~100 Hz). The driver
-   bench/p15_fly/fly.py leaves INDI before landing: extend it with a scenario argument. Then the directive item 7 list, <=30
-   flights in total (2 used), with S1 (K = 20), the "not ready" latch and 100 ms timeout against the real commander, the docs
-   commands (commander takeoff, commander mode ext1) and the rpm-loss failsafe (28: put the observed result in indi.md).
-   NuttX: px4-indi-sim has no arm gcc and the px4io/px4-dev image (v1.16.0-rc1-258-g0369abd556) is not on this machine.
+2. P15.v (S516 in flight): results/p15_verify/README.md. Flown new head 65a0faf934 in /tmp/indi_upstream_c and old head
+   20ef24f7a2 in /tmp/indi_upstream_old: smoke 3+3, touchdown 2 new + 1 old, yaw_step 1+1, fast_entry 1 new (about 15 of 30 used).
+   Agent F: fast_entry old, rpm_loss, sp_stop, `commander mode ext1` entry, K = 20 (S1), then the before/after table in that README.
+   Agent N: NuttX link (px4_mavlink_lib_version_binary undefined, FLASH fits 97 %) + format hooks -> results/p15_verify/BUILDS.md.
 3. P15.h: finding 23, pure move, its own last commit (droppable); byte-compare .text before and after.
 4. P15.r: review 20ef24f7a2..HEAD, incl. the 2 MINOR of design/pr4_check/rekey_n1_n3.md (thrust step when a touchdown stage ends;
    contact command near the maybe_landed threshold with very unequal motor gains), and the stated limit: a false maybe_landed
