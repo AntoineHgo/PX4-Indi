@@ -5,7 +5,9 @@
 Build commands: `indi_flight/design/pr4_check/build_and_driver.md`.
 
 fly.py options:
-- `--scenario smoke` (default, the flight below) `| touchdown | yaw_step | fast_entry`
+- `--scenario smoke` (default, the flight below) `| touchdown | yaw_step | fast_entry | rpm_loss | sp_stop`
+  - `rpm_loss` needs `--param SYS_FAILURE_EN=1`; add `--param MIS_TAKEOFF_ALT=30` so Return does not land before re-entry is tried.
+  - `--entry cli`: enter with `commander mode ext1`.
   - `touchdown`: hold 5 s, z setpoint ramp at 0.5 m/s (position + vz) to 1 m below ground, held 15 s, no Land.
     Exit 0: auto disarm. Otherwise a disarm is sent at the end (`-f` if refused).
   - `yaw_step`: hold 5 s, +120 deg yaw and +3 m y steps, 12 s, land. Smoke exit 0: stayed, error < 0.3 m and < 10 deg.

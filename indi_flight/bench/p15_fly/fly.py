@@ -123,11 +123,12 @@ def rpm_loss(f):
     """`failure esc off -i 1` (needs SYS_FAILURE_EN=1): motor 1 rpm is blanked in esc_status, the motor keeps turning"""
     f.run(dur=5, sp=f.sp)
     f.cli("failure", "esc", "off", "-i", "1")
-    res = {"modes_after_failure": watch_modes(f, 10, f.sp)}
+    res = {"modes_after_failure": watch_modes(f, 3, f.sp)}  # short: re-entry is tried before Return lands
     if f.st["armed"]:
         res["reentry_rpm_lost"] = None if f.st["mode"] == f.indi else request_indi(f)
         f.cli("failure", "esc", "ok", "-i", "1")
         f.run(dur=3, sp=f.sp)
+        res["mode_3s_after_rpm_back"] = hex(f.st["mode"])
         if f.st["mode"] != f.indi:
             res["reentry_rpm_back_same_selection"] = request_indi(f)
             if f.st["mode"] != f.indi:

@@ -25,10 +25,11 @@
    1 flight OK). Groups a-g DONE (S514). Route check S514: design/route_check_514.md (cuts: no second key on e+f, S1 inside the
    P15.v batch, P15.r is the only further review).
    For Q71: the group d and g trailers name different sonnet versions (cannot rewrite; fix on squash).
-2. P15.v (S516 in flight): results/p15_verify/README.md. Flown new head 65a0faf934 in /tmp/indi_upstream_c and old head
-   20ef24f7a2 in /tmp/indi_upstream_old: smoke 3+3, touchdown 2 new + 1 old, yaw_step 1+1, fast_entry 1 new (about 15 of 30 used).
-   Agent F: fast_entry old, rpm_loss, sp_stop, `commander mode ext1` entry, K = 20 (S1), then the before/after table in that README.
-   Builds DONE: results/p15_verify/BUILDS.md (v5x links, +50.7 kB flash with INDI, hooks pass, SITL default OK).
+2. P15.v DONE S516: results/p15_verify/README.md (flights old 20ef24f7a2 vs new 65a0faf934, 0 LOC, about 6 flights left of 30),
+   BUILDS.md (v5x links, +50.7 kB flash with INDI and 9.7 kB free, hooks pass one by one, SITL default OK).
+2b. Finding 28: put the observed rpm-loss result in indi.md (Return 0.22 s after the loss; same mode refused after rpm is back until
+   another mode is selected). S1: the K = 20 smoke passed in Gazebo but has no 1 rad yaw step and the rpm rate was not checked, so it
+   neither reproduces nor refutes the review case; one yaw_step flight at K = 20 closes it, else indi.md keeps the K = 16 limit.
 3. P15.h: finding 23, pure move, its own last commit (droppable); byte-compare .text before and after.
 4. P15.r (S516: reviewer in flight, output design/pr4_check/final_review.md): review 20ef24f7a2..HEAD, incl. the 2 MINOR of design/pr4_check/rekey_n1_n3.md (thrust step when a touchdown stage ends;
    contact command near the maybe_landed threshold with very unequal motor gains), and the stated limit: a false maybe_landed
