@@ -4,9 +4,9 @@ This appendix lists every parameter of the module \module{mc_indi_control}, in t
 The default is the value in \texttt{mc\_indi\_control\_params.yaml} of the delivered code.
 The last column gives the value flown in the frozen configuration where it differs from the default.
 That value comes from the simulation airframe \texttt{4040\_gz\_quad5in}, which every campaign used.
-The airframe sets no other \param{MC_INDI_*} parameter, so all other rows were flown at their defaults. There are 31 parameters.
+The airframe sets no other \param{MC_INDI_*} parameter, so all other rows were flown at their defaults. There are 30 parameters.
 \param{MC_INDI_EN} is a default of 0 in the code and was set to 1 for the flights.
-The code also holds constants without a parameter: the 20 degree tilt and 1 rad/s body-rate bounds at entry, the 10~s window in which a re-entry keeps the learned gains, the rate offset and the velocity integral, the 0.05~s hold and 0.1~s ramp for a recovered rotor speed, and the 2~m/s$^2$ limit of the horizontal velocity integral.
+The code also holds constants without a parameter: the 20 degree tilt and 1 rad/s body-rate bounds at entry, the 10~s window in which a re-entry keeps the learned gains, the rate offset and the velocity integral, the 0.05~s hold and 0.1~s ramp for a recovered rotor speed, the 2~m/s$^2$ limit of the horizontal velocity integral, and the 0.5~s descent time, 0.5~s thrust ramp and 0.1~m/s climb speed of the touchdown.
 The parameters are described where they are used: the rate loop in \cref{ch:04_inner_loop} and the position loop in \cref{ch:05_outer_loop}.
 
 {\small
@@ -36,8 +36,7 @@ Parameter & Meaning & Unit & Default & Frozen \\
 \param{MC_INDI_ACT_BLD} & Actuator state blend time constant (0: no blend) & s & 1 & --- \\
 \param{MC_INDI_LEAD} & Rate lead scale & --- & 1 & --- \\
 \param{MC_INDI_DELAY} & Delay of the actuator model & s & 0 & --- \\
-\param{MC_INDI_ERPM_DLY} & Delay of the measured torque and the base & s & 0.0015 & --- \\
-\param{MC_INDI_INC_MAX} & Limit of the torque increment per second & 1/s & 800 & --- \\
+\param{MC_INDI_ERPM_DLY} & Delay of the measured torque & s & 0.0015 & --- \\
 \param{MC_INDI_YAW_CUT} & Yaw feedback low-pass cutoff (0: off) & Hz & 0 & --- \\
 \param{MC_INDI_ROLL_P} & Roll attitude P gain & 1/s & 6.5 & 9 \\
 \param{MC_INDI_PITCH_P} & Pitch attitude P gain & 1/s & 6.5 & 9 \\
@@ -62,6 +61,9 @@ The mode reads these stock parameters and keeps no copy of them (\cref{ch:05_out
   \item \param{MPC_THR_MIN}, \param{MPC_THR_MAX}, \param{MPC_THR_XY_MARG}: the thrust limits and the horizontal margin.
   \item \param{MPC_THR_HOVER}: the hover thrust used until the estimate is valid.
   \item \param{MC_ROLLRATE_MAX}, \param{MC_PITCHRATE_MAX}, \param{MC_YAWRATE_MAX}: the body-rate limits.
+  \item \param{MC_REF_W_N} (50~rad/s), \param{MC_REF_FF} (0), \param{MC_REF_FF_MAX} (100\textdegree/s): the attitude reference model.
+  \item \param{MPC_MANTHR_MIN} (0.08), \param{LNDMC_Z_VEL_MAX} (0.25~m/s): the thrust and the descent speed of the touchdown.
+  \item \param{IMU_GYRO_CUTOFF}, \param{IMU_DGYRO_CUTOFF}: the filter cutoffs that the rate loop repeats.
 \end{itemize}
 The airframe 4040 sets \param{MPC_THR_HOVER}~=~0.137 and \param{MPC_THR_MIN}~=~0.05, and \param{THR_MDL_FAC}~=~1, which the mode does not read but which must match the propulsion (\cref{ch:03_architecture}).
 It sets none of the other stock values.

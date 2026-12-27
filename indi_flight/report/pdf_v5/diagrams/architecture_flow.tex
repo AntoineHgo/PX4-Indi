@@ -15,12 +15,12 @@
   % main column
   \node[src, minimum width=5.2cm] (sp) at (0,0) {External setpoint source\\[-1pt]{\ttfamily\scriptsize trajectory\_setpoint}};
   \node[blk] (pos) at (0,-1.9) {\textbf{Position and acceleration loop}\\ position and velocity P-D, acceleration INDI\\[-1pt]{\scriptsize each position estimate}};
-  \node[blk] (rate) at (0,-4.1) {\textbf{Attitude P and rate INDI}\\ torque increment from measured rates\\[-1pt]{\scriptsize each gyro sample}};
-  \node[blk] (alloc) at (0,-6.3) {\textbf{Incremental allocator}\\ $\Delta\vect{u}=\vect{B}^{+}\Delta\vect{\tau}$ around the measured motor state};
+  \node[blk] (rate) at (0,-4.1) {\textbf{Attitude P and rate INDI}\\ feedback torque plus increment\\[-1pt]{\scriptsize each gyro sample}};
+  \node[blk] (alloc) at (0,-6.3) {\textbf{Allocator}\\ $\vect{u}=\vect{B}^{+}[\vect{\tau}_{\mathrm{cmd}};\,T]$, per-motor gain};
   \node[src, minimum width=5.2cm] (drv) at (0,-8.2) {Output driver, ESCs, motors, airframe};
   \draw[sig] (sp) -- (pos);
   \draw[sig] (pos) -- node[lb, right]{attitude and thrust setpoint} (rate);
-  \draw[sig] (rate) -- node[lb, right]{$\Delta\vect{\tau}$, $\Delta T$} (alloc);
+  \draw[sig] (rate) -- node[lb, right]{$\vect{\tau}_{\mathrm{cmd}}$, $T$} (alloc);
   \draw[sig] (alloc) -- node[lb, right]{actuator\_motors} (drv);
   % measurement column
   \node[msr] (ekf) at (6.3,-1.9) {Estimator\\[-1pt]{\ttfamily\scriptsize vehicle\_local\_position}\\[-2pt]{\ttfamily\scriptsize vehicle\_attitude, vehicle\_acceleration}};

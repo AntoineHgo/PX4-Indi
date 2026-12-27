@@ -107,14 +107,17 @@ The module latches it at each mode entry, and also whenever a parameter changes 
 It takes the value of the topic \topic{hover_thrust_estimate} if that estimate is valid and lies strictly between \param{MPC_THR_MIN} and \param{MPC_THR_MAX}.
 Otherwise it takes \param{MPC_THR_HOVER}.
 The value does not change while the mode runs.
+
+The hover thrust is a command, and a motor delivers only the share $g_i$ of its command (\cref{sec:inner_alloc}).
+The delivered thrust that balances gravity is therefore $\bar g\,h_t$, with $\bar g$ the mean of the four motor gains.
 The module has no hover thrust parameter of its own.
 The conversion factor and the filtered thrust vector are
 \begin{equation}\label{eq:outer_thrust}
-  g_t = \frac{g}{h_t}, \qquad \vect T_f = -g_t\,u_f\,\vect z_b.
+  g_t = \frac{g}{\bar g\,h_t}, \qquad \vect T_f = -g_t\,u_f\,\vect z_b.
 \end{equation}
 Here $u_f$ is the filtered mean rotor thrust, including the blend of \cref{sec:outer_gap}.
 The configuration is valid only if $h_t$ lies between the minimum and the maximum thrust.
-The conversion uses at least 0.05 for $h_t$.
+The conversion uses at least 0.05 for $\bar g\,h_t$.
 The collective thrust that the loop sends to the inner loop is a number between 0 and 1, normalised in the same way.
 
 \subsection{Incremental law}\label{sec:outer_inc}
@@ -225,7 +228,8 @@ The integral is limited and does not wind up.
   \item The integral is held, not cleared, while the entry jerk limit is active, while the allocator reports saturation, while the horizontal tilt of the thrust vector is at the tilt limit, and while the collective thrust is at its minimum or maximum.
     A hold needs a margin of 0.1~\% to the limit.
   \item A cycle in which the position controller rejects its input does not integrate.
-  \item The integral is cleared while the vehicle is landed, and at a mode entry that does not restore it (next item).
+  \item The integral is held during a touchdown (\cref{sec:outer_touchdown}).
+  \item The integral is cleared while the vehicle is landed or counts as landed in a touchdown, and at a mode entry that does not restore it (next item).
   \item It is kept over a short stock exit like the motor gains of \cref{sec:inner_reentry}: it is stored at the exit and restored by an entry within 10~s while the vehicle stays armed, and a disarm discards it.
 \end{itemize}
 The limit of 2~m/s$^2$ is a constant of the code, not a parameter.
@@ -250,6 +254,8 @@ A saturated vehicle holds its altitude before it holds its path.
 The limits are the stock parameters.
 $\theta_{\max}$ is \param{MPC_TILTMAX_AIR}, and the loop never uses more than 85.9\textdegree{}.
 The minimum collective thrust is \param{MPC_THR_MIN}, and the maximum is \param{MPC_THR_MAX}.
+Both are limits on the motor command.
+The loop works on delivered thrust, so it uses $T_{\min}=\bar g\,$\param{MPC_THR_MIN} and $T_{\max}=\min(\bar g\,$\param{MPC_THR_MAX}$,1)$.
 The vertical priority above the maximum keeps a horizontal share of at most \param{MPC_THR_XY_MARG}, as the stock position controller does.
 The configuration is valid only if the minimum is at most the maximum, the maximum is at most 1, and the margin is not negative.
 
@@ -285,6 +291,8 @@ With the jerk $\vect j$ and the desired body axes $\vect x_{b,d}$ and $\vect y_{
 \end{equation}
 The yaw component is zero.
 Each roll and pitch component is limited to 3~rad/s.
+The inner loop rotates the feed-forward into the current body frame and limits the total rate setpoint (\cref{sec:inner_att}).
+The feed-forward is zero while the tilt limit or a thrust limit changes the commanded thrust vector, because the jerk belongs to the uncut demand.
 The feed-forward is zero when $\tau$ is below 1~m/s$^2$.
 
 The loop computes the jerk itself from the feed-forward acceleration $\vect a_{\mathrm{ff}}$ of the setpoint.
@@ -365,14 +373,37 @@ A setpoint that arrives after the reset is already in the new frame.
 The vehicle then keeps its place in the world.
 It does not fly a step of the size of the reset.
 
-After an attitude reset, the loop rotates the attitude setpoint by the jump.
-The attitude reference of the inner loop is rotated too.
-It does this only if the attitude estimate is newer than the last output of the outer loop.
+After an attitude reset, the module rotates the attitude reference of the inner loop by the jump.
+It also rotates the stored attitude setpoint of the outer loop, but only if the attitude estimate is newer than the last output of the outer loop.
 The commanded attitude then stays where it was in the world.
 
-If a cycle time is outside the range from 0.1~ms to 0.5~s, or the attitude is not a valid quaternion, or a computed value is not finite, the loop repeats its previous output.
-This holds the attitude and thrust until valid input returns.
-If the loop accepts no input for 1~s, the cycle levels the vehicle at the hover thrust, and the mode reports itself unavailable (\cref{sec:arch_mode}).
+If a cycle time is outside the range from 0.1~ms to 0.5~s, or the attitude is not a valid quaternion, or a computed value is not finite, the loop repeats its previous attitude and thrust.
+A repeated output carries no rate feed-forward and no yaw rate.
+The inner loop also drops both when the outer loop has not run for 50~ms.
+If the loop accepts no input for 1~s, the cycle levels the vehicle at its heading with the hover thrust $\bar g\,h_t$, and the mode reports itself unavailable (\cref{sec:arch_mode}).
+
+\section{Touchdown}\label{sec:outer_touchdown}
+
+The mode detects ground contact only together with its own commanded descent.
+A touchdown starts when the land detector reports ground contact after the position loop has commanded a downward velocity of at least 1.1 times \param{LNDMC_Z_VEL_MAX} for 0.5~s.
+It has two stages.
+\begin{enumerate}
+  \item On ground contact the collective is lowered to the smaller of \param{MPC_MANTHR_MIN} and \param{MPC_THR_MIN}, scaled by $\bar g$.
+    The attitude control stays active, and the horizontal velocity integral is held.
+    The land detector needs a thrust this low to go on.
+  \item Once the land detector also reports maybe landed, the collective goes to zero and the vehicle counts as landed in the rate law (\cref{sec:inner_ground}).
+    The land detector can then reach landed, and the commander can disarm as set by \param{COM_DISARM_LAND}.
+\end{enumerate}
+The collective is lowered as a factor on the thrust of the position loop, at a rate that takes 0.5~s from the full thrust to zero.
+The touchdown ends when no land detector flag is set, or when the vertical velocity setpoint is a climb of more than 0.1~m/s, and the thrust returns.
+A position loss ends it too, unless the land detector reports landed, so that the thrust stays at zero on the ground.
+
+The design has limits.
+A setpoint that gives only an acceleration, or a descent slower than the threshold, is not a commanded descent: the vehicle then stays at minimum thrust on the ground and does not disarm.
+A false maybe-landed flag during a commanded descent lowers the thrust and stops the torque control for as long as the flag lasts.
+
+The touchdown logic was checked in host programs and in one simulator landing on an intermediate commit.
+No campaign of \cref{ch:07_validation} lands in the mode, and it has not been flown on hardware.
 
 \section{Parameters}\label{sec:outer_params}
 
@@ -397,7 +428,7 @@ The other parameters belong to the controller of \cref{sec:outer_cascade} and th
     \param{MC_INDI_XY_VI_Z}  & Zero of the horizontal velocity integral (0 disables) & rad/s & 0.2 & -- \\
     \param{MC_INDI_Z_P}      & Vertical velocity setpoint per position error & 1/s     & 1.0  & -- \\
     \param{MC_INDI_Z_VP}     & Vertical acceleration setpoint per velocity error & 1/s & 4.0 & -- \\
-    \param{MC_INDI_POS_LPF}  & Cut-off of the acceleration and thrust filters (0 disables) & Hz & 10 & -- \\
+    \param{MC_INDI_POS_LPF}  & Cut-off of the acceleration and thrust filters (0 disables, at most 40) & Hz & 10 & -- \\
     \param{MC_INDI_POS_DLY}  & Delay of the measured thrust (0 to 0.04) & s & 0.01 & -- \\
     \param{MC_INDI_POS_TB}   & Time constant of the collective blend (0 disables) & s & 0.3 & -- \\
     \param{MC_INDI_ENT_JERK} & Limit of the demand rate after mode entry  & m/s$^3$ & 30 & -- \\
@@ -411,13 +442,15 @@ The loop reuses these stock parameters and has no copy of them.
   \item \param{MPC_TILTMAX_AIR} (45\textdegree{}): the tilt limit.
   \item \param{MPC_THR_MIN}, \param{MPC_THR_MAX}, \param{MPC_THR_XY_MARG}: the thrust limits and the horizontal margin.
   \item \param{MPC_THR_HOVER} and the topic \topic{hover_thrust_estimate}: the hover thrust.
+  \item \param{MPC_MANTHR_MIN} (0.08) and \param{LNDMC_Z_VEL_MAX} (0.25~m/s): the thrust and the descent speed of the touchdown (\cref{sec:outer_touchdown}).
+  \item \param{MC_REF_W_N}, \param{MC_REF_FF}, \param{MC_REF_FF_MAX}: the attitude reference model (\cref{sec:inner_att}).
   \item \param{MC_ROLLRATE_MAX} (220~deg/s), \param{MC_PITCHRATE_MAX} (220~deg/s), \param{MC_YAWRATE_MAX} (200~deg/s): the body-rate limits of the inner loop.
 \end{itemize}
 The airframe 4040 sets \param{MPC_THR_HOVER} to 0.137 and \param{MPC_THR_MIN} to 0.05.
 It sets none of the other stock values.
 
 Some constants are fixed in the code and have no parameter.
-They are the age limit of the setpoint (200~ms), the jerk hold time (0.1~s), the jerk limit (50~m/s$^3$), the rate feed-forward limit (3~rad/s) and the limit of the horizontal velocity integral (2~m/s$^2$).
+They are the age limit of the setpoint (200~ms), the jerk hold time (0.1~s), the jerk limit (50~m/s$^3$), the rate feed-forward limit (3~rad/s) the limit of the horizontal velocity integral (2~m/s$^2$), and the times and the climb speed of the touchdown (0.5~s of descent, 0.5~s of thrust ramp, 0.1~m/s).
 
 Two settings need care for each airframe.
 \param{MPC_THR_HOVER} must be close to the real hover thrust, because it is used until the estimate is valid.

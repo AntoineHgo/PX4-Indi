@@ -46,36 +46,36 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 ## 03_architecture
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 03:37 | reasons include landed, missing rotor speed | landed only checked while not active or disarmed; ready needs every motor measured (4b5ce2f6ab, 4f6fc6e58b) | design |
-| 03:37 | invalid parameters | also MPC_THR_HOVER outside MIN..MAX and bad loop parameter while inactive (indi.md, 13e4f18563) | design |
-| 03:40-41 | unavailable; levels with hover thrust | stays unavailable until another mode is selected (a81da0b9bb); hover command x mean gain (2a22765d8a) | design |
-| 03:59 | publishes collective of allocated motor state as thrust setpoint | publishes the commanded collective (2a22765d8a) | design |
-| 03:110 | velocity and accel feedforward zero in hold | also no rate feedforward and no yaw rate (71a680a5c9) | design |
-| 03:182-199 | exit: two events end the mode | add: motor command silent 100 ms -> failsafe (9f99f72aa9) | design |
-| 03:201-204 | no touchdown logic; ground contact stops increment; user lands in stock mode | two-stage touchdown on commanded descent (4b5ce2f6ab, 99308cf47d, indi.md) | design |
+| 03:37 | reasons include landed, missing rotor speed | landed only checked while not active or disarmed; ready needs every motor measured (4b5ce2f6ab, 4f6fc6e58b) | design DONE |
+| 03:37 | invalid parameters | also MPC_THR_HOVER outside MIN..MAX and bad loop parameter while inactive (indi.md, 13e4f18563) | design DONE |
+| 03:40-41 | unavailable; levels with hover thrust | stays unavailable until another mode is selected (a81da0b9bb); hover command x mean gain (2a22765d8a) | design DONE |
+| 03:59 | publishes collective of allocated motor state as thrust setpoint | publishes the commanded collective (2a22765d8a) | design DONE |
+| 03:110 | velocity and accel feedforward zero in hold | also no rate feedforward and no yaw rate (71a680a5c9) | design DONE |
+| 03:182-199 | exit: two events end the mode | add: motor command silent 100 ms -> failsafe (9f99f72aa9) | design DONE |
+| 03:201-204 | no touchdown logic; ground contact stops increment; user lands in stock mode | two-stage touchdown on commanded descent (4b5ce2f6ab, 99308cf47d, indi.md) | design DONE |
 
 ## 04_inner_loop
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 04:90-94 | increment bounded by MC_INDI_INC_MAX | parameter and bound removed; output clipped to [-1, 1] only (d605874322) | design |
-| 04:131-132 | landed or ground contact: zero feedback torque and increment | only landed, or touchdown stage 2 (maybe_landed); IndiControlCycle.cpp:408 | design |
-| 04:175 | increased error counter = failed frame | only when the ESC reports DShot (b15502d1e1) | design |
-| 04:247-264 | increment on filtered base; base shapes command in saturation; diagram | allocator gets absolute torque/thrust from zero base (36c1c29ac7) | design |
-| 04:300-311 | allocator receives increments and adds them to the base | same commit; also searches largest feasible roll/pitch scale instead of 0 | design |
-| 04:281-283 | recovery ramp from model state of the ramp's first cycle | from the current motor model (5748fb91c9) | design |
-| 04:342, 357 | gain held when model state below 0.15 | floor is 0.3 x hover thrust at entry (5e948a8f31) | design |
-| 04:412 | MC_INDI_INC_MAX 800 in table | remove (mc_indi_control_params.yaml) | design |
+| 04:90-94 | increment bounded by MC_INDI_INC_MAX | parameter and bound removed; output clipped to [-1, 1] only (d605874322) | design DONE |
+| 04:131-132 | landed or ground contact: zero feedback torque and increment | only landed, or touchdown stage 2 (maybe_landed); IndiControlCycle.cpp:408 | design DONE |
+| 04:175 | increased error counter = failed frame | only when the ESC reports DShot (b15502d1e1) | design DONE |
+| 04:247-264 | increment on filtered base; base shapes command in saturation; diagram | allocator gets absolute torque/thrust from zero base (36c1c29ac7) | design DONE |
+| 04:300-311 | allocator receives increments and adds them to the base | same commit; also searches largest feasible roll/pitch scale instead of 0 | design DONE |
+| 04:281-283 | recovery ramp from model state of the ramp's first cycle | from the current motor model (5748fb91c9) | design DONE |
+| 04:342, 357 | gain held when model state below 0.15 | floor is 0.3 x hover thrust at entry (5e948a8f31) | design DONE |
+| 04:412 | MC_INDI_INC_MAX 800 in table | remove (mc_indi_control_params.yaml) | design DONE |
 
 ## 05_outer_loop
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 05:105-110 | hover thrust = thrust balancing gravity | it is a command; x mean motor gain where delivered thrust is needed (2a22765d8a) | design |
-| 05:228 | integral cleared while landed | add: horizontal integral held in touchdown stage 1 (99308cf47d) | design |
-| 05:252 | min/max collective MPC_THR_MIN/MAX | limits apply to the motor command (scaled by mean gain) (19b34a8cc4) | design |
-| 05:286 | each roll/pitch feedforward limited to 3 rad/s | also rotated to current body frame and summed rate limited (71a680a5c9) | design |
-| 05:345 | jerk feedforward follows the limited demand | zero while tilt/thrust limit cuts the vector (790b32b196) | design |
-| 05:375 | levels at hover thrust after 1 s | hover x mean gain; feedforward dropped when position loop stops (a6b6eecfab) | design |
-| 05:400 | MC_INDI_POS_LPF default 10 | default unchanged; max now 40 Hz (42aaf0c918, yaml) | design |
+| 05:105-110 | hover thrust = thrust balancing gravity | it is a command; x mean motor gain where delivered thrust is needed (2a22765d8a) | design DONE |
+| 05:228 | integral cleared while landed | add: horizontal integral held in touchdown stage 1 (99308cf47d) | design DONE |
+| 05:252 | min/max collective MPC_THR_MIN/MAX | limits apply to the motor command (scaled by mean gain) (19b34a8cc4) | design DONE |
+| 05:286 | each roll/pitch feedforward limited to 3 rad/s | also rotated to current body frame and summed rate limited (71a680a5c9) | design DONE |
+| 05:345 | jerk feedforward follows the limited demand | zero while tilt/thrust limit cuts the vector (790b32b196) | design DONE |
+| 05:375 | levels at hover thrust after 1 s | hover x mean gain; feedforward dropped when position loop stops (a6b6eecfab) | design DONE |
+| 05:400 | MC_INDI_POS_LPF default 10 | default unchanged; max now 40 Hz (42aaf0c918, yaml) | design DONE |
 
 ## 06_analysis
 | file:line | present statement | new statement / value (source) | kind |
@@ -158,10 +158,10 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 ## 09_bringup, 10_conclusion
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| 09:18-21 | reason 1 causes; reason 4 landed | hover thrust range; landed only when not active or disarmed (indi.md) | design |
-| 09:30 | loss <100 ms bridged, longer gives reason 3 | add: motor unmeasured for 150 ms also; ESC about 100 Hz (indi.md) | design |
-| 09:92 | first status up to 285 ms | 233.8 ms [R6] | number |
-| 09:94-95 | return to stock mode to land; no touchdown logic | two-stage touchdown; needs commanded descent >=1.1 LNDMC_Z_VEL_MAX (indi.md) | design |
+| 09:18-21 | reason 1 causes; reason 4 landed | hover thrust range; landed only when not active or disarmed (indi.md) | design DONE |
+| 09:30 | loss <100 ms bridged, longer gives reason 3 | add: motor unmeasured for 150 ms also; ESC about 100 Hz (indi.md) | design DONE |
+| 09:92 | first status up to 285 ms | 233.8 ms [R6] | number DONE |
+| 09:94-95 | return to stock mode to land; no touchdown logic | two-stage touchdown; needs commanded descent >=1.1 LNDMC_Z_VEL_MAX (indi.md) | design DONE |
 | 10:13 | 84a82071; G2, G3, G6, G5 not passed | [ID]; G2: only step r/p not passed; G3, G5, G6 TBD | verdict, id |
 | 10:14-16 | 49.47; xy 6/7, 44.96, not passed | 48.24; xy 7/7, 45.31, passed at the limit | number, verdict |
 | 10:18-19 | N4 not passed, 285 ms | 9/9, 233.8 ms; G5 TBD | verdict |
@@ -173,7 +173,7 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 ## A, B, C
 | file:line | present statement | new statement / value (source) | kind |
 |---|---|---|---|
-| A:40 | MC_INDI_INC_MAX row | removed (yaml) | design |
+| A:40 | MC_INDI_INC_MAX row | removed (yaml) | design DONE |
 | B:61-118 | freeze history ends at 84a82071 | add PR #4 fixes, D-FREEZE-4d47c8d3, D-OWNER-Q71, re-fly, DShot sim fix | id |
 | B:88 | freeze that this report describes | [ID] | id |
 | C:9, 14 | R3F / 84a82071 as final freeze | p16/ and [ID] | id |
@@ -186,14 +186,24 @@ Firmware: binary cdb0d9c4 (v4: 84a82071 / 688d81b6). Verdicts: `GATE_STATUS.tsv`
 | C:143, 159-163 | current freeze D-FREEZE-84a82071; D-V4-G2ACCEL | D-FREEZE-4d47c8d3; older rows become history | id |
 
 ## Design statements to check by reading the code
-- 03:170-180 entry seeding and latching: order of attitude reference after heading reset (312b08256e), MC_REF_* now read (140a032a47).
-- 03 / 04 attitude loop: any mention of a fixed reference model; MC_REF_W_N, MC_REF_FF, MC_REF_FF_MAX are not in appendix A as far as grepped.
-- 04:131-133, 242-243: blend and lead behaviour in touchdown stage 1 and 2 (TouchdownState.hpp).
-- 04:289 "missing for more than 100 ms" against indi.md "not measured for 150 ms".
-- 04:306 "repeats the last command" when allocation unusable; "allocator_valid" now means a solution with at least one measured motor.
-- 04:346 0.6 s gain restore and 04:362 stored state: unchanged assumed, not checked.
-- 05:364 heading reset handling; 05:410-433 parameter/constant lists (new touchdown constants, MPC_MANTHR_MIN, LNDMC_Z_VEL_MAX).
-- 09:69-72 stock parameter list the mode reads: add MPC_MANTHR_MIN, LNDMC_Z_VEL_MAX, COM_DISARM_LAND, MC_REF_*.
-- Any description of IndiControlStatus fields: new `fault`, `measurement_in_use` (9c0d9c80ba); status also published on exit (6db8683afc).
-- K / rate bandwidth statements (04, 06:88): indi.md now says stable to 16 rad/s, loss of control at 18+ in a host model (2dd8c60f47).
+- 03:170-180 entry seeding and latching: order of attitude reference after heading reset (312b08256e), MC_REF_* now read (140a032a47). DONE
+- 03 / 04 attitude loop: any mention of a fixed reference model; MC_REF_W_N, MC_REF_FF, MC_REF_FF_MAX are not in appendix A as far as grepped. DONE
+- 04:131-133, 242-243: blend and lead behaviour in touchdown stage 1 and 2 (TouchdownState.hpp). DONE
+- 04:289 "missing for more than 100 ms" against indi.md "not measured for 150 ms". DONE
+- 04:306 "repeats the last command" when allocation unusable; "allocator_valid" now means a solution with at least one measured motor. DONE
+- 04:346 0.6 s gain restore and 04:362 stored state: unchanged assumed, not checked. DONE
+- 05:364 heading reset handling; 05:410-433 parameter/constant lists (new touchdown constants, MPC_MANTHR_MIN, LNDMC_Z_VEL_MAX). DONE
+- 09:69-72 stock parameter list the mode reads: add MPC_MANTHR_MIN, LNDMC_Z_VEL_MAX, COM_DISARM_LAND, MC_REF_*. DONE
+- Any description of IndiControlStatus fields: new `fault`, `measurement_in_use` (9c0d9c80ba); status also published on exit (6db8683afc). DONE
+- K / rate bandwidth statements (04, 06:88): indi.md now says stable to 16 rad/s, loss of control at 18+ in a host model (2dd8c60f47). DONE
 - 02 and appendix B design text: not read line by line.
+
+## Design rows: corrections to this list
+Code: /tmp/indi_pr_control at 7e34cc404b.
+- 03:110: 71a680a5c9 drops rate feedforward and yaw rate on a held position-loop OUTPUT (IndiPositionLoop.cpp holdOutput), not in the setpoint hold. The setpoint hold zeroes velocity, acceleration feedforward and yaw rate (SetpointHold.cpp). Written so: hold in 03, held output in 05.
+- 09:69-72: the mode does not read COM_DISARM_LAND (commander parameter). It is named in the touchdown text only.
+- 04:247-264: the filtered base still exists in the rate loop, only for the logged thrust_increment (IndiControlCycle.cpp updateRate).
+- Not in the list: the acceleration loop keeps using the motor state while at least one motor is measured (IndiControlCycle.cpp, _mean_u_valid = measured_any); 03 said it stopped.
+- indi.md omits that the position-loss hover thrust and the touchdown contact thrust are scaled by the mean motor gain (IndiControlCycle.cpp updateRate).
+- Still out of date, not edited here: 06_analysis.tex:59 and :96 describe the "synchronised base state of C1", which no longer reaches the motor commands.
+

@@ -15,10 +15,10 @@ The module needs rotor-speed telemetry from every motor, \param{MC_INDI_W_MAX} a
 When the mode is not available, the module adds a warning event to its arming check reply: ``INDI control: mode not available'' with a reason from the enum \texttt{mc\_indi\_not\_ready\_reason\_t}.
 The commander shows the event for this mode only.
 The reasons are:
-1 parameters invalid (rate or position configuration, \param{MC_INDI_W_MAX} or \param{THR_MDL_FAC} out of range),
+1 parameters invalid (rate or position configuration, \param{MC_INDI_W_MAX} or \param{THR_MDL_FAC} out of range, or \param{MPC_THR_HOVER} not between \param{MPC_THR_MIN} and \param{MPC_THR_MAX}),
 2 geometry not supported,
 3 rotor speed missing, stale or frozen on a motor,
-4 vehicle landed or in ground contact,
+4 vehicle landed or in ground contact (checked while the mode is not active or the vehicle is disarmed),
 5 angular velocity data stale (older than 100~ms),
 6 tilt above 20\textdegree{} or body rate above 1~rad/s while the mode is not active,
 7 an estimate needed at entry is missing or old, or the position loop got no accepted input for 1~s while the mode runs,
@@ -28,6 +28,8 @@ The previous values stay in use.
 The module does not enter the mode until the values are valid.
 
 While the mode is active, a loss of rotor speed shorter than 100~ms is bridged by the actuator model, and a longer one gives reason 3.
+So does a motor that has not been measured for 150~ms.
+A motor counts as measured after 50~ms without a sample older than 20~ms, so every ESC should report about 100 times per second or more.
 The mode registers with the flag that prevents arming.
 Arming in the mode is refused, whatever the reason state.
 The command \texttt{mc\_indi\_control stop} is refused while the vehicle is armed and the mode is active.
@@ -42,7 +44,7 @@ Check & What to measure & Pass condition \\
 \midrule
 Rotor-speed rate and latency
   & Rate of the rotor-speed samples of each motor in \topic{esc_status}, and the delay between the command and the sample.
-  & Every motor delivers a sample at least every 20~ms. The latency is similar on all motors. Set \param{MC_INDI_ERPM_DLY} (in seconds, 0 to 0.005, default 0.0015) to the measured delay. The module converts it to control samples at entry. \\
+  & Every motor delivers a sample at least every 20~ms, preferably 100 per second or more. The latency is similar on all motors. Set \param{MC_INDI_ERPM_DLY} (in seconds, 0 to 0.005, default 0.0015) to the measured delay. The module converts it to control samples at entry. \\
 Entry bounds
   & Try to select the mode with the vehicle tilted by more than 20\textdegree{} or turning faster than 1~rad/s.
   & The mode is not offered and the event carries reason 6. The bounds are constants of the code. \\
@@ -69,7 +71,7 @@ Hover thrust
   & \param{MPC_THR_HOVER} equals it. The default is 0.5; the airframe 4040 sets 0.137. The mode uses the hover thrust estimate when it is valid and lies between \param{MPC_THR_MIN} and \param{MPC_THR_MAX}, and \param{MPC_THR_HOVER} otherwise. \\
 Stock limits
   & The velocity, tilt, thrust and body-rate limits of the vehicle.
-  & The mode reads \param{MPC_XY_VEL_MAX}, \param{MPC_Z_VEL_MAX_UP}, \param{MPC_Z_VEL_MAX_DN}, \param{MPC_TILTMAX_AIR}, \param{MPC_THR_MIN}, \param{MPC_THR_MAX}, \param{MPC_THR_XY_MARG}, \param{MC_ROLLRATE_MAX}, \param{MC_PITCHRATE_MAX} and \param{MC_YAWRATE_MAX}. Set them for the vehicle; the module has no copies. \param{MPC_THR_MIN} is below the hover thrust and \param{MPC_THR_MAX} above it. \\
+  & The mode reads \param{MPC_XY_VEL_MAX}, \param{MPC_Z_VEL_MAX_UP}, \param{MPC_Z_VEL_MAX_DN}, \param{MPC_TILTMAX_AIR}, \param{MPC_THR_MIN}, \param{MPC_THR_MAX}, \param{MPC_THR_XY_MARG}, \param{MC_ROLLRATE_MAX}, \param{MC_PITCHRATE_MAX}, \param{MC_YAWRATE_MAX}, \param{MC_REF_W_N}, \param{MC_REF_FF}, \param{MC_REF_FF_MAX}, \param{MPC_MANTHR_MIN} and \param{LNDMC_Z_VEL_MAX}. Set them for the vehicle; the module has no copies. \param{MPC_THR_MIN} is below the hover thrust and \param{MPC_THR_MAX} above it. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -89,18 +91,19 @@ The frozen-value check works on the bench only while the command varies; a froze
   \item Reach a stable hover at a safe height and clear space.
   \item Select the INDI mode from the ground station or a switch.
     The entry starts every state from the measurement (\cref{sec:arch_entry}), so the first command equals what the motors already do.
-  \item Measure on the bench the time from the mode entry to the first status sample of the mode and to the logger writing it (the first status sample came up to 285~ms after entry in simulation, \cref{ch:08_limits}).
+  \item Measure on the bench the time from the mode entry to the first status sample of the mode and to the logger writing it (the first status sample came up to 233.8~ms after entry in simulation, \cref{ch:08_limits}).
   \item Hold the hover for some time and watch the rotor speeds and the setpoint tracking in the log before any manoeuvre.
-  \item Return to a stock mode to land.
-    The mode has no touchdown logic.
+  \item Return to a stock mode to land on the first flights.
+    The mode has a two-stage touchdown that needs a commanded descent of at least 1.1 times \param{LNDMC_Z_VEL_MAX} (\cref{sec:outer_touchdown}); it has had very little testing.
 \end{enumerate}
 
 The stock modes are the fallback.
 Selecting any other mode, or a failsafe of the commander, returns the motors to the stock stack, and the module stops publishing.
 The mode prevents arming, so select a stock mode before arming.
 A motor whose rotor speed is stale, frozen or implausible switches at once to the modelled state of its previous command, and the other motors stay measured (\cref{sec:inner_motorloss}).
-A loss of rotor speed for more than 100~ms makes the mode unavailable (reason 3), and the commander leaves it.
+A loss of rotor speed for 100~ms, or a motor not measured for 150~ms, makes the mode unavailable (reason 3), and the commander leaves it.
 The same holds if the position loop gets no accepted input for 1~s (reason 7).
+The mode stays unavailable until another mode is selected.
 A return to the mode within 10~s while armed keeps the learned motor gains, the rate offset and the horizontal velocity integral (\cref{sec:inner_reentry}).
 The entry is refused above 20\textdegree{} of tilt or 1~rad/s of body rate, also after a kill.
 The module reads the configuration at entry and holds it while the mode is active.

@@ -24,21 +24,26 @@ The module answers each request.
 The mode may be entered, and the vehicle may be armed in the mode, only while all of the following hold.
 \begin{itemize}
   \item \param{MC_INDI_W_MAX} is above zero and \param{THR_MDL_FAC} lies in $(0,1]$.
+  \item \param{MPC_THR_HOVER} lies between \param{MPC_THR_MIN} and \param{MPC_THR_MAX}, and the parameters of the rate and position loops are valid.
+    An invalid loop parameter that is set while the mode runs is refused, and the previous values stay in use.
   \item The rotor geometry is a quadrotor in X layout (\cref{sec:arch_airframe}).
-  \item Every motor reports a fresh rotor speed.
+  \item Every motor is measured: its rotor speed has been usable for 50~ms without a break.
   \item The gyroscope data are current.
-  \item The vehicle is flying.
+  \item The land detector reports neither landed nor ground contact.
+    This is checked while the mode is not active or the vehicle is disarmed, so the active mode can meet the ground (\cref{sec:outer_touchdown}).
   \item Before the mode starts, the body is within 20\textdegree{} of upright, the body rate is at most 1~rad/s, and the attitude and acceleration are recent and the position and velocity estimates are valid.
 \end{itemize}
 The reply sets the flag that prevents arming in the mode.
 The mode therefore does not start on the ground, and the vehicle cannot be armed in it.
-Take-off and landing use stock modes.
+Take-off uses a stock mode.
 When a condition fails, the reply carries an event that names the reason.
 The reasons are invalid parameters, unsupported geometry, missing rotor speed, landed, stale gyroscope, tilt or rate too high, unusable estimates and cycle not running.
-Inside the mode, a rotor speed that is missing for less than 100~ms does not remove the mode.
-A longer loss does.
-The mode is also reported unavailable when the position loop has had no valid input for 1~s.
-The rate loop then levels the vehicle at its current heading with hover thrust until the commander leaves the mode.
+Inside the mode, a loss of rotor speed shorter than 100~ms does not remove the mode.
+A longer loss does, and so does a motor that has not been measured for 150~ms, for example because its samples keep dropping out.
+The mode is also reported unavailable when the position loop has had no accepted input for 1~s.
+The rate loop then levels the vehicle at its current heading with the hover thrust, scaled by the mean motor gain (\cref{sec:inner_alloc}).
+A fault that makes the active mode unavailable, or a refused entry, stays reported until another mode is selected.
+The commander therefore does not return to the mode on its own once the cause has cleared.
 While the mode is not active, the module runs its gyroscope callback at a reduced rate of 100~Hz.
 
 The answer also lists what the mode needs from the estimator: angular velocity, attitude, local position and local altitude.
@@ -56,7 +61,7 @@ A refused entry therefore never changes the setpoint type.
 The commander clears the control flags of the stock controllers.
 The stock position, attitude and rate controllers and the control allocator stop publishing.
 The module publishes \topic{actuator_motors} itself.
-It also publishes the collective of the allocated motor state as \topic{vehicle_thrust_setpoint}, along the negative body $z$ axis, for the consumers of that topic.
+It also publishes the commanded collective, the collective of the motor commands, as \topic{vehicle_thrust_setpoint}, along the negative body $z$ axis, for the consumers of that topic.
 
 There is a short gap between the moment the mode is selected and the moment the commander has applied the new configuration.
 During the gap the stock allocator may still publish.
@@ -88,33 +93,32 @@ An attitude P law turns the attitude setpoint into a rate setpoint.
 The rate INDI law then computes a torque increment from the measured angular acceleration.
 \Cref{ch:04_inner_loop} describes this loop.
 
-The allocator takes the torque and thrust increments and turns them into motor commands.
-Its base is the motor state, passed through the same delay and filter chain $H$ as the measured angular acceleration (\cref{sec:inner_feedback}).
-The rate loop receives the torque that this state produces.
-The acceleration loop receives the mean motor state and a flag that tells whether the allocator was limited.
+The allocator takes the torque command and the collective thrust and turns them into motor commands.
+The rate loop receives the measured torque that the motor state produces.
+The acceleration loop receives the mean motor state, the mean motor gain and a flag that tells whether the allocator was limited.
 All these values come from the same effectiveness model that the allocator uses.
 
 The motors report their speed through the ESC telemetry in \topic{esc_status}.
 The module converts each speed to a measured motor state.
 This is the only feedback from the actuators.
-The incremental law therefore starts from the real motor state, not from the last command.
+The incremental laws therefore start from the real motor state, not from the last command.
 The module checks that each sample is fresh, that the telemetry frame is valid and that the speed changes when the command does.
 A sample that fails a check is marked unusable.
-The motor then takes the state of the actuator model of the allocator, and the acceleration loop stops using the motor state until the sample recovers.
+The motor then takes the state of the actuator model of the allocator until its samples recover (\cref{sec:inner_motorloss}).
 
 The setpoint for the position loop is \topic{trajectory_setpoint}.
 In real flight an external application publishes it, for example through ROS~2 or an offboard link.
 The stock setpoint generation does not publish for an external mode.
 If the setpoint is older than 200~ms, or has never arrived, the mode holds the position and heading it had when the setpoint went stale.
 It keeps holding until a fresh setpoint arrives.
-Velocity and acceleration feedforward are zero while it holds.
+Velocity and acceleration feedforward and the yaw rate are zero while it holds.
 When a distant setpoint arrives, the velocity and tilt limits bound the response.
 
 \section{The dedicated allocator}\label{sec:arch_alloc}
 
-The stock control allocator computes absolute actuator commands from a desired torque and thrust.
-It does not know the measured state of each motor.
-The INDI mode needs an allocator that works on increments around that state, so it carries its own.
+The stock control allocator computes actuator commands from a desired torque and thrust.
+It does not know the measured state of each motor or how much a motor delivers of its command.
+The INDI mode needs both, so it carries its own allocator.
 
 Let $u_i=(\omega_i/\omega_{\max})^2$ be the normalised thrust of motor $i$, computed from the measured rotor speed $\omega_i$.
 The reference speed $\omega_{\max}$ is the rotor speed at full command and is set by \param{MC_INDI_W_MAX}.
@@ -122,29 +126,26 @@ A matrix $\vect{B}$ maps the four motor states to roll, pitch and yaw torque and
 The module builds it from the rotor geometry and scales it like the stock allocator, so that torque is in the same normalised units.
 For a quadrotor in X layout, $\vect{B}$ is square and invertible, and the pseudo-inverse $\vect{B}^{+}$ is its inverse.
 
-The loops ask for increments $\Delta\vect{\tau}$ in torque and $\Delta T$ in collective thrust.
-The allocator forms the motor increment and adds it to a base state:
+The rate loop gives the torque command $\vect{\tau}_{\mathrm{cmd}}$, and the acceleration loop gives the collective thrust $T$.
+The increments of the INDI laws are already contained in these two values, because each law adds its increment to the measured torque or thrust.
+The allocator therefore solves for the motor state itself:
 \begin{equation}
-  \vect{u}_{\mathrm{cmd}} = \vect{u}_{\mathrm{base}} + \vect{B}^{+}
-  \begin{bmatrix}\Delta\vect{\tau}\\ \Delta T\end{bmatrix}.
+  \vect{u}_{\mathrm{state}}^{\mathrm{cmd}} = \vect{B}^{+}
+  \begin{bmatrix}\vect{\tau}_{\mathrm{cmd}}\\ T\end{bmatrix}.
   \label{eq:alloc_increment}
 \end{equation}
-The base is the motor state after the delay and the filters $H$ of the rate loop, clamped for each motor into $[0,g_i]$, where $g_i$ is the gain of motor $i$ introduced below.
-The loops ask for the difference between their target and the torque and thrust of this base.
-An unsaturated command thus delivers the torque of the rate law, whatever the base is.
 The same $\vect{B}$ turns the motor state into the torque and thrust that the loops use.
 Allocation and feedback therefore rest on one model.
 An error in $\vect{B}$ then enters the loop in a consistent way and does not open a gap between what the loops ask for and what they believe they got.
 
 Each command must stay in $[0,1]$.
-When \cref{eq:alloc_increment} leaves that range, the allocator changes the increments, not the absolute command.
+When \cref{eq:alloc_increment} leaves that range, the allocator changes the request in a fixed order of priority.
 The priority is roll and pitch, then thrust, then yaw.
 It first mixes roll, pitch and thrust and lowers the collective, never raises it, until every motor fits.
-The collective may fall below the base collective.
-Only if no lowering of the collective fits does it scale the roll and pitch increments.
+Only if no lowering of the collective fits does it scale the roll and pitch torque.
 It then adds yaw.
 Yaw may exceed the upper limit of a motor by 15~\% of its range, and the collective is lowered again for the remainder.
-The yaw increment is scaled last.
+The yaw torque is scaled last.
 Each scale factor is the largest value in $[0,1]$ that keeps every motor in range, found by bisection.
 A final clip bounds each command.
 The allocator reports whether the collective was lowered, any scale fell below one or a command was clipped.
@@ -170,7 +171,7 @@ The actuator blend in the rate loop and the collective blend in the acceleration
 The mode starts from the measured state, so that its first command equals what the motors already do.
 The commander selects the mode first.
 The module then checks the entry at the first gyroscope sample.
-It refuses the entry when the vehicle is landed, when an estimate is old, or when the tilt or the body rate exceeds its bound (\cref{sec:inner_reentry}).
+It refuses the entry when the vehicle is landed or in ground contact, when an estimate is old, or when the tilt or the body rate exceeds its bound (\cref{sec:inner_reentry}).
 The same check applies after a kill.
 When it passes, the module sets up every state from the measurement.
 The module latches the geometry and the gains at this moment, and a parameter change applies only after the mode has ended.
@@ -192,16 +193,17 @@ Two events end the mode.
 In the first, the user or an application selects another mode.
 In the second, the commander applies a failsafe.
 This happens, for example, when the arming check turns false because a rotor speed is missing, or when the position estimate degrades.
+It also happens when the motor commands stop: the module asks the commander for a failsafe if no motor command arrives for 100~ms.
 In both cases the navigation state changes, the module sees the change, resets its states and stops publishing.
 The module refuses a \texttt{stop} command while the vehicle is armed and the mode is active.
 The commander restores the stock control flags, and the stock controllers and allocator publish the motor setpoint again.
 A kill, a lockdown or a disarm also ends the mode.
 The module then publishes one not-a-number motor sample, which the output driver reads as disarmed.
 
-There is no touchdown logic in the mode.
-The module does not disarm on landing.
-When the land detector reports landed or ground contact, the rate law forms no torque increment (\cref{sec:inner_law}).
-The user lands in a stock mode.
+\paragraph{Landing.}
+The mode does not take off.
+It can land: on ground contact during a commanded descent it lowers the collective in two stages (\cref{sec:outer_touchdown}).
+The module does not disarm the vehicle itself; the commander disarms as set by \param{COM_DISARM_LAND}.
 
 \section{Requirements on the airframe}\label{sec:arch_airframe}
 
@@ -233,7 +235,7 @@ The mode never reads or writes the PID parameters of the stock stack.
 
 The stock multicopter stack is untouched.
 No stock controller, no stock allocator and no commander logic changes.
-The mode adds a module, two libraries that hold the rate and acceleration control laws, one status message for logging, one event enum for the arming-check reasons, one entry in the start-up script that is guarded by \param{MC_INDI_EN}, and one logged topic.
+The mode adds a module, with two libraries inside its directory that hold the rate and acceleration control laws, one status message for logging, one event enum for the arming-check reasons, one entry in the start-up script that is guarded by \param{MC_INDI_EN}, and one logged topic.
 The module is built only when the stock attitude, position and allocation modules are built.
 The branch also changes the Gazebo bridge and adds a scenario player; both belong to the simulation and no flight code uses them.
 With \param{MC_INDI_EN} at zero, the vehicle behaves as without the mode.
