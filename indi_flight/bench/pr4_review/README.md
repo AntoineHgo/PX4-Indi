@@ -29,4 +29,8 @@ and run, about 25 s in parallel for the whole set, `random_upsets` is the longes
 | S1 (K = 20) | `law/echo_k20`, `law/echo_k20_trace` | sustained saturated descent, cause unknown |
 | must not change | `law/unsaturated_sync`, `law/sanity`, `law/wind_steady_state` | unsaturated delivery error 1e-7 |
 
+`law/touchdown_stages` (2026-12-27) covers the second-key defects of the two-stage touchdown, the thrust limits under a
+motor gain below 1 and a stalled position topic. It prints PASS/FAIL and exits non-zero on a failure: 10 fail at
+495b5515d9, none at dd4eb90006. `Cfg::gain` in `sim.hpp` is the delivered thrust per command.
+
 Findings 2, 9, 13 to 17 and 21 to 31 were found by reading the code and docs, without a program.

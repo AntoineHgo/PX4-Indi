@@ -883,5 +883,8 @@ changes a group's fix that is already committed (then a follow-up commit, no rew
   of it ramps the collective to 0 and cuts the increments. The thrust limits are scaled by the mean motor gain, so that the
   land detector sees the minimum thrust it expects.
 - Alternatives: keep one step (rejected, N2); a longer evidence time (does not cover a real descent).
-- Status: decided, not implemented or run yet. Overturned if maybe_landed is not reached at minimum thrust in
-  law/touchdown or in Gazebo.
+- Status S514: implemented (e4724ecfb9, e5af8e399f, dd4eb90006), host programs only. The overturn condition was met in part:
+  maybe_landed is not reached at MPC_THR_MIN (0.12), because the mode has no climb rate control flag and the land detector
+  then needs MPC_MANTHR_MIN + 0.01. The ground contact stage therefore lowers the command to min(MPC_MANTHR_MIN,
+  MPC_THR_MIN) = 0.08 at defaults, rate loop closed. Landed in 12 of 12 gain x hover cases (9 of 12 before). Still
+  overturned if a Gazebo touchdown does not reach landed.
