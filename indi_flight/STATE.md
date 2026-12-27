@@ -31,7 +31,8 @@
 3. P16.7 (G7) is PASSED. After the batch: `make check_format` on 7e34cc404b (one simulator file); optional IndiAllocator input rename
    (F10_DELTA_1c8c6f66.md, Resolution). After the owner's push of ba46c98254: carry d910f1b3a4, 8051a3aede and 027fcd8a63 to the PR #4 branch
    as far as the files exist there (local commit, the owner pushes).
-4. P16.8: change list in report/v5/CHANGES_NEEDED.md (G3 rows TBD). Report and docs page state the v5 verdicts, after G3 and G7. Say that the accel xy margin is at the limit (45.31, and 44.75 on the
+4. P16.8: change list in report/v5/CHANGES_NEEDED.md (G3 rows TBD; G5 is PASSED since; design rows partly from commit messages, check in the code).
+   Report v5 = copy of report/pdf_v4 to pdf_v5, at most 2 chapter agents per session. Report and docs page state the v5 verdicts, after G3 and G7. Say that the accel xy margin is at the limit (45.31, and 44.75 on the
    pre-test flight of the same binary) and that N4 latency is near its limit (233.8 of 250 ms).
 5. After the G3 verdict: disk is 95 % full; delete raw output of finished sweeps whose summaries are committed.
 - No push of `pr/indi-control` / `pr/indi-sim`, no thread resolving, no force push.
