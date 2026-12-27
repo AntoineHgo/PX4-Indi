@@ -377,7 +377,8 @@ IndiControlCycle::RateOutput IndiControlCycle::updateRate(const RateInput &input
 	// a lost position estimate is not held for ever: level at the current heading, hover thrust
 	const bool position_lost = positionLost(input.now_us);
 
-	if (position_lost) {
+	// the thrust returns if the contact was false, but not on a landed vehicle
+	if (position_lost && !input.landed) {
 		_touchdown.reset();
 	}
 
