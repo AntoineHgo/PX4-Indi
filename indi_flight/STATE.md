@@ -22,19 +22,20 @@
 1. P15.0 DONE S511: design/PR4_REVIEW_CHECK.tsv 36 rows, 0 WRONG (16, 31 PARTLY), notes design/pr4_check/rows_*.md;
    decision column = fix to apply. At session start: GET PR #4 comments (S511: none new) and add rows.
    Route check S511: design/route_check_100.md, acted on in D-P15-ROUTE (check and fix per group).
-1b. Upstream branch tip fe55de27b5 (local, /tmp/indi_upstream): a 9a852bf8b7, b a129c19bef, c 41385fd48a 14c57a4311
+1b. Upstream branch tip 495b5515d9 (local, /tmp/indi_upstream): a 9a852bf8b7, b a129c19bef, c 41385fd48a 14c57a4311
    f9c0f35e04, d 86624aa1eb a575d01d61 5e4accb38c 3a460fd973 fe55de27b5 (notes design/pr4_check/group_{a,b,c,d}.md;
    diffs read by the orchestrator). Reflow the IndiAllocator.hpp header comment of a in the fix pass.
    For Q71: the 5 group d trailers say claude-sonnet-5-5, the agent was 5-6 (guard blocks history rewrite; fix on squash).
-1c. S513 key a-d done: design/pr4_check/key_abcd.md. FIX PASS OPEN (next session, one sonnet/high agent, on top of e+f):
+1c. S513 key a-d done: design/pr4_check/key_abcd.md. FIX PASS OPEN (next session, first item, one sonnet/high agent, on top of 495b5515d9):
    - N1 BLOCKER: scale the position loop thrust_min AND thrust_max by the mean motor gain (touchdown missed at light hover).
    - N2 MAJOR: in touchdown with ground_contact only, keep the rate loop closed at the minimum thrust; ramp the collective
      to 0 and cut the torque increments only once maybe_landed is set too (narrower than the owner condition, D-P15-TOUCHDOWN).
    - N3 MINOR + rest of 18: position loop silent (up to 1 s): zero the rate feedforward when its output is stale, and
      evaluate the touchdown exit from the land flags in the rate cycle.
    Checks: law/touchdown (gain 0.8, hover 0.137), ground_contact, false contact during a descent; then a targeted re-check.
-1d. S513 groups e+f agent (group_ef.md) commits in /tmp/indi_upstream on top of fe55de27b5; it may have been cut by the
-   budget: check `git log`/`git status` there against group_ef.md, finish the rest, read the diff, build.
+1d. Groups e+f committed S513: fe55de27b5..495b5515d9 (12 commits, local; group_ef.md). SITL built at 3017e388d2; the two later
+   commits (blank line, doc) not rebuilt. Diff read by the orchestrator for 14, 16, 17 only: read the rest (6, 13, 15,
+   21, 22-26, 24). Untested: the "not ready" latch and the 100 ms timeout against a real commander (add to P15.v flights).
 1e. SITL build + driver done (design/pr4_check/build_and_driver.md, bench/p15_fly/, build tree /tmp/indi_upstream_c
    branch p15c_tmp); proof flight f9c0f35e04 OK (tilt peak 41.6 deg). NuttX not built: px4-indi-sim has no arm gcc,
    the px4io/px4-dev image is not on this machine (P15.v). Then g, h, s1.
