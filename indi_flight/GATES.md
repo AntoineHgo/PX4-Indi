@@ -1115,3 +1115,20 @@ binary sha: D-FREEZE-4d47c8d3, 4d47c8d3b3, sha256 cdb0d9c4. Nothing below is a n
   are flown and reported as they come out; they are not a new cause search and do not block G3.
 - **Verdict names:** `v5.*` rows in GATE_STATUS.tsv. The v4 rows stay as history of 84a82071.
 - **Pre-test (not evidence):** 1-3 flights that show the head flies, the topics are logged at the needed rate and the scorers run.
+
+## G2/G4/G5 re-fly on freeze 4d47c8d3 (S522, 2026-12-27), binary cdb0d9c4
+Chain P16: 127 INDI flights, criteria of "Re-fly criteria for the PR #4 fix head (S521)", scorers unedited (paths only),
+results/p16_refly/SCORES_*.md. v4 = 84a82071.
+- **G2.RATE PASSED 15/15** both keys, no re-fly (worst PM 48.24 deg, GM 8.37 dB, DM 37.0 ms). **STEP_YAW PASSED 3/3** both keys.
+- **G2.ACCEL PASSED** z 4/4, xy 7/7 (single scorer, as before), and with it G2.ATT (scored by the xy cells since S429). **The xy phase
+  margin is at the limit**: 45.31-47.34 deg against 45. The pre-test flight of x_amp1.0_s3 on this same binary gave 44.75 (would
+  fail); the chain flight gave 45.56. The pre-test was declared "not evidence" before it flew, so the row counts as flown, but the
+  flight-to-flight spread is larger than the margin to the limit and this pass is not an improvement over v4 (44.96, 6/7).
+  Cross-check breaches: 13 xy bins, all at 0.20-0.35 Hz with -10 to -17 deg (the explained F5 class); 1 z bin not explained (A-86).
+- **G2.STEP_RP NOT PASSED** 0/6 both keys: overshoot 14.1-23.7 % vs 5 % (v4 13.8-24.0 %). Jerk 8 reported 46.4 / 43.7 %.
+- **G4 PASSED** 18/18 both keys; chatter 18/18, cruise 9/9 flagged at 33.3 Hz under the stated limit, as v4.
+- **G5 PASSED**: R1 33/33 both keys; R6 every computed verdict row passes. N4 9/9: first status latency max 233.8 ms, median 201.2 ms
+  vs 250 (v4 max 285, median 137.5): close to the limit, cause of the latency still not shown. G5.9K has one scorer, G5.9b, G5.9d
+  not computed, G5.10 not tested, as v4. Link loss by the flag reference (verdict, D-OWNER-Q48) 3/3; the old reference is 0/3
+  (v4 1/3, misses 13-19 ms, information only).
+- **"Hold" is met** (no row PASSED on 84a82071 fails): G3 is flown next (P16.6).
