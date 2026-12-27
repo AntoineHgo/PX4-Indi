@@ -920,3 +920,12 @@ Alternative rejected: wait for the build (idle CPU, no effect on the flown code 
 Overturned by: a NuttX build error that needs a change in the INDI sources; the rows flown here are then invalidated and re-flown.
 Closed S522: the v5x build of 4d47c8d3b3 passes (rc 0, 0 warnings, INDI +51228 B, 22788 B free). The failure was local build state (generated
 Kconfig files copied from the main checkout with its absolute paths), no source change: the freeze and the rows flown on it stand.
+
+## D-P16-HEAD (S522, 2026-12-27): commits on pr/indi-control after freeze 4d47c8d3 do not invalidate a row
+1c8c6f6661 (unit tests only), d910f1b3a4 (docs only), 8051a3aede (three comments; preprocessed tokens identical). The flown binary cdb0d9c4
+stays the evidence for the v5 rows. The same docs sentence is wrong on the PR #4 branch: fixed there only after the owner's push of
+ba46c98254, because Q71 names that commit. Overturned by: a code token difference between 4d47c8d3b3 and the final head.
+
+## D-P16-G3-D3 (S522): G3 draw 3 is flown by the batch, the pre-test flight is not counted
+The pre-test log has a 0.336 s logger gap, flown during a host build. Every pass/fail item of both keys equalled v4, so the re-fly does not pick a result; it was
+decided for the data quality. The batch result of draw 3 counts, whatever it is.
