@@ -5,12 +5,16 @@ The tables are in \cref{ch:06_analysis,ch:07_validation}.
 
 \section{Acceleration loop phase margin}\label{sec:lim_pm}
 
-This is a limit attached to a row that does not pass.
-On the final freeze 84a82071 (SITL binary 688d81b6) G2.ACCEL and G2.ATT are not passed (\cref{sec:val_g2}): 6 of 7 xy cells pass, and x\_amp1.0\_s3 has a phase margin of 44.96\textdegree{} against the 45\textdegree{} limit (owner decision D-V4-G2ACCEL).
+This is a limit attached to a row that passes.
+On the final freeze 4d47c8d3 (SITL binary cdb0d9c4) G2.ACCEL and G2.ATT pass (\cref{sec:val_g2}), 7 of 7 xy cells and 4 of 4 z cells, but the xy phase margin is at the limit.
+The lowest cell, y\_amp1.0\_s3, has 45.31\textdegree{} against 45\textdegree{}.
+A pre-test flight of x\_amp1.0\_s3 on the same binary gave 44.75\textdegree{}, which would fail; the scored flight of that cell gave 45.56\textdegree{}.
+The pre-test was declared not to be evidence before it flew.
+The spread from flight to flight is larger than the margin to the limit, so this pass is not an improvement over the previous freeze.
 
 \paragraph{What was measured.}
-The $xy$ acceleration loop has a phase margin of 44.96 to 47.94\textdegree{} on the seven cells, a gain margin of 7.30 to 8.10~dB against 6~dB, and a delay margin of 319.1 to 363.1~ms.
-The $z$ loop has a phase margin of 58.46 to 62.37\textdegree{}, a gain margin of 16.05 to 16.23~dB and a delay margin of 238.5 to 258.7~ms in four valid cells.
+The $xy$ acceleration loop has a phase margin of 45.31 to 47.34\textdegree{} on the seven cells, a gain margin of 8.04 to 8.19~dB against 6~dB, and a delay margin of 311.4 to 360.2~ms.
+The $z$ loop has a phase margin of 60.31 to 61.89\textdegree{}, a gain margin of 14.42 to 15.95~dB and a delay margin of 242.1 to 256.9~ms in four cells.
 The tuned stock stack, flown earlier on the freeze 8bd32ce9, has horizontal phase margins of 46.56 to 50.60\textdegree{} and gain margins of 15.92 to 16.13~dB, so INDI has the smaller gain margin.
 
 \paragraph{History: 31\textdegree{} on the first freeze.}
@@ -18,27 +22,28 @@ On the freeze 0986b4b7 the horizontal phase margin was 30.5 to 32.8\textdegree{}
 After the gain set F of the freeze 8bd32ce9 it was 49.57 to 52.86\textdegree{} on the same seven cells.
 On the freeze 95a59131 the same cells passed 11 of 11 with a lowest phase margin of 45.01\textdegree{}.
 The earlier drop from the gain-set-F values was analysed on ba446c3a only: it was attributed to the velocity-error integral added to the position loop, which adds a phase lag of 4.6 to 5.0\textdegree{} at the crossover of about 0.4~Hz, in the measured loop and not in the scorer model.
-That analysis was not repeated on 84a82071.
+That analysis was not repeated on 84a82071 or 4d47c8d3.
 \textit{(Unverified: which change of gain set F removed the 31\textdegree{}; no experiment in the files separates the stages of the $xy$ chain, and the earlier cause hypotheses were not tested.)}
 
 \paragraph{Peak at 8~Hz.}
 A separate sine test showed that the command-to-acceleration response has a real resonant peak: the gain $|a/c|$ is 5.5 to 7.6 at 8~Hz and 9.0 at 8.5~Hz, against 1.0 to 1.4 up to 4~Hz.
 The acceleration rebuilt from simulator truth equals the firmware estimate within 1\%.
-\textit{(Unverified: this test was flown on an earlier freeze and was not repeated on 84a82071, and its cause is not explained.)}
+\textit{(Unverified: this test was flown on an earlier freeze and was not repeated on 4d47c8d3, and its cause is not explained.)}
 
 \paragraph{Impact.}
-The lowest xy phase margin is 0.04\textdegree{} below the limit, and the lowest passing xy cell has 45.69\textdegree{}; any further lag in the horizontal chain, for example a different delay on hardware, lowers every cell.
-The delay margin of more than 300~ms and the gain margin of more than 7.3~dB mean that the loop tolerates that much added delay or gain before it becomes unstable.
-The rate row passes 15 of 15 cells on both keys on 84a82071, with a worst phase margin of 49.47\textdegree{} (pitch, 267~Hz, seed 1), a worst gain margin of 7.82~dB and a worst delay margin of 37.6~ms (SCORES\_R4\_G2RATE.md).
-The re-flown pitch 400~Hz seed 1 cell, invalid on key 1 for a 102.5~ms gap in the logged torque source, gave 51.14 and 51.15\textdegree{}.
-On an earlier freeze one rate flight made with a parallel CPU job on the host gave 44.87\textdegree{}, against 45.84\textdegree{} when quiet, so the rate margin depends on host load by about 0.4 to 1\textdegree{} (owner answer Q63 q1 A: the quiet flight decides; not re-measured on 84a82071).
+The lowest xy phase margin is 0.31\textdegree{} above the limit, and a repeat flight can fall below it; any further lag in the horizontal chain, for example a different delay on hardware, lowers every cell.
+The delay margin of more than 300~ms and the gain margin of at least 8.04~dB mean that the loop tolerates that much added delay or gain before it becomes unstable.
+The rate row passes 15 of 15 cells on both keys, with a worst phase margin of 48.24\textdegree{} (roll), a worst gain margin of 8.37~dB and a worst delay margin of 37.0~ms (pitch); no cell was flown again (SCORES\_R4\_G2RATE.md).
+On an earlier freeze one rate flight made with a parallel CPU job on the host gave 44.87\textdegree{}, against 45.84\textdegree{} when quiet, so the rate margin depends on host load by about 0.4 to 1\textdegree{} (owner answer Q63 q1 A: the quiet flight decides; not re-measured on 4d47c8d3).
 This is a stated limit of the simulation set-up.
-Per-bin cross-check breaches occur in 8 of 11 acceleration cells (17 bins); 15 match the velocity-integral class above and 2 do not (A-86): the 2.55~Hz bin of y\_amp1.0\_s3 and the 0.40~Hz bin of z\_amp1.0\_s3.
-\textit{(Unverified: the cause of these two bins; whether the velocity-integral term is still in the 84a82071 firmware was not checked in the cross-check note.)}
+Per-bin cross-check breaches occur in 8 of 11 acceleration cells (14 bins).
+The 13 $xy$ bins lie at 0.20 to 0.35~Hz with $-10$ to $-17$\textdegree{} and match the velocity-integral class above.
+One $z$ bin is not explained (A-86).
+\textit{(Unverified: the cause of this bin.)}
 
 \section{Roll and pitch acceleration step}\label{sec:lim_step}
 
-The roll and pitch step does not pass, and neither do the acceleration and attitude rows (\cref{sec:lim_pm}); G2.RATE and the yaw step pass.
+The roll and pitch step does not pass; the other G2 rows (rate, acceleration, attitude and yaw step) pass.
 It is scored on the shaped acceleration step, which was defined after the result of the raw step was known.
 
 \paragraph{Definition and its amendment.}
@@ -50,104 +55,100 @@ The steady gap is reported and not scored.
 The amendment states that if the row fails the new definition it stays not passed, with no second redefinition.
 
 \paragraph{Result.}
-The shaped step does not pass on 84a82071: 0 of 6 jerk-4 flights pass on either scorer, with an overshoot of 13.77 to 24.03\% and a steady gap of $-5.89$ to $-7.02$\%.
-Key 1 finds no settling inside the band on 5 of the 6 flights and 1012~ms on the sixth; key 2 finds 677 to 972~ms.
-At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot is 44.15\% in roll and 44.61\% in pitch.
-Earlier freezes also gave 0 of 6: 14.85 to 25.02\% on 8bd32ce9 and 14.6 to 23.8\% on 95a59131.
-The overshoot has two clusters (about 14 to 15\% and 23 to 24\%), and the seeds that fall in each cluster change between freezes.
+The shaped step does not pass on 4d47c8d3: 0 of 6 jerk-4 flights pass on either scorer, with an overshoot of 14.10 to 23.68\% and a steady gap of $-6.24$ to $-7.18$\%.
+Key 1 finds no settling inside the band on 5 of the 6 flights and 1450~ms on the sixth; key 2 finds 700 to 984~ms.
+At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot is 46.38\% in roll and 43.72\% in pitch.
+Earlier freezes also gave 0 of 6: 14.85 to 25.02\% on 8bd32ce9, 14.6 to 23.8\% on 95a59131 and 13.8 to 24.0\% on 84a82071.
+On the earlier freezes the overshoot had two clusters (about 14 to 15\% and 23 to 24\%), and the seeds that fell in each cluster changed between freezes.
 The overshoot rises with the jerk, against the prediction of about 0\% from linear superposition of the raw step.
 No test found the cause; a jerk-dependent path (jerk feed-forward or setpoint differentiation) is suspected and was not checked (ANOMALIES A-75).
 The steady gap means that the vehicle accelerates about 6 to 7\% less than commanded during a sustained tilt, and the outer position loop acts on this gap.
 The tracking rows show no position error that can be attributed to it (\cref{ch:07_validation}).
-The yaw step is not affected: its estimated settling time is 1023.75 to 1040.00~ms with 0.12 to 0.15\% overshoot, and it passes.
+The yaw step is not affected: its estimated settling time is 1018.75 to 1035.00~ms with 0.09 to 0.27\% overshoot, and it passes.
 On the first freeze 0986b4b7 the raw step gave an overshoot of 3.87 to 6.23\% and a gap of 7.97 to 9.42\%; those numbers are history.
 
 \Cref{fig:step_rp_overlay} overlays the 8 flights of the shaped step in roll and pitch, with the scorer signal.
 All overshoots in the figure are above the 5\% limit.
 
-\indifigure{step_rp_overlay}{Filtered true acceleration against the setpoint after the end of the ramp, INDI only, roll and pitch shaped step, 8 flights (jerk 4~m/s$^3$ seeds 1 to 3, jerk 8~m/s$^3$ seed 1). Take-away: all overshoots are above the 5\% limit; the scores of 84a82071 are in the text (13.77 to 24.03\% at jerk 4, 44.15\% roll and 44.61\% pitch at jerk 8). The figure was not redrawn on 84a82071.}{fig:step_rp_overlay}
+\indifigure{step_rp_overlay}{Filtered true acceleration against the setpoint after the end of the ramp, INDI only, roll and pitch shaped step, 8 flights (jerk 4~m/s$^3$ seeds 1 to 3, jerk 8~m/s$^3$ seed 1). Take-away: all overshoots are above the 5\% limit; the scores of 4d47c8d3 are in the text (14.10 to 23.68\% at jerk 4, 46.38\% roll and 43.72\% pitch at jerk 8). The figure was not redrawn on 4d47c8d3.}{fig:step_rp_overlay}
 
-\Cref{fig:p10_vstep} shows a 0 to 2~m/s velocity step in x for INDI and PID (illustration, no gate verdict changes; INDI flights on freeze 84a82071, SITL binary 688d81b6).
+\Cref{fig:p10_vstep} shows a 0 to 2~m/s velocity step in x for INDI and PID (illustration, no gate verdict changes; the INDI flights are from the older SITL binary 688d81b6, not from the final freeze).
 
 \indifigure{p10_vstep}{True vx after a 0 to 2~m/s velocity step, mean and min to max over 3 seeds; the INDI seeds are the R3F G5 flights on binary 688d81b6 and the PID seeds are older flights (build/p10\_figflights, PID stack unchanged). PID flights use PID\_PARAMS=none with the MPC limits pinned to those of INDI. Take-away: INDI has a 10 to 90\% rise time of 0.34 to 0.35~s and an overshoot of 7.3 to 8.5\%. PID has a measured 10 to 90\% rise time of 1.9~s, no overshoot, and reaches only about 1.9~m/s at 5~s. In the logs the PID acceleration command stays near 0.9~m/s$^2$ while the vehicle no longer accelerates; the cause is not investigated and MPC\_ACC\_HOR is not the limit. No settling time is claimed for PID.}{fig:p10_vstep}
 
 \section{Robustness campaign}\label{sec:lim_g3}
 
-The campaign of 150 draws on 84a82071 does not pass, on two items (\cref{sec:val_g3}).
-INDI fails item 2 on 9 of 119 scored draws and item 5 on 12 of 119, on draws that the stock PID stack mostly passes.
-Item 4 fails on four draws that PID also fails, and none of them counts under the test rule.
-Items 1 and 3 have no failure.
-The earlier freeze ba446c3a failed items 2, 3, 4 and 5 on 34, 1, 9 and 15 draws.
-This section states what is known about the cause of each limit and what is not.
-Two of the limits are stated limits, meaning that the cause was traced or probed within a fixed budget, no change was made to the frozen firmware, and the behaviour is reported as it is.
+The campaign of 150 draws on 4d47c8d3 does not pass, on item 5 only (\cref{sec:val_g3}).
+INDI fails item 5 on 7 of 119 scored draws, 6 of which the stock PID stack passes.
+Item 4 fails on 11 draws that PID also fails, and none of them counts under the test rule.
+Items 1, 2 and 3 have no failure.
+On 84a82071 items 2, 4 and 5 failed on 9, 4 and 12 draws, and on ba446c3a items 2, 3, 4 and 5 failed on 34, 1, 9 and 15 draws.
+The row stands as flown: no criterion was redefined and no firmware was changed after the freeze.
+The scored flights are on binary be1ef261, which has the INDI sources of the freeze and one simulator fix.
+There is one flight per draw, so no spread is known, and the PID reference was not flown again.
 
-\paragraph{Item 2: a 2~Hz roll and pitch mode in hover (stated limit).}
-Item 2 fails on 9 of 119 draws on 84a82071 (13, 30, 34, 55, 74, 82, 88, 92, 102), all INDI only.
-Of the 34 failures on ba446c3a, 6 still fail (34, 74, 82, 88, 92, 102), 28 no longer fail and 3 are new (13, 30, 55).
-The per-draw cause analysis below was made on ba446c3a only, on draws 65, 90, 104, 109, 142 and 146; none of them fails on 84a82071, and the nine failures of 84a82071 were not traced.
-On those ba446c3a draws a sustained oscillation in hover was seen.
-It had a frequency between 1.66 and 2.25~Hz, which differed from draw to draw.
-Roll and pitch had the same amplitude, 90\textdegree{} apart in phase, so the attitude vector circled with a tilt amplitude of 0.5 to 0.7\textdegree{}.
-It was a cone motion and not two independent axes.
-The body-rate amplitude was 7 to 11~deg/s, and the estimated damping about 0.04.
-The PID stack showed 0.1 to 1.8~deg/s on the same draws, so the effect was specific to INDI.
-It appeared only in hover and not while the trajectory feed-forward was active.
-The position loop was a passenger: the truth position error was 0.001~m.
-No saturation, stale rotor speed or oscillation of the gain learning was found.
-One suspected path was ranked, with low confidence: the acceleration loop filters and delays the measured acceleration but not the thrust-model acceleration, which gives a lead on the tilt rate.
-A linear model of that path gives peaking of 1.3 to 2.7 at 1.0 to 1.5~Hz and no undamped mode at 2~Hz, so it does not reproduce the observation.
-No firmware change was made, because the freeze rule forbids a change on a hypothesis.
-The cause of the failures on 84a82071 is not known.
-
-\paragraph{Item 5: weak-motor onset peak (stated limit).}
-Item 5 fails on 12 of 119 draws on 84a82071 (11 INDI only; draw 147 is shared with the stock stack).
-Eleven of the 15 failing draws of ba446c3a were classified, on earlier flights, as a weak-motor step; the per-draw classification was not repeated on 84a82071.
-When one motor loses thrust, the rate loop rejects the torque step more slowly than the item allows.
-On two draws (46 and 149, both still failing on 84a82071), the position error peaked at 1.22 and 1.28~m at about 1.3~s after the onset, against a 0.3~m limit after 5~s.
-Lowering the motor-gain filter time constant from 0.2 to 0.1~s reduced the onset peak by about 22\% (to 0.94 and 1.01~m) and shortened the time to learn 90\% of the gain from 0.75 and 0.98~s to 0.61 and 0.67~s.
-Item 5 part A still failed on both draws (0.96 and 1.03~m against 0.3~m), and part B passed on both at 0.1~s.
-The peak body rate rose 6 to 7\%, and the tilt did not change.
-The default stays at 0.2~s, because 0.1~s is the parameter minimum, its estimator bandwidth of 1.6~Hz is close to the 2~Hz mode above, and one non-sustained item-2 window was flagged per draw at 0.1~s.
+\paragraph{Item 5: position error after a plant fault.}
+The six INDI-only draws are 46, 47, 108, 145, 146 and 149.
+With the shared draw 147, the position error in the window from 5 to 10~s after the fault step reaches 0.303 to 0.430~m against a limit of 0.30~m.
+No draw fails item 5 that did not fail it on 84a82071.
+Draws 145, 146, 147 and 149 share a slow actuator model (time constant scale 3.0) and a loop delay of 5~ms.
+The cause of the remaining failures was not searched, and the cause of the change from 12 to 7 failing draws is not shown.
+In use, after a sudden loss of motor effectiveness the vehicle can still be more than 0.30~m from its position after 5~s.
+The following tests were made on earlier freezes and were not repeated.
+When one motor lost thrust, the rate loop rejected the torque step more slowly than the item allows.
+On draws 46 and 149 the position error peaked at 1.22 and 1.28~m at about 1.3~s after the onset.
+Lowering the motor-gain filter time constant from 0.2 to 0.1~s reduced that peak by about 22\% (to 0.94 and 1.01~m) and shortened the time to learn 90\% of the gain from 0.75 and 0.98~s to 0.61 and 0.67~s.
+Item 5 part A still failed on both draws (0.96 and 1.03~m), and the peak body rate rose 6 to 7\%.
+The default stays at 0.2~s, because 0.1~s is the parameter minimum and its estimator bandwidth of 1.6~Hz is close to the 2~Hz mode below.
 The 0.1~s setting is a user option, tested on two draws with one flight each.
-Of three draws that left a steady offset on earlier flights (18, 100, 113), only 100 still fails on 84a82071; draw 147 failed for a stale-setpoint reason on earlier flights.
-Their causes were not re-examined.
+
+\paragraph{Item 2: the 2~Hz roll and pitch mode of earlier freezes.}
+Item 2 passes on 119 of 119 scored draws; it failed on 9 draws on 84a82071 and on 34 on ba446c3a.
+The cause of this change is not shown.
+On ba446c3a a sustained oscillation in hover was seen on the analysed draws, between 1.66 and 2.25~Hz, with a body-rate amplitude of 7 to 11~deg/s and a tilt amplitude of 0.5 to 0.7\textdegree{}.
+Its cause was never found, so it cannot be excluded on another plant or on hardware.
 
 \paragraph{Item 4: sensitivity to the GNSS delay setting.}
 On the earlier campaign (freeze 8bd32ce9), INDI position tracking degraded from a median horizontal RMS of 0.22~m with a matched delay to 0.55~m when the estimator's GNSS delay was 20 to 50~ms shorter than the real latency (18 of 26 such draws failed, against 1 of 59 matched draws).
 The statistical fit explains part of the spread ($R^2$ of 0.63), and the mechanism was not traced in the code.
 In practice the estimator's GNSS delay parameter should be set within about 15~ms of the true latency; this figure is the analysis's proposed bring-up tolerance and was not tested.
-On 84a82071 item 4 fails on four draws (135 to 138), all shared with the stock stack, and none counts against INDI under the Q35 C guard.
-These four were not re-classified, and no matched flight tests the link.
+On 4d47c8d3 item 4 fails on 11 draws (22, 41, 89, 114, 116, 118, 125 and 135 to 138).
+All are shared with the stock stack, INDI is not worse than PID on any of them (0.501 to 0.580~m against 0.754 to 0.840~m horizontal RMS, limit 0.5~m), and none counts against INDI under the Q35 C guard.
+On 84a82071 only draws 135 to 138 failed; the cause of the increase is not shown.
+These draws were not re-classified, and no matched flight tests the link.
 The stock stack fails the same item on all 150 draws, and it is stated here as the stock reference and not as evidence for INDI.
 
-\paragraph{Item 3.}
-No draw fails item 3 on 84a82071.
-Draw 123 failed it on ba446c3a, and the cause was not examined.
-
 \paragraph{Draws refused at entry.}
-On three draws (75, 76 and 143), the mode refused entry because the stock mode left the body rate above the 1~rad/s entry limit (peaks of 3.0, 6.3 and 4.4~rad/s).
+On three draws (75, 76 and 143), the mode refused entry because the stock mode left the body rate above the 1~rad/s entry limit (peaks of 3.1, 6.3 and 4.4~rad/s).
 The guard acted as designed.
 The mode has no behaviour to report on these draws, and how the stock stack comes to oscillate on them is not analysed.
 
-\paragraph{Item 1 and the early exit to the stock stack.}
-The earlier campaign lost control on four draws (58, 70, 103 and 140), all after a rotor-speed fault.
-Only draw 70 was analysed: one stale motor invalidated the measured actuator state of all four motors and the model-only loop diverged in about 0.1~s.
-None of the four fails in this campaign, but the firmware changed between the two flights, and no flight tests the cause on draw 70 alone.
-In 28 of 150 draws a rotor-speed fault handed control back to a stock mode before the end of the run.
-Only item 1 is scored on those draws, so items 2 to 5 are unobserved for 28 draws.
-The mode therefore has no demonstrated behaviour for the remainder of a flight after such a fault.
+\paragraph{Rotor-speed loss and the exit to the stock stack.}
+In 28 of 150 draws one motor lost its rotor speed for good.
+The mode detected all 28 losses within 35 to 54~ms and handed control to the stock Return mode 0.17 to 0.53~s after the loss.
+Item 1 passes on all 28, scored up to 5~s after the exit.
+Items 2 to 5 are not scored on these draws.
+The mode therefore does not complete a mission after such a fault, and the rest of the flight depends on the stock stack.
+An earlier campaign lost control on four draws after a rotor-speed fault (58, 70, 103 and 140).
+On draw 70, one stale motor had invalidated the measured actuator state of all four motors.
+In the current design only the stale motor takes the model state (\cref{ch:04_inner_loop}); no flight isolates this change.
+
+\paragraph{Frozen rotor speed and dropped frames.}
+On the 28 draws with a rotor speed frozen for 1~s and no total loss, the frozen value was not flagged.
+A frozen value is not observable when the motor command varies less than \param{MC_INDI_FRZ_T}; these draws show no loss of control.
+On the draws with dropped frames only, the log does not show that each dropped frame was rejected.
+A first batch of this campaign was not used: a simulator defect kept the telemetry faults from reaching the firmware.
 
 \paragraph{Weak-motor case.}
-A draw with one motor at 70\% of its thrust (draw 007 in the pre-test) lost control with a 171\textdegree{} tilt before the allocator received a command-to-output gap remover.
-With the remover, a probe of the same draw does not lose control, and items 4 and 5 still fail on it.
-The campaign flies with the remover.
+In the pre-test of an earlier freeze, a draw with one motor at 70\% of its thrust (draw 007) lost control with a 171\textdegree{} tilt before the allocator received a command-to-output gap remover.
+With the remover, a probe of the same draw did not lose control, and items 4 and 5 still failed on it.
 
 \section{EKF reset behaviour (row G5.11 removed)}\label{sec:lim_ekf}
 
 The row G5.11 was removed by the owner on 2026-12-12, so this section carries no verdict and the row is not in the tables.
 The reason given is that the simulated reset is not persistent: the estimate returns to the GNSS position within 2 to 5~s even with a smaller reset accuracy setting, so the truth excursion measures the correction of the estimator and not the controller.
 Both stacks missed the old limit, for opposite reasons.
-The row was not flown on 84a82071.
+The row was not flown on 4d47c8d3.
 
 \paragraph{What the mode does.}
 After an injected horizontal reset of 1~m of the estimator, the hold point of the mode is rebased by the reset delta, so the vehicle moves with the reset.
@@ -168,12 +169,12 @@ The row requires all motors at or above 0.99 for at least 1~s, and the vehicle r
 The scorers also report no recovery time, because they read the position error to the end of the log, which includes the landing.
 The robustness campaign covers the saturation behaviour instead, so no row score exists.
 The mode therefore has no dedicated test of a sustained full-thrust saturation.
-The campaign draws that saturate (for example draw 70 above) show the behaviour only in a failure case.
+The campaign draws that saturate (for example draw 70 of the earlier campaign) show the behaviour only in a failure case.
 
 \section{Limits attached to passing rows}\label{sec:lim_passed}
 
 \paragraph{Command chatter in cruise (G4).}
-The strict detector flags all 9 cruise cells on a 33.3~Hz line with an RMS of $6.7\times10^{-4}$ to $6.9\times10^{-4}$ (84a82071), against a limit of $5\times10^{-4}$. The stock PID stack flown with the same 33~Hz stream shows a line there too, with an RMS of $4.96\times10^{-4}$, below the threshold and not flagged.
+The strict detector flags all 9 cruise cells on a 33.3~Hz line with an RMS of $6.76\times10^{-4}$ to $6.96\times10^{-4}$, against a limit of $5\times10^{-4}$. The stock PID stack flown with the same 33~Hz stream shows a line there too, with an RMS of $4.96\times10^{-4}$, below the threshold and not flagged.
 The row passes with this limit stated.
 The line follows the setpoint stream of the test harness, which publishes at about 33~Hz.
 A probe at 50~Hz reduced the line from $5.8\times10^{-4}$ to $8\times10^{-5}$ and left a 50~Hz component of $2.7\times10^{-4}$ below the flag.
@@ -183,28 +184,29 @@ Interpolating setpoints inside the mode when the offboard stream is slower than 
 Hover is clean in 9 of 9 cells.
 
 \paragraph{Velocity step settling band (G5.2).}
-G5.2 passes in 3 of 3 seeds on both scorers on 84a82071 (x settling time 0.08~s against 4~s), in the band of the larger of 2\% of the step and 0.10~m.
+G5.2 passes in 3 of 3 seeds on both scorers on 4d47c8d3 (x settling time at most 0.003~s against 4~s), in the band of the larger of 2\% of the step and 0.10~m.
 That band replaced the original 2\% band (6~cm for a 3~m step) by owner amendment, decided before the re-score because the tuned stock stack also fails the original band in the same conditions.
-On ba446c3a, on the original band alone, the $x$ settling times were 3.38, 0.37 and 6.00~s, so seed 3 would have exceeded 4~s; the original band was not re-scored on 84a82071.
+On ba446c3a, on the original band alone, the $x$ settling times were 3.38, 0.37 and 6.00~s, so seed 3 would have exceeded 4~s; the original band was not re-scored on 4d47c8d3.
 The stock stack on its 2\% band settles in 6.0, 0.41 and 4.37~s.
 On the first freeze (0986b4b7, original band) seed 1 settled after 4.06~s against 4~s, and the stock stack missed the same seed at 4.30~s; that result is history.
 
 \paragraph{Velocity offset after a velocity step (G5.5).}
-In the velocity step the root mean square of the velocity error over the last 3~s is 0.104 to 0.120~m/s against a limit of 0.2~m/s (84a82071).
+In the velocity step the root mean square of the velocity error over the last 3~s is 0.124 to 0.139~m/s against a limit of 0.2~m/s.
 On 8bd32ce9 the same value was 0.010 to 0.014~m/s.
 The row passes; the offset is attributed to the velocity-error integral holding charge from the step.
 \textit{(Unverified: this cause; the integral state was not read from a flight log.)}
 
 \paragraph{Logging gaps in the status topic.}
 \textit{(Unverified: the gap figures below were not analysed further; the hole report is informational and not part of the margin verdict.)}
-On 84a82071 the hole report fails on 8 of 15 rate cells, mostly through single silent gaps of the mode's status topic of 280 to 804~ms (SCORES\_R4\_G2RATE.md).
+On 4d47c8d3 the hole report fails on 4 of 15 rate cells, mostly through single silent gaps of the mode's status topic of 331 to 542~ms (SCORES\_R4\_G2RATE.md).
 Fault bits are not observed during those gaps.
 In the one cell that was checked on an earlier freeze, the motor command topic has no gap in the same window.
 The hole report counts the status topic and some further topics as controller topics, which the gate does not list.
 \paragraph{Latency of the first status sample (N4).}
-In one of 9 N4 cells the first sample of the mode's status topic came 285~ms after the entry into the mode, against an allowance of 250~ms; the N4 row is not passed (8 of 9) and so is G5.
-The median over the 9 cells is 137.5~ms; on 95a59131 the maximum is 222.5~ms (0 of 9 over 250~ms), and the stock PID stack has no such topic.
-The cause is not established: the log does not separate the start of the logger's recording of the topic from the first publication by the module (\path{results/p12_refly/r3f/N4_CAUSE_Q68.md}).
+N4 passes in 9 of 9 cells: the first sample of the mode's status topic came at most 233.8~ms after the entry into the mode, against an allowance of 250~ms, with a median of 201.2~ms.
+The pass is close to the limit.
+On 84a82071 one cell took 285~ms and the row did not pass.
+The cause of the latency is not shown: the log does not separate the start of the logger's recording of the topic from the first publication by the module (\path{results/p12_refly/r3f/N4_CAUSE_Q68.md}).
 The latency stays a limit of this report until it is measured on the bench (\cref{ch:09_bringup}).
 
 \paragraph{Rows with a single scorer pair.}
@@ -212,14 +214,14 @@ The kill and re-arm rows pass on one scorer pair, because the second scorer coul
 Some derived re-arm values are not computed for the same reason.
 The acceleration margins rest on one scorer, and the second review of it covers the code and not the data.
 Fourteen of eighteen chatter cells differ by more than 2\% between the two scorers at the noise floor; both pass on the limits.
-The G5.8 link-loss result depends on the reference chosen: on the last heartbeat (old reference, key 1) the exit takes 1.012 and 1.016~s in two of three runs on 84a82071, 12 and 16~ms over the limit at 1~Hz status sampling, and 0.013~s in the third; on the rise of the lost-link flag (key 2) the exit takes 0.010~s in 3 of 3.
+The G5.8 link-loss result depends on the reference chosen: on the last heartbeat (old reference, key 1) the exit takes 1.0125 to 1.0188~s in all three runs, over the limit at 1~Hz status sampling (0 of 3); on the rise of the lost-link flag (key 2) the exit takes 0.010~s in 3 of 3.
 
 \paragraph{Wind and fault references.}
 The PID wind reference at 8~m/s with gusts of 12~m/s rests on one seed in $+x$ with an assumed drag area of 0.012~m$^2$.
 It shows that PID flies that corner; it does not give a PID tracking figure for it.
 
 \paragraph{Entry and mode usage.}
-The moving entry at 3~m/s produces a thrust step of 1.12 to 1.26\% against the 10\% limit (84a82071, N1 cells move1 to move3).
+The moving entry at 3~m/s produces a thrust step of 1.06 to 1.44\% against the 10\% limit (N1 cells).
 In the simulation set-up, arming needed the failsafe parameters to be set after the ground link was up; this belongs to the set-up and the stock commander, not to the module.
 A re-arm is refused while the INDI mode is selected, which is consistent with the arming check of the mode reporting that it cannot run on the ground.
 The hover thrust is a mode parameter and not the stock estimate.
@@ -237,6 +239,8 @@ The rotor speed in a calm hover is not observable for a frozen-value fault.
     Sensor noise, rotor-speed telemetry, motor dynamics and wind in simulation are models, so every figure carries the model error.
   \item Quadrotor in X layout only.
     Tiltrotor and helicopter airframes, reversed motors and a different backup cadence are not covered.
-  \item The mode flies only in the air.
-    Take-off and landing use stock modes, and the mode starts from a flying vehicle.
+  \item Take-off is done in a stock mode, and the mode starts from a flying vehicle.
+    The mode handles touchdown on a commanded descent (\cref{sec:outer_touchdown}).
+    A setpoint with only an acceleration, or a slower descent, does not start a touchdown.
+    No campaign of \cref{ch:07_validation} lands in the mode.
 \end{itemize}

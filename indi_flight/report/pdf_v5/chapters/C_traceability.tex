@@ -37,8 +37,8 @@ G5, first group (R1) & PASSED 33/33 on both keys & \path{P16/SCORES_G5_R1.md} & 
 G5, second group (R6) & every computed verdict row passes, N4 9/9 (first status latency max 233.8~ms against 250~ms); G5.9K one scorer, G5.9b and G5.9d not computed, G5.10 not tested & \path{P16/SCORES_R6.md}, \path{P16/ESC_ERRORCOUNT.md} & \path{P16/score_scripts/score_r6_r3f.sh}, \path{score_g5b_n5row_r3f.py}, \path{score_stopdist_r3f.sh}; flights \path{P16/r6_loop.sh} \\
 N2 rotor-speed loss (3 cells) & PASSED 3/3: entry refused, binary be1ef261 & \path{G3B/SCORES_N2L.md} & \path{bench/n2_refused_check.py} \\
 G5 overall & PASSED & rows above, \path{GATE_STATUS.tsv} row v5.G5 & --- \\
-G3 & TBD-G3 & \path{G3B/}; \path{GATES.md} (G3 on freeze 4d47c8d3, first batch) & \path{bench/g3p6_final_score.sh}; flights \path{G3B/loop.sh}; PID reference reused from \path{results/p98_refly/SCORES_PID.md} \\
-G6 & TBD-G3 & \path{GATE_STATUS.tsv} & TBD-G3 \\
+G3 & NOT PASSED on item 5 only (7 fails of 119, 6 INDI only); items 1 to 3 no fail; item 4 11 fails, 0 counted & \path{G3B/SCORES_INDI.md}, \path{G3B/ITEM4_Q35C.md}, \path{G3B/RC1.md}; \path{GATES.md} (G3 verdict on freeze 4d47c8d3) & \path{bench/g3p6_final_score.sh}; flights \path{G3B/loop.sh}; PID reference reused from \path{results/p98_refly/SCORES_PID.md} \\
+G6 & NOT PASSED: requires G3; other airframes not flown & \path{GATE_STATUS.tsv} row v5.G6 & --- \\
 G7 & PASSED: stock modules zero diff, format clean, 12/12 test binaries with 408 cases, review scan 0 BLOCKER, fmu-v5x +51.2~kB flash (22.8~kB left), fmu-v6x not built & \path{results/p16_carry/G7_MECH_8051a3ae.md}, \path{results/p16_carry/F10_DELTA_1c8c6f66.md}; \path{GATES.md} (G7 re-check, head 027fcd8a63) & --- \\
 Freeze 4d47c8d3 & binary cdb0d9c4 & \path{results/p16_carry/FREEZE_CHECKS.md}, \path{results/p16_carry/PRETEST.md}, D-FREEZE-4d47c8d3 & --- \\
 \end{longtable}
@@ -102,7 +102,7 @@ Previous frozen configuration ba446c3a (history) & fixes F1, F2, M1, F5, F5b & \
 The figure scripts are in \path{bench/report_figs_v3}: \path{g2_margins.py}, \path{g3_b150.py}, \path{g4_profiles.py}, \path{g4_chatter.py} and \path{p10_flight_figs.py --vstep}.
 As committed, their parser \path{data_v3.py} reads the R3F score files of 84a82071.
 The G2 margin and G4 figures of this report were redrawn for 4d47c8d3; the input change used for that is not committed.
-The G3 figures: TBD-G3.
+The captions in \cref{ch:07_validation} state the source of each G3 figure.
 
 \section{Code map}
 

@@ -157,7 +157,8 @@ This section leads to the freeze that this report describes.
   \item \emph{Simulator fix and second G3 batch.}
     Commit \texttt{7e34cc404b} declares the DShot type in the simulator bridge. It changes no INDI source (\texttt{D-P16-ESCTYPE}).
     All 150 draws were flown again with the same samples, limits, scorers and PID reference (\path{results/p16_refly/g3b/}).
-    The verdict comes from this batch: TBD-G3.
+    The verdict comes from this batch: G3 is NOT PASSED on item 5 only (6 INDI-only draws, 0.303 to 0.430~m against 0.30~m).
+    Items 1, 2 and 3 have no failure, and item 4 has 11 failures shared with PID, none counted. G6 is NOT PASSED because it requires G3.
   \item \emph{G5 rotor-speed-loss cells.}
     Three cells of the re-fly had the same defect.
     They were flown again on binary \texttt{be1ef261}: entry was refused in 3 of 3, and G5 is passed.
