@@ -1,6 +1,6 @@
 # PR #4 reply draft (not posted)
 
-"Gazebo" means a headless `gz_x500` flight. "Host program" means a small program with a rigid-body model and no noise; these are not part of the PR. Flights ran on 65a0faf934; only a touchdown (82bfd5e4bb) and a smoke flight (ba46c98254) were made on later heads.
+"Gazebo" means a headless `gz_x500` flight. "Host program" means a small program with a rigid-body model and no noise; these are not part of the PR. Flights ran on 65a0faf934; only a touchdown and the K = 20 yaw step (82bfd5e4bb) and a smoke flight (ba46c98254) were made on later heads.
 
 ## Comment 8104770345 (BLOCKER, findings 1 and 2)
 
@@ -105,7 +105,7 @@ All flights are headless SITL on `gz_x500` (flat ground, no wind), on 65a0faf934
 - Smoke, 3 runs on the new head and 3 on 20ef24f7a2: take off and land in stock modes, INDI flies the hover and one position step. All passed; step rise 1.15 s on both, overshoot 9.5 % (new) and 9.9 % (old).
 - One more smoke flight on ba46c98254, the current head: passed, overshoot 10.4 %.
 - Touchdown in INDI: landed and disarmed (2 runs, and 1 on the head 82bfd5e4bb). The old head did not disarm.
-- Once each: 120 deg yaw step with a 3 m step; loss of one motor's rpm (Return); setpoint stream stopped for 3 s; entry at about 31 deg tilt (refused); `K_R/P/Y` = 20, with and without the yaw step (one flight each).
+- Once each: 120 deg yaw step with a 3 m step; loss of one motor's rpm (Return); setpoint stream stopped for 3 s; entry at about 31 deg tilt (refused); `K_R/P/Y` = 20, without the yaw step, and with it on 82bfd5e4bb (one flight each).
 
 Not flown: an accepted entry at high tilt, a false ground contact in flight, rpm loss during a manoeuvre, position loss after landing. Nothing was flown on hardware.
 

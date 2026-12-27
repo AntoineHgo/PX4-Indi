@@ -27,8 +27,10 @@ design/PR4_REVIEW_CHECK.tsv. One short reply per finding and the corrected PR de
 | Entry at 31 deg tilt | refused | refused |
 | One motor's rpm lost | Return after 0.24 s, back to INDI by itself | Return after 0.22 s, INDI only after another mode is selected |
 | Setpoints stopped 3 s | stays in INDI, resumes | same |
-No loss of control. After 65a0faf934 only two flights were made: one touchdown (82bfd5e4bb, same as before) and one smoke on ba46c98254
-(overshoot 10.4 %, rise 1.12 s, end error 0.022 m, slightly outside the 3-flight range; the move leaves the object code identical). Builds: SITL default and INDI, fmu-v5x with the module (10.5 kB of flash left), all on ba46c98254; format hooks pass.
+No loss of control. After 65a0faf934 only three flights were made: on 82bfd5e4bb one touchdown (same as before) and
+K = 20 with a yaw step, and one smoke on ba46c98254
+(overshoot 10.4 %, rise 1.12 s, end error 0.022 m, rise, overshoot and max tilt slightly outside the 3-flight range; cause not looked for).
+The move commit leaves the INDI object code identical; the second one only replaces the copied function by the stock one. Builds: SITL default and INDI, fmu-v5x with the module (10.5 kB of flash left), all on ba46c98254; format hooks pass.
 
 **Not done or not shown**
 - 1, 3, 5: the saturating yaw case, the false ground contact and the overshoot were checked with host programs, not flown.
