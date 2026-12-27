@@ -31,3 +31,7 @@ Also oldest_sample_time_us, lastCommand and NaN max_increment checks. Not replac
 - New tests (zero-base saturation, false ground_contact, unavailable after fault,
   non-DShot error count) and their break-checks: not written (budget).
 - check_code_style.sh on the committed files: clean. Non-test files untouched.
+
+## Update S520 (commit 2b6258fd9d)
+The three IndiControlCycle failures were test defects (FAILURES_CAUSE.md); that binary now passes 71/71 and the 1e-3
+tolerance is back to 1e-4. Not rerun: the other binaries (their files are unchanged). IndiRateControl still open.
