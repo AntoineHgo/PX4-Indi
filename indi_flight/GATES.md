@@ -1213,3 +1213,18 @@ on the broken local mavlink submodule, as before). Unit tests 12/12 binaries, 41
 (KEY2_FIX.md). F-10: grep 0 hits, review by a non-author agent 0 BLOCKER / 0 MAJOR / 2 MINOR (names without unit, recorded). (e) NuttX v5x +156 B, 22.6 kB left.
 Upstream candidate 9ae56e5b04 (same INDI code, no tests): SITL and NuttX v5x build without warnings, 10.2 kB flash left.
 Verdict v6.G7: PASSED (limits: 2 MINOR, v6x not built, submodule contents not checked).
+
+## G2/G4/G5 re-fly on freeze ac424d5c20 (S528, 2026-12-28), binary 47b8d27a
+Chain P17: 119 INDI flights, criteria of "Re-fly criteria for the jerk feedforward fix (S527)", scorers unedited, results/p17_refly/SCORES_*.md.
+- **v6.G2.RATE PASSED 15/15** both keys, no re-fly (worst PM 48.31 deg, GM 8.40 dB, DM 37.1 ms). **v6.G2.STEP_YAW PASSED 3/3** both keys.
+- **v6.G2.ACCEL PASSED**, z 4/4, xy 7/7 after one rule-C re-fly (single scorer, as before), and with it **v6.G2.ATT**. y_amp1.0_s2 was INVALID: a ulog
+  dropout at 134.64 s cut every high-rate topic for 66-70 ms while the publisher counter kept advancing (INVALID_YACC_S2.md); its printed PM was
+  45.75. Re-flown once (D-AUTO-C-G2ACCEL-Y1S2): valid, PM 46.27. **Still at the limit**: worst xy PM 45.16 deg (x_amp1.0_s3) vs 45 (v5 45.31).
+  Every xy cell has cross-check breaches, all in the classes explained before (EXPLAIN_XCHECK.md); no z cell has one.
+- **v6.G4 PASSED** 18/18 both keys; chatter 18/18, cruise 9/9 flagged at 33 Hz under the stated limit, as v4 and v5.
+- **v6.G5 NOT PASSED** on N4: the first indi_control_status sample after the mode entry comes 275.0, 262.5 and 253.8 ms after it in 3 of 9 cells
+  (fs2, fs3, move1; limit 250 ms), so N4 latency is 6/9 and the hole report 8/9 (fs2). After the first sample the topic is continuous (max gap 10 ms).
+  v5 passed 9/9 (max 233.8), v4 8/9 (max 285): the latency varies from flight to flight around the limit, so the v5 pass does not show
+  that v5 was better. Per D-OWNER-Q68 (cause search inconclusive -> as flown, no amendment, stated limit), no new cause search (D-AUTO-C-N4-V6).
+  All other computed rows pass: R1 33/33 both keys, N1 9/9, N2 9/9, N3 6/6, N4 exit edges 9/9, N5 3/3, G5.7 and G5.8 3/3. Same uncovered rows as v5:
+  G5.9K one scorer, G5.9b and G5.9d not computed, G5.10 not tested.

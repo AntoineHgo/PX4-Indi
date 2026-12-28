@@ -37,3 +37,9 @@ v5.G6	NOT PASSED	GATES.md "G3 verdict, re-fly on freeze 4d47c8d3 (S525)"	S525 ne
 v5.REPORT	PASSED	report/pdf_v5/indi_report_v5.pdf; report/v5/REVIEW_S525.md	S525 98 pp, one independent review of numbers against results, findings fixed; every NOT PASSED row written up
 v6.G2.STEP_RP	NOT PASSED	GATES.md "Post-result scorer change G2.STEP_RP: truth at the centre of gravity"; results/p17_step/CG_KEY1.md; results/p17_step/CG_KEY2.md	S527 on ac424d5c20 at the centre of gravity: overshoot 0.0-1.1 % (limit 5) 6/6, settle 566-631 ms (limit 450) 0/6, both keys; at the model origin 6.4-7.7 %
 v6.G7	PASSED	GATES.md "G7 re-check on the frozen head pr/indi-control ac424d5c20"; results/p17_step/G7_MECH_ac424d5c.md	S527 zero diff, format clean, 12/12 binaries 411 cases, F-10 0 BLOCKER/0 MAJOR, v5x +156 B
+v6.G2.RATE	PASSED	GATES.md "G2/G4/G5 re-fly on freeze ac424d5c20 (S528)"; results/p17_refly/SCORES_R4_G2RATE.md	S528 15/15 both keys, worst PM 48.31
+v6.G2.ACCEL	PASSED	GATES.md "G2/G4/G5 re-fly on freeze ac424d5c20 (S528)"; results/p17_refly/SCORES_R2_G2ACCEL.md	S528 z 4/4, xy 7/7 after one rule-C re-fly (logger dropout); worst xy PM 45.16 vs 45: at the limit
+v6.G2.ATT	PASSED	GATES.md "G2/G4/G5 re-fly on freeze ac424d5c20 (S528)"; results/p17_refly/SCORES_R2_G2ACCEL.md	S528 scored by the accel xy cells: 7/7, at the limit
+v6.G2.STEP_YAW	PASSED	GATES.md "G2/G4/G5 re-fly on freeze ac424d5c20 (S528)"; results/p17_refly/SCORES_R4_G2RATE.md	S528 3/3 both keys
+v6.G4	PASSED	GATES.md "G2/G4/G5 re-fly on freeze ac424d5c20 (S528)"; results/p17_refly/SCORES_R3_G4.md	S528 18/18 both keys, chatter 18/18 (cruise stated limit)
+v6.G5	NOT PASSED	GATES.md "G2/G4/G5 re-fly on freeze ac424d5c20 (S528)"; results/p17_refly/SCORES_R6.md; results/p17_refly/SCORES_G5_R1.md	S528 N4 first-status latency 6/9 (275.0, 262.5, 253.8 vs 250 ms), hole report 8/9; R1 33/33 and every other computed row passes; stated limit per Q68

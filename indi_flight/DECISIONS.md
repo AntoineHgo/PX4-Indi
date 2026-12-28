@@ -970,3 +970,13 @@ Overturned by: a pre-test step whose overshoot does not fall, or a trajectory ro
 - Post-result: decided after 0/6 (14-24 %) was known. Old results stay beside the new ones in GATES and in the report.
 - Result: ac424d5c20 overshoot 0.0-1.1 %, settle 566-631 ms vs 450 -> NOT PASSED. No tuning and no further change of the definition.
 - Overturned by: a centre of gravity in the flown model other than 65 mm above the origin.
+
+## D-AUTO-C-G2ACCEL-Y1S2 (S528, 2026-12-28): re-fly G2.ACCEL y_amp1.0_s2 once (rule C, per D-OWNER-Q63 q1 and D-AUTO-C-G2RATE-P400S1)
+Scorer INVALID (70 ms gap). Cause shown on the log: ulog dropout, publisher counter +53 in 66 ms (results/p17_refly/INVALID_YACC_S2.md). Re-flown once,
+PM 46.27, counted; the invalid flight (printed PM 45.75) stays listed. "No second flight" (Q72 item 4) is about a cell below 45 deg, which this was not.
+Overturn: the owner overturns the digest line.
+
+## D-AUTO-C-N4-V6 (S528, 2026-12-28): v6 N4 first-status latency 6/9 -> v6.G5 NOT PASSED, no cause search (rule C, per D-OWNER-Q68)
+Same row, same mechanism as v4 (first status sample late, continuous afterwards). Owner answer then: one bounded search, if inconclusive as flown and a
+stated limit; the search was inconclusive in S504. The jerk fix is not on the path of the first publish. Alternatives: re-fly the 3 cells (rejected: they
+are valid flights) or a longer allowance (owner only). Overturn: a log that shows the module, not the logger, is late or on time at entry.
