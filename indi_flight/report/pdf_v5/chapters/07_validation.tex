@@ -297,12 +297,13 @@ Draw & INDI (m) & PID (m) & Counted against INDI \\
 \end{table}
 
 \paragraph{Item 5, recovery: fails, 7 of 119, 6 INDI only.}
-The failing draws are 46, 47, 108, 145, 146, 147 and 149, with a position error of 0.303 to 0.430~m against 0.30~m in the window 5 to 10~s after the fault step.
+The failing draws are 46, 47, 108, 145, 146, 147 and 149, with a peak position error of 0.303 to 0.430~m against 0.30~m in the first 5~s after the fault step.
+In the window 5 to 10~s after it, all seven are within 0.05 to 0.12~m.
 The PID stack passes item 5 on all of them except 147, which is the one shared draw.
 Apart from draw 147, PID fails item 5 on draws 76 and 143, which have no INDI verdict.
 Draws 145, 146, 147 and 149 are one corner of the sample set and share a motor time constant factor of 3.0 and a loop delay of 5~ms.
 No draw fails item 5 here that did not fail it on 84a82071.
-The cause of the failures is not investigated.
+The cause is the slow rejection of a weak motor (\cref{sec:lim_item5_cause}).
 
 \paragraph{Rotor-speed faults.}
 The 28 early exits are exactly the draws with a total rotor-speed loss on one motor.

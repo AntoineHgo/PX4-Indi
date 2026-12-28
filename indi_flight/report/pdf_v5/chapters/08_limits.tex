@@ -89,11 +89,19 @@ There is one flight per draw, so no spread is known, and the PID reference was n
 
 \paragraph{Item 5: position error after a plant fault.}
 The six INDI-only draws are 46, 47, 108, 145, 146 and 149.
-With the shared draw 147, the position error in the window from 5 to 10~s after the fault step reaches 0.303 to 0.430~m against a limit of 0.30~m.
+With the shared draw 147, the peak position error in the first 5~s after the fault step is 0.303 to 0.430~m against a limit of 0.30~m.
+In the window from 5 to 10~s after it, all seven draws are within 0.05 to 0.12~m.
 No draw fails item 5 that did not fail it on 84a82071.
 Draws 145, 146, 147 and 149 share a slow actuator model (time constant scale 3.0) and a loop delay of 5~ms.
-The cause of the remaining failures was not searched, and the cause of the change from 12 to 7 failing draws is not shown.
-In use, after a sudden loss of motor effectiveness the vehicle can still be more than 0.30~m from its position after 5~s.
+\label{sec:lim_item5_cause}The cause is the slow rejection of a weak motor.
+All seven failures are among the 10 draws in which one motor drops to 0.70 to 0.76 of its thrust.
+The rotor speed of that motor stays right, so the measured-rotor base counts the lost torque as delivered.
+The loss is then corrected only through the rate gain (8.5~rad/s) and the learnt motor gain, which reaches 90~\% after 0.44 to 0.60~s.
+The tilt peaks at 15 to 24\textdegree{}, against 4 to 8\textdegree{} for PID, and the position error peaks about 0.9~s after the fault.
+The motors are not saturated on these draws.
+This analysis was made once, on the existing logs, and has no second key.
+It is a documented limit: no fix is planned.
+In use, after a sudden loss of motor effectiveness the vehicle can move more than 0.30~m away from its position, and it returns within 5~s.
 The following tests were made on earlier freezes and were not repeated.
 When one motor lost thrust, the rate loop rejected the torque step more slowly than the item allows.
 On draws 46 and 149 the position error peaked at 1.22 and 1.28~m at about 1.3~s after the onset.

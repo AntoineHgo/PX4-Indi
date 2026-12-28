@@ -17,7 +17,7 @@ The horizontal acceleration loop passes on 7 of 7 cells, but at the limit: the l
 The yaw step (3 of 3) and the effort and chatter profiles of G4 (18 of 18) pass.
 The first group of G5 passes on 33 of 33 cells on both scorer keys, and so does every computed verdict row of the second group (mode switch, RC and link loss, kill in flight, bumpless entry, entry refused, first status delay, stale setpoint hold, stock regression).
 The first status delay is close to its limit (at most 233.8~ms against 250~ms), and its cause is not shown.
-G3 is not passed on item 5 only: 7 of 119 scored draws fail it, 6 of them INDI only, with 0.303 to 0.430~m against 0.30~m, 5 to 10~s after a plant fault.
+G3 is not passed on item 5 only: 7 of 119 scored draws fail it, 6 of them INDI only, with a peak error of 0.303 to 0.430~m against 0.30~m in the first 5~s after a plant fault.
 18 of 150 draws fail at least one item, and item 1 has no loss of control.
 Items 2 and 3 fail on no draw, and item 4 fails on 11 draws shared with the stock stack, none counted under the owner rule Q35 C.
 G6 requires G3 and is not passed for that reason.
