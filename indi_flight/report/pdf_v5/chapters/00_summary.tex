@@ -2,10 +2,10 @@
 \chapter*{Executive summary}
 \addcontentsline{toc}{chapter}{Executive summary}
 
-In simulation on the final freeze 4d47c8d3 (SITL binary cdb0d9c4), gates G3 (robustness campaign) and G6 (default gains without manual tuning) are \emph{not passed}, and so is one row of G2, the roll and pitch acceleration step (0 of 6 flights).
-G3 fails on item 5 only: after a plant fault, 6 draws that the stock stack passes reach a peak position error of 0.303 to 0.430~m against 0.30~m in the first 5~s after the fault (all are back within 0.12~m in the window 5 to 10~s after it); G6 requires G3 and so cannot pass.
-The other G2 rows (rate, acceleration, attitude and yaw step), G4, G5 and G7 pass.
-The horizontal acceleration margin passes at the limit: 45.31\textdegree{} against 45\textdegree{}, and a pre-test flight of one cell on the same binary gave 44.75\textdegree{}.
+In simulation on the final freeze ac424d5c20 (SITL binary 47b8d27a), gates G3 (robustness campaign), G5 (integration) and G6 (default gains without manual tuning) are \emph{not passed}, and so is one row of G2, the roll and pitch acceleration step (0 of 6 flights, on the settling time only).
+G3 fails on item 5 only: after a plant fault, 7 draws that the stock stack passes reach a peak position error of 0.304 to 0.464~m against 0.30~m in the first 5~s after the fault (in the window 5 to 10~s after it, every draw is within 0.134~m).
+G5 fails on one point: the first status sample of the mode comes later than 250~ms after entry in 3 of 9 flights (275.0, 262.5 and 253.8~ms). G6 requires G3 and G5 and so cannot pass. The other G2 rows (rate, acceleration, attitude and yaw step), G4 and G7 pass.
+The horizontal acceleration margin passes at the limit: 45.16\textdegree{} against 45\textdegree{}, with one cell flown again after a logger dropout.
 
 The report describes an incremental nonlinear dynamic inversion (INDI) controller for PX4 multicopters.
 It runs as a flight mode of its own, \module{mc_indi_control}, next to the stock stack.
@@ -16,23 +16,23 @@ The mode needs rotor-speed telemetry on every motor and a quadrotor in X layout.
 All evidence comes from Gazebo simulation of one 5-inch quadrotor of about 600~g.
 No flight with real hardware has been done.
 
-The rate loop meets its margin limits on all 15 cells: the worst phase margin is 48.24\textdegree{}, the worst gain margin 8.37~dB and the worst delay margin 37.0~ms, against limits of 45\textdegree{}, 6~dB and two control periods.
-The vertical acceleration loop passes on 4 of 4 cells (phase margin at least 60.31\textdegree{}).
-The horizontal acceleration loop passes on 7 of 7 cells; its phase margin is 45.31 to 47.34\textdegree{} against 45\textdegree{}, so it sits on the limit.
+The rate loop meets its margin limits on all 15 cells: the worst phase margin is 48.31\textdegree{}, the worst gain margin 8.40~dB and the worst delay margin 37.1~ms, against limits of 45\textdegree{}, 6~dB and two control periods.
+The vertical acceleration loop passes on 4 of 4 cells (phase margin at least 59.39\textdegree{}).
+The horizontal acceleration loop passes on 7 of 7 cells; its phase margin is 45.16 to 47.60\textdegree{} against 45\textdegree{}, so it sits on the limit.
 The yaw step passes on 3 of 3 flights, and the hover and cruise effort profiles (G4) pass on 18 of 18 flights.
-In wind the hover position error is at most 0.059~m RMS, and over a four-waypoint mission the waypoint error is at most 0.083~m at a peak speed of at most 5.236~m/s.
-Offboard trajectory tracking stays within 0.2455~m horizontally and 0.0593~m vertically.
-A mode switch causes a thrust step of at most 2.6~\% and a tilt jump of at most 1.17\textdegree{}; a bumpless entry causes at most 1.44~\% and 1.16\textdegree{}.
+In wind the hover position error is at most 0.059~m RMS, and over a four-waypoint mission the waypoint error is at most 0.041~m at a peak speed of at most 5.447~m/s.
+Offboard trajectory tracking stays within 0.2431~m horizontally and 0.0825~m vertically.
+A mode switch causes a thrust step of at most 2.9~\% and a tilt jump of at most 1.18\textdegree{}; a bumpless entry causes at most 1.46~\% and 1.17\textdegree{}.
 RC loss and link loss each end the mode in 3 of 3 runs, with an exit of 0.010~s after the lost-link flag.
-G5 passes: its first group (velocity steps, mission, hold in wind and offboard trajectories) on 33 of 33 cells on both scorer keys, and every computed verdict row of the second group.
-One of these, the delay of the first status sample after mode entry, is close to its limit (at most 233.8~ms against 250~ms), and its cause is not shown.
+In G5, the first group (velocity steps, mission, hold in wind and offboard trajectories) passes on 33 of 33 cells on both scorer keys, and in the second group every computed verdict row passes except the status-topic latency and hole report after mode entry.
+The first status sample passes in 6 of 9 flights and the hole report in 8 of 9; after the first sample the topic is continuous. The latency varies around the limit from flight to flight (9 of 9 passed on freeze 4d47c8d3), and its cause is not shown.
 
 What does not work.
-G3 uses 150 plant draws in wind up to 8~m/s and gusts to 12~m/s: 18 draws fail at least one item on INDI, 28 lost a rotor speed and were handed to a stock mode (scored on item 1 only), and 3 (draws 75, 76, 143) were refused at entry.
+G3 uses 150 plant draws in wind up to 8~m/s and gusts to 12~m/s: 19 draws fail at least one item on INDI, 28 lost a rotor speed and were handed to a stock mode (scored on item 1 only), and 3 (draws 75, 76, 143) were refused at entry.
 There was no loss of control (item 1, 0 of 147 scored draws).
-Item 2 (sustained oscillation) and item 3 fail on none of 119 scored draws; item 5 (recovery) fails on 7, 6 of them INDI only.
+Item 2 (sustained oscillation) and item 3 fail on none of 119 scored draws; item 5 (recovery) fails on 8, 7 of them INDI only.
 Item 4 fails on 11 draws that the stock stack also fails, and none counts under the owner rule Q35 C.
-On the previous freeze 84a82071, item 2 failed on 9 draws and item 5 on 12; the cause of these changes is not shown.
+On the earlier freeze 84a82071, item 2 failed on 9 draws and item 5 on 12; the cause of these changes is not shown.
 The roll and pitch acceleration step does not pass the shaped-step definition on freeze ac424d5c20: the settling time is 566 to 631~ms against the 450~ms limit (0 of 6 pass).
 On freeze ac424d5c20 the overshoot is 0.0 to 1.1~\% against the 5~\% limit, scored at the centre of gravity, a measurement point corrected by owner amendment after the results were known.
 The saturation step was not tested.

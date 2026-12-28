@@ -91,7 +91,7 @@ The frozen-value check works on the bench only while the command varies; a froze
   \item Reach a stable hover at a safe height and clear space.
   \item Select the INDI mode from the ground station or a switch.
     The entry starts every state from the measurement (\cref{sec:arch_entry}), so the first command equals what the motors already do.
-  \item Measure on the bench the time from the mode entry to the first status sample of the mode and to the logger writing it (the first status sample came up to 233.8~ms after entry in simulation, \cref{ch:08_limits}).
+  \item Measure on the bench the time from the mode entry to the first status sample of the mode and to the logger writing it (the first status sample came up to 275.0~ms after entry in simulation, \cref{ch:08_limits}).
   \item Hold the hover for some time and watch the rotor speeds and the setpoint tracking in the log before any manoeuvre.
   \item Return to a stock mode to land on the first flights.
     The mode has a two-stage touchdown that needs a commanded descent of at least 1.1 times \param{LNDMC_Z_VEL_MAX} (\cref{sec:outer_touchdown}); it has had very little testing.
