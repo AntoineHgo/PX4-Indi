@@ -108,7 +108,7 @@ In the window from 5 to 10~s after it, every draw is within 0.134~m.
 On freeze 4d47c8d3, 7 draws fail item 5; here 12 and 78 are new and 46 passes.
 The change over the 119 draws is centred on zero, and one flight per draw and freeze cannot separate run-to-run spread from an effect of the firmware change on a single draw.
 Draws 145, 146, 147 and 149 share a slow actuator model (time constant scale 3.0) and a loop delay of 5~ms.
-\label{sec:lim_item5_cause}The cause is the slow rejection of a weak motor.
+\label{sec:lim_item5_cause}The cause is the slow rejection of a weak motor; it was found on the logs of freeze 4d47c8d3, and the logs of the new failures 12 and 78 were not analysed.
 All eight failures are among the 10 draws in which one motor drops to 0.70 to 0.76 of its thrust.
 The rotor speed of that motor stays right, so the measured-rotor base counts the lost torque as delivered.
 The loss is then corrected only through the rate gain (8.5~rad/s) and the learnt motor gain, which reaches 90~\% after 0.44 to 0.60~s.
@@ -266,7 +266,7 @@ The rotor speed in a calm hover is not observable for a frozen-value fault.
     Other airframes need their own identification and margins.
   \item Simulation only: no flight with real hardware has been done.
     Sensor noise, rotor-speed telemetry, motor dynamics and wind in simulation are models, so every figure carries the model error.
-  \item Simulation speed: the G2 flights and the G5 velocity-step, mission, mode, failsafe and N rows run at simulation speed factor 4; the G3 campaign, G4, the G5.3 hold and the G5.5 trajectories run at factor 1.
+  \item Simulation speed: the G2 flights and the G5 velocity-step, mission, mode, failsafe and N rows run at simulation speed factor 4; the G3 campaign, G4, the G5.3 hold and the G5.5 trajectories run at factor 1. That factors 1 and 4 give the same result was shown for the PID stack only, so the INDI results at factor 4 carry this open point (anomaly A-4).
     The equality of the two factors is shown for the stock stack only, so a speed-dependent behaviour of the INDI mode in the factor-4 rows is not excluded.
   \item Quadrotor in X layout only.
     Tiltrotor and helicopter airframes, reversed motors and a different backup cadence are not covered.

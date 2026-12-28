@@ -4,7 +4,7 @@
 
 In simulation on the final freeze ac424d5c20 (SITL binary 47b8d27a), gates G3 (robustness campaign), G5 (integration) and G6 (default gains without manual tuning) are \emph{not passed}, and so is one row of G2, the roll and pitch acceleration step (0 of 6 flights, on the settling time only).
 G3 fails on item 5 only: after a plant fault, 7 draws that the stock stack passes reach a peak position error of 0.304 to 0.464~m against 0.30~m in the first 5~s after the fault (in the window 5 to 10~s after it, every draw is within 0.134~m).
-G5 fails on one point: the first status sample of the mode comes later than 250~ms after entry in 3 of 9 flights (275.0, 262.5 and 253.8~ms). G6 requires G3 and G5 and so cannot pass. The other G2 rows (rate, acceleration, attitude and yaw step), G4 and G7 pass.
+G5 fails on one point: the first status sample of the mode comes later than 250~ms after entry in 3 of 9 flights (275.0, 262.5 and 253.8~ms), and one of these also counts as a gap in the status topic. G6 requires G3 and G5 and so cannot pass. The other G2 rows (rate, acceleration, attitude and yaw step), G4 and G7 pass.
 The horizontal acceleration margin passes at the limit: 45.16\textdegree{} against 45\textdegree{}, with one cell flown again after a logger dropout.
 
 The report describes an incremental nonlinear dynamic inversion (INDI) controller for PX4 multicopters.
@@ -34,7 +34,7 @@ Item 2 (sustained oscillation) and item 3 fail on none of 119 scored draws; item
 Item 4 fails on 11 draws that the stock stack also fails, and none counts under the owner rule Q35 C.
 On the earlier freeze 84a82071, item 2 failed on 9 draws and item 5 on 12; the cause of these changes is not shown.
 The roll and pitch acceleration step does not pass the shaped-step definition on freeze ac424d5c20: the settling time is 566 to 631~ms against the 450~ms limit (0 of 6 pass).
-On freeze ac424d5c20 the overshoot is 0.0 to 1.1~\% against the 5~\% limit, scored at the centre of gravity, a measurement point corrected by owner amendment after the results were known.
+On freeze ac424d5c20 the overshoot is 0.0 to 1.1~\% against the 5~\% limit, scored at the centre of gravity, a measurement point corrected by owner amendment after the results were known; at the original point it is 6.4 to 7.7~\%.
 The saturation step was not tested.
 After a rotor-speed fault the mode hands control to the stock stack and does not resume the mission.
 The mode handles touchdown on a commanded descent; take-off is still done in a stock mode.

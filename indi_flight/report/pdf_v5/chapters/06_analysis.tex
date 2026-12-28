@@ -144,8 +144,8 @@ The step response is measured in the time domain.
 A 15\textdegree{} roll or pitch step (acceleration setpoint 2.63~m/s$^2$) in six cells does not pass.
 On freeze 8bd32ce9 the raw step gave an overshoot of 15.8 to 17.0\% against a limit of 5\%, no settling inside the 2\% band and a steady gap of 5.8 to 6.9\%.
 On freeze ac424d5c20 the shaped step (jerk 4~m/s$^3$) is NOT PASSED: 0 of 6 gated flights pass on either scorer key, because of the settling time only.
-On freeze ac424d5c20, scored at the centre of gravity, the overshoot is 0.0 to 1.1\% against the 5\% limit.
-The settling time is 566 to 631~ms against 450~ms. Scored at the model origin, the point of the original scoring, the overshoot is 14.1 to 23.7\% on freeze 4d47c8d3 and 6.4 to 7.7\% on freeze ac424d5c20.
+On freeze ac424d5c20, scored at the centre of gravity, a point chosen after the results were known, the overshoot is 0.0 to 1.1\% against the 5\% limit.
+The settling time is 566 to 631~ms against 450~ms (unfiltered signal, see \cref{ch:07_validation}). Scored at the model origin, the point of the original scoring, the overshoot is 14.1 to 23.7\% on freeze 4d47c8d3 and 6.4 to 7.7\% on freeze ac424d5c20.
 The steady gap on freeze ac424d5c20, at the centre of gravity, is $-6.4$ to $-6.8$\%.
 The jerk-8 flights are reported only (on freeze ac424d5c20 at the centre of gravity, overshoot 13.2\% on roll and 12.5\% on pitch).
 \Cref{fig:step_rp_overlay} overlays the eight flights of this step on freeze ac424d5c20, scored at the centre of gravity.
