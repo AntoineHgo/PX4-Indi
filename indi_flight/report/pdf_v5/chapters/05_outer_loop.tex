@@ -297,9 +297,11 @@ The feed-forward is zero when $\tau$ is below 1~m/s$^2$.
 
 The loop computes the jerk itself from the feed-forward acceleration $\vect a_{\mathrm{ff}}$ of the setpoint.
 It does not read the jerk field of the trajectory setpoint.
-The loop divides each change of $\vect a_{\mathrm{ff}}$ by the time since the previous change.
-It holds the result for 0.1~s.
-After that, a constant $\vect a_{\mathrm{ff}}$ gives zero jerk.
+On freeze ac424d5c20, the jerk is the difference of two consecutive setpoint samples divided by the difference of their timestamps.
+The divisor is at least one loop period, so samples that are stamped close together do not inflate the jerk.
+The jerk is zero from the first sample that does not change.
+A single change after a constant setpoint is a step, and it gives no jerk.
+If no new sample arrives for 0.1~s, the stream has stopped and the jerk is zero.
 The result is limited to 50~m/s$^3$.
 It is then low-pass filtered with the cut-off of the force filter.
 The filter turns the steps of a slow setpoint stream into a smooth signal.
@@ -450,7 +452,7 @@ The airframe 4040 sets \param{MPC_THR_HOVER} to 0.137 and \param{MPC_THR_MIN} to
 It sets none of the other stock values.
 
 Some constants are fixed in the code and have no parameter.
-They are the age limit of the setpoint (200~ms), the jerk hold time (0.1~s), the jerk limit (50~m/s$^3$), the rate feed-forward limit (3~rad/s) the limit of the horizontal velocity integral (2~m/s$^2$), and the times and the climb speed of the touchdown (0.5~s of descent, 0.5~s of thrust ramp, 0.1~m/s).
+They are the age limit of the setpoint (200~ms), the jerk stream timeout (0.1~s), the jerk limit (50~m/s$^3$), the rate feed-forward limit (3~rad/s) the limit of the horizontal velocity integral (2~m/s$^2$), and the times and the climb speed of the touchdown (0.5~s of descent, 0.5~s of thrust ramp, 0.1~m/s).
 
 Two settings need care for each airframe.
 \param{MPC_THR_HOVER} must be close to the real hover thrust, because it is used until the estimate is valid.

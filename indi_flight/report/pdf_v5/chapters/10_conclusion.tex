@@ -21,7 +21,7 @@ G3 is not passed on item 5 only: 7 of 119 scored draws fail it, 6 of them INDI o
 18 of 150 draws fail at least one item, and item 1 has no loss of control.
 Items 2 and 3 fail on no draw, and item 4 fails on 11 draws shared with the stock stack, none counted under the owner rule Q35 C.
 G6 requires G3 and is not passed for that reason.
-The roll and pitch acceleration step does not pass the shaped definition (overshoot 14.1 to 23.7~\% against 5~\%, 0 of 6 pass).
+The roll and pitch acceleration step does not pass the shaped definition on freeze ac424d5c20 (settling time 566 to 631~ms against 450~ms, overshoot 0.0 to 1.1~\% against 5~\% at the centre of gravity, 0 of 6 pass).
 The saturation step was not tested.
 For comparison, on 84a82071 items 2 and 5 failed on 9 and 12 of 119 scored draws; the cause of these changes is not shown.
 The causes, where known, and the effect on use are in \cref{ch:08_limits}.
@@ -31,7 +31,7 @@ The causes, where known, and the effect on use are in \cref{ch:08_limits}.
 All results come from one simulated airframe, and no flight with real hardware has been done.
 The outlook of G6 (default gains and identification flown once on the stock x500, an airframe of about 1~kg and one above 5~kg) was not flown, so whether the defaults and the procedure transfer to other airframes is not shown.
 The horizontal acceleration loop has a phase margin on the limit: the spread from flight to flight is larger than the margin to 45\textdegree{} (\cref{ch:08_limits}).
-The roll and pitch step overshoots the 5~\% limit in every flight.
+The roll and pitch step on freeze ac424d5c20 settles later than the 450~ms limit in every gated flight.
 In 28 of 150 draws a rotor-speed loss handed control back to a stock mode, so the mode does not complete a mission after such a fault.
 Draws 75, 76 and 143 are refused at entry by the mode.
 The mode has no offboard-loss failsafe of its own; when the setpoint is older than 200~ms it holds the position where the setpoint went stale.
@@ -43,6 +43,6 @@ Multicopters other than the quadrotor in X layout are not supported.
 \begin{itemize}
   \item Interpolate setpoints inside the mode when an offboard stream is slower than the control rate, since a probe with a 50~Hz stream reduced the cruise chatter line seen with a 33~Hz stream; the interpolation itself was not tested.
   \item Read the stock hover thrust estimate instead of a mode parameter.
-  \item Find the cause of the item-5 failures of G3, of the overshoot of the roll and pitch acceleration step, of the first status delay and of the 8~Hz peak of the command-to-acceleration response.
+  \item Reject a weak motor faster, which is the cause of the item-5 failures of G3 on freeze 4d47c8d3, and find the cause of the long settling time of the roll and pitch acceleration step on freeze ac424d5c20, of the first status delay and of the 8~Hz peak of the command-to-acceleration response.
   \item Repeat the validation on hardware, starting with the bench checks of \cref{ch:09_bringup}.
 \end{itemize}

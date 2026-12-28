@@ -1,7 +1,8 @@
 \chapter{Validation}\label{ch:07_validation}
 
 This chapter reports what the INDI mode did in simulation against the acceptance gates.
-On freeze 4d47c8d3 (SITL binary cdb0d9c4) the G2 rate margins, the G2 acceleration and attitude margins (at the limit), the G2 yaw step, G4 and G5 pass; the G2 roll/pitch step does \textbf{not pass}; G3 is not passed, on item 5 only; G5.10 is not tested.
+On freeze 4d47c8d3 (SITL binary cdb0d9c4) the G2 rate margins, the G2 acceleration and attitude margins (at the limit), the G2 yaw step, G4 and G5 pass; G3 is not passed, on item 5 only; G5.10 is not tested.
+On freeze ac424d5c20 the G2 roll/pitch step does \textbf{not pass}, on the settling time only.
 The code checks of G7 pass: stock modules at zero diff against main, formatting clean, the 12 test binaries pass with 408 cases, the review scan finds no blocker, and the INDI mode adds 51.2~kB of flash on fmu-v5x, which leaves 22.8~kB (fmu-v6x is not built; \path{results/p16_carry/}, \path{GATES.md}).
 Why the failed rows fail, and what that means for the use of the mode, is the subject of \cref{ch:08_limits}.
 
@@ -52,7 +53,7 @@ Row & Tested & Limit & INDI & PID & Verdict \\
 G2 rate & Rate-loop margins, 15 cells & GM 6~dB, PM 45\textdegree{} & 15/15 pass on both keys; worst PM 48.24\textdegree{} & PM 49.54 to 52.83\textdegree{}, tuned, 8bd32ce9 era & passed \\
 G2 att & Margins at the acceleration input, xy & PM 45\textdegree{} & scored by the same xy cells as G2 accel: 7/7, worst PM 45.31\textdegree{} & --- & passed, at the limit \\
 G2 accel & Whole outer chain, z and xy & GM 6~dB, PM 45\textdegree{}, cross-check 1.5~dB / 10\textdegree{} & xy 7/7, PM 45.31 to 47.34\textdegree{}; z 4/4, PM 60.31 to 61.89\textdegree{} & xy PM 46.56 to 50.60\textdegree{}, 8bd32ce9 era & passed, at the limit \\
-G2 step r/p & Shaped step, jerk 4~m/s$^3$, 6 flights (definition chosen after the raw-step results) & overshoot $\le$ 5~\%, settle $\le$ 450~ms & 0/6 on both keys; overshoot 14.10 to 23.68~\% & --- & not passed \\
+G2 step r/p (freeze ac424d5c20) & Shaped step, jerk 4~m/s$^3$, 6 flights, scored at the centre of gravity (definition and measurement point chosen after results) & overshoot $\le$ 5~\%, settle $\le$ 450~ms & 0/6 on both keys; overshoot 0.0 to 1.1~\%, settle 566 to 631~ms & --- & not passed \\
 G2 step yaw & 45\textdegree{} step, 3 cells & overshoot $\le$ 5~\%, settle $\le$ 1350~ms & 3/3 pass; overshoot 0.09 to 0.27~\%, settle 1018.75 to 1035.00~ms & --- & passed \\
 G3 & 150 plant draws, wind 0 to 8~m/s, gusts to 12~m/s & Items 1 to 5 met in every valid run & 18 of 150 draws fail at least one item; item 5 fails on draws PID passes (6 INDI only); items 1 to 5 fail on 0, 0, 0, 11, 7 draws (item 4: 0 counted under the Q35 C guard); draws 75, 76, 143 refused at entry & PID: items 1 to 5 fail on 0, 7, 1, 150, 3 of 150 draws & not passed \\
 G4 profiles & Hover and cruise, 3 noise profiles, 3 seeds & Effort limits per profile & 18/18 pass, both keys; worst cruise R20 0.03212~\% (key 1), 0.03223~\% (key 2) & --- & passed \\
@@ -155,12 +156,17 @@ It failed with an overshoot of 15.8 to 17.0~\% and never settled (0 of 6 cells).
 
 The shaped step was flown first on freeze 8bd32ce9 and failed.
 It was flown again on later freezes; the row stays not passed under the owner directive of 2026-12-12 that the step is not redefined a second time.
-On 4d47c8d3, 0 of 6 jerk-4 flights pass, on both scorer keys.
-The overshoot is 14.10 to 23.68~\% on all six (limit 5~\%), and the two keys agree on it.
-Key 1 finds no settling inside the band in 5 of the 6 flights and 1450~ms in the other.
-Key 2 finds 700 to 984~ms; none is within 450~ms.
-The steady-state gap to the setpoint is $-6.24$ to $-7.18$~\%.
-At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot is 46.38~\% in roll and 43.72~\% in pitch.
+On freeze ac424d5c20, scored at the centre of gravity, the overshoot of the 6 jerk-4 flights is 0.0 to 1.1~\% and meets the 5~\% limit.
+On freeze ac424d5c20 the settling time does not meet the 450~ms limit, so the row is NOT PASSED (0 of 6) on the settling time only.
+On freeze ac424d5c20 key 2 finds a settling time of 569 to 630~ms.
+On freeze ac424d5c20 key 1 finds 566 to 631~ms on the unfiltered signal; its filtered trace leaves the band in the last 4 to 22~ms of the window, which is inferred to be a filter edge and was not tested.
+The cause of the long settling time on freeze ac424d5c20 was not searched.
+At the model origin, the point of the original scoring, the overshoot is 14.1 to 23.7~\% on freeze 4d47c8d3 and 6.4 to 7.7~\% on freeze ac424d5c20, and 0 of 6 flights pass on each.
+The measurement point was corrected after the results were known, by owner amendment; the limits are unchanged.
+The model origin is 65~mm below the centre of gravity, so the truth acceleration there held the angular acceleration times that distance.
+The overshoot on freeze 4d47c8d3 had two causes: this measurement point, and a jerk feed-forward in the firmware that stayed on after the end of the ramp.
+The firmware of freeze ac424d5c20 ends the jerk feed-forward with the ramp (\cref{sec:outer_ff}).
+At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot on freeze ac424d5c20 at the centre of gravity is 13.2~\% in roll and 12.5~\% in pitch.
 See \cref{ch:08_limits}.
 The stock stack has no acceleration-input step to compare with.
 

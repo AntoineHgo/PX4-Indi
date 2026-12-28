@@ -163,4 +163,9 @@ This section leads to the freeze that this report describes.
     Three cells of the re-fly had the same defect.
     They were flown again on binary \texttt{be1ef261}: entry was refused in 3 of 3, and G5 is passed.
     The other 124 flights show no rise of the error count and stand (\path{results/p16_refly/ESC_ERRORCOUNT.md}, \path{results/p16_refly/g3b/SCORES_N2L.md}).
+  \item \emph{Jerk feed-forward fix and roll/pitch step scorer change (freeze \texttt{ac424d5c20}).}
+    On freeze \texttt{4d47c8d3} the jerk feed-forward stayed on after the end of a setpoint ramp.
+    Commit \texttt{ac424d5c20} differences consecutive setpoint samples over their timestamps and ends the jerk with the ramp (\cref{sec:outer_ff}).
+    For freeze \texttt{ac424d5c20}, the owner also amended the G2.STEP\_RP scorers to take the truth at the centre of gravity instead of the model origin, after the results were known and with unchanged limits.
+    On freeze \texttt{ac424d5c20} the row is NOT PASSED on the settling time only (\cref{sec:lim_step}).
 \end{itemize}

@@ -143,15 +143,16 @@ The peak is therefore not a measurement artefact of the estimator.
 The step response is measured in the time domain.
 A 15\textdegree{} roll or pitch step (acceleration setpoint 2.63~m/s$^2$) in six cells does not pass.
 On freeze 8bd32ce9 the raw step gave an overshoot of 15.8 to 17.0\% against a limit of 5\%, no settling inside the 2\% band and a steady gap of 5.8 to 6.9\%.
-On the final freeze the shaped step (jerk 4~m/s$^3$) is NOT PASSED in 0 of 6 gated flights on both scorer keys.
-The overshoot is 14.10 to 23.68\% against the 5\% limit, and no flight settles within 450~ms: key 1 finds no settling in 5 of the 6 flights and 1450~ms in the other, key 2 finds 700 to 984~ms.
-The steady gap is $-6.24$ to $-7.18$\%.
-The jerk-8 flights are reported only (overshoot 46.38\% on roll and 43.72\% on pitch).
-\Cref{fig:step_rp_overlay} overlays the eight flights of this step.
+On freeze ac424d5c20 the shaped step (jerk 4~m/s$^3$) is NOT PASSED: 0 of 6 gated flights pass on either scorer key, because of the settling time only.
+On freeze ac424d5c20, scored at the centre of gravity, the overshoot is 0.0 to 1.1\% against the 5\% limit.
+On freeze 4d47c8d3, scored at the model origin, the overshoot is 14.10 to 23.68\% and no flight settles within 450~ms: key 1 finds no settling in 5 of the 6 flights and 1450~ms in the other, key 2 finds 700 to 984~ms.
+The steady gap on freeze 4d47c8d3 is $-6.24$ to $-7.18$\%.
+The jerk-8 flights are reported only (on freeze 4d47c8d3 at the model origin, overshoot 46.38\% on roll and 43.72\% on pitch).
+\Cref{fig:step_rp_overlay} overlays the eight flights of this step on freeze 4d47c8d3.
 
 The row stays NOT PASSED under the owner directive of 2026-12-12 that the step is not redefined a second time.
-The two scorer keys agree on the overshoot; they differ on the settling time, which changes no verdict because the overshoot already fails every flight.
+On freeze 4d47c8d3 the two scorer keys agree on the overshoot; they differ on the settling time, which changes no verdict because the overshoot already fails every flight.
 \Cref{sec:lim_step} gives the definition and the scorers.
-The $xy$ phase margin meets its limit while the step overshoot fails; the two are separate measurements and no test links them.
+On freeze 4d47c8d3 the $xy$ phase margin meets its limit while the step overshoot fails; the two are separate measurements and no test links them.
 The measurements give no cause for the steady gap.
 The yaw step, in contrast, passes on the final freeze in 3 of 3 flights, with a worst overshoot of 0.27~\% and a worst settling time of 1035~ms against 1350~ms (estimator-based; the second key gives the same values).

@@ -55,22 +55,35 @@ The steady gap is reported and not scored.
 The amendment states that if the row fails the new definition it stays not passed, with no second redefinition.
 
 \paragraph{Result.}
-The shaped step does not pass on 4d47c8d3: 0 of 6 jerk-4 flights pass on either scorer, with an overshoot of 14.10 to 23.68\% and a steady gap of $-6.24$ to $-7.18$\%.
-Key 1 finds no settling inside the band on 5 of the 6 flights and 1450~ms on the sixth; key 2 finds 700 to 984~ms.
-At a jerk of 8~m/s$^3$ (one seed per axis, reported only) the overshoot is 46.38\% in roll and 43.72\% in pitch.
+On freeze ac424d5c20, scored at the centre of gravity, the overshoot of the 6 jerk-4 flights is 0.0 to 1.1~\% and meets the 5~\% limit.
+On freeze ac424d5c20 the settling time does not meet the 450~ms limit, so the row is NOT PASSED (0 of 6) on the settling time only.
+On freeze ac424d5c20 key 2 finds a settling time of 569 to 630~ms, and key 1 finds 566 to 631~ms on the unfiltered signal.
+On freeze ac424d5c20 the filtered trace of key 1 leaves the band in the last 4 to 22~ms of the window; a filter edge is inferred and was not tested.
+The cause of the long settling time on freeze ac424d5c20 was not searched.
+
+\paragraph{Measurement point.}
+The original results, scored at the model origin, are an overshoot of 14.10 to 23.68\% on freeze 4d47c8d3 and 6.4 to 7.7\% on freeze ac424d5c20, with 0 of 6 flights passing on each.
+By owner amendment, both scorer keys now take the truth acceleration at the centre of gravity, 65~mm above the model origin.
+This measurement point was corrected after the results were known; the limits, cells and windows are unchanged.
+On freeze 4d47c8d3 scored at the centre of gravity the overshoot is 5.7 to 10.9\%, and 0 of 6 flights pass.
+
+\paragraph{Causes of the overshoot.}
+The overshoot on freeze 4d47c8d3 had two causes.
+The first is the measurement point: the truth at the model origin held the angular acceleration times 65~mm.
+The second is the jerk feed-forward, which stayed on after the end of the ramp and pushed the vehicle past the setpoint.
+The firmware of freeze ac424d5c20 ends the jerk feed-forward with the ramp (\cref{sec:outer_ff}).
+On freeze 4d47c8d3 at the model origin, at a jerk of 8~m/s$^3$ (one seed per axis, reported only), the overshoot is 46.38\% in roll and 43.72\% in pitch; on freeze ac424d5c20 at the centre of gravity it is 13.2\% and 12.5\%.
 Earlier freezes also gave 0 of 6: 14.85 to 25.02\% on 8bd32ce9, 14.6 to 23.8\% on 95a59131 and 13.8 to 24.0\% on 84a82071.
-On the earlier freezes the overshoot had two clusters (about 14 to 15\% and 23 to 24\%), and the seeds that fell in each cluster changed between freezes.
-The overshoot rises with the jerk, against the prediction of about 0\% from linear superposition of the raw step.
-No test found the cause; a jerk-dependent path (jerk feed-forward or setpoint differentiation) is suspected and was not checked (ANOMALIES A-75).
-The steady gap means that the vehicle accelerates about 6 to 7\% less than commanded during a sustained tilt, and the outer position loop acts on this gap.
+The freezes before ac424d5c20, scored at the model origin, showed two clusters of overshoot (about 14 to 15\% and 23 to 24\%), and the seeds that fell in each cluster changed between freezes.
+The steady gap on freeze 4d47c8d3 means that the vehicle accelerates about 6 to 7\% less than commanded during a sustained tilt, and the outer position loop acts on this gap.
 The tracking rows show no position error that can be attributed to it (\cref{ch:07_validation}).
 The yaw step is not affected: its estimated settling time is 1018.75 to 1035.00~ms with 0.09 to 0.27\% overshoot, and it passes.
 On the first freeze 0986b4b7 the raw step gave an overshoot of 3.87 to 6.23\% and a gap of 7.97 to 9.42\%; those numbers are history.
 
 \Cref{fig:step_rp_overlay} overlays the 8 flights of the shaped step in roll and pitch, with the scorer signal.
-All overshoots in the figure are above the 5\% limit.
+All overshoots in the figure, which shows freeze 4d47c8d3 at the model origin, are above the 5\% limit.
 
-\indifigure{step_rp_overlay}{Filtered true acceleration against the setpoint after the end of the ramp, INDI only, roll and pitch shaped step, 8 flights (jerk 4~m/s$^3$ seeds 1 to 3, jerk 8~m/s$^3$ seed 1). Take-away: all overshoots are above the 5\% limit; flights and scores of freeze 4d47c8d3 (14.10 to 23.68\% at jerk 4, 46.38\% roll and 43.72\% pitch at jerk 8).}{fig:step_rp_overlay}
+\indifigure{step_rp_overlay}{Filtered true acceleration against the setpoint after the end of the ramp, INDI only, roll and pitch shaped step, 8 flights (jerk 4~m/s$^3$ seeds 1 to 3, jerk 8~m/s$^3$ seed 1). Take-away: at the model origin all overshoots are above the 5\% limit; flights and scores of freeze 4d47c8d3 (14.10 to 23.68\% at jerk 4, 46.38\% roll and 43.72\% pitch at jerk 8).}{fig:step_rp_overlay}
 
 \Cref{fig:p10_vstep} shows a 0 to 2~m/s velocity step in x for INDI and PID (illustration, no gate verdict changes; the INDI flights are from the older SITL binary 688d81b6, not from the final freeze).
 
