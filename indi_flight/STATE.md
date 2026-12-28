@@ -19,10 +19,8 @@
   G5 (N4 first-status latency 6/9), G3 (item 5, 7 INDI-only), G6 (needs G3 and G5). v5.* rows describe freeze 4d47c8d3 only. Nothing flies.
 
 ## Next actions (open work only)
-1. P17.5: report moved from freeze 4d47c8d3 to ac424d5c20: body chapters 00, 01, 06-10 (change list report/v5/CHANGES_V6_BODY.md), figures and appendices B, C
-   (report/v5/CHANGES_V6_FIGS.md), both by agents started in S529; then one independent number review of the changed text, fixes, build (report/pdf_v5/build.sh).
-2. P17.7: owner question Q73 + WAIT_OWNER, not DONE: push of both branches; verdicts, G5 newly NOT PASSED; step settle prediction of Q72 (320-340 ms) did not hold;
-   on the v5 flights item 5 at the centre of gravity turns draws 108 and 145 to pass, 46 47 146 still fail (results/p17_step/KEY2_CG.md), no row changed.
+1. BLOCKED on Q73 (WAIT_OWNER): close as is or search the step settling cause; push of both branches; deletion of the raw logs in build/p16_refly.
+   Report (report/pdf_v5, 103 pp, on ac424d5c20) is reviewed and built; no other work is open. On answer A: create DONE, set P17.7 DONE, push only what is allowed.
 - Route check: last design/route_check_529.md, next due S544.
 - Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S529).
 - No push of any pr/ branch without a new owner answer. No thread resolving, no force push.

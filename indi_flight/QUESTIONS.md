@@ -11,7 +11,7 @@ Q71 closed S519 (owner 2026-12-27: 1 A, 2 A, 3 A, 4 A; D-OWNER-Q71; full text an
   them). The branch push and the PR description edit are the owner's (the guard refuses both; do not work around it, do not ask again).
 - Not allowed: resolving threads, force push, a push of `pr/indi-control` or `pr/indi-sim`. No squash now. PR #4 has no unit tests, #3 keeps its tests.
 
-## Q72 (S525, 2026-12-27): close the v5 round, or work on G3 item 5? BLOCKING (nothing else is open on the plan)
+## Q72 (S525, 2026-12-27): close the v5 round, or work on G3 item 5? CLOSED S529 (steps 1-7 done, result in Q73)
 Result on freeze 4d47c8d3 (the PR #4 fixes on `pr/indi-control`): G1, G2 rate / acceleration / attitude / yaw step, G4, G5, G7 passed.
 Not passed: G2 roll/pitch step (0/6, overshoot 14-24 % vs 5 %), G3, and G6 because it requires G3.
 G3: no loss of control (0 of 147), no sustained oscillation (0 of 119; 9 on the v4 freeze). It fails on item 5 only: 6 draws that PID passes still have
@@ -69,6 +69,29 @@ base sees the lost torque as delivered, so it is corrected only through K (8.5 r
 6. Report: correct the item 5 sentence (peak within 5 s, not error after 5 s) in GATES and the report chapters, and add the causes and new results.
 7. Carry the firmware fix to `pr/indi-control-upstream` locally. New commits are not covered by the push of 2026-12-28: ask before any push. End with a question
    + WAIT_OWNER, not DONE.
+
+## Q73 (S529, 2026-12-28): Q72 is done; close the round and push? BLOCKING (nothing else is open on the plan)
+The jerk feedforward fix and the new step scoring point are in, and every gate row was flown again on the new firmware (`pr/indi-control` ac424d5c20; report:
+report/pdf_v5/indi_report_v5.pdf). PASSED: G2 rate, acceleration, attitude and yaw step, G4, G7. NOT PASSED:
+- **G2 roll/pitch step:** the overshoot is solved (0.0-1.1 %, limit 5 %; with the old scoring point 6.4-7.7 %, before the fix 14-24 %). The settling time is
+  not: 566-631 ms against 450 ms, 0 of 6. The 320-340 ms in Q72 was a model value and did not hold. The cause of the slow settling is not known.
+- **G5, which passed last time:** the mode's first status message comes too late after the mode entry in 3 of 9 flights (275, 263 and 254 ms, limit 250 ms). It varies
+  from flight to flight (v5 9 of 9 passed, v4 8 of 9). I closed it as you decided in Q68: failed as flown, stated limit, no new search.
+- **G3, on item 5 only:** 7 draws that PID passes reach 0.304-0.464 m in the first 5 s after a motor weakens (limit 0.30 m); it was 6 draws last time.
+  No loss of control, no sustained oscillation. Four of the 7 are over by 0.011 m or less. The fix changed nothing overall here. G6 fails because it needs G3 and G5.
+The horizontal acceleration margin still passes at the limit (45.16 deg against 45). One of its flights was invalid (logger dropout) and was flown again.
+1. Next step:
+   - **A (recommended): close as it is.** I create DONE; the rows above stay NOT PASSED with their data in the report.
+   - B: one session of cause search on the step settling time (existing logs, at most 3 probe flights). A fix means a new freeze and another re-fly of
+     every row (about 9 h of flights, 3 to 4 sessions), and G2 acceleration and G5 could turn either way again.
+2. Push: may I push one commit to each branch, fast-forward only? `pr/indi-control` 7e34cc404b -> ac424d5c20 (PR #3) and
+   `pr/indi-control-upstream` 93c73f3c55 -> 9ae56e5b04 (PR #4). Both hold the same jerk fix; #4 has no unit test. If the guard refuses the second one, it is yours to push.
+3. Raw logs of the previous freeze (build/p16_refly, 39 GB): may I delete them? The scores stay. The disk is 70 % full, so there is no hurry.
+For information (Q72 item 3): on the v5 flights, scoring G3 item 5 at the centre of gravity too would turn draws 108 and 145 to pass; 46, 47 and 146 would still fail (147, 149 not computed), so
+G3 would still not pass. No row was changed. It was not computed on the new flights.
+Meanwhile: nothing runs, the supervisor waits (WAIT_OWNER).
+
+**Answer:**
 
 ## Owner note (2026-12-27): disk cleaning approved by the owner, and PR #4 branch pushed
 - `origin/pr/indi-control-upstream` is at ba46c98254 (pushed 2026-12-27 from the owner session).
