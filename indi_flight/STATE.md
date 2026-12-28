@@ -13,30 +13,23 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P17 (owner answer to Q72 of 2026-12-28, decision A, steps 1-7 in QUESTIONS.md): fix the jerk feedforward leftover, measure G2.STEP_RP at the
-  centre of gravity, new freeze, re-fly by the re-fly rule, correct the report. G3 stays NOT PASSED on item 5 (documented limit, no fix).
-- v5.* rows of GATE_STATUS describe freeze 4d47c8d3 only (pr/indi-control 7e34cc404b, pushed). The fix makes a new head: say so wherever it is reported.
-- Second key of cause (b) jerk leftover: CONFIRMED (results/p17_step/KEY2_JERK.md), 18/18 flights; it explains about half of the scored group gap.
-- Second key of cause (a) CG offset: CONFIRMED (results/p17_step/KEY2_CG.md): CG 0.065 m above the model origin, fit -0.0648 m on 8/8. On 4d47c8d3 the jerk-4
-  overshoot at the CG is 5.8-6.1 % (roll) and 10.0-11.0 % (pitch), all rows still fail; settle at the CG never / 672-722 ms.
-- Firmware fix committed on pr/indi-control: ac424d5c20 (local, NOT pushed), binary 47b8d27a, second key KEY2_FIX.md (its MAJOR fixed). 8 STEP_RP cells flown on
-  it (build/p17_step/freeze, scored at the model origin in results/p17_step/SCORES_STEP_RP.md): 0/8, overshoot 6.4-7.7 % (was 14-24 %), settle 583-653 ms vs 450.
+- Phase P17 (owner answer to Q72 of 2026-12-28, decision A, steps 1-7 in QUESTIONS.md). Freeze D-FREEZE-ac424d5c20: `pr/indi-control` ac424d5c20,
+  binary 47b8d27a, local, NOT pushed. Upstream candidate 9ae56e5b04 (same INDI code, no tests), local, NOT pushed.
+- Verdicts on it so far (GATE_STATUS v6.* rows): STEP_RP NOT PASSED at the centre of gravity (overshoot 0.0-1.1 %, settle 566-631 vs 450 ms, both keys); G7 PASSED.
+  v5.* rows describe freeze 4d47c8d3 only.
+- **In flight:** the re-fly chain of all other rows (47 G2/G4, 33 G5 R1, 39 G5 R6, then 150 G3 draws; about 9-10 h from 2026-12-28T00:59Z).
+  Progress: results/p17_refly/chain_status.txt. Resume: command in results/p17_refly/README.md (rc-0 cells are skipped). No build on the host while it flies.
 
 ## Next actions (open work only)
-1. P17.3 (G2.STEP_RP): both scorers at the centre of gravity, offset (0,0,-0.065) m body FRD from model.sdf (key 1: second derivative of R r from the truth
-   attitude; key 2: R(alpha x r + w x (w x r)) from sim_ground_truth body rates; vehicle_angular_velocity_groundtruth holds Euler rates, do not use it),
-   self-test for the arm, second key, post-result note in GATES and DECISIONS, old results kept. Functions to copy: bench/key2_step_cg_check.py.
-2. For the P17.7 question, rows not changed without the owner: G3 item 5 at the CG turns draws 108 (0.303 -> 0.290 m) and 145 (0.311 -> 0.298 m) to pass, 46 47 146
-   still fail, 147 149 not computed, full 150-draw re-scan not finished (39 draws, no flip). Thin margins elsewhere: G5.7 speed, G5.5 end speed (KEY2_CG.md).
-   Re-score p16_refly/step and p17_step/freeze. Settle stays above 450 ms at the CG on the two pre-test flights: a NOT PASSED row is likely; no tuning.
-   Key 1 prints a wrong "ramp ms" (~54000) on these logs: check find of the ramp start before use.
-3. P17.4: decision D-FREEZE for ac424d5c20 and the re-fly argument per row. The difference path is used by every setpoint source: G4 cruise, G5 trajectories
-   and auto modes and the G3 lemniscate meet it (re-fly); hover rows (G2 rate, accel) do not (argument + log check + one spot cell). Adapt the p16_refly loops
-   (binary sha 47b8d27a). G2.ACCEL xy below 45 deg: NOT PASSED, no re-tune, tell the owner.
-4. P17.5 report: chapters 00, 07, 08, 10, B of report/pdf_v5/chapters say 0.303-0.430 m is the error after 5 s; it is the peak within 5 s after the fault
-   (GATES corrected S526). Add the causes and the new results. P17.6 carry ac424d5c20 (no tests) to pr/indi-control-upstream (local).
-5. P17.7: owner question (push, results) + WAIT_OWNER, not DONE.
-- Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S526).
+1. P17.4.2, when the chain has ended: check rc != 0 / missing cells, then score (recipe and scripts: results/p17_refly/README.md "Scoring"), write SCORES_*.md, v6.* rows
+   and the GATES verdict section (criteria: GATES "Re-fly criteria for the jerk feedforward fix (S527)"). G2.ACCEL xy below 45 deg: NOT PASSED, no re-tune, no second flight,
+   tell the owner. G3: items 1-5 as v5, plus rc-1 draws (75/76/143 were refused at entry on v5), item 4 with the Q35 C guard (g3b/ITEM4_Q35C.md).
+2. P17.5: move the report from freeze 4d47c8d3 to ac424d5c20 (chapters 00, 01, 06, 07, 08, 10, B, C of report/pdf_v5/chapters), one independent number review, then build
+   (report/pdf_v5/build.sh). Already in: item 5 sentence and cause, jerk feedforward, step result (S527). The PDF is not rebuilt since these edits.
+3. P17.7: owner question (push of both branches, results; G3 item 5 at the centre of gravity turns v5 draws 108 and 145 to pass, 46 47 146 still fail, no row changed:
+   results/p17_step/KEY2_CG.md) + WAIT_OWNER, not DONE.
+4. Route check due at S529 (last: design/route_check_514.md).
+- Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S527).
 - No push of any pr/ branch without a new owner answer. No thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
