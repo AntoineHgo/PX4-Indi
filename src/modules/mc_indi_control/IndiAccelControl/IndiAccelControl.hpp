@@ -73,7 +73,7 @@ public:
 	static constexpr float kMaxJerk = 50.f;
 	/// Clamp of the rate feedforward per axis in rad/s
 	static constexpr float kMaxOmegaFf = 3.f;
-	/// A feed-forward acceleration unchanged for longer than this (s) has a zero jerk difference
+	/// Without a new feed-forward acceleration sample for longer than this (s) the jerk difference is zero
 	static constexpr float kJerkHold = 0.1f;
 	/// Below this thrust magnitude (m/s^2) the rate feedforward is zero
 	static constexpr float kMinThrustForFf = 1.f;
@@ -104,6 +104,7 @@ public:
 		/// feed-forward acceleration only (no feedback), source of the jerk difference.
 		/// NaN component: no jerk, history forgotten
 		matrix::Vector3f a_ff{NAN, NAN, NAN};
+		uint64_t a_ff_timestamp_us{0};          ///< time of the a_ff sample, 0: held setpoint
 		float yaw_ref{NAN};        ///< NaN: keep the yaw of q
 		float yawspeed_ref{NAN};   ///< NaN: 0
 		float dt{0.f};             ///< time since the previous call (s), [kMinDt, kMaxDt]
@@ -198,9 +199,9 @@ private:
 		return PX4_ISFINITE(v(0)) && PX4_ISFINITE(v(1)) && PX4_ISFINITE(v(2));
 	}
 
-	/// jerk reference from the a_ff difference, per axis, holds between changes of a_ff (at most kJerkHold), then
-	/// low-pass filtered
-	void updateJerkDifference(const matrix::Vector3f &a_ff, const bool a_valid[3], float dt);
+	/// jerk reference from the difference of consecutive a_ff samples, per axis, held until the next sample (at most
+	/// kJerkHold), then low-pass filtered
+	void updateJerkDifference(const matrix::Vector3f &a_ff, const bool a_valid[3], uint64_t timestamp_us, float dt);
 
 	// configuration
 	float _tilt_max{0.7854f};
@@ -238,10 +239,11 @@ private:
 	float _last_um{0.f};
 
 	// jerk backward difference state
-	float _time{0.f};
+	uint64_t _a_ff_prev_timestamp_us{0};
+	float _a_ff_sample_age_s{0.f};
 	matrix::Vector3f _a_ff_prev{};
-	float _a_ff_prev_time[3] {};
 	bool _a_ff_prev_valid[3] {};
+	bool _a_ff_prev_changed[3] {};		///< the last a_ff sample differed from the one before
 	matrix::Vector3f _jerk_difference{};
 	math::LowPassFilter2p<matrix::Vector3f> _lpf_j{};
 	matrix::Vector3f _jerk_difference_filtered{};	///< _jerk_difference low-pass filtered, used as the jerk reference
