@@ -1189,3 +1189,20 @@ Firmware: `pr/indi-control` ac424d5c20, sha256 47b8d27a (D-FREEZE-ac424d5c20). O
   origin as written; its cause is a documented limit (Q72), no fix.
 - **G2.ACCEL xy** passed at the limit on 4d47c8d3 (45.31 deg vs 45). Below 45 deg it is NOT PASSED: no re-tune, no second flight, told to the owner.
 - **Verdict names:** `v6.*` rows in GATE_STATUS.tsv. The v5 rows stay as history of 4d47c8d3.
+
+## Post-result scorer change G2.STEP_RP: truth at the centre of gravity (S527, 2026-12-28; owner Q72 item 3, reason (iv) wrong quantity)
+Chosen AFTER the results were known. The logged truth is the model origin, 65 mm below the centre of gravity (quad5in_base/model.sdf), so it held
+angular acceleration x 65 mm. Both keys now score r = (0, 0, -0.065) m body FRD: key 1 by the second derivative of R r, key 2 by R(alpha x r + w x (w x r)).
+Limits, cells and windows unchanged. Self-tests extended in both; offset 0 reproduces the old scores on 16/16 flights.
+
+| freeze | point | overshoot, limit 5 % | settle, limit 450 ms (key 1 / key 2) | verdict |
+|---|---|---|---|---|
+| 4d47c8d3 | model origin (original result, kept) | 14.1-23.7 % | 1450-never / 700-984 ms | 0/6 NOT PASSED |
+| 4d47c8d3 | centre of gravity | 5.7-10.9 % | never / 671-722 ms | 0/6 |
+| ac424d5c20 | model origin | 6.4-7.7 % | 604-never / 583-653 ms | 0/6 |
+| ac424d5c20 | centre of gravity | 0.0-1.1 % | never / 569-630 ms | 0/6 **NOT PASSED** |
+
+**v6.G2.STEP_RP: NOT PASSED** on freeze ac424d5c20, on the settle limit only; the overshoot limit is met on 6/6, both keys within 0.1 points.
+Key 1 "never": its filtered trace leaves the band in the last 4-22 ms of the window (filter edge at the step release, inferred, not tested); its unfiltered
+settle is 566-631 ms, as key 2. Both keys fail every cell. Jerk 8 (reported): 13.2 / 12.5 %. Data: results/p17_step/CG_KEY1.md, CG_KEY2.md.
+Other rows that read truth at the model origin are not changed (list and effect: results/p17_step/KEY2_CG.md).

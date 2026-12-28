@@ -19,9 +19,14 @@ Scoring : window = [edge, hold end]
 Usage   : g2_step_rp_accel_key2.py flight.ulg [flight2.ulg ...] [--guard-ms N]
           g2_step_rp_accel_key2.py --shaped flight.ulg [...]   (shaped ramp step, GATES.md "Owner amendment
                                    2026-12-12 G2.STEP_RP"; see the second docstring block below)
-          g2_step_rp_accel_key2.py --selftest                 (raw self-test, then shaped self-test)
+          g2_step_rp_accel_key2.py --selftest                 (raw, shaped, then point-transfer self-test)
           g2_step_rp_accel_key2.py --selftest --shaped         (shaped self-test only)
           g2_step_rp_accel_key2.py --selftest --shaped --break settle-ref|shift-tre   (break-check, must FAIL)
+Point   : --cg-offset X Y Z (body FRD, m; default 0 0 -0.065, the centre of gravity of quad5in_base relative to the
+          model origin, where the truth is logged). a_cg = a_truth + R(q) [alpha x r + w x (w x r)], q from
+          vehicle_attitude_groundtruth, w = body rates from sim_ground_truth, alpha = central difference of w on the
+          same 1 kHz grid; the sum is then filtered, so both terms see the same zero-phase filter. 0 0 0 scores the
+          logged origin acceleration. The point used is printed to stderr.
 numpy and pyulog only (no scipy on the host): the Butterworth section and the filtfilt are implemented here.
 """
 import math
@@ -36,6 +41,7 @@ SETTLE_LIM = 450.0   # ms
 BAND = 2.0           # % of a_sp
 GAP_LIM = 2.0        # % (the settle band)
 GAP_WIN = 0.5        # s
+CG_OFFSET = (0.0, 0.0, -0.065)   # body FRD, m, from the model origin to the centre of gravity
 
 
 # ---------------------------------------------------------------- filter
@@ -82,6 +88,28 @@ def filtfilt(x, fc=FC, fs=FS):
     return y[pad:len(y) - pad]
 
 
+# ---------------------------------------------------------------- transfer of the truth to another point
+def rot_body_to_ned(q):
+    """q (n,4) w x y z, body FRD to NED -> (n,3,3)."""
+    w, x, y, z = (q / np.linalg.norm(q, axis=1)[:, None]).T
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+                     [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                     [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]).transpose(2, 0, 1)
+
+
+def point_correction(tu, att, rates, r):
+    """NED acceleration of the body point r relative to the origin, on the uniform grid tu. (n,3).
+    att = (t, q (n,4)), rates = (t, w (n,3) body FRD)."""
+    tq, q = att
+    q = q.copy()
+    q[1:] *= np.cumprod(np.where(np.sum(q[1:] * q[:-1], axis=1) < 0, -1.0, 1.0))[:, None]   # sign continuity
+    qu = np.stack([np.interp(tu, tq, q[:, i]) for i in range(4)], 1)
+    w = np.stack([np.interp(tu, rates[0], rates[1][:, i]) for i in range(3)], 1)
+    alpha = np.gradient(w, 1.0 / FS, axis=0)
+    body = np.cross(alpha, r) + np.cross(w, np.cross(w, r))
+    return np.einsum("nij,nj->ni", rot_body_to_ned(qu), body)
+
+
 # ---------------------------------------------------------------- scoring
 def find_hold(t_sp, spx, spy):
     """Edge and release from the logged setpoint. Returns (i_edge, i_end, a_sp, unit direction)."""
@@ -125,7 +153,7 @@ def verdict(mf):
             and mf["gap"] <= GAP_LIM)
 
 
-def score(t_gt, ax, ay, t_sp, spx, spy, guard_ms=0.0):
+def score(t_gt, ax, ay, t_sp, spx, spy, guard_ms=0.0, corr=None):
     i_edge, i_end, a_sp, d = find_hold(t_sp, spx, spy)
     t_edge = float(t_sp[i_edge])
     t_end = float(t_sp[i_end]) - guard_ms * 1e-3
@@ -135,6 +163,9 @@ def score(t_gt, ax, ay, t_sp, spx, spy, guard_ms=0.0):
     t1 = min(t_gt[-1], t_end)
     tu = np.arange(t0, t1 + 0.5 / FS, 1.0 / FS)
     proj = d[0] * np.interp(tu, t_gt, ax) + d[1] * np.interp(tu, t_gt, ay)
+    if corr is not None:
+        c = corr(tu)
+        proj = proj + d[0] * c[:, 0] + d[1] * c[:, 1]
     filt = filtfilt(proj)
     mu = metrics(tu, proj, t_edge, t_end, a_sp)
     mf = metrics(tu, filt, t_edge, t_end, a_sp)
@@ -150,16 +181,36 @@ def load(path):
             s["timestamp"] / 1e6, s["acceleration[0]"].astype(float), s["acceleration[1]"].astype(float))
 
 
+def load_correction(path, offset):
+    """callable(tu) for score() / score_shaped(), or None for the origin (offset 0 0 0)."""
+    r = np.asarray(offset, float)
+    if not r.any():
+        return None
+    from pyulog import ULog
+    u = ULog(path, ["vehicle_attitude_groundtruth", "sim_ground_truth"])
+    q = u.get_dataset("vehicle_attitude_groundtruth").data
+    g = u.get_dataset("sim_ground_truth").data
+    att = (q["timestamp"] / 1e6, np.stack([q["q[%d]" % i].astype(float) for i in range(4)], 1))
+    rates = (g["timestamp"] / 1e6, np.stack([g["angular_velocity[%d]" % i].astype(float) for i in range(3)], 1))
+    return lambda tu: point_correction(tu, att, rates, r)
+
+
+def print_point(offset):
+    print("scored point: %s, offset from model origin (body FRD) = (%g, %g, %g) m" % (
+        ("model origin (logged truth)" if not any(offset) else
+         "centre of gravity" if tuple(offset) == CG_OFFSET else "user point"), *offset), file=sys.stderr)
+
+
 def fmt(v, f="%.2f"):
     return "never" if (isinstance(v, float) and math.isnan(v)) else f % v
 
 
-def run_logs(paths, guard_ms):
+def run_logs(paths, guard_ms, offset):
     print("%-44s %6s | %8s %8s %8s | %8s %8s %8s | %s" % (
         "log", "a_sp", "os%", "settle", "gap%", "os% raw", "settle r", "gap% raw", "verdict"))
     for p in paths:
         t, ax, ay, ts, sx, sy = load(p)
-        r = score(t, ax, ay, ts, sx, sy, guard_ms)
+        r = score(t, ax, ay, ts, sx, sy, guard_ms, load_correction(p, offset))
         f, u = r["filt"], r["raw"]
         print("%-44s %6.4f | %8s %8s %8s | %8s %8s %8s | %s   dir=(%.3f,%.3f) edge=%.4f hold=%.0f ms" % (
             p.split("work/")[-1].replace("/flight.ulg", ""), r["a_sp"],
@@ -319,7 +370,7 @@ def shaped_verdict(mf):
     return mf["overshoot"] <= OS_LIM and not math.isnan(mf["settle"]) and mf["settle"] <= SETTLE_LIM
 
 
-def score_shaped(t_gt, ax, ay, t_sp, spx, spy):
+def score_shaped(t_gt, ax, ay, t_sp, spx, spy, corr=None):
     rp = find_ramp(t_sp, spx, spy)
     if _BREAK == "shift-tre":
         rp["t_re"] += 0.3
@@ -330,20 +381,23 @@ def score_shaped(t_gt, ax, ay, t_sp, spx, spy):
     t1 = min(t_gt[-1], t_end)
     tu = np.arange(t0, t1 + 0.5 / FS, 1.0 / FS)
     proj = rp["d"][0] * np.interp(tu, t_gt, ax) + rp["d"][1] * np.interp(tu, t_gt, ay)
+    if corr is not None:
+        c = corr(tu)
+        proj = proj + rp["d"][0] * c[:, 0] + rp["d"][1] * c[:, 1]
     filt = filtfilt(proj)
     mf = shaped_metrics(tu, filt, rp, t_end)
     mu = shaped_metrics(tu, proj, rp, t_end)
     return dict(rp=rp, t_end=t_end, filt=mf, raw=mu, ok=shaped_verdict(mf))
 
 
-def run_logs_shaped(paths):
+def run_logs_shaped(paths, offset):
     print("a_f in m/s^2; os, settle, gap are filtered (verdict); 'raw' = unfiltered; settle@sp = filtered settle vs a_sp")
     print("%-40s %6s %8s %8s %6s | %6s %7s %7s | %7s %7s %7s | %8s %8s | %s" % (
         "log", "a_sp", "t_rs", "t_re", "jerk", "a_f", "os%", "settle", "gap%", "os% raw", "st raw", "st@sp", "hold ms",
         "verdict"))
     for p in paths:
         t, ax, ay, ts, sx, sy = load(p)
-        r = score_shaped(t, ax, ay, ts, sx, sy)
+        r = score_shaped(t, ax, ay, ts, sx, sy, load_correction(p, offset))
         rp, f, u = r["rp"], r["filt"], r["raw"]
         print("%-40s %6.4f %8.3f %8.3f %6.2f | %6.4f %7s %7s | %7s %7s %7s | %8s %8.0f | %s   dir=(%.3f,%.3f)" % (
             p.split("work/")[-1].replace("/flight.ulg", "")[-40:], rp["a_sp"], rp["t_rs"], rp["t_re"], rp["jerk"],
@@ -482,6 +536,58 @@ def selftest_shaped():
     return ok
 
 
+# ---------------------------------------------------------------- point-transfer self-test
+def selftest_cg():
+    """Known CG motion, body pitching with it (heading 2.2 rad), truth handed to the scorer at the origin 65 mm below
+    the CG. The origin is built by differentiating positions, not with alpha x r, so the sign is checked independently."""
+    ok = True
+
+    def check(name, cond, info=""):
+        nonlocal ok
+        ok &= bool(cond)
+        print("  %-60s %s %s" % (name, "ok" if cond else "FAILED", info))
+
+    print("point-transfer self-test")
+    a_sp, jerk, psi, dt = 2.6277, 4.0, 2.2, 1e-4
+    td = np.arange(0.0, 7.5, dt)
+    cmd = np.clip((td - 4.0) * jerk, 0.0, a_sp)
+    a_cg = _sim_lti(td, cmd, (0.6, 20.0))
+    th = -np.arctan(a_cg / 9.80665)                    # nose down for forward acceleration
+    dirv = np.array([math.cos(psi), math.sin(psi)])
+    cz, sz, cy, sy = math.cos(psi / 2), math.sin(psi / 2), np.cos(th / 2), np.sin(th / 2)
+    q = np.stack([cz * cy, -sz * sy, cz * sy, sz * cy], 1)          # yaw psi then pitch th
+    r = np.array(CG_OFFSET)
+    arm = np.einsum("nij,j->ni", rot_body_to_ned(q), r)              # origin -> CG in NED
+    d2 = np.gradient(np.gradient(arm, dt, axis=0), dt, axis=0)
+    a_o = a_cg[:, None] * dirv - d2[:, :2]                           # p_o = p_cg - R r
+    w = np.stack([0 * th, np.gradient(th, dt), 0 * th], 1)
+    s = slice(None, None, 12)
+    t_sp = np.arange(0.0, 7.5, 1 / 250.0)
+    sp = np.clip((t_sp - 4.0) * jerk, 0.0, a_sp)
+
+    def run(a, offset):
+        corr = None
+        if offset is not None:
+            corr = lambda tu: point_correction(tu, (td[s], q[s]), (td[s], w[s]), np.array(offset))
+        return score_shaped(td[s], a[s, 0], a[s, 1], t_sp, sp * dirv[0], sp * dirv[1], corr)
+
+    true = run(a_cg[:, None] * dirv, None)["filt"]
+    org = run(a_o, None)["filt"]
+    cg = run(a_o, CG_OFFSET)["filt"]
+    wrong = run(a_o, tuple(-r))["filt"]
+    info = "true %.2f, origin %.2f, at CG %.2f, wrong sign %.2f" % (
+        true["overshoot"], org["overshoot"], cg["overshoot"], wrong["overshoot"])
+    check("with the offset: CG overshoot and settle recovered",
+          abs(cg["overshoot"] - true["overshoot"]) < 0.1 and abs(cg["settle"] - true["settle"]) < 5.0,
+          info + "; settle true %s at CG %s" % (fmt(true["settle"], "%.0f"), fmt(cg["settle"], "%.0f")))
+    check("without the offset: clearly different (> 2 %-points)", abs(org["overshoot"] - true["overshoot"]) > 2.0,
+          "origin %.2f" % org["overshoot"])
+    check("wrong sign: further from truth than the origin",
+          abs(wrong["overshoot"] - true["overshoot"]) > abs(org["overshoot"] - true["overshoot"]))
+    print("POINT-TRANSFER SELFTEST " + ("PASS" if ok else "FAIL"))
+    return ok
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if "--break" in args:
@@ -493,7 +599,8 @@ if __name__ == "__main__":
             sys.exit(0 if selftest_shaped() else 1)
         ok_raw = selftest()
         ok_shaped = selftest_shaped()
-        sys.exit(0 if (ok_raw and ok_shaped) else 1)
+        ok_cg = selftest_cg()
+        sys.exit(0 if (ok_raw and ok_shaped and ok_cg) else 1)
     shaped_mode = "--shaped" in args
     if shaped_mode:
         args.remove("--shaped")
@@ -502,10 +609,23 @@ if __name__ == "__main__":
         i = args.index("--guard-ms")
         guard = float(args[i + 1])
         del args[i:i + 2]
+    offset = CG_OFFSET
+    if "--cg-offset" in args:
+        i = args.index("--cg-offset")
+        vals = args[i + 1:i + 4]
+        if len(vals) == 1:                      # quoted form "X Y Z"
+            vals, n = vals[0].split(), 1
+        else:
+            n = 3
+        offset = tuple(float(v) for v in vals)
+        if len(offset) != 3:
+            sys.exit("--cg-offset needs X Y Z")
+        del args[i:i + 1 + n]
     if not args:
         print(__doc__)
         sys.exit(2)
+    print_point(offset)
     if shaped_mode:
-        run_logs_shaped(args)
+        run_logs_shaped(args, offset)
     else:
-        run_logs(args, guard)
+        run_logs(args, guard, offset)

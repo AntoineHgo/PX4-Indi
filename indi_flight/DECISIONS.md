@@ -964,3 +964,9 @@ Overturned by: a pre-test step whose overshoot does not fall, or a trajectory ro
   but the argument needs a log check and a spot cell per row, which costs about as much as scoring the row; the flights cost only CPU.
 - Alternative rejected: skip G2.ACCEL xy, which passed at the limit (45.31 vs 45). Skipping only the row that could turn would look like a choice of result.
 - Overturned by: a firmware or simulator change after this freeze.
+
+## D-P17-STEP-CG (S527, 2026-12-28): G2.STEP_RP scored at the centre of gravity, post-result
+- Decision: per D-OWNER-Q72 item 3, both scorers move the truth to the centre of gravity with the offset of the model file (not fitted). Limits unchanged.
+- Post-result: decided after 0/6 (14-24 %) was known. Old results stay beside the new ones in GATES and in the report.
+- Result: ac424d5c20 overshoot 0.0-1.1 %, settle 566-631 ms vs 450 -> NOT PASSED. No tuning and no further change of the definition.
+- Overturned by: a centre of gravity in the flown model other than 65 mm above the origin.

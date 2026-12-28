@@ -21,12 +21,18 @@ SHAPED MODE (acceleration setpoint ramped 0 -> a_sp at constant jerk, then held 
 Same truth signal, projection and 10 Hz zero-phase Butterworth (1 kHz resample). From the logged trajectory_setpoint: unit direction d and
 a_sp = median |a| over the hold (samples from the first one at >= a_sp(1-1e-3) to the release edge = first later sample < 50 % a_sp);
 t_re (ramp end) = first logged sample whose acceleration along d reaches a_sp within relative 1e-3; ramp start t_rs = last logged sample
-with zero setpoint before the first non-zero one (+- one 20 ms setpoint period; the ramp start only opens the overshoot window).
+with zero setpoint before t_re (+- one 20 ms setpoint period). It is reported only (ramp ms). The overshoot and tilt windows and the resample
+grid still open at the sample before the log's FIRST non-zero setpoint (in flight logs ~54 s earlier: the reported tilt mean is diluted by it).
 a_f = mean of the filtered truth over [t_re+1.0, t_re+1.5]; overshoot % = (max filtered truth over [t_rs, t_re+1.5] - a_sp)/a_sp (>= 0);
 settle = time from t_re after which the filtered truth stays inside a_f +- 2 % |a_f| until t_re+1.5 (0 if inside from t_re, None = not
 inside at the end -> FAIL). Pass: overshoot <= 5 % and settle <= 450 ms. Reported only: steady gap % = (a_f - a_sp)/a_sp (negative = shortfall),
-the same metrics on the unfiltered truth (a_f = unfiltered mean over the same window), tilt peak / mean over [t_rs, t_re+1.5], logged jerk
+the same metrics on the unfiltered truth (a_f = unfiltered mean over the same window), tilt peak / mean over that window up to t_re+1.5, logged jerk
 (least-squares slope of the setpoint ramp, 10-90 % of a_sp) and, if steps.json is present, the scheduled jerk / ramp start / ramp end.
+
+MEASURED POINT (both modes): the logged truth is the model origin. --cg-offset X Y Z (body FRD, m; default 0 0 -0.065, the quad5in_base
+centre of gravity, 65 mm above the origin) moves it to p_truth + R(q_truth) r: the second time derivative of R r (vehicle_attitude_groundtruth,
+interpolated to the truth timestamps) is added to the truth acceleration before resampling and filtering. It is a backward second difference
+stamped at the newest sample, as GZBridge forms ax/ay, so there is no relative lag. --cg-offset 0 0 0 scores the origin.
 """
 import argparse, json, math, os, sys
 import numpy as np
@@ -35,6 +41,7 @@ FS = 1000.0
 FC_HZ = 10.0
 OS_LIM, SETTLE_LIM_MS, BAND = 5.0, 450.0, 0.02
 LAST_S = 0.5
+CG_OFFSET = (0.0, 0.0, -0.065)  # body FRD, m
 
 
 def _butter2(fc, fs):
@@ -119,7 +126,35 @@ def score_arrays(t_sp, ax_sp, ay_sp, t_gt, gx, gy, t_att=None, tilt_deg=None):
     return out
 
 
-def score_run(path):
+def lever_accel(t_gt, t_att, q, r):
+    """NED x, y acceleration of R(q) r at the truth timestamps t_gt (us). q: (N, 4) body FRD -> NED [w x y z] at t_att (us)."""
+    q = np.asarray(q, float); q = q / np.linalg.norm(q, axis=1)[:, None]
+    w, x, y, z = q.T
+    rx, ry, rz = r
+    cn = (1 - 2 * (y * y + z * z)) * rx + 2 * (x * y - w * z) * ry + 2 * (x * z + w * y) * rz
+    ce = 2 * (x * y + w * z) * rx + (1 - 2 * (x * x + z * z)) * ry + 2 * (y * z - w * x) * rz
+    t_u, back = np.unique(np.asarray(t_gt, float), return_inverse=True)   # a few logged truth timestamps repeat
+    ta = np.asarray(t_att, float)
+    h = np.diff(t_u) * 1e-6
+    out = []
+    for c in (cn, ce):
+        v = np.diff(np.interp(t_u, ta, c)) / h
+        acc = np.zeros_like(t_u)
+        acc[2:] = np.diff(v) / (0.5 * (h[1:] + h[:-1]))   # mean interval: stays correct across logger dropouts
+        out.append(acc[back])
+    return out
+
+
+def _truth_at(gt, q, r):
+    """Truth NED x, y acceleration of the point r (body FRD, m) from the model origin."""
+    gx, gy = np.asarray(gt["ax"], float), np.asarray(gt["ay"], float)
+    if not any(r):
+        return gx, gy
+    lx, ly = lever_accel(gt["timestamp"], q["timestamp"], np.column_stack([q[f"q[{i}]"] for i in range(4)]), r)
+    return gx + lx, gy + ly
+
+
+def score_run(path, cg=CG_OFFSET):
     from pyulog import ULog
     ul = ULog(os.path.join(path, "flight.ulg"), ["trajectory_setpoint", "vehicle_local_position_groundtruth", "vehicle_attitude_groundtruth"])
     sp = ul.get_dataset("trajectory_setpoint").data
@@ -127,7 +162,8 @@ def score_run(path):
     q = ul.get_dataset("vehicle_attitude_groundtruth").data
     qx, qy = q["q[1]"], q["q[2]"]
     tilt = np.degrees(np.arccos(np.clip(1 - 2 * (qx ** 2 + qy ** 2), -1, 1)))
-    r = score_arrays(sp["timestamp"], sp["acceleration[0]"], sp["acceleration[1]"], gt["timestamp"], gt["ax"], gt["ay"], q["timestamp"], tilt)
+    gx, gy = _truth_at(gt, q, cg)
+    r = score_arrays(sp["timestamp"], sp["acceleration[0]"], sp["acceleration[1]"], gt["timestamp"], gx, gy, q["timestamp"], tilt)
     r["run"] = os.path.basename(os.path.normpath(path))
     return r
 
@@ -192,7 +228,9 @@ def score_arrays_shaped(t_sp, ax_sp, ay_sp, t_gt, gx, gy, t_att=None, tilt_deg=N
     t_re, t_rel = float(t_sp[i_re]), float(t_sp[i_rel])
     nz = np.nonzero(mag[:i_re + 1] > 1e-9)[0]
     i_first = int(nz[0]) if len(nz) else i_re
-    t_rs = float(t_sp[max(i_first - 1, 0)])
+    t_rs = float(t_sp[max(i_first - 1, 0)])   # analysis anchor (grid, overshoot and tilt windows): may be an earlier non-zero setpoint
+    zero = np.nonzero(mag[:i_re] <= 1e-9)[0]
+    t_ramp = float(t_sp[zero[-1] if len(zero) else 0])   # reported ramp start: last zero before the ramp end
     # logged jerk: LS slope of the staircase between 10 % and 90 % of a_sp (a held staircase has the true slope)
     rr = (along[:i_re] > 0.1 * a_sp) & (along[:i_re] < 0.9 * a_sp)
     jerk = float(np.polyfit(t_sp[:i_re][rr] * 1e-6, along[:i_re][rr], 1)[0]) if np.count_nonzero(rr) >= 3 else float("nan")
@@ -204,7 +242,7 @@ def score_arrays_shaped(t_sp, ax_sp, ay_sp, t_gt, gx, gy, t_att=None, tilt_deg=N
     y_f = filtfilt(b, a, y_raw)
     a_f, os_f, st_f = _shaped_metrics(tg, y_f, a_sp, t_rs, t_re)
     a_fu, os_u, st_u = _shaped_metrics(tg, y_raw, a_sp, t_rs, t_re)
-    out = dict(mode="shaped", t_rs_us=int(t_rs), t_re_us=int(t_re), t_release_us=int(t_rel), ramp_ms=(t_re - t_rs) / 1e3,
+    out = dict(mode="shaped", t_rs_us=int(t_ramp), t_re_us=int(t_re), t_release_us=int(t_rel), ramp_ms=(t_re - t_ramp) / 1e3,
                hold_after_ramp_ms=(t_rel - t_re) / 1e3, a_sp=a_sp, dir_ned=[float(d[0]), float(d[1])], jerk_logged=jerk,
                a_f=a_f, os_filt_pct=os_f, settle_filt_ms=st_f, steady_gap_pct=(a_f - a_sp) / a_sp * 100.0,
                a_f_unfilt=a_fu, os_unfilt_pct=os_u, settle_unfilt_ms=st_u, steady_gap_unfilt_pct=(a_fu - a_sp) / a_sp * 100.0,
@@ -222,7 +260,7 @@ def _steps_json(path):
     return json.load(open(p)) if os.path.exists(p) else None
 
 
-def score_run_shaped(path):
+def score_run_shaped(path, cg=CG_OFFSET):
     from pyulog import ULog
     ul = ULog(os.path.join(path, "flight.ulg"), ["trajectory_setpoint", "vehicle_local_position_groundtruth", "vehicle_attitude_groundtruth"])
     sp = ul.get_dataset("trajectory_setpoint").data
@@ -230,7 +268,8 @@ def score_run_shaped(path):
     q = ul.get_dataset("vehicle_attitude_groundtruth").data
     qx, qy = q["q[1]"], q["q[2]"]
     tilt = np.degrees(np.arccos(np.clip(1 - 2 * (qx ** 2 + qy ** 2), -1, 1)))
-    r = score_arrays_shaped(sp["timestamp"], sp["acceleration[0]"], sp["acceleration[1]"], gt["timestamp"], gt["ax"], gt["ay"], q["timestamp"], tilt)
+    gx, gy = _truth_at(gt, q, cg)
+    r = score_arrays_shaped(sp["timestamp"], sp["acceleration[0]"], sp["acceleration[1]"], gt["timestamp"], gx, gy, q["timestamp"], tilt)
     r["run"] = os.path.basename(os.path.normpath(path))
     sj = _steps_json(path)
     if sj and "jerk_m_s3" in sj:
@@ -372,6 +411,25 @@ def selftest():
     # jerk 8 ramp (0.328 s, ramp end on a sample grid: 0.33 s) and noise: filtered passes, t_re / a_sp unchanged
     r = score_arrays_shaped(*_synth_shaped(_lag_ramp(tau), 0.33, noise=0.08, seed=3)[:6])
     chk("sh_noise", r["pass"] and abs(r["jerk_logged"] - A0 / 0.33) < 0.05 and abs(r["ramp_ms"] - 330) < 10.1, f"jerk {r['jerk_logged']:.2f} ramp {r['ramp_ms']:.0f} ms OS_f {r['os_filt_pct']:.2f} settle_f {_fmt(r['settle_filt_ms'])}")
+    # centre of gravity: CG motion = known shaped response along NED -x, body pitching with it, truth given at the origin 65 mm below the CG
+    dt, r_cg, Tr = 0.00125, CG_OFFSET, 0.65
+    tf = np.arange(5.0, 15.0, dt)
+    a_cg = _second_ramp(0.1, 18.0)(np.clip(tf - 10.0, 0, None), A0 / Tr, Tr) * (tf >= 10.0)
+    th = np.arctan(a_cg / 9.80665)                                  # nose up accelerates toward -x
+    p_cg = -np.cumsum(np.cumsum(a_cg) * dt) * dt
+    p_org = p_cg - np.sin(th) * r_cg[2]                             # origin = CG - R_y(th) r, x component
+    diff2 = lambda p: np.concatenate([[0, 0], np.diff(p, 2) / dt ** 2])   # backward differences, as GZBridge
+    keep = np.nonzero(np.random.default_rng(1).random(len(tf)) > 0.05)[0]   # logger dropouts
+    keep = np.sort(np.concatenate([keep, keep[::500]]))             # and repeated timestamps
+    q = np.column_stack([np.cos(th / 2), 0 * th, np.sin(th / 2), 0 * th])
+    gt = dict(timestamp=tf[keep] * 1e6, ax=diff2(p_org)[keep], ay=0 * tf[keep])
+    qd = {"timestamp": tf * 1e6, **{f"q[{i}]": q[:, i] for i in range(4)}}
+    sp = _synth_shaped(_lag_ramp(tau), Tr)[:3]
+    ref = score_arrays_shaped(*sp, gt["timestamp"], diff2(p_cg)[keep], 0 * tf[keep])
+    at_cg = score_arrays_shaped(*sp, gt["timestamp"], *_truth_at(gt, qd, r_cg))
+    at_org = score_arrays_shaped(*sp, gt["timestamp"], *_truth_at(gt, qd, (0, 0, 0)))
+    chk("cg", ref["os_filt_pct"] > OS_LIM and abs(at_cg["os_filt_pct"] - ref["os_filt_pct"]) < 0.1 and abs(at_org["os_filt_pct"] - ref["os_filt_pct"]) > 2.0,
+        f"OS_f CG truth {ref['os_filt_pct']:.2f}, with offset {at_cg['os_filt_pct']:.2f}, origin {at_org['os_filt_pct']:.2f}")
     print("SELFTEST", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
@@ -383,6 +441,8 @@ if __name__ == "__main__":
     ap.add_argument("--json-dir", default=None, help="also write <run>.json here (default: <run_dir>/step_score.json only)")
     ap.add_argument("--shaped", action="store_true", help="score as a shaped (jerk-limited ramp) acceleration step")
     ap.add_argument("--raw", action="store_true", help="score as a raw step (default unless steps.json has jerk_m_s3)")
+    ap.add_argument("--cg-offset", nargs=3, type=float, default=list(CG_OFFSET), metavar=("X", "Y", "Z"),
+                    help="scored point relative to the model origin, body FRD, m (default: centre of gravity 0 0 -0.065)")
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
@@ -390,12 +450,15 @@ if __name__ == "__main__":
     for p in a.runs:
         sj = _steps_json(p)
         shaped = a.shaped or (not a.raw and bool(sj) and "jerk_m_s3" in sj)
-        r = score_run_shaped(p) if shaped else score_run(p)
+        r = score_run_shaped(p, a.cg_offset) if shaped else score_run(p, a.cg_offset)
+        if any(a.cg_offset):
+            r["cg_offset_frd_m"] = a.cg_offset
         (srows if shaped else rows).append(r)
         json.dump(r, open(os.path.join(p, "step_score.json"), "w"), indent=1)
         if a.json_dir:
             os.makedirs(a.json_dir, exist_ok=True)
             json.dump(r, open(os.path.join(a.json_dir, r["run"] + ".json"), "w"), indent=1)
+    print(f"scored point: {'centre of gravity / offset point' if any(a.cg_offset) else 'model origin'}, r = {tuple(a.cg_offset)} m body FRD from the model origin")
     if rows:
         table(rows)
     if srows:
