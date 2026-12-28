@@ -798,6 +798,44 @@
                             "description": "Reduce throttle!"
                         }
                     }
+                },
+                "mc_indi_not_ready_reason_t": {
+                    "type": "uint8_t",
+                    "description": "Reason the INDI multicopter control mode is not available",
+                    "entries": {
+                        "1": {
+                            "name": "parameters_invalid",
+                            "description": "parameters invalid"
+                        },
+                        "2": {
+                            "name": "geometry_unsupported",
+                            "description": "geometry not supported"
+                        },
+                        "3": {
+                            "name": "rotor_speed_missing",
+                            "description": "rotor speed missing, stale or frozen"
+                        },
+                        "4": {
+                            "name": "landed",
+                            "description": "landed or in ground contact"
+                        },
+                        "5": {
+                            "name": "angular_velocity_stale",
+                            "description": "angular velocity stale"
+                        },
+                        "6": {
+                            "name": "tilt_or_rate_too_high",
+                            "description": "tilt or body rate too high"
+                        },
+                        "7": {
+                            "name": "estimates_unusable",
+                            "description": "estimates not usable"
+                        },
+                        "8": {
+                            "name": "not_running",
+                            "description": "selected but not running, or entry refused"
+                        }
+                    }
                 }
             },
             "navigation_mode_groups": {
