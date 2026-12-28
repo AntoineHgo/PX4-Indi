@@ -127,7 +127,7 @@ Each item names its source file.
 
 \section{After the freeze \texttt{84a82071}}
 
-This section leads to the freeze that this report describes.
+This section leads to the freeze \texttt{4d47c8d3}.
 \begin{itemize}
   \item \emph{Review of pull request \#4.}
     Pull request \#4 holds the same module on a newer upstream base.
@@ -163,9 +163,53 @@ This section leads to the freeze that this report describes.
     Three cells of the re-fly had the same defect.
     They were flown again on binary \texttt{be1ef261}: entry was refused in 3 of 3, and G5 is passed.
     The other 124 flights show no rise of the error count and stand (\path{results/p16_refly/ESC_ERRORCOUNT.md}, \path{results/p16_refly/g3b/SCORES_N2L.md}).
-  \item \emph{Jerk feed-forward fix and roll/pitch step scorer change (freeze \texttt{ac424d5c20}).}
-    On freeze \texttt{4d47c8d3} the jerk feed-forward stayed on after the end of a setpoint ramp.
-    Commit \texttt{ac424d5c20} differences consecutive setpoint samples over their timestamps and ends the jerk with the ramp (\cref{sec:outer_ff}).
-    For freeze \texttt{ac424d5c20}, the owner also amended the G2.STEP\_RP scorers to take the truth at the centre of gravity instead of the model origin, after the results were known and with unchanged limits.
-    On freeze \texttt{ac424d5c20} the row is NOT PASSED on the settling time only (\cref{sec:lim_step}).
 \end{itemize}
+
+\section{The change to \texttt{ac424d5c20}}
+
+This section leads to the freeze that this report describes.
+The results of \texttt{4d47c8d3} above stay as history.
+
+\emph{Cause.}
+The jerk feed-forward was a held difference of the acceleration setpoint.
+It stayed on for up to 100~ms after the end of a setpoint ramp.
+It was divided by one or two control loop periods instead of the setpoint interval, so its size depended on the phase between the setpoint and the loop (\texttt{D-P17-JERK}).
+
+\emph{Fix.}
+The jerk is now the change between consecutive setpoint samples divided by their timestamp interval.
+It ends at the first unchanged sample (\cref{sec:outer_ff}).
+The owner decided on this fix, a new freeze and a new campaign (\texttt{D-OWNER-Q72}).
+The freeze is \texttt{ac424d5c20}, SITL binary SHA-256 prefix \texttt{47b8d27a}.
+
+\emph{Step scorer.}
+Both G2.STEP\_RP scorers now take the truth at the centre of gravity instead of the model origin, 65~mm below it.
+This change was chosen after the results were known. The limits are unchanged (\texttt{D-P17-STEP-CG}).
+The row is still NOT PASSED, on the settling time only (\cref{sec:lim_step}).
+
+\emph{Campaign.}
+Every gate row was flown again, with the same limits, cells and seeds (\path{results/p17_refly/}, \path{results/p17_step/}).
+
+\begin{small}
+\begin{longtable}{@{}p{2.6cm} p{5.3cm} p{5.3cm}@{}}
+\toprule
+Gate row & v5 (\texttt{4d47c8d3}) & v6 (\texttt{ac424d5c20}) \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+G2.RATE & PASSED 15/15 & PASSED 15/15 \\
+G2.ACCEL, G2.ATT & PASSED at the limit, 45.31 degrees & PASSED at the limit, 45.16 degrees, one invalid cell flown again \\
+G2.STEP\_YAW & PASSED 3/3 & PASSED 3/3 \\
+G2.STEP\_RP & NOT PASSED 0/6 (model origin) & NOT PASSED 0/6 (centre of gravity) \\
+G3 & NOT PASSED on item 5, 6 INDI-only fails & NOT PASSED on item 5, 7 INDI-only fails \\
+G4 & PASSED 18/18 & PASSED 18/18 \\
+G5 & PASSED, N4 latency 9/9 & NOT PASSED, N4 latency 6/9 \\
+G6 & NOT PASSED & NOT PASSED \\
+G7 & PASSED & PASSED \\
+\end{longtable}
+\end{small}
+
+G5 changed from PASSED to NOT PASSED on the N4 first status latency (275.0, 262.5 and 253.8~ms against 250~ms).
+The other rows keep their verdict.
+The latency varies from flight to flight around the limit (\texttt{D-AUTO-C-N4-V6}), and the jerk fix is not on the path of the first status sample.
+

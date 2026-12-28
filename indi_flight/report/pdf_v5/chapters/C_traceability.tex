@@ -7,13 +7,14 @@ Paths in the first table are relative to the \texttt{indi\_flight} directory of 
 \texttt{RF} abbreviates \texttt{results/p98\_refly/g2g4\_refly}, the re-fly of G2 and G4 on the earlier freeze ba446c3a.
 \texttt{RF} is cited only as history in the second table.
 \texttt{R3F} abbreviates \texttt{results/p12\_refly/r3f} and \texttt{G3Q} abbreviates \texttt{results/p12\_refly/g3\_q67}: the G2, G4, G5 re-fly and the G3 campaign on the freeze 84a82071, cited only as history.
-\texttt{P16} abbreviates \texttt{results/p16\_refly}, the re-fly of G2, G4 and G5 on the final freeze 4d47c8d3 (SITL binary cdb0d9c4).
-\texttt{G3B} abbreviates \texttt{results/p16\_refly/g3b}, the G3 batch that gives the verdict on the same freeze (SITL binary be1ef261).
+\texttt{P16} abbreviates \texttt{results/p16\_refly}, the re-fly of G2, G4 and G5 on the freeze 4d47c8d3 (SITL binary cdb0d9c4), cited only as history.
+\texttt{G3B} abbreviates \texttt{results/p16\_refly/g3b}, the G3 batch on the same freeze (SITL binary be1ef261), also history.
+\texttt{P17} abbreviates \texttt{results/p17\_refly}, the re-fly of every G2, G3, G4 and G5 row on the final freeze ac424d5c20 (SITL binary 47b8d27a); the shaped-step flights of that freeze are in \texttt{results/p17\_step}.
 The first table holds one row per gate row of the final freeze.
 The second table keeps the earlier rows, which are history on ba446c3a or older freezes unless a row says otherwise.
 Commands run from the repository root with \texttt{PYTHONPATH=/tmp/f1\_pydeps} and \texttt{/usr/bin/python3}, as in the evidence files.
 
-\section{Gate rows on the final freeze 4d47c8d3}
+\section{Gate rows on the final freeze ac424d5c20}
 
 \begin{small}
 \begin{longtable}{@{}p{2.3cm} p{2.5cm} p{3.6cm} p{4.9cm}@{}}
@@ -27,20 +28,19 @@ Gate row & Verdict & Evidence & How to reproduce \\
 \endhead
 \bottomrule
 \endfoot
-G2.RATE & PASSED 15/15, both keys; worst PM 48.24 degrees & \path{P16/SCORES_R4_G2RATE.md} & \path{P16/score_scripts/run_r2r4.sh}, then \path{gen.py}; flights \path{P16/g2g4_loop.sh} \\
-G2.ACCEL & PASSED at the limit: z 4/4, xy 7/7, worst PM 45.31 degrees against 45 & \path{P16/SCORES_R2_G2ACCEL.md}; \path{GATES.md} (G2/G4/G5 re-fly on freeze 4d47c8d3) & same scripts as G2.RATE \\
-G2.ATT & PASSED at the limit: scored by the accel xy cells, 7/7 & \path{P16/SCORES_R2_G2ACCEL.md} & same as G2.ACCEL \\
-G2.STEP\_YAW & PASSED 3/3, both keys & \path{P16/SCORES_R4_G2RATE.md} & same as G2.RATE \\
-G2.STEP\_RP (freeze ac424d5c20) & NOT PASSED: 0/6 on settle only (566 to 631 ms against 450 ms), overshoot 0.0 to 1.1 \% at the centre of gravity & \path{results/p17_step/CG_KEY1.md}, \path{results/p17_step/CG_KEY2.md}, \path{results/p17_step/KEY2_CG.md}, \path{results/p17_step/KEY2_JERK.md}, \path{results/p17_step/KEY2_FIX.md}; \path{GATES.md} (post-result scorer change G2.STEP\_RP) & key 1 \path{bench/g2_step_rp_accel.py}, key 2 \path{bench/g2_step_rp_accel_key2.py}; flights \path{results/p17_step/step_loop.sh} \\
-G4 & PASSED 18/18 profiles and 18/18 chatter, both keys & \path{P16/SCORES_R3_G4.md} & \path{P16/score_scripts/run_g4.sh}, then \path{gen.py}; flights \path{P16/g2g4_loop.sh} \\
-G5, first group (R1) & PASSED 33/33 on both keys & \path{P16/SCORES_G5_R1.md} & \path{P16/score_scripts/score_g5_r3f.sh}; flights \path{P16/g5_loop.sh} \\
-G5, second group (R6) & every computed verdict row passes, N4 9/9 (first status latency max 233.8~ms against 250~ms); G5.9K one scorer, G5.9b and G5.9d not computed, G5.10 not tested & \path{P16/SCORES_R6.md}, \path{P16/ESC_ERRORCOUNT.md} & \path{P16/score_scripts/score_r6_r3f.sh}, \path{score_g5b_n5row_r3f.py}, \path{score_stopdist_r3f.sh}; flights \path{P16/r6_loop.sh} \\
-N2 rotor-speed loss (3 cells) & PASSED 3/3: entry refused, binary be1ef261 & \path{G3B/SCORES_N2L.md} & \path{bench/n2_refused_check.py} \\
-G5 overall & PASSED & rows above, \path{GATE_STATUS.tsv} row v5.G5 & --- \\
-G3 & NOT PASSED on item 5 only (7 fails of 119, 6 INDI only); items 1 to 3 no fail; item 4 11 fails, 0 counted & \path{G3B/SCORES_INDI.md}, \path{G3B/ITEM4_Q35C.md}, \path{G3B/RC1.md}; \path{GATES.md} (G3 verdict on freeze 4d47c8d3) & \path{bench/g3p6_final_score.sh}; flights \path{G3B/loop.sh}; PID reference reused from \path{results/p98_refly/SCORES_PID.md} \\
-G6 & NOT PASSED: requires G3; other airframes not flown & \path{GATE_STATUS.tsv} row v5.G6 & --- \\
-G7 & PASSED: stock modules zero diff, format clean, 12/12 test binaries with 408 cases, review scan 0 BLOCKER, fmu-v5x +51.2~kB flash (22.8~kB left), fmu-v6x not built & \path{results/p16_carry/G7_MECH_8051a3ae.md}, \path{results/p16_carry/F10_DELTA_1c8c6f66.md}; \path{GATES.md} (G7 re-check, head 027fcd8a63) & --- \\
-Freeze 4d47c8d3 & binary cdb0d9c4 & \path{results/p16_carry/FREEZE_CHECKS.md}, \path{results/p16_carry/PRETEST.md}, D-FREEZE-4d47c8d3 & --- \\
+G2.RATE & PASSED 15/15, both keys; worst PM 48.31 degrees & \path{P17/SCORES_R4_G2RATE.md} & \path{P17/score_scripts/run_r2r4.sh}, then \path{gen.py}; flights \path{P17/g2g4_loop.sh} \\
+G2.ACCEL & PASSED at the limit: z 4/4, xy 7/7 after one re-fly (logger dropout), worst xy PM 45.16 degrees against 45 & \path{P17/SCORES_R2_G2ACCEL.md}, \path{P17/INVALID_YACC_S2.md}, \path{P17/EXPLAIN_XCHECK.md}; \path{GATES.md} (G2/G4/G5 re-fly on freeze ac424d5c20) & same scripts as G2.RATE \\
+G2.ATT & PASSED at the limit: scored by the accel xy cells, 7/7 & \path{P17/SCORES_R2_G2ACCEL.md} & same as G2.ACCEL \\
+G2.STEP\_YAW & PASSED 3/3, both keys & \path{P17/SCORES_R4_G2RATE.md} & same as G2.RATE \\
+G2.STEP\_RP & NOT PASSED: 0/6 on settle only (566 to 631~ms against 450~ms), overshoot 0.0 to 1.1~\% at the centre of gravity (scorer changed after the results were known) & \path{results/p17_step/CG_KEY1.md}, \path{CG_KEY2.md}, \path{KEY2_CG.md}, \path{KEY2_JERK.md}, \path{KEY2_FIX.md} (all in \path{results/p17_step}); \path{GATES.md} (post-result scorer change G2.STEP\_RP) & key 1 \path{bench/g2_step_rp_accel.py}, key 2 \path{bench/g2_step_rp_accel_key2.py}; flights \path{results/p17_step/step_loop.sh} \\
+G4 & PASSED 18/18 profiles and 18/18 chatter, both keys & \path{P17/SCORES_R3_G4.md} & \path{P17/score_scripts/run_g4.sh}, then \path{gen.py}; flights \path{P17/g2g4_loop.sh} \\
+G5, first group (R1) & PASSED 33/33 on both keys & \path{P17/SCORES_G5_R1.md} & \path{P17/score_scripts/score_g5_r3f.sh}; flights \path{P17/g5_loop.sh} \\
+G5, second group (R6) & NOT PASSED on N4: first status latency 6/9 (275.0, 262.5 and 253.8~ms against 250~ms), hole report 8/9; N2 9/9 and every other computed row passes; G5.9K one scorer, G5.9b and G5.9d not computed, G5.10 not tested & \path{P17/SCORES_R6.md} & \path{P17/score_scripts/score_r6_r3f.sh}, \path{score_g5b_n5row_r3f.py}, \path{score_stopdist_r3f.sh}, \path{bench/n4_first_status_latency.py}; flights \path{P17/r6_loop.sh} \\
+G5 overall & NOT PASSED (N4, stated limit) & rows above, \path{GATE_STATUS.tsv} row v6.G5, D-AUTO-C-N4-V6 & --- \\
+G3 & NOT PASSED on item 5 only (8 fails of 119, 7 INDI only); items 1 to 3 no fail; item 4 11 fails, 0 counted & \path{P17/g3/SCORES_INDI.md}, \path{P17/g3/SCORE_SUMMARY_INDI.md}, \path{P17/g3/ITEM4_Q35C.md}, \path{P17/g3/RC1.md}; \path{GATES.md} (G3 verdict, re-fly on freeze ac424d5c20) & \path{bench/g3p6_final_score.sh}; flights \path{P17/g3/loop.sh}; PID reference reused from \path{results/p98_refly/SCORES_PID.md} \\
+G6 & NOT PASSED: requires G3 and G5; other airframes not flown & \path{GATE_STATUS.tsv} row v6.G6 & --- \\
+G7 & PASSED: stock modules zero diff, format checks pass, 12/12 test binaries with 411 cases, review scan 0 BLOCKER, 0 MAJOR, fmu-v5x +156~B flash (22.6~kB left), fmu-v6x not built & \path{results/p17_step/G7_MECH_ac424d5c.md}; \path{GATES.md} (G7 re-check, head ac424d5c20) & --- \\
+Freeze ac424d5c20 & binary 47b8d27a & \path{results/p17_step/KEY2_FIX.md}, \path{results/p17_step/PRETEST.md}, D-FREEZE-ac424d5c20 & --- \\
 \end{longtable}
 \end{small}
 
@@ -59,6 +59,13 @@ Report item & Leaf & Evidence file \\
 \endhead
 \bottomrule
 \endfoot
+\cref{ch:B_review_changes} & v5 (freeze 4d47c8d3) G2.RATE 15/15 (worst PM 48.24 degrees), G2.STEP\_YAW 3/3, G2.ACCEL and G2.ATT at the limit (PM 45.31 degrees) & \path{P16/SCORES_R4_G2RATE.md}, \path{P16/SCORES_R2_G2ACCEL.md} \\
+\cref{ch:B_review_changes} & v5 G2.STEP\_RP NOT PASSED at the model origin: overshoot 14.1 to 23.7~\% & \path{P16/SCORES_STEP_RP.md}, \path{results/p17_step/CG_KEY1.md} \\
+\cref{ch:B_review_changes} & v5 G4 PASSED 18/18 & \path{P16/SCORES_R3_G4.md} \\
+\cref{ch:B_review_changes} & v5 G5 PASSED: R1 33/33, N4 9/9 (max 233.8~ms), N2 rpm loss refused & \path{P16/SCORES_G5_R1.md}, \path{P16/SCORES_R6.md}, \path{P16/ESC_ERRORCOUNT.md}, \path{G3B/SCORES_N2L.md} \\
+\cref{ch:B_review_changes} & v5 G3 NOT PASSED on item 5: 7 fails of 119, 6 INDI only & \path{G3B/SCORES_INDI.md}, \path{G3B/ITEM4_Q35C.md}, \path{G3B/RC1.md} \\
+\cref{ch:B_review_changes} & v5 G7 PASSED, head 027fcd8a63 & \path{results/p16_carry/G7_MECH_8051a3ae.md}, \path{results/p16_carry/F10_DELTA_1c8c6f66.md} \\
+\cref{ch:B_review_changes} & Freeze 4d47c8d3, binary cdb0d9c4 (history) & \path{results/p16_carry/FREEZE_CHECKS.md}, \path{results/p16_carry/PRETEST.md}, D-FREEZE-4d47c8d3 \\
 \cref{ch:B_review_changes} & v4 G2.RATE 15/15 (worst PM 49.47 degrees), G2.STEP\_YAW 3/3 on 84a82071 & \path{R3F/SCORES_R4_G2RATE.md}, \path{R3F/REFLY_PITCH400_S1.md}, \path{R3F/INVALID_PITCH400_S1.md} \\
 \cref{ch:B_review_changes} & v4 G2.ACCEL and G2.ATT NOT PASSED on 84a82071: xy 6/7, PM 44.96 degrees & \path{R3F/SCORES_R2_G2ACCEL.md}, \path{R3F/EXPLAIN_XCHECK_R3F.md}, D-V4-G2ACCEL \\
 \cref{ch:B_review_changes} & v4 G2.STEP\_RP NOT PASSED on 84a82071: 0/6, overshoot 13.8 to 24.0 \% & \path{R3F/SCORES_STEP_RP.md}, \path{R3F/step_scores/} \\
@@ -99,9 +106,9 @@ Previous frozen configuration ba446c3a (history) & fixes F1, F2, M1, F5, F5b & \
 \end{longtable}
 \end{small}
 
-The figure scripts are in \path{bench/report_figs_v3}: \path{g2_margins.py}, \path{g3_b150.py}, \path{g4_profiles.py}, \path{g4_chatter.py} and \path{p10_flight_figs.py --vstep}.
-As committed, their parser \path{data_v3.py} reads the R3F score files of 84a82071.
-The G2 margin and G4 figures of this report were redrawn for 4d47c8d3; the input change used for that is not committed.
+The figure scripts are in \path{bench/report_figs_v3}: \path{g2_margins.py}, \path{g3_cache.py} with \path{g3_figs.py}, \path{g3_b150.py}, \path{g4_profiles.py}, \path{g4_chatter.py}, \path{step_rp_overlay.py} and \path{p10_flight_figs.py --vstep}.
+Their input directories are given by environment variables; the commands used for this report are in \path{report/v5/CHANGES_V6_FIGS.md}.
+The \texttt{p10} figures are comparison flights of an older freeze and were not redrawn.
 The captions in \cref{ch:07_validation} state the source of each G3 figure.
 
 \section{Code map}
@@ -150,12 +157,12 @@ The work is split in two stacked pull requests on the fork of the owner.
   \item \texttt{pr/indi-control}, pull request \#3: the module \module{mc_indi_control} with its two control libraries, the message and the documentation. It is stacked on the previous branch.
 \end{itemize}
 The stock controllers are not changed by either branch.
-Pull request \#4 (\texttt{pr/indi-control-upstream}) holds the same module on a newer upstream base; its review led to the freeze 4d47c8d3 (\cref{ch:B_review_changes}).
+Pull request \#4 (\texttt{pr/indi-control-upstream}) holds the same module on a newer upstream base; its review led to the freeze 4d47c8d3; the jerk feedforward fix then led to ac424d5c20 (\cref{ch:B_review_changes}).
 
 \section{Decisions that shaped the frozen configuration}
 
-The current frozen configuration is \texttt{D-FREEZE-4d47c8d3}, with the SITL binary checksum prefix \texttt{cdb0d9c4}.
-It followed \texttt{D-FREEZE-84a82071} (binary prefix \texttt{688d81b6}), \texttt{D-FREEZE-95a59131}, \texttt{D-FREEZE-ba446c3a} (binary prefix \texttt{3d97667b}), \texttt{D-FREEZE-0986b4b7} and \texttt{D-FREEZE-8bd32ce9}, which stay in the table as history.
+The current frozen configuration is \texttt{D-FREEZE-ac424d5c20}, with the SITL binary checksum prefix \texttt{47b8d27a}.
+It followed \texttt{D-FREEZE-4d47c8d3} (binary prefix \texttt{cdb0d9c4}), \texttt{D-FREEZE-84a82071} (binary prefix \texttt{688d81b6}), \texttt{D-FREEZE-95a59131}, \texttt{D-FREEZE-ba446c3a} (binary prefix \texttt{3d97667b}), \texttt{D-FREEZE-0986b4b7} and \texttt{D-FREEZE-8bd32ce9}, which stay in the table as history.
 Decisions are recorded in the project files \path{DECISIONS.md} and \path{DECISIONS_ARCHIVE.md}.
 
 \begin{small}
@@ -170,7 +177,15 @@ Identifier & Effect \\
 \endhead
 \bottomrule
 \endfoot
-D-FREEZE-4d47c8d3 & Freezes \texttt{4d47c8d3b3}: the PR \#4 fixes on \texttt{pr/indi-control}; evidence \path{results/p16_carry/FREEZE_CHECKS.md}. \\
+D-FREEZE-ac424d5c20 & Freezes \texttt{ac424d5c20}: the jerk feedforward fix on \texttt{pr/indi-control}; second key \path{results/p17_step/KEY2_FIX.md}. \\
+D-OWNER-Q72 & Fix the jerk feedforward, score G2.STEP\_RP at the centre of gravity, freeze and fly again; G3 item 5 stays a documented limit. \\
+D-P17-JERK & Jerk is the change between consecutive setpoint samples divided by their timestamp interval. \\
+D-P17-REFLY-ALL & Every gate row is flown again on the new freeze. \\
+D-P17-STEP-CG & Both G2.STEP\_RP scorers move the truth to the centre of gravity, decided after the results were known; limits unchanged. \\
+D-AUTO-C-G2ACCEL-Y1S2 & Invalid G2.ACCEL cell y\_amp1.0\_s2 (logger dropout) flown again once and counted. \\
+D-AUTO-C-N4-V6 & N4 first status latency 6/9: G5 NOT PASSED, no new cause search. \\
+D-P17-G3-JERK-CHECK & G3 item 5 (7 to 8 fails) is not read as a worse trajectory row; one flight per draw. \\
+D-FREEZE-4d47c8d3 (history) & Freezes \texttt{4d47c8d3b3}: the PR \#4 fixes on \texttt{pr/indi-control}; evidence \path{results/p16_carry/FREEZE_CHECKS.md}. \\
 D-OWNER-Q71 & The PR \#4 fixes are carried to \texttt{pr/indi-control}; G2, G4, G5 and then G3 are flown again. \\
 D-P16-HEAD & Later commits with no code token difference (tests, documentation, comments) do not invalidate a row. \\
 D-P16-G3-D3 & G3 draw 3 counts from the batch flight, not from the pre-test flight. \\
