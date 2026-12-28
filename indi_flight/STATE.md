@@ -13,20 +13,23 @@
 - DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
 
 ## Status
-- Phase P16 done (S525): PR #4 fixes on `pr/indi-control`, frozen, all gates re-flown and scored, report v5 built and reviewed. v5.* rows: G1 (v1), G2
-  RATE/ACCEL/ATT/STEP_YAW, G4, G5, G7, REPORT PASSED; G2.STEP_RP, G3 (item 5 only, 6 INDI-only draws), G6 (needs G3) NOT PASSED.
-- **Waiting for the owner: Q72** (close or item-5 cause search, pushes, raw logs). WAIT_OWNER is set. Nothing is flying.
-- `pr/indi-control` (worktree /tmp/indi_pr_control, local, not pushed): head 7e34cc404b = freeze 4d47c8d3b3 + tests, docs, comments + one simulator
-  line. Flown binaries be1ef261 (G3 batch 2, N2 rpm-loss cells) and cdb0d9c4 (the rest). `pr/indi-sim` 2602241f76 (local) has the same line.
-- PR #4: origin at ba46c98254, four replies posted (design/PR4_REPLIES_POSTED.md). Local `pr/indi-control-upstream` 93c73f3c55 has two docs/comment
-  commits more (results/p16_carry/CARRY_PR4_S524.md); the owner pushes them.
-- The v4 verdicts stay with 03b1f01046 and do not describe the new heads (say so wherever a new head is reported).
+- Phase P17 (owner answer to Q72 of 2026-12-28, decision A, steps 1-7 in QUESTIONS.md): fix the jerk feedforward leftover, measure G2.STEP_RP at the
+  centre of gravity, new freeze, re-fly by the re-fly rule, correct the report. G3 stays NOT PASSED on item 5 (documented limit, no fix).
+- v5.* rows of GATE_STATUS describe freeze 4d47c8d3 only (pr/indi-control 7e34cc404b, pushed). The fix makes a new head: say so wherever it is reported.
+- Second key of cause (b) jerk leftover: CONFIRMED (results/p17_step/KEY2_JERK.md), 18/18 flights; it explains about half of the scored group gap.
+- Second key of cause (a) CG offset: agent output in results/p17_step/KEY2_CG.md + bench/key2_step_cg_check.py (check that it is complete).
+- Fix design: the jerk is the difference of consecutive setpoint samples over their timestamps, zero at the first unchanged sample; a single change
+  after a constant setpoint is a step and gives no jerk (as before). Worktree /tmp/indi_pr_control, uncommitted until its tests pass.
 
 ## Next actions (open work only)
-1. Act on the Q72 answer. A: write the v5 final summary at the top of this file, create DONE. B: item-5 cause search (G3 row), one session, draws
-   46 47 108 145 146 149 in build/p16_refly/g3b.
-2. Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; they are issue comments; none new at S525).
-- Until Q72 item 2 is answered: no push of `pr/indi-control` / `pr/indi-sim`. No thread resolving, no force push.
+1. P17.2 (G2.STEP_RP): unit tests + pre-test in results/p17_step/PRETEST.md; second key of the firmware diff; commit on pr/indi-control (no push).
+2. P17.3 (G2.STEP_RP): both scorers at the centre of gravity (offset from the model file), post-result note in GATES and DECISIONS, old results kept.
+3. P17.4: freeze, re-fly argument per row. The difference path is used by every setpoint source: STEP_RP, G4 cruise, G5 trajectories and auto modes and
+   the G3 lemniscate meet it; hover rows (G2 rate, accel) do not. G2.ACCEL xy below 45 deg: NOT PASSED, no re-tune, tell the owner.
+4. P17.5 report and GATES S525: 0.303-0.430 m is the peak within 5 s after the fault, not the error after 5 s. P17.6 carry to pr/indi-control-upstream (local).
+5. P17.7: owner question (push, results) + WAIT_OWNER, not DONE.
+- Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S526).
+- No push of any pr/ branch without a new owner answer. No thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
 - /tmp is wiped at reboot: rebuild the worktrees if missing (`git worktree prune` first; the branches are in .git). Build and fly only

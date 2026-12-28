@@ -28,7 +28,47 @@ Report: report/pdf_v5/indi_report_v5.pdf (98 pages).
 3. Raw logs of the first G3 batch, not used for the verdict (build/p16_refly/g3, 5.1 GB): may I delete them? The scores stay. I keep them until you answer.
 Meanwhile: nothing runs, the supervisor waits (WAIT_OWNER).
 
-**Answer:**
+**Answer (owner, 2026-12-28, recorded by the owner session):** 1 B, widened: look at the causes of the G2 roll/pitch step AND of G3 item 5. 2 yes. 3 yes.
+- Item 2 done: `pr/indi-control` 7e34cc404b, `pr/indi-sim` 2602241f76, `pr/indi-control-upstream` 93c73f3c55 pushed (fast-forward).
+- Item 3 done: the 150 `.ulg`/`.ulg.zst` of build/p16_refly/g3 deleted; run json, checks and params kept.
+- Item 1: cause search done by the owner session on existing logs, no flight, no code change. Scripts: build/q72_causes/ (untracked). Single key.
+
+**Correction to Q72 and report v5 (G3 item 5).** 0.303-0.430 m is the PEAK in the first 5 s after the fault (part A, `max_quiet_err`), not the error
+5-10 s after it. In the 5-10 s window all 7 draws pass (part B, 0.05-0.12 m). Same wrong sentence in GATES S525 and
+report/pdf_v5 chapters 00, 07, 08, 10. "The vehicle can still be more than 0.30 m off after 5 s" (ch. 08) is wrong.
+
+**Not the cause: roll/pitch authority.** 8 step flights on 4d47c8d3 (and 16 older) and the 7 G3 draws: roll_pitch_scale 1.000, 0 saturated samples,
+motor command max 0.15 (step) and 0.29 (G3). Step overshoot is the same before and after the allocator change; G3 weak-motor peaks got better
+(12 draws with scale < 0.85: median 0.427 -> 0.307 m from 84a82071).
+
+**G2.STEP_RP: two causes.**
+(a) Test: the truth position/acceleration is the model origin, 65 mm below the centre of gravity (quad5in_base pose z 0.065), so it contains angular
+    acceleration x lever arm. Fit on 8 flights: 66-69 mm, residual 7x smaller. At the centre of gravity the jerk-4 overshoot is 4.7-5.0 % (3 flights) and
+    8.8-9.7 % (3 flights) instead of 14-15 and 23-24 %.
+(b) Firmware: IndiAccelControl::updateJerkDifference holds the last differenced jerk up to kJerkHold = 100 ms after the ramp ends, and differences
+    50 Hz setpoints on the 11.25 ms position loop, so the leftover is 3 or 6 m/s^3 depending on the phase. This gives the two overshoot groups (12 of 12
+    flights on the last two freezes). Model without the leftover: overshoot 1-2 %, settle 320-340 ms (limits 5 %, 450 ms); not flown.
+
+**G3 item 5: slow rejection of a weak motor.** All 7 fails are among the 10 draws where one motor drops to 0.70-0.76; none elsewhere. The measured-rotor
+base sees the lost torque as delivered, so it is corrected only through K (8.5 rad/s) and the learnt motor gain (t90 0.44-0.60 s); tilt peaks at 15-24 deg vs
+4-8 deg for PID, position at about 0.9 s. MC_INDI_GAIN_TC 0.1 gave -22 % on an older freeze: not enough for the worst draws. Not related to (a) or (b).
+
+**Owner decision (2026-12-28): A.** Fix the feedforward bug and the measurement point, correct the report, keep G3 as a documented limit.
+1. Second key first: an independent check of causes (a) and (b) on the existing logs. If one is not confirmed, stop and ask before changing anything for it.
+2. Firmware, `pr/indi-control`: the jerk feedforward must end with the setpoint ramp and must not depend on the phase between the setpoint stream and the
+   position loop. Only this change; gains, MC_INDI_GAIN_TC and the weak-motor handling stay. Unit test that fails on the present code, second key.
+   Pre-test one jerk-4 step per axis before the freeze: the 1-2 % overshoot is a model value, not a flight result.
+3. Scorer, G2.STEP_RP, both keys: truth acceleration at the centre of gravity (offset from the model file, not fitted). Reason (iv), wrong quantity; this
+   allows the scorer change despite "no second redefinition" (2026-12-12). Limits unchanged. Record it as post-result in GATES and DECISIONS, and keep the
+   original results (0/6, 14-24 %) beside the new ones, also in the report. Check which other rows use the truth acceleration or position at the model origin
+   and report the effect; do not change those rows without asking.
+4. New freeze, then re-fly by the existing re-fly rule (three-part argument to skip a row). Verdicts stand as flown. If G2.ACCEL xy falls below 45 deg: NOT PASSED,
+   no re-tune, tell the owner.
+5. G3 stays NOT PASSED on item 5 (and G6 with it): documented limit with the weak-motor cause above, no redesign and no fix. Whether G3 needs a re-fly
+   on the new freeze follows from the re-fly rule.
+6. Report: correct the item 5 sentence (peak within 5 s, not error after 5 s) in GATES and the report chapters, and add the causes and new results.
+7. Carry the firmware fix to `pr/indi-control-upstream` locally. New commits are not covered by the push of 2026-12-28: ask before any push. End with a question
+   + WAIT_OWNER, not DONE.
 
 ## Owner note (2026-12-27): disk cleaning approved by the owner, and PR #4 branch pushed
 - `origin/pr/indi-control-upstream` is at ba46c98254 (pushed 2026-12-27 from the owner session).

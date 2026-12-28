@@ -1171,7 +1171,8 @@ Flown: INDI B150, master seed 20261207, same samples; PID reference reused from 
 stalled: 2.3 s of sim time in 120 s of wall time) = set-up fault, re-flown once, passes; it is not in the summary table (146/118 there).
 Fails INDI (84a82071 in brackets): item 1 0 LOC (0); **item 2 0 (9)**; item 3 0 (0); item 4 11, all shared with PID and INDI not worse, 0
 counted under the Q35 C guard (4); **item 5 7 (12), 6 INDI-only**: draws 46, 47, 108, 145, 146, 149 (147 shared), position error 0.303-0.430 m
-against 0.30 m in the window 5-10 s after the fault step. No draw fails item 5 that did not fail it on 84a82071.
+against 0.30 m, as the peak in the first 5 s after the fault step (corrected S526: the text said "in the window 5-10 s after the
+fault step"; in that window all 7 draws pass, 0.05-0.12 m; the verdict does not change). No draw fails item 5 that did not fail it on 84a82071.
 All 28 rpm losses detected (stale mask 35-54 ms, Return 0.17-0.53 s after the loss), no loss of control.
 **Verdict v5.G3: NOT PASSED** on item 5 (INDI-specific). Stands as flown, no redefinition (D-OWNER-Q62), no firmware change after the freeze.
 Limits: draws 75, 76, 143 not computed (INDI entry refused above the 1 rad/s bound, as v3 and v4). A 1 s frozen rpm was not flagged on

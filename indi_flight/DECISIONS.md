@@ -941,3 +941,18 @@ Alternatives: (a) drop the DShot condition in the firmware: rejected, it fixes a
 Missed because the pre-test was draw 3, without telemetry loss. A pre-test of a campaign must include one draw per injector class whose
 code path changed since the last campaign.
 Overturned by: a real DShot log that shows another connection type or another meaning of the counter.
+
+## D-OWNER-Q72 (S526, 2026-12-28): owner answer A, widened
+Fix the jerk feedforward leftover, measure G2.STEP_RP at the centre of gravity, new freeze and re-fly by the re-fly rule, correct the report. G3 item 5
+stays a documented limit (weak motor seen as delivered torque, slow learnt gain). Pushes of 2026-12-28 do not cover the new commits. Full text: QUESTIONS Q72.
+
+## D-P17-JERK (S526, 2026-12-28): jerk from consecutive setpoint samples
+Fact: the held difference stayed up to 100 ms after a ramp and was divided by 1 or 2 loop periods instead of the setpoint interval (3 or 6 m/s^3 for a
+4 m/s^3 ramp). Second key: results/p17_step/KEY2_JERK.md, confirmed on 18/18 flights.
+Decision: the position loop passes the setpoint timestamp; jerk = change / timestamp interval, zero at the first unchanged sample, held at most 100 ms if
+the stream stops. A single change after a constant setpoint is a step and gives no jerk, as before (the attitude setpoint already jumps with it; a
+pulse on top would drive the attitude twice). Cost: the feedforward starts one setpoint later than the ramp.
+Alternatives: (a) shorter hold only: rejected, still depends on the phase; (b) trajectory_setpoint.jerk: rejected, "for logging only" and 0 in offboard;
+(c) plain difference without the step rule: rejected, new pulse on every acceleration step.
+Known limit: a source that repeats each acceleration value in two consecutive setpoints gets no jerk feedforward.
+Overturned by: a pre-test step whose overshoot does not fall, or a trajectory row that gets worse in the re-fly.
