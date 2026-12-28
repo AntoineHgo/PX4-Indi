@@ -1228,3 +1228,16 @@ Chain P17: 119 INDI flights, criteria of "Re-fly criteria for the jerk feedforwa
   that v5 was better. Per D-OWNER-Q68 (cause search inconclusive -> as flown, no amendment, stated limit), no new cause search (D-AUTO-C-N4-V6).
   All other computed rows pass: R1 33/33 both keys, N1 9/9, N2 9/9, N3 6/6, N4 exit edges 9/9, N5 3/3, G5.7 and G5.8 3/3. Same uncovered rows as v5:
   G5.9K one scorer, G5.9b and G5.9d not computed, G5.10 not tested.
+
+## G3 verdict, re-fly on freeze ac424d5c20 (S529, 2026-12-28), binary 47b8d27a
+Flown: INDI B150, master seed 20261207, same samples; PID reference reused from p98. Both keys agree on every draw and item
+(results/p17_refly/g3/SCORES_INDI.md, SCORE_SUMMARY_INDI.md, ITEM4_Q35C.md, RC1.md). 147/150 scored on item 1, 119 on items 2-5 (28 early exits,
+exactly the rpm-loss draws, as v5). Draws 75, 76, 143 not computed: INDI entry refused above the 1 rad/s bound, as on v3-v5.
+Fails INDI (4d47c8d3 in brackets): item 1 0 LOC (0); item 2 0 (0); item 3 0 (0); item 4 11, all shared with PID and INDI not worse, 0 counted under
+the Q35 C guard (11, 0 counted); **item 5 8 (7), 7 INDI-only (6)**: draws 12, 47, 78, 108, 145, 146, 149, peak position error 0.304-0.464 m in the first
+5 s after the fault against 0.30 m; 147 shared (0.468 m, PID 0.335). In the window 5-10 s after the fault every draw passes (at most 0.134 m).
+**Verdict v6.G3: NOT PASSED** on item 5 (INDI-specific). Documented limit with the weak-motor cause of Q72; no fix, no cause search (Q72 item 5).
+Against v5: 12 and 78 fail now, 46 passes now. Over the 119 draws the change is centred on zero (median +/-0.002 m, median absolute 0.017 m, maximum
+0.122 m), and all 8 fails are draws with one motor at 0.70-0.76. The jerk fix therefore neither improves nor worsens the item as a whole; one
+flight per draw cannot tell run-to-run spread from an effect of the fix on a single draw (146 +0.050, 147 +0.098 m).
+**v6.G6: NOT PASSED**: it requires G3 (and G5, NOT PASSED on N4); the outlook on other airframes is not flown (Q64).

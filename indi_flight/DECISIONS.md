@@ -980,3 +980,9 @@ Overturn: the owner overturns the digest line.
 Same row, same mechanism as v4 (first status sample late, continuous afterwards). Owner answer then: one bounded search, if inconclusive as flown and a
 stated limit; the search was inconclusive in S504. The jerk fix is not on the path of the first publish. Alternatives: re-fly the 3 cells (rejected: they
 are valid flights) or a longer allowance (owner only). Overturn: a log that shows the module, not the logger, is late or on time at entry.
+
+## D-P17-G3-JERK-CHECK (S529, 2026-12-28): the overturn test of D-P17-JERK is not met by the v6 G3 batch
+D-P17-JERK is overturned by "a trajectory row that gets worse in the re-fly". Item 5 went from 7 fails to 8. Read as not met: the per-draw change over 119
+draws is centred on zero (median +/-0.002 m), one draw moved from fail to pass and two from pass to fail (by 0.004 and 0.007 m), and all fails are weak-motor draws,
+whose cause (Q72) is not the feedforward. Limit: one flight per draw. Alternative: repeat flights on 12, 46, 78, 147 (rejected: no verdict depends on
+them, Q72 item 5). Told to the owner in Q73. Overturn: repeated flights of the same draws on both binaries that separate.
