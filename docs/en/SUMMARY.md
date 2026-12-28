@@ -23,6 +23,7 @@
       - [Mission Mode (MC)](flight_modes_mc/mission.md)
       - [Return Mode (MC)](flight_modes_mc/return.md)
       - [Offboard Mode (MC)](flight_modes_mc/offboard.md)
+      - [INDI Mode (MC)](flight_modes_mc/indi.md)
     - [Collision Prevention](computer_vision/collision_prevention.md)
     - [Precision Landing](advanced_features/precland.md)
     - [Vision Target Estimator](advanced_features/vision_target_estimator.md)
