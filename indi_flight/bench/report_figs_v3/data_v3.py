@@ -5,7 +5,7 @@ import os
 import re
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # indi_flight/
-D = os.path.join(ROOT, "results", "p12_refly", "r3f")
+D = os.environ.get("FIG_SCORES", os.path.join(ROOT, "results", "p12_refly", "r3f"))  # p17: results/p17_refly (absolute path)
 RATE = os.path.join(D, "SCORES_R4_G2RATE.md")
 ACCEL = os.path.join(D, "SCORES_R2_G2ACCEL.md")
 G4 = os.path.join(D, "SCORES_R3_G4.md")
@@ -15,6 +15,9 @@ G5 = os.path.join(D, "SCORES_G5_R1.md")
 RATE_REFLY = {("pitch", 400, 1): (51.14, 8.14, 40.75)}
 ACCEL_REFLY = {}
 G4_REFLY = {}
+if os.path.basename(os.path.normpath(D)) == "p17_refly":
+    RATE_REFLY = {}
+    ACCEL_REFLY = {"y_amp1.0_s2": (True, 46.27, 8.18, 334.1)}  # SCORES_R2_G2ACCEL.md "Re-fly of y_amp1.0_s2"
 
 
 def _rows(text):

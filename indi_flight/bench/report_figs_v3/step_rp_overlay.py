@@ -15,12 +15,19 @@ S.OUTDIR = os.environ.get("STEP_OUTDIR", os.path.join(S.ROOT, "report", "pdf_v4"
 
 BUILD = os.environ.get("STEP_BUILD", os.path.join(S.ROOT, "..", "build", "p12_step"))
 SCORES = os.environ.get("STEP_SCORES", os.path.join(S.ROOT, "results", "p12_refly", "step_rp", "SCORES.md"))
+CG = os.environ.get("STEP_CG") == "1"  # plot and score the centre of gravity (SCORES then is p17_step/CG_KEY1.md)
 RUNS = [f"step_{ax}_j{j}_s{s}" for ax in ("roll", "pitch") for j, ss in ((4, (1, 2, 3)), (8, (1,))) for s in ss]
 
 
 def scores_os():
     """Key 1 overshoot % per run from SCORES.md."""
     out = {}
+    if CG:  # rows "| p17 | run | origin / CG | ...": take the CG overshoot of the freeze named by STEP_FREEZE
+        for ln in open(SCORES):
+            m = re.match(r"^\| %s \| (\w+) \| [\d.]+ / ([\d.]+) \|" % os.environ.get("STEP_FREEZE", "p17"), ln)
+            if m:
+                out["step_" + m.group(1)] = float(m.group(2))
+        return out
     for ln in open(SCORES):
         m = re.match(r"^\| (step_\w+) \| (\w+) \| (\d) \| (\d) \| ([\d.]+) \|", ln)
         if m:
@@ -29,11 +36,13 @@ def scores_os():
 
 
 def load(run):
-    ul = ULog(os.path.join(BUILD, run, "flight.ulg"), ["trajectory_setpoint", "vehicle_local_position_groundtruth"])
+    ul = ULog(os.path.join(BUILD, run, "flight.ulg"), ["trajectory_setpoint", "vehicle_local_position_groundtruth", "vehicle_attitude_groundtruth"])
     sp = ul.get_dataset("trajectory_setpoint").data
     gt = ul.get_dataset("vehicle_local_position_groundtruth").data
-    res = c.sc.score_arrays_shaped(sp["timestamp"], sp["acceleration[0]"], sp["acceleration[1]"], gt["timestamp"], gt["ax"], gt["ay"])
-    t, y, trs = c.step_trace(res, gt["timestamp"], gt["ax"], gt["ay"])
+    q = ul.get_dataset("vehicle_attitude_groundtruth").data
+    gx, gy = c.sc._truth_at(gt, q, c.sc.CG_OFFSET if CG else (0, 0, 0))
+    res = c.sc.score_arrays_shaped(sp["timestamp"], sp["acceleration[0]"], sp["acceleration[1]"], gt["timestamp"], gx, gy)
+    t, y, trs = c.step_trace(res, gt["timestamp"], gx, gy)
     return res, t, y, trs
 
 
@@ -61,7 +70,7 @@ def main():
         ax.legend(fontsize=6.5, loc="lower right")
     axs[0].set_ylabel(r"filtered accel / $a_{sp}$")
     axs[0].text(0.55, 1.075, "5 % overshoot limit", color=S.INDIRED, fontsize=7)
-    fig.text(0.5, 1.0, "G2.STEP_RP shaped step, 8 flights (3 seeds at jerk 4, 1 at jerk 8 per axis); one flight per line", ha="center", fontsize=7, color=S.INDIGREY)
+    fig.text(0.5, 1.0, "G2.STEP_RP shaped step, 8 flights (3 seeds at jerk 4, 1 at jerk 8 per axis); one flight per line" + (", truth at the centre of gravity" if CG else ""), ha="center", fontsize=7, color=S.INDIGREY)
     fig.tight_layout()
     S.save(fig, "step_rp_overlay")
     for r in rows:

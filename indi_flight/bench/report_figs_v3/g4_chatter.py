@@ -14,13 +14,14 @@ import data_v3 as d
 import indi_calc as c
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "report_figs_v2"))
 import style as S
-S.OUTDIR = os.path.join(S.ROOT, "report", "pdf_v4", "figures")
+S.OUTDIR = os.environ.get("FIG_OUTDIR", os.path.join(S.ROOT, "report", "pdf_v4", "figures"))
 
 NOISE = ["quiet", "typical", "harsh"]
 COL = {"hover": S.INDIBLUE, "cruise": S.INDIORANGE}
 NCOL = {"quiet": S.INDIGREEN, "typical": S.INDIBLUE, "harsh": S.INDIRED}
-BUILD = os.path.join(S.ROOT, "..", "build", "r3f_688d", "g2g4")
-R3 = os.path.join(S.ROOT, "..", "build", "r3f_688d", "score", "r3")
+BUILD = os.environ.get("FIG_G2G4", os.path.join(S.ROOT, "..", "build", "r3f_688d", "g2g4"))
+R3 = os.environ.get("FIG_R3", os.path.join(S.ROOT, "..", "build", "r3f_688d", "score", "r3"))
+LABEL = os.environ.get("FIG_LABEL", "R3F (688d81b6)")
 
 
 def window(noise, seed):
@@ -76,7 +77,7 @@ def main():
     ax.set_xlabel("frequency (Hz)")
     ax.set_title(r"Hover command spectrum (1/$\sqrt{Hz}$)", fontsize=8)
     ax.legend(fontsize=6.5, loc="upper right")
-    fig.text(0.5, 1.0, f"G4 INDI R3F (688d81b6), {n} flights (hover, cruise x 3 profiles x 3 seeds)\nspectrum: hover, seed 1 per profile",
+    fig.text(0.5, 1.0, f"G4 INDI {LABEL}, {n} flights (hover, cruise x 3 profiles x 3 seeds)\nspectrum: hover, seed 1 per profile",
              ha="center", fontsize=7, color=S.INDIGREY)
     fig.tight_layout()
     S.save(fig, "g4_chatter")
