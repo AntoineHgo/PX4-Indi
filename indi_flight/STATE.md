@@ -17,14 +17,17 @@
   centre of gravity, new freeze, re-fly by the re-fly rule, correct the report. G3 stays NOT PASSED on item 5 (documented limit, no fix).
 - v5.* rows of GATE_STATUS describe freeze 4d47c8d3 only (pr/indi-control 7e34cc404b, pushed). The fix makes a new head: say so wherever it is reported.
 - Second key of cause (b) jerk leftover: CONFIRMED (results/p17_step/KEY2_JERK.md), 18/18 flights; it explains about half of the scored group gap.
-- Second key of cause (a) CG offset: agent output in results/p17_step/KEY2_CG.md + bench/key2_step_cg_check.py (check that it is complete).
+- Second key of cause (a) CG offset: CONFIRMED (results/p17_step/KEY2_CG.md): CG 0.065 m above the model origin, fit -0.0648 m on 8/8. On 4d47c8d3 the jerk-4
+  overshoot at the CG is 5.8-6.1 % (roll) and 10.0-11.0 % (pitch), all rows still fail; settle at the CG never / 672-722 ms.
 - Firmware fix committed on pr/indi-control: ac424d5c20 (local, NOT pushed), binary 47b8d27a, second key KEY2_FIX.md (its MAJOR fixed). 8 STEP_RP cells flown on
   it (build/p17_step/freeze, scored at the model origin in results/p17_step/SCORES_STEP_RP.md): 0/8, overshoot 6.4-7.7 % (was 14-24 %), settle 583-653 ms vs 450.
 
 ## Next actions (open work only)
-1. P17.1 (G2.STEP_RP): finish results/p17_step/KEY2_CG.md if missing (bench/key2_step_cg_check.py has the arm at (0,0,-0.065) m, fit -0.0648 m).
-2. P17.3 (G2.STEP_RP), only if cause (a) is confirmed: both scorers at the centre of gravity (key 1: second derivative of R r from the truth attitude; key 2:
-   R(alpha x r + w x (w x r)) from sim_ground_truth rates), self-test for the arm, second key, post-result note in GATES and DECISIONS, old results kept.
+1. P17.3 (G2.STEP_RP): both scorers at the centre of gravity, offset (0,0,-0.065) m body FRD from model.sdf (key 1: second derivative of R r from the truth
+   attitude; key 2: R(alpha x r + w x (w x r)) from sim_ground_truth body rates; vehicle_angular_velocity_groundtruth holds Euler rates, do not use it),
+   self-test for the arm, second key, post-result note in GATES and DECISIONS, old results kept. Functions to copy: bench/key2_step_cg_check.py.
+2. For the P17.7 question, rows not changed without the owner: G3 item 5 at the CG turns draws 108 (0.303 -> 0.290 m) and 145 (0.311 -> 0.298 m) to pass, 46 47 146
+   still fail, 147 149 not computed, full 150-draw re-scan not finished (39 draws, no flip). Thin margins elsewhere: G5.7 speed, G5.5 end speed (KEY2_CG.md).
    Re-score p16_refly/step and p17_step/freeze. Settle stays above 450 ms at the CG on the two pre-test flights: a NOT PASSED row is likely; no tuning.
    Key 1 prints a wrong "ramp ms" (~54000) on these logs: check find of the ramp start before use.
 3. P17.4: decision D-FREEZE for ac424d5c20 and the re-fly argument per row. The difference path is used by every setpoint source: G4 cruise, G5 trajectories
