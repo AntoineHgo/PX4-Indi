@@ -251,6 +251,7 @@ IndiPositionLoop::Output IndiPositionLoop::update(const Input &input)
 	accel_input.a_ref = demand_m_s2;
 	// the jerk is derived from the feedforward alone, the feedback part of the acceleration must not enter it
 	accel_input.a_ff = input.setpoint.acceleration_m_s2;
+	accel_input.a_ff_timestamp_us = input.setpoint.timestamp_us;
 	accel_input.j_ref = jerk_m_s3;
 	accel_input.yaw_ref = local_setpoint.yaw;
 	accel_input.yawspeed_ref = local_setpoint.yawspeed;

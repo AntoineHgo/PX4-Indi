@@ -572,11 +572,14 @@ TEST_F(IndiAccelControlTest, JerkBackwardDifferenceAndHold)
 	in.j_ref = Vector3f(kNaN, kNaN, kNaN);
 	IndiAccelControl::Output out;
 
-	const float a_x[] = {0.f, 0.1f, 0.1f, 0.1f, 0.31f, 0.31f, 0.31f};
-	const float j_x[] = {0.f, 10.f, 10.f, 10.f, 7.f, 7.f, 7.f};
+	// a new sample every second cycle, 20 ms apart
+	const uint64_t timestamp_ms[] = {100, 120, 120, 140, 140, 160, 160, 180, 180};
+	const float a_x[] = {0.f, 0.1f, 0.1f, 0.3f, 0.3f, 0.44f, 0.44f, 0.44f, 0.44f};
+	const float j_x[] = {0.f, 0.f, 0.f, 10.f, 10.f, 7.f, 7.f, 0.f, 0.f};
 
-	for (int i = 0; i < 7; i++) {
+	for (int i = 0; i < 9; i++) {
 		in.a_ff = Vector3f(a_x[i], 0.f, 0.f);
+		in.a_ff_timestamp_us = timestamp_ms[i] * 1000;
 		ASSERT_TRUE(_ctrl.update(in, out));
 		EXPECT_NEAR(out.j_used(0), j_x[i], 1e-3f) << "i " << i;
 		EXPECT_TRUE(out.jerk_from_difference);
@@ -584,13 +587,18 @@ TEST_F(IndiAccelControlTest, JerkBackwardDifferenceAndHold)
 	}
 
 	// clamp
-	in.a_ff = Vector3f(10.f, 0.f, 0.f);
-	ASSERT_TRUE(_ctrl.update(in, out));
+	for (int i = 1; i <= 2; i++) {
+		in.a_ff = Vector3f(10.f * static_cast<float>(i), 0.f, 0.f);
+		in.a_ff_timestamp_us += 20000;
+		ASSERT_TRUE(_ctrl.update(in, out));
+	}
+
 	EXPECT_NEAR(out.j_used(0), 50.f, 1e-6f);
 
 	// a provided j_ref has priority and is not flagged as difference
 	in.j_ref = Vector3f(1.f, 2.f, 3.f);
-	in.a_ff = Vector3f(11.f, 0.f, 0.f);
+	in.a_ff = Vector3f(21.f, 0.f, 0.f);
+	in.a_ff_timestamp_us += 20000;
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_FALSE(out.jerk_from_difference);
 	EXPECT_NEAR(out.j_used(1), 2.f, 1e-6f);
@@ -598,22 +606,96 @@ TEST_F(IndiAccelControlTest, JerkBackwardDifferenceAndHold)
 	// reset clears the held difference, first cycle after has no history
 	in.j_ref = Vector3f(kNaN, kNaN, kNaN);
 	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
-	in.a_ff = Vector3f(20.f, 0.f, 0.f);
+	in.a_ff = Vector3f(30.f, 0.f, 0.f);
+	in.a_ff_timestamp_us += 20000;
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_EQ(out.j_used(0), 0.f);
 
 	// NaN a_ref: zero jerk and no spike when it returns
 	in.a_ff = Vector3f(kNaN, kNaN, kNaN);
+	in.a_ff_timestamp_us += 20000;
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_EQ(out.j_used(0), 0.f);
 	in.a_ff = Vector3f(5.f, 0.f, 0.f);
+	in.a_ff_timestamp_us += 20000;
 	ASSERT_TRUE(_ctrl.update(in, out));
+	EXPECT_EQ(out.j_used(0), 0.f);
+}
+
+TEST_F(IndiAccelControlTest, JerkEndsWithTheSetpointRampAtAnyPhase)
+{
+	// 50 Hz setpoints seen by an 89 Hz loop: new samples are one or two cycles apart
+	constexpr uint64_t kCycle_us = 11250;
+	constexpr uint64_t kSetpointInterval_us = 20000;
+	constexpr uint64_t kRampStart_us = 1000000;
+	constexpr uint64_t kRampEnd_us = 1500000;
+	constexpr float kRampJerk = 4.f;
+
+	for (uint64_t phase_us = 0; phase_us < kSetpointInterval_us; phase_us += 1000) {
+		IndiAccelControl control = _ctrl;
+		IndiAccelControl::Input in = hoverInput();
+		in.dt = static_cast<float>(kCycle_us) * 1e-6f;
+		in.j_ref = Vector3f(kNaN, kNaN, kNaN);
+		IndiAccelControl::Output out;
+
+		for (uint64_t now_us = 500000 + phase_us; now_us < 1700000; now_us += kCycle_us) {
+			in.a_ff_timestamp_us = now_us / kSetpointInterval_us * kSetpointInterval_us;
+			const uint64_t ramp_time_us = math::constrain(in.a_ff_timestamp_us, kRampStart_us, kRampEnd_us) - kRampStart_us;
+			in.a_ff = Vector3f(kRampJerk * static_cast<float>(ramp_time_us) * 1e-6f, 0.f, 0.f);
+			ASSERT_TRUE(control.update(in, out));
+
+			if ((now_us >= kRampStart_us + 2 * kSetpointInterval_us) && (now_us < kRampEnd_us)) {
+				EXPECT_NEAR(out.j_used(0), kRampJerk, 0.01f) << "phase " << phase_us << " time " << now_us;
+
+			} else if ((now_us < kRampStart_us) || (now_us >= kRampEnd_us + kSetpointInterval_us)) {
+				EXPECT_EQ(out.j_used(0), 0.f) << "phase " << phase_us << " time " << now_us;
+			}
+		}
+	}
+}
+
+TEST_F(IndiAccelControlTest, JerkOfBunchedSetpointsIsBoundedByTheCycleTime)
+{
+	IndiAccelControl::Input in = hoverInput();
+	in.j_ref = Vector3f(kNaN, kNaN, kNaN);
+	IndiAccelControl::Output out;
+
+	// 20 ms steps of a 5 m/s^3 ramp, the last two stamped 1 ms apart
+	const uint64_t timestamp_ms[] = {100, 120, 140, 141};
+
+	for (int i = 0; i < 4; i++) {
+		in.a_ff = Vector3f(0.1f * static_cast<float>(i), 0.f, 0.f);
+		in.a_ff_timestamp_us = timestamp_ms[i] * 1000;
+		ASSERT_TRUE(_ctrl.update(in, out));
+	}
+
+	EXPECT_NEAR(out.j_used(0), 0.1f / kDt, 1e-3f);
+}
+
+TEST_F(IndiAccelControlTest, JerkZeroWhenTheSetpointStreamStops)
+{
+	IndiAccelControl::Input in = hoverInput();
+	in.j_ref = Vector3f(kNaN, kNaN, kNaN);
+	IndiAccelControl::Output out;
+
+	for (int i = 1; i <= 10; i++) {
+		in.a_ff = Vector3f(5.f * kDt * static_cast<float>(i), 0.f, 0.f);
+		in.a_ff_timestamp_us += static_cast<uint64_t>(kDt * 1e6f);
+		ASSERT_TRUE(_ctrl.update(in, out));
+	}
+
+	EXPECT_NEAR(out.j_used(0), 5.f, 0.01f);
+
+	for (float age_s = 0.f; age_s < IndiAccelControl::kJerkHold + kDt; age_s += kDt) {
+		ASSERT_TRUE(_ctrl.update(in, out));
+	}
+
 	EXPECT_EQ(out.j_used(0), 0.f);
 }
 
 TEST_F(IndiAccelControlTest, JerkDifferenceFiltered)
 {
-	// a_ref ramp at 5 m/s^3 that only changes every second cycle (setpoint stream at half the loop rate)
+	// a_ref ramp at 5 m/s^3 with a new sample every second cycle (setpoint stream at half the loop rate)
 	_ctrl.setFilter(100.f, 10.f);
 	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
 	IndiAccelControl::Input in = hoverInput();
@@ -624,18 +706,20 @@ TEST_F(IndiAccelControlTest, JerkDifferenceFiltered)
 	for (int i = 0; i < 100; i++) {
 		if ((i % 2) == 0) {
 			a = 5.f * in.dt * i;
+			in.a_ff_timestamp_us = 1000000 + static_cast<uint64_t>(in.dt * 1e6f) * i;
 		}
 
 		in.a_ff = Vector3f(a, 0.f, 0.f);
 		ASSERT_TRUE(_ctrl.update(in, out));
 
-		// the filter smooths the onset: the raw difference jumps to 5 at the first change
-		if (i == 2) {
+		// the filter smooths the onset: the raw difference jumps to 5 at the second change
+		if (i == 4) {
+			EXPECT_GT(out.j_used(0), 0.f);
 			EXPECT_LT(out.j_used(0), 2.5f);
 		}
 	}
 
-	EXPECT_NEAR(out.j_used(0), 5.f, 0.01f);
+	EXPECT_NEAR(out.j_used(0), 5.f, 0.02f);
 	EXPECT_TRUE(out.jerk_from_difference);
 }
 
@@ -1009,28 +1093,19 @@ TEST_F(IndiAccelBlendTest, SetFilterReconfigDoesNotStepThrust)
 	EXPECT_LT(fabsf(_u_cmd - c), 0.01f);
 }
 
-TEST_F(IndiAccelControlTest, JerkStepThenHoldGivesZero)
+TEST_F(IndiAccelControlTest, JerkStepOfTheSetpointGivesNone)
 {
-	_ctrl.setFilter(100.f, 10.f);
-	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
 	IndiAccelControl::Input in = hoverInput();
 	in.j_ref = Vector3f(kNaN, kNaN, kNaN);
-	in.a_ff = Vector3f(0.f, 0.f, 0.f);
 	IndiAccelControl::Output out;
-	ASSERT_TRUE(_ctrl.update(in, out));
 
-	in.a_ff = Vector3f(1.f, 0.f, 0.f); // step: held difference
-	float pitch_during = 0.f;
-
-	for (int i = 0; i < 60; i++) {
+	for (int i = 0; i < 20; i++) {
+		in.a_ff = Vector3f((i < 10) ? 0.f : 1.f, 0.f, 0.f);
+		in.a_ff_timestamp_us += 20000;
 		ASSERT_TRUE(_ctrl.update(in, out));
-
-		if (i == 5) { pitch_during = out.omega_ff(1); }
+		EXPECT_EQ(out.omega_ff(1), 0.f) << "i " << i;
+		EXPECT_EQ(out.j_used(0), 0.f) << "i " << i;
 	}
-
-	EXPECT_LT(pitch_during, -0.1f);               // inside the hold: the pulse is there
-	EXPECT_NEAR(out.omega_ff(1), 0.f, 1e-3f);     // 0.6 s later: back to zero
-	EXPECT_NEAR(out.j_used(0), 0.f, 1e-3f);
 }
 
 TEST_F(IndiAccelControlTest, JerkFeedbackOnlyChangeGivesNone)
@@ -1058,6 +1133,7 @@ TEST_F(IndiAccelControlTest, JerkResetMidRampGivesNoPulse)
 	for (int i = 0; i < 20; i++) {
 		a = 0.05f * static_cast<float>(i); // 5 m/s^3 at 100 Hz
 		in.a_ff = Vector3f(a, 0.f, 0.f);
+		in.a_ff_timestamp_us += 10000;
 		ASSERT_TRUE(_ctrl.update(in, out));
 	}
 
@@ -1065,6 +1141,7 @@ TEST_F(IndiAccelControlTest, JerkResetMidRampGivesNoPulse)
 
 	_ctrl.reset(Vector3f(0.f, 0.f, -kG), kG / kGt, kG / kGt);
 	in.a_ff = Vector3f(a + 0.05f, 0.f, 0.f); // the ramp continues, but the history is gone
+	in.a_ff_timestamp_us += 10000;
 	ASSERT_TRUE(_ctrl.update(in, out));
 	EXPECT_EQ(out.j_used(0), 0.f);
 	EXPECT_EQ(out.omega_ff(1), 0.f);

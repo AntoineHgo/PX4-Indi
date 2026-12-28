@@ -97,6 +97,7 @@ TEST(SetpointHoldTest, FreshSetpointIsFollowedWithItsFeedforward)
 	EXPECT_EQ(setpoint.position_m, Vector3f(10.f, 20.f, -30.f));
 	EXPECT_EQ(setpoint.velocity_m_s, Vector3f(1.f, 2.f, 3.f));
 	EXPECT_EQ(setpoint.acceleration_m_s2, Vector3f(0.1f, 0.2f, 0.3f));
+	EXPECT_EQ(setpoint.timestamp_us, kSecond_us - 50000);
 	EXPECT_FLOAT_EQ(setpoint.yaw_rad, 0.7f);
 	EXPECT_FLOAT_EQ(setpoint.yawspeed_rad_s, 0.2f);
 }

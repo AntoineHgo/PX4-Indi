@@ -720,6 +720,7 @@ TEST(IndiPositionLoopTest, MissingJerkIsDerivedFromTheAccelerationFeedforward)
 	// acceleration feedforward to the east that ramps by 4 m/s^3
 	for (int i = 0; i < 30; i++) {
 		input.setpoint.acceleration_m_s2 = Vector3f(0.f, 4.f * kDt_s * static_cast<float>(i), 0.f);
+		input.setpoint.timestamp_us += static_cast<uint64_t>(kDt_s * 1e6f);
 		output = loop.update(input);
 	}
 

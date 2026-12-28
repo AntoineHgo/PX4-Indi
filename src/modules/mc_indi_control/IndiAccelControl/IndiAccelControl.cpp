@@ -172,49 +172,56 @@ void IndiAccelControl::reset(const Vector3f &f_b, float coll_cmd, float mean_u)
 
 void IndiAccelControl::resetJerkHistory()
 {
-	_time = 0.f;
 	_a_ff_prev.zero();
+	_a_ff_prev_timestamp_us = 0;
+	_a_ff_sample_age_s = 0.f;
 	_jerk_difference.zero();
 	_lpf_j.reset(_jerk_difference);
 
 	for (int i = 0; i < 3; i++) {
-		_a_ff_prev_time[i] = 0.f;
 		_a_ff_prev_valid[i] = false;
+		_a_ff_prev_changed[i] = false;
 	}
 }
 
-void IndiAccelControl::updateJerkDifference(const Vector3f &a_ff, const bool a_valid[3], float dt)
+void IndiAccelControl::updateJerkDifference(const Vector3f &a_ff, const bool a_valid[3], uint64_t timestamp_us,
+		float dt)
 {
-	_time += dt;
+	const bool new_sample = timestamp_us != _a_ff_prev_timestamp_us;
+	const bool time_increased = timestamp_us > _a_ff_prev_timestamp_us;
+	// setpoints stamped on arrival can be bunched, shorter intervals than the cycle would amplify the jerk
+	const float sample_interval_s = time_increased
+					? math::max(static_cast<float>(timestamp_us - _a_ff_prev_timestamp_us) * 1e-6f, dt) : dt;
+
+	_a_ff_sample_age_s = new_sample ? 0.f : _a_ff_sample_age_s + dt;
+	_a_ff_prev_timestamp_us = timestamp_us;
 
 	for (int i = 0; i < 3; i++) {
 		if (!a_valid[i]) {
 			// no reference: no jerk, forget the history so that the return does not create a spike
 			_a_ff_prev_valid[i] = false;
+			_a_ff_prev_changed[i] = false;
 			_jerk_difference(i) = 0.f;
 			continue;
 		}
 
-		if (!_a_ff_prev_valid[i]) {
+		if (new_sample) {
+			const float change = a_ff(i) - _a_ff_prev(i);
+			const bool changed = _a_ff_prev_valid[i] && time_increased && (fabsf(change) > 0.f);
+
+			// a single change after a constant setpoint is a step, not a ramp: it has no jerk to feed forward
+			_jerk_difference(i) = (changed && _a_ff_prev_changed[i])
+					      ? math::constrain(change / sample_interval_s, -kMaxJerk, kMaxJerk) : 0.f;
+
 			_a_ff_prev(i) = a_ff(i);
-			_a_ff_prev_time[i] = _time;
 			_a_ff_prev_valid[i] = true;
-			_jerk_difference(i) = 0.f;
-			continue;
-		}
+			_a_ff_prev_changed[i] = changed;
 
-		if (fabsf(a_ff(i) - _a_ff_prev(i)) > 0.f) {
-			const float dt_change = math::max(_time - _a_ff_prev_time[i], kMinDt);
-			_jerk_difference(i) = math::constrain((a_ff(i) - _a_ff_prev(i)) / dt_change, -kMaxJerk, kMaxJerk);
-			_a_ff_prev(i) = a_ff(i);
-			_a_ff_prev_time[i] = _time;
-
-		} else if ((_time - _a_ff_prev_time[i]) > kJerkHold) {
-			// unchanged for longer than the hold: the stream is constant (or has no jerk), not a step in progress
+		} else if (_a_ff_sample_age_s > kJerkHold) {
+			// the setpoint stream has stopped
+			_a_ff_prev_changed[i] = false;
 			_jerk_difference(i) = 0.f;
 		}
-
-		// else: a_ff unchanged for less than the hold, hold the last difference
 	}
 
 	// A setpoint stream slower than the loop makes the held difference a staircase: smooth it with the
@@ -253,7 +260,7 @@ bool IndiAccelControl::update(const Input &in, Output &out)
 		a_ff(i) = a_valid[i] ? in.a_ff(i) : 0.f;
 	}
 
-	updateJerkDifference(a_ff, a_valid, in.dt);
+	updateJerkDifference(a_ff, a_valid, in.a_ff_timestamp_us, in.dt);
 
 	Vector3f j_used{};
 	bool from_diff = false;

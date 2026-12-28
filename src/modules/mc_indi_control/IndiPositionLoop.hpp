@@ -95,6 +95,7 @@ public:
 
 	/// Setpoint of the stock position controller: NaN in a field means not set
 	struct Setpoint {
+		uint64_t timestamp_us{0};                                           ///< time of the setpoint, 0: held setpoint
 		matrix::Vector3f position_m{NAN, NAN, NAN};
 		matrix::Vector3f velocity_m_s{NAN, NAN, NAN};                       ///< feedforward when a position is set
 		matrix::Vector3f acceleration_m_s2{NAN, NAN, NAN};                  ///< feedforward

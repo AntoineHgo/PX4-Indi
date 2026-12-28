@@ -107,6 +107,7 @@ IndiPositionLoop::Setpoint SetpointHold::select(uint64_t now_us, const Trajector
 	if (isFresh(now_us, trajectory.timestamp_us) && (trajectory.timestamp_us >= _entry_time_us)
 	    && isUsable(trajectory)) {
 		_holding = false;
+		setpoint.timestamp_us = trajectory.timestamp_us;
 		setpoint.position_m = trajectory.position_m;
 		setpoint.velocity_m_s = trajectory.velocity_m_s;
 		setpoint.acceleration_m_s2 = trajectory.acceleration_m_s2;
