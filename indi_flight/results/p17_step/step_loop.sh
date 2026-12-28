@@ -21,7 +21,7 @@ fly() { # fly AXIS JERK SEED
 	[ "$t" -gt "$TMO_CAP" ] && t=$TMO_CAP
 	[ -e "$OUT/$name" ] && mv "$OUT/$name" "$OUT/$name.stale.$(date +%s)"
 	timeout -k 20 $((t + 90)) "$WRAP" -n "p17_st_$name" -t "$t" -e PX4_INDI_BUILD=$BIN -- \
-		python3 "$R/$RES/step_drive.py" --jerk "$J" 4 "../p17_step/pre/$name" "$S" "$AX" > "$OUT/run_$name.out" 2>&1
+		python3 "$R/$RES/step_drive.py" --jerk "$J" 4 "../${OUT#build/}/$name" "$S" "$AX" > "$OUT/run_$name.out" 2>&1
 	local rc=$?
 	for c in $(docker ps --filter "name=p17_st_$name" --format '{{.Names}}'); do docker stop "$c" >/dev/null 2>&1; done
 	/usr/bin/python3 "$R/indi_flight/results/p85_plan/stamp_runjson.py" "$R/$OUT/$name" "$BIN/bin/px4" "" "$rc"
@@ -30,6 +30,6 @@ fly() { # fly AXIS JERK SEED
 	echo "$name $rc ${ulg:+$R/}$ulg $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$STATUS"
 	echo "$name rc=$rc"
 }
-for spec in "roll 4 1" "pitch 4 1"; do fly $spec; done
+for spec in "roll 4 1" "roll 4 2" "roll 4 3" "roll 8 1" "pitch 4 1" "pitch 4 2" "pitch 4 3" "pitch 8 1"; do fly $spec; done
 [ -z "${CELLS:-}" ] && echo DONE >> "$STATUS"
 echo "loop end"

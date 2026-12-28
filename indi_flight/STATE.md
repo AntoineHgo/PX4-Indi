@@ -18,15 +18,20 @@
 - v5.* rows of GATE_STATUS describe freeze 4d47c8d3 only (pr/indi-control 7e34cc404b, pushed). The fix makes a new head: say so wherever it is reported.
 - Second key of cause (b) jerk leftover: CONFIRMED (results/p17_step/KEY2_JERK.md), 18/18 flights; it explains about half of the scored group gap.
 - Second key of cause (a) CG offset: agent output in results/p17_step/KEY2_CG.md + bench/key2_step_cg_check.py (check that it is complete).
-- Fix design: the jerk is the difference of consecutive setpoint samples over their timestamps, zero at the first unchanged sample; a single change
-  after a constant setpoint is a step and gives no jerk (as before). Worktree /tmp/indi_pr_control, uncommitted until its tests pass.
+- Firmware fix committed on pr/indi-control: ac424d5c20 (local, NOT pushed), binary 47b8d27a, second key KEY2_FIX.md (its MAJOR fixed). 8 STEP_RP cells flown on
+  it (build/p17_step/freeze, scored at the model origin in results/p17_step/SCORES_STEP_RP.md): 0/8, overshoot 6.4-7.7 % (was 14-24 %), settle 583-653 ms vs 450.
 
 ## Next actions (open work only)
-1. P17.2 (G2.STEP_RP): unit tests + pre-test in results/p17_step/PRETEST.md; second key of the firmware diff; commit on pr/indi-control (no push).
-2. P17.3 (G2.STEP_RP): both scorers at the centre of gravity (offset from the model file), post-result note in GATES and DECISIONS, old results kept.
-3. P17.4: freeze, re-fly argument per row. The difference path is used by every setpoint source: STEP_RP, G4 cruise, G5 trajectories and auto modes and
-   the G3 lemniscate meet it; hover rows (G2 rate, accel) do not. G2.ACCEL xy below 45 deg: NOT PASSED, no re-tune, tell the owner.
-4. P17.5 report and GATES S525: 0.303-0.430 m is the peak within 5 s after the fault, not the error after 5 s. P17.6 carry to pr/indi-control-upstream (local).
+1. P17.1 (G2.STEP_RP): finish results/p17_step/KEY2_CG.md if missing (bench/key2_step_cg_check.py has the arm at (0,0,-0.065) m, fit -0.0648 m).
+2. P17.3 (G2.STEP_RP), only if cause (a) is confirmed: both scorers at the centre of gravity (key 1: second derivative of R r from the truth attitude; key 2:
+   R(alpha x r + w x (w x r)) from sim_ground_truth rates), self-test for the arm, second key, post-result note in GATES and DECISIONS, old results kept.
+   Re-score p16_refly/step and p17_step/freeze. Settle stays above 450 ms at the CG on the two pre-test flights: a NOT PASSED row is likely; no tuning.
+   Key 1 prints a wrong "ramp ms" (~54000) on these logs: check find of the ramp start before use.
+3. P17.4: decision D-FREEZE for ac424d5c20 and the re-fly argument per row. The difference path is used by every setpoint source: G4 cruise, G5 trajectories
+   and auto modes and the G3 lemniscate meet it (re-fly); hover rows (G2 rate, accel) do not (argument + log check + one spot cell). Adapt the p16_refly loops
+   (binary sha 47b8d27a). G2.ACCEL xy below 45 deg: NOT PASSED, no re-tune, tell the owner.
+4. P17.5 report: chapters 00, 07, 08, 10, B of report/pdf_v5/chapters say 0.303-0.430 m is the error after 5 s; it is the peak within 5 s after the fault
+   (GATES corrected S526). Add the causes and the new results. P17.6 carry ac424d5c20 (no tests) to pr/indi-control-upstream (local).
 5. P17.7: owner question (push, results) + WAIT_OWNER, not DONE.
 - Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S526).
 - No push of any pr/ branch without a new owner answer. No thread resolving, no force push.
