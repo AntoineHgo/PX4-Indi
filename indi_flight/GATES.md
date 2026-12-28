@@ -1206,3 +1206,10 @@ Limits, cells and windows unchanged. Self-tests extended in both; offset 0 repro
 Key 1 "never": its filtered trace leaves the band in the last 4-22 ms of the window (filter edge at the step release, inferred, not tested); its unfiltered
 settle is 566-631 ms, as key 2. Both keys fail every cell. Jerk 8 (reported): 13.2 / 12.5 %. Data: results/p17_step/CG_KEY1.md, CG_KEY2.md.
 Other rows that read truth at the model origin are not changed (list and effect: results/p17_step/KEY2_CG.md).
+
+## G7 re-check on the frozen head pr/indi-control ac424d5c20 (S527, 2026-12-28), local, not pushed
+Same tests as "G7 verdict (S252)", results/p17_step/G7_MECH_ac424d5c.md. (a) stock modules zero diff: PASS. (d) format checks pass (`make check_format` ends rc 2
+on the broken local mavlink submodule, as before). Unit tests 12/12 binaries, 411/411 cases. (b) the new behaviour has a test that fails on the old code
+(KEY2_FIX.md). F-10: grep 0 hits, review by a non-author agent 0 BLOCKER / 0 MAJOR / 2 MINOR (names without unit, recorded). (e) NuttX v5x +156 B, 22.6 kB left.
+Upstream candidate 9ae56e5b04 (same INDI code, no tests): SITL and NuttX v5x build without warnings, 10.2 kB flash left.
+Verdict v6.G7: PASSED (limits: 2 MINOR, v6x not built, submodule contents not checked).
