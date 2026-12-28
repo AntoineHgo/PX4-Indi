@@ -1179,3 +1179,13 @@ Limits: draws 75, 76, 143 not computed (INDI entry refused above the 1 rad/s bou
 the 28 frozen-only draws (not observable when the command varies less than MC_INDI_FRZ_T, stated limit Q41; command range not read);
 they show no loss of control. One flight per draw.
 **v5.G6: NOT PASSED**: it requires G3; the outlook on other airframes is not flown (Q64).
+
+## Re-fly criteria for the jerk feedforward fix (S527, 2026-12-28), written before the first chain flight (P17.4, D-OWNER-Q72)
+Firmware: `pr/indi-control` ac424d5c20, sha256 47b8d27a (D-FREEZE-ac424d5c20). Only change since the v5 freeze: the jerk feedforward.
+- **Every row is re-flown**, none is skipped by the three-part argument (D-P17-REFLY-ALL). Cells, seeds, limits, scorers: those of
+  "Re-fly criteria for the PR #4 fix head (S521)", one flight per cell; a cell is flown again only when it is INVALID (rule C precedents).
+- **G2.STEP_RP:** scored at the centre of gravity, section below. Cells: the 8 of build/p17_step/freeze, flown on this binary in S526.
+- **G3** (same 150 draws, master seed 20261207, PID60 kept) follows the G2/G4/G5 chain whatever its outcome. Item 5 stays scored at the model
+  origin as written; its cause is a documented limit (Q72), no fix.
+- **G2.ACCEL xy** passed at the limit on 4d47c8d3 (45.31 deg vs 45). Below 45 deg it is NOT PASSED: no re-tune, no second flight, told to the owner.
+- **Verdict names:** `v6.*` rows in GATE_STATUS.tsv. The v5 rows stay as history of 4d47c8d3.

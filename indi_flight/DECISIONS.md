@@ -956,3 +956,11 @@ Alternatives: (a) shorter hold only: rejected, still depends on the phase; (b) t
 (c) plain difference without the step rule: rejected, new pulse on every acceleration step.
 Known limit: a source that repeats each acceleration value in two consecutive setpoints gets no jerk feedforward.
 Overturned by: a pre-test step whose overshoot does not fall, or a trajectory row that gets worse in the re-fly.
+
+## D-FREEZE-ac424d5c20 / D-P17-REFLY-ALL (S527, 2026-12-28): new freeze, every gate row re-flown
+- Freeze: `pr/indi-control` ac424d5c20, binary sha256 47b8d27a, second key results/p17_step/KEY2_FIX.md (its MAJOR fixed). Not pushed (Q72 item 7).
+- Decision: re-fly all rows (47 G2/G4 + 33 + 39 G5 flights, then the 150 G3 draws). The 8 STEP_RP cells of S526 were flown on this binary and count.
+- Why: every moving setpoint source goes through the changed code (G4 cruise, G5, G3 lemniscate). Hover rows (G2 rate, accel, yaw step) could be argued out,
+  but the argument needs a log check and a spot cell per row, which costs about as much as scoring the row; the flights cost only CPU.
+- Alternative rejected: skip G2.ACCEL xy, which passed at the limit (45.31 vs 45). Skipping only the row that could turn would look like a choice of result.
+- Overturned by: a firmware or simulator change after this freeze.
