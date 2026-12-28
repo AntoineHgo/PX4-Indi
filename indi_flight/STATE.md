@@ -15,21 +15,16 @@
 ## Status
 - Phase P17 (owner answer to Q72 of 2026-12-28, decision A, steps 1-7 in QUESTIONS.md). Freeze D-FREEZE-ac424d5c20: `pr/indi-control` ac424d5c20,
   binary 47b8d27a, local, NOT pushed. Upstream candidate 9ae56e5b04 (same INDI code, no tests), local, NOT pushed.
-- Verdicts on it so far (GATE_STATUS v6.* rows): STEP_RP NOT PASSED at the centre of gravity (overshoot 0.0-1.1 %, settle 566-631 vs 450 ms, both keys); G7 PASSED.
-  v5.* rows describe freeze 4d47c8d3 only.
-- **In flight:** the re-fly chain of all other rows (47 G2/G4, 33 G5 R1, 39 G5 R6, then 150 G3 draws; about 9-10 h from 2026-12-28T00:59Z).
-  Progress: results/p17_refly/chain_status.txt. Resume: command in results/p17_refly/README.md (rc-0 cells are skipped). No build on the host while it flies.
+- All rows scored (GATE_STATUS v6.* rows): PASSED G2 rate, accel (at the limit, 45.16 deg), att, yaw step, G4, G7. NOT PASSED: STEP_RP (settle 566-631 vs 450 ms),
+  G5 (N4 first-status latency 6/9), G3 (item 5, 7 INDI-only), G6 (needs G3 and G5). v5.* rows describe freeze 4d47c8d3 only. Nothing flies.
 
 ## Next actions (open work only)
-1. P17.4.2, when the chain has ended: check rc != 0 / missing cells, then score (recipe and scripts: results/p17_refly/README.md "Scoring"), write SCORES_*.md, v6.* rows
-   and the GATES verdict section (criteria: GATES "Re-fly criteria for the jerk feedforward fix (S527)"). G2.ACCEL xy below 45 deg: NOT PASSED, no re-tune, no second flight,
-   tell the owner. G3: items 1-5 as v5, plus rc-1 draws (75/76/143 were refused at entry on v5), item 4 with the Q35 C guard (g3b/ITEM4_Q35C.md).
-2. P17.5: move the report from freeze 4d47c8d3 to ac424d5c20 (chapters 00, 01, 06, 07, 08, 10, B, C of report/pdf_v5/chapters), one independent number review, then build
-   (report/pdf_v5/build.sh). Already in: item 5 sentence and cause, jerk feedforward, step result (S527). The PDF is not rebuilt since these edits.
-3. P17.7: owner question (push of both branches, results; G3 item 5 at the centre of gravity turns v5 draws 108 and 145 to pass, 46 47 146 still fail, no row changed:
-   results/p17_step/KEY2_CG.md) + WAIT_OWNER, not DONE.
-4. Route check due at S529 (last: design/route_check_514.md).
-- Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S527).
+1. P17.5: report moved from freeze 4d47c8d3 to ac424d5c20: body chapters 00, 01, 06-10 (change list report/v5/CHANGES_V6_BODY.md), figures and appendices B, C
+   (report/v5/CHANGES_V6_FIGS.md), both by agents started in S529; then one independent number review of the changed text, fixes, build (report/pdf_v5/build.sh).
+2. P17.7: owner question Q73 + WAIT_OWNER, not DONE: push of both branches; verdicts, G5 newly NOT PASSED; step settle prediction of Q72 (320-340 ms) did not hold;
+   on the v5 flights item 5 at the centre of gravity turns draws 108 and 145 to pass, 46 47 146 still fail (results/p17_step/KEY2_CG.md), no row changed.
+- Route check: last design/route_check_529.md, next due S544.
+- Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S529).
 - No push of any pr/ branch without a new owner answer. No thread resolving, no force push.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
