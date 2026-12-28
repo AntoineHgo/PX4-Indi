@@ -1074,3 +1074,91 @@ them to the findings). Six more items:
     done, every default taken from items 3 to 7, and the owner's choices: push the branch (fast-forward) and post the
     replies; keep the fix commits or squash into the 8; carry the fixes over to `pr/indi-control` (#3); re-fly gates
     on the new head, with a cost estimate. Then WAIT_OWNER, not DONE.
+
+# Moved S531 (Q72 and Q73 answered and done, P17 closed)
+
+## Q72 (S525, 2026-12-27): close the v5 round, or work on G3 item 5? CLOSED S529 (steps 1-7 done, result in Q73)
+Result on freeze 4d47c8d3 (the PR #4 fixes on `pr/indi-control`): G1, G2 rate / acceleration / attitude / yaw step, G4, G5, G7 passed.
+Not passed: G2 roll/pitch step (0/6, overshoot 14-24 % vs 5 %), G3, and G6 because it requires G3.
+G3: no loss of control (0 of 147), no sustained oscillation (0 of 119; 9 on the v4 freeze). It fails on item 5 only: 6 draws that PID passes still have
+0.303-0.430 m of position error against 0.30 m, 5 to 10 s after a plant fault. The cause is not known. Four of the seven failing draws are the
+corner with a motor time constant 3 times nominal and 5 ms added delay.
+The horizontal acceleration margin passes at the limit (45.31 deg vs 45; a pre-test flight gave 44.75), so a re-fly could fail it.
+Report: report/pdf_v5/indi_report_v5.pdf (98 pages).
+1. Next step:
+   - **A (recommended): close as it is**, like Q69 B. I create DONE; G3, G6 and the roll/pitch step stay NOT PASSED with their data.
+   - B: one session of cause search on item 5 (existing logs, at most 3 probe flights). A fix would need a new freeze and a re-fly of the gates
+     it touches; if no cause is shown, close as in A.
+2. Push: `pr/indi-control` 7e34cc404b (PR #3) and `pr/indi-sim` 2602241f76 (PR #2) are local. May I push them (fast-forward only)? `pr/indi-control-upstream`
+   93c73f3c55 (PR #4, two docs/comment commits) is yours to push.
+3. Raw logs of the first G3 batch, not used for the verdict (build/p16_refly/g3, 5.1 GB): may I delete them? The scores stay. I keep them until you answer.
+Meanwhile: nothing runs, the supervisor waits (WAIT_OWNER).
+
+**Answer (owner, 2026-12-28, recorded by the owner session):** 1 B, widened: look at the causes of the G2 roll/pitch step AND of G3 item 5. 2 yes. 3 yes.
+- Item 2 done: `pr/indi-control` 7e34cc404b, `pr/indi-sim` 2602241f76, `pr/indi-control-upstream` 93c73f3c55 pushed (fast-forward).
+- Item 3 done: the 150 `.ulg`/`.ulg.zst` of build/p16_refly/g3 deleted; run json, checks and params kept.
+- Item 1: cause search done by the owner session on existing logs, no flight, no code change. Scripts: build/q72_causes/ (untracked). Single key.
+
+**Correction to Q72 and report v5 (G3 item 5).** 0.303-0.430 m is the PEAK in the first 5 s after the fault (part A, `max_quiet_err`), not the error
+5-10 s after it. In the 5-10 s window all 7 draws pass (part B, 0.05-0.12 m). Same wrong sentence in GATES S525 and
+report/pdf_v5 chapters 00, 07, 08, 10. "The vehicle can still be more than 0.30 m off after 5 s" (ch. 08) is wrong.
+
+**Not the cause: roll/pitch authority.** 8 step flights on 4d47c8d3 (and 16 older) and the 7 G3 draws: roll_pitch_scale 1.000, 0 saturated samples,
+motor command max 0.15 (step) and 0.29 (G3). Step overshoot is the same before and after the allocator change; G3 weak-motor peaks got better
+(12 draws with scale < 0.85: median 0.427 -> 0.307 m from 84a82071).
+
+**G2.STEP_RP: two causes.**
+(a) Test: the truth position/acceleration is the model origin, 65 mm below the centre of gravity (quad5in_base pose z 0.065), so it contains angular
+    acceleration x lever arm. Fit on 8 flights: 66-69 mm, residual 7x smaller. At the centre of gravity the jerk-4 overshoot is 4.7-5.0 % (3 flights) and
+    8.8-9.7 % (3 flights) instead of 14-15 and 23-24 %.
+(b) Firmware: IndiAccelControl::updateJerkDifference holds the last differenced jerk up to kJerkHold = 100 ms after the ramp ends, and differences
+    50 Hz setpoints on the 11.25 ms position loop, so the leftover is 3 or 6 m/s^3 depending on the phase. This gives the two overshoot groups (12 of 12
+    flights on the last two freezes). Model without the leftover: overshoot 1-2 %, settle 320-340 ms (limits 5 %, 450 ms); not flown.
+
+**G3 item 5: slow rejection of a weak motor.** All 7 fails are among the 10 draws where one motor drops to 0.70-0.76; none elsewhere. The measured-rotor
+base sees the lost torque as delivered, so it is corrected only through K (8.5 rad/s) and the learnt motor gain (t90 0.44-0.60 s); tilt peaks at 15-24 deg vs
+4-8 deg for PID, position at about 0.9 s. MC_INDI_GAIN_TC 0.1 gave -22 % on an older freeze: not enough for the worst draws. Not related to (a) or (b).
+
+**Owner decision (2026-12-28): A.** Fix the feedforward bug and the measurement point, correct the report, keep G3 as a documented limit.
+1. Second key first: an independent check of causes (a) and (b) on the existing logs. If one is not confirmed, stop and ask before changing anything for it.
+2. Firmware, `pr/indi-control`: the jerk feedforward must end with the setpoint ramp and must not depend on the phase between the setpoint stream and the
+   position loop. Only this change; gains, MC_INDI_GAIN_TC and the weak-motor handling stay. Unit test that fails on the present code, second key.
+   Pre-test one jerk-4 step per axis before the freeze: the 1-2 % overshoot is a model value, not a flight result.
+3. Scorer, G2.STEP_RP, both keys: truth acceleration at the centre of gravity (offset from the model file, not fitted). Reason (iv), wrong quantity; this
+   allows the scorer change despite "no second redefinition" (2026-12-12). Limits unchanged. Record it as post-result in GATES and DECISIONS, and keep the
+   original results (0/6, 14-24 %) beside the new ones, also in the report. Check which other rows use the truth acceleration or position at the model origin
+   and report the effect; do not change those rows without asking.
+4. New freeze, then re-fly by the existing re-fly rule (three-part argument to skip a row). Verdicts stand as flown. If G2.ACCEL xy falls below 45 deg: NOT PASSED,
+   no re-tune, tell the owner.
+5. G3 stays NOT PASSED on item 5 (and G6 with it): documented limit with the weak-motor cause above, no redesign and no fix. Whether G3 needs a re-fly
+   on the new freeze follows from the re-fly rule.
+6. Report: correct the item 5 sentence (peak within 5 s, not error after 5 s) in GATES and the report chapters, and add the causes and new results.
+7. Carry the firmware fix to `pr/indi-control-upstream` locally. New commits are not covered by the push of 2026-12-28: ask before any push. End with a question
+   + WAIT_OWNER, not DONE.
+
+## Q73 (S529, 2026-12-28): Q72 is done; close the round and push? BLOCKING (nothing else is open on the plan)
+The jerk feedforward fix and the new step scoring point are in, and every gate row was flown again on the new firmware (`pr/indi-control` ac424d5c20; report:
+report/pdf_v5/indi_report_v5.pdf). PASSED: G2 rate, acceleration, attitude and yaw step, G4, G7. NOT PASSED:
+- **G2 roll/pitch step:** the overshoot is solved (0.0-1.1 %, limit 5 %; with the old scoring point 6.4-7.7 %, before the fix 14-24 %). The settling time is
+  not: 566-631 ms against 450 ms, 0 of 6. The 320-340 ms in Q72 was a model value and did not hold. The cause of the slow settling is not known.
+- **G5, which passed last time:** the mode's first status message comes too late after the mode entry in 3 of 9 flights (275, 263 and 254 ms, limit 250 ms). It varies
+  from flight to flight (v5 9 of 9 passed, v4 8 of 9). I closed it as you decided in Q68: failed as flown, stated limit, no new search.
+- **G3, on item 5 only:** 7 draws that PID passes reach 0.304-0.464 m in the first 5 s after a motor weakens (limit 0.30 m); it was 6 draws last time.
+  No loss of control, no sustained oscillation. Four of the 7 are over by 0.011 m or less. The fix changed nothing overall here. G6 fails because it needs G3 and G5.
+The horizontal acceleration margin still passes at the limit (45.16 deg against 45). One of its flights was invalid (logger dropout) and was flown again.
+1. Next step:
+   - **A (recommended): close as it is.** I create DONE; the rows above stay NOT PASSED with their data in the report.
+   - B: one session of cause search on the step settling time (existing logs, at most 3 probe flights). A fix means a new freeze and another re-fly of
+     every row (about 9 h of flights, 3 to 4 sessions), and G2 acceleration and G5 could turn either way again.
+2. Push: may I push one commit to each branch, fast-forward only? `pr/indi-control` 7e34cc404b -> ac424d5c20 (PR #3) and
+   `pr/indi-control-upstream` 93c73f3c55 -> 9ae56e5b04 (PR #4). Both hold the same jerk fix; #4 has no unit test. If the guard refuses the second one, it is yours to push.
+3. Raw logs of the previous freeze (build/p16_refly, 39 GB): may I delete them? The scores stay. The disk is 70 % full, so there is no hurry.
+For information (Q72 item 3): on the v5 flights, scoring G3 item 5 at the centre of gravity too would turn draws 108 and 145 to pass; 46, 47 and 146 would still fail (147, 149 not computed), so
+G3 would still not pass. No row was changed. It was not computed on the new flights.
+Meanwhile: nothing runs, the supervisor waits (WAIT_OWNER).
+
+**Answer (owner, 2026-12-28, recorded by the owner session):** 1 A, 2 yes, 3 yes.
+- Item 1: close as it is. Create DONE; G2 roll/pitch step, G3, G5 and G6 stay NOT PASSED with their data in the report. No cause search on the settling time.
+- Item 2 done by the owner session: `pr/indi-control` ac424d5c20 and `pr/indi-control-upstream` 9ae56e5b04 pushed (fast-forward). Later commits need a new answer.
+- Item 3 done by the owner session: all `.ulg`/`.ulg.zst` of build/p16_refly deleted (382 files, and the 42 links to them); json, csv, params and scores kept.
+

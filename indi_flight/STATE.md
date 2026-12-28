@@ -1,29 +1,25 @@
 # STATE (budget 8000 bytes: read at every launch, resume essentials only)
 
-## Final summary of v4 (S507; reopened 2026-12-26 for the PR #4 review, P15)
-- Firmware: INDI rate + acceleration loops as one PX4 mode module `mc_indi_control`, selected by parameter, PID
-  untouched and default. pr/indi-control 03b1f01046 (= freeze D-FREEZE-84a82071 + F-10 neutral clean-up D-F10N),
-  simulator hooks pr/indi-sim a3764f9dab. Both pushed S507 (fast-forward) to the owner-review PRs #3 and #2 on
-  AntoineHgo/PX4-Indi. Stock modules zero diff.
-- Verdicts on the final freeze (GATE_STATUS v4.* rows): G1 PASSED (v1); G2 rate 15/15 and yaw step PASSED, accel/att
-  xy 6/7 NOT PASSED (PM 44.96 < 45), roll/pitch step 0/6 NOT PASSED; G3 NOT PASSED (items 2, 5 INDI-only, 0 LOC);
-  G4 PASSED; G5 NOT PASSED (N4 8/9, first-status latency, stated limit D-OWNER-Q68); G6 NOT PASSED (needs G3, outlook
-  not flown, Q64); G7 PASSED; G8 report v4 (report/pdf_v4/indi_report_v4.pdf, 96 pp), every NOT PASSED row written
-  up with data and cause, plus the docs/en page.
-- DONE created S507 per owner answer to Q69 (B, then "push"); re-created S509 after the upstream-candidate directive.
+## Final summary (S531, 2026-12-28; project closed by the owner, Q73 A)
+- Firmware: INDI rate + acceleration loops as one PX4 mode module `mc_indi_control`, selected by parameter, PID untouched and default, stock modules
+  zero diff. Freeze D-FREEZE-ac424d5c20. Pushed: `pr/indi-control` ac424d5c20 (PR #3, with unit tests), `pr/indi-control-upstream` 9ae56e5b04 (PR #4,
+  same INDI code, no tests), `pr/indi-sim` 2602241f76 (PR #2, simulator hooks), all on AntoineHgo/PX4-Indi.
+- Verdicts on that freeze (GATE_STATUS v6.* rows; G1 is the v1 verdict):
+  - PASSED: G1, G2 rate, G2 acceleration and attitude (at the limit, 45.16 vs 45 deg), G2 yaw step, G4, G7, G8 report.
+  - NOT PASSED, G2 roll/pitch step: overshoot 0.0-1.1 % (limit 5), settling 566-631 ms (limit 450), 0/6. Cause of the slow settling not known.
+  - NOT PASSED, G3: item 5 only, 7 draws that PID passes peak at 0.304-0.464 m in the first 5 s after a motor weakens (limit 0.30). 0 loss of control,
+    no sustained oscillation. Cause: the lost torque is seen as delivered, the learnt motor gain is slow.
+  - NOT PASSED, G5: first status message after mode entry late in 3 of 9 flights (max 275 vs 250 ms), stated limit per D-OWNER-Q68.
+  - NOT PASSED, G6: requires G3 and G5; outlook airframes not flown (Q64).
+- Evidence is simulation only, on one airframe. Report: report/pdf_v5/indi_report_v5.pdf (103 pp), bring-up checklist and limits included, plus the
+  docs/en page.
 
 ## Status
-- Phase P17 (owner answer to Q72 of 2026-12-28, decision A, steps 1-7 in QUESTIONS.md). Freeze D-FREEZE-ac424d5c20: `pr/indi-control` ac424d5c20,
-  binary 47b8d27a, local, NOT pushed. Upstream candidate 9ae56e5b04 (same INDI code, no tests), local, NOT pushed.
-- All rows scored (GATE_STATUS v6.* rows): PASSED G2 rate, accel (at the limit, 45.16 deg), att, yaw step, G4, G7. NOT PASSED: STEP_RP (settle 566-631 vs 450 ms),
-  G5 (N4 first-status latency 6/9), G3 (item 5, 7 INDI-only), G6 (needs G3 and G5). v5.* rows describe freeze 4d47c8d3 only. Nothing flies.
+- Closed: DONE exists, no question open, nothing flies. PLAN P17 complete.
 
 ## Next actions (open work only)
-1. BLOCKED on Q73 (WAIT_OWNER): close as is or search the step settling cause; push of both branches; deletion of the raw logs in build/p16_refly.
-   Report (report/pdf_v5, 103 pp, on ac424d5c20) is reviewed and built; no other work is open. On answer A: create DONE, set P17.7 DONE, push only what is allowed.
-- Route check: last design/route_check_529.md, next due S544.
-- Every session: read new PR #4 comments (`gh api repos/AntoineHgo/PX4-Indi/issues/4/comments`; none new at S529).
-- No push of any pr/ branch without a new owner answer. No thread resolving, no force push.
+- None. If relaunched: read new owner directives in QUESTIONS.md and new comments on PRs #2, #3 and #4 first (none at S531).
+- No push of any pr/ branch without a new owner answer. No thread resolving, no force push. Route check next due S544 if work resumes.
 
 ## Notes (for a relaunch that needs to touch the PR branches)
 - /tmp is wiped at reboot: rebuild the worktrees if missing (`git worktree prune` first; the branches are in .git). Build and fly only
@@ -31,7 +27,7 @@
 - Use /usr/bin/python3 (venv python3 lacks pyulog); scipy needs a /tmp PYTHONPATH (rebuild deps if wiped).
 - Guard blocks long `git commit -m`: use `-F <file>`. Worktrees and big builds go outside the repo.
 - Commit trailer: AGENTS.md wins, `Assisted-by:` only.
-- Recorded, not fixed (stated limits in report v4): see report 04_limits and DECISIONS D-V4-G2ACCEL, D-OWNER-Q68.
+- Recorded, not fixed (stated limits): see report v5 chapter 08 and DECISIONS D-V4-G2ACCEL, D-OWNER-Q68.
 
 ## Open problems (deferred, written up in the report limits)
 - margins_models.py does not model the synchronised base, measured path = eta x motor state, yaw structure (A-51),

@@ -986,3 +986,10 @@ D-P17-JERK is overturned by "a trajectory row that gets worse in the re-fly". It
 draws is centred on zero (median +/-0.002 m), one draw moved from fail to pass and two from pass to fail (by 0.004 and 0.007 m), and all fails are weak-motor draws,
 whose cause (Q72) is not the feedforward. Limit: one flight per draw. Alternative: repeat flights on 12, 46, 78, 147 (rejected: no verdict depends on
 them, Q72 item 5). Told to the owner in Q73. Overturn: repeated flights of the same draws on both binaries that separate.
+
+## D-OWNER-Q73 (S531, 2026-12-28): close the round as it is, 1 A, 2 yes, 3 yes
+- G2 roll/pitch step, G3, G5 and G6 stay NOT PASSED on freeze ac424d5c20, with their data in report v5. No cause search on the settling time. DONE created.
+- Pushed by the owner session, checked S531 against origin: `pr/indi-control` ac424d5c20 (PR #3), `pr/indi-control-upstream` 9ae56e5b04 (PR #4),
+  `pr/indi-sim` 2602241f76 (PR #2). Later commits need a new answer.
+- Raw logs of build/p16_refly deleted by the owner session (0 `.ulg*` left); scores, json and params kept. A re-score of the v5 rows needs new flights.
+- Alternative rejected by the owner: B, one session on the step settling cause. Overturn: a new owner directive.
